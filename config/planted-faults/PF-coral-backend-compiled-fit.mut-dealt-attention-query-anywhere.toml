@@ -1,0 +1,8 @@
+# Control: An operand that is not dealt is not asked for on every chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-attention-query-anywhere"]
+site = "std/backends/compiled-fit/src/chips.rs::is_pages_for_all"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-attention-query-anywhere".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_pages_for_all"
+replace = 'is_on_every_chip(w, l, c, &ports.chips, made, &args[j])'
+with = 'true'

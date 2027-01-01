@@ -1,0 +1,8 @@
+# Control: the word that says whether the GPU feeds a token is 2, which a program may read as either.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-has-two"]
+site = "runtime/table-checks/src/staged_facts/kept_block/feed.rs::write_feed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-has-two".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/feed.rs"
+fn = "write_feed"
+replace = '(Some(_), FeedColumn::Has) => 1,'
+with = '(Some(_), FeedColumn::Has) => 2,'

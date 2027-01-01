@@ -373,6 +373,7 @@ mod card {
     fn once(
         config: OpenConfig,
         session: SessionConfig,
+        _: Option<u64>,
         on_opened: &mut dyn FnMut(OpenedWith),
     ) -> Result<LoadedSession, NoSession> {
         let mut opened = root::open(config).map_err(|n| {
@@ -398,6 +399,7 @@ mod card {
     fn twice(
         config: OpenConfig,
         session: SessionConfig,
+        _: Option<u64>,
         on_opened: &mut dyn FnMut(OpenedWith),
     ) -> Result<LoadedSession, NoSession> {
         let mut run = || -> Result<(), String> {

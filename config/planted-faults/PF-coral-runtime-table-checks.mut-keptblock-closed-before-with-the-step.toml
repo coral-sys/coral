@@ -1,0 +1,8 @@
+# Control: the blocks closed before the record are counted with the record's own rows. The sum is bounded, so that the wrong number alone is refused and no overflow.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-before-with-the-step"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_closed_before"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-before-with-the-step".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_closed_before"
+replace = 'let (before, _count) = source.steps(s);'
+with = 'let (prior, count) = source.steps(s); assert(batch.requests@[s as int].old <= i32::MAX); let before = if count <= 2147483647usize - prior { prior + count } else { prior };'

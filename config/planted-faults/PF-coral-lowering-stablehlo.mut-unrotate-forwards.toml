@@ -1,0 +1,8 @@
+# Control: the sines are not negated, so the head is turned further. Verus refuses unrotate_pairs.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-unrotate-forwards"]
+site = "std/lowerings/stablehlo/src/emit/dense/unrotate_pairs.rs::unrotate_pairs"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-unrotate-forwards".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/unrotate_pairs.rs"
+fn = "unrotate_pairs"
+replace = 'let turned = [inputs[0], inputs[1], OperatorInput::Rows(back)];'
+with = 'let turned = [inputs[0], inputs[1], inputs[2]];'

@@ -17,6 +17,7 @@ use coral_graph_rewrites::derived::*;
 use coral_plan_ir::ids::*;
 use crate::key_forms::*;
 use crate::key_ranges::*;
+use crate::port_readers::PortReaders;
 use coral_plan_ir::refusal::*;
 use coral_graph_ir::steps::*;
 use coral_spec::execution::plan_verifier::*;
@@ -162,38 +163,23 @@ fn find_param(a: &AffineData) -> (r: Option<u64>) {
     }
 }
 
-/// How the graph reads port `p`, at the first operand that does: one that reads the port alone, or
-/// goes on from the item before and starts from it.
-fn find_window_input<'a>(ns: &'a NodesData, k: &ContractData, b: &BindingData, p: usize) -> (r:
+/// How the graph reads a port, at the first of its `readers`: one that reads the port alone, or
+/// starts from it and goes on with values of the unit's own items.
+fn find_window_input<'a>(ns: &'a NodesData, b: &BindingData, readers: &[(usize, usize)]) -> (r:
     Option<&'a InputData>) {
-    let mut bi: usize = 0;
-    while bi < k.body.len() && bi < b.body_nodes.len()
-        decreases k.body@.len() - bi,
+    let mut i: usize = 0;
+    while i < readers.len()
+        decreases readers@.len() - i,
     {
-        let args = &k.body[bi].args;
-        let mut a: usize = 0;
-        while a < args.len()
-            invariant
-                a <= args@.len(),
-                bi < b.body_nodes@.len(),
-            decreases args@.len() - a,
-        {
-            let port = match &args[a] {
-                OperandData::Input(x) | OperandData::Carry { init: x, .. } => Some(*x),
-                OperandData::Body(_) => None,
-            };
-            if let Some(x) = port {
-                if x == p as u64 {
-                    if let Some(n) = node_at(ns, &b.body_nodes[bi]) {
-                        if a < n.inputs.len() {
-                            return Some(&n.inputs[a]);
-                        }
-                    }
+        let (bi, a) = readers[i];
+        if bi < b.body_nodes.len() {
+            if let Some(n) = node_at(ns, &b.body_nodes[bi]) {
+                if a < n.inputs.len() {
+                    return Some(&n.inputs[a]);
                 }
             }
-            a += 1;
         }
-        bi += 1;
+        i += 1;
     }
     None
 }
@@ -230,7 +216,13 @@ fn with_rows_counted_by(was: KeyParts, p: u64) -> (n: KeyParts) {
 }
 
 /// Adds what one unit says of the parameters and edges.
-fn unit_parts(ns: &NodesData, k: &ContractData, b: &BindingData, was: KeyParts) -> (n: KeyParts) {
+fn unit_parts(
+    ns: &NodesData,
+    k: &ContractData,
+    b: &BindingData,
+    was: KeyParts,
+    steps: &mut u64,
+) -> (n: KeyParts) {
     let mut n = was;
     if b.item_group.linear.constant == -2 {
         if let Some(p) = find_param(&k.items) {
@@ -241,10 +233,15 @@ fn unit_parts(ns: &NodesData, k: &ContractData, b: &BindingData, was: KeyParts) 
             }
         }
     }
+    let readers = PortReaders::of(k, steps);
+    proof {
+        reveal(ContractData::den);
+    }
     let mut p: usize = 0;
     while p < k.inputs.len()
         invariant
-            p <= k.inputs@.len(),
+            p <= k.inputs@.len() == k.den().inputs.len(),
+            readers.lists(k.den()),
         decreases k.inputs@.len() - p,
     {
         // A copy's port with the rows of one GPU: nothing reads it, so it says nothing of the
@@ -260,7 +257,7 @@ fn unit_parts(ns: &NodesData, k: &ContractData, b: &BindingData, was: KeyParts) 
             p += 1;
             continue;
         }
-        if let Some(w) = find_window_input(ns, k, b, p) {
+        if let Some(w) = find_window_input(ns, b, readers.of_port(p, Ghost(k.den()))) {
             let count = find_param(&k.inputs[p].members);
             // The key's group says which edge the port reads over. By the window and the count
             // alone, the feed port (one step back, as many members as a word says) looks like a
@@ -374,7 +371,7 @@ fn find_parts(d: &DeploymentData, ns: &NodesData, steps: &mut u64) -> (n: KeyPar
             count(steps, 1);
             let c = units[u].contract.0;
             if c < d.contracts.len() as u64 {
-                n = unit_parts(ns, &d.contracts[c as usize], &units[u].binding, n);
+                n = unit_parts(ns, &d.contracts[c as usize], &units[u].binding, n, steps);
             }
             u += 1;
         }
@@ -528,11 +525,16 @@ fn check_plan_keys(
     Ok(())
 }
 
-/// Where each base's nodes start in a flat list of the derived graph's nodes, and the length of the
-/// list.
-fn node_starts(ns: &NodesData) -> (r: Option<(Vec<usize>, usize)>)
+/// The derived graph's nodes as one list: where each base's begin, and how many there are.
+struct NodeList<'a> {
+    ns: &'a NodesData,
+    starts: Vec<usize>,
+    len: usize,
+}
+
+fn list_nodes(ns: &NodesData) -> (r: Option<NodeList<'_>>)
     ensures
-        r matches Some(x) ==> x.0@.len() == ns.expansions@.len(),
+        r matches Some(x) ==> x.ns == ns && x.starts@.len() == ns.expansions@.len(),
 {
     let mut starts: Vec<usize> = Vec::new();
     let mut at: usize = 0;
@@ -544,15 +546,19 @@ fn node_starts(ns: &NodesData) -> (r: Option<(Vec<usize>, usize)>)
         decreases ns.expansions@.len() - b,
     {
         starts.push(at);
-        at = at.checked_add(ns.expansions[b].subs.len())?;
+        let more = ns.expansions[b].subs.kept_len();
+        if more > (usize::MAX - at) as u64 {
+            return None;
+        }
+        at += more as usize;
         b += 1;
     }
-    Some((starts, at))
+    Some(NodeList { ns, starts, len: at })
 }
 
-/// A node's place in that list.
-spec fn place(starts: Seq<usize>, n: GraphNodeId) -> int {
-    starts[n.base as int] + n.sub
+/// A node's place in that list: behind those of its base that stand before it.
+spec fn place(all: NodeList<'_>, n: GraphNodeId) -> int {
+    all.starts@[n.base as int] + all.ns.expansions@[n.base as int].subs.before(n.sub as int)
 }
 
 /// `who` lists at each place the units before `u` of plan `q` that compute the node there.
@@ -560,12 +566,12 @@ spec fn listed_to(
     d: Deployment,
     q: nat,
     u: int,
-    starts: Seq<usize>,
+    all: NodeList<'_>,
     who: NestedLists<usize>,
 ) -> bool {
     forall|x: int, i: int|
         0 <= x < u && 0 <= i < plan_unit(d, q, x).binding.body_nodes.len() ==> listed_at(
-            starts,
+            all,
             who,
             #[trigger] computed(d, q, x, i),
             x,
@@ -573,8 +579,8 @@ spec fn listed_to(
 }
 
 /// Unit `x` is in the list at the place of node `n`.
-spec fn listed_at(starts: Seq<usize>, who: NestedLists<usize>, n: GraphNodeId, x: int) -> bool {
-    n.base < starts.len() && 0 <= place(starts, n) < who@.len() && who@[place(starts, n)].contains(
+spec fn listed_at(all: NodeList<'_>, who: NestedLists<usize>, n: GraphNodeId, x: int) -> bool {
+    n.base < all.starts@.len() && 0 <= place(all, n) < who@.len() && who@[place(all, n)].contains(
         x as usize,
     )
 }
@@ -698,7 +704,7 @@ fn others_apart(
 fn list_unit(
     d: &DeploymentData,
     at: (usize, usize),
-    starts: &[usize],
+    all: &NodeList<'_>,
     who: &mut NestedLists<usize>,
     steps: &mut u64,
 ) -> (r: Result<(), &'static str>)
@@ -708,10 +714,11 @@ fn list_unit(
         forall|u: int|
             0 <= u < d.plans@[at.0 as int].units@.len() ==> (
             #[trigger] d.plans@[at.0 as int].units@[u]).contract.0 < d.contracts@.len(),
-        listed_to(d.den(), at.0 as nat, at.1 as int, starts@, *old(who)),
+        listed_to(d.den(), at.0 as nat, at.1 as int, *all, *old(who)),
+        all.starts@.len() == all.ns.expansions@.len(),
     ensures
         final(who)@.len() == old(who)@.len(),
-        r is Ok ==> listed_to(d.den(), at.0 as nat, at.1 + 1, starts@, *final(who)) && forall|
+        r is Ok ==> listed_to(d.den(), at.0 as nat, at.1 + 1, *all, *final(who)) && forall|
             x: int,
             i1: int,
             i2: int,
@@ -747,10 +754,11 @@ fn list_unit(
             plan_unit(dd, qn, u as int).binding.body_nodes == nodes@.map_values(
                 |n: NodeIdData| n.den(),
             ),
-            listed_to(dd, qn, u as int, starts@, *who),
+            listed_to(dd, qn, u as int, *all, *who),
+            all.starts@.len() == all.ns.expansions@.len(),
             forall|y: int|
                 0 <= y < i ==> listed_at(
-                    starts@,
+                    *all,
                     *who,
                     #[trigger] computed(dd, qn, u as int, y),
                     u as int,
@@ -767,14 +775,15 @@ fn list_unit(
         count(steps, 1);
         let n = &nodes[i];
         assert(computed(dd, qn, u as int, i as int) == n.den());
-        if n.base.0 >= starts.len() as u64 {
+        if n.base.0 >= all.starts.len() as u64 {
             return Err(UNKNOWN_NODE);
         }
-        let start = starts[n.base.0 as usize];
-        if start >= who.lists() || n.sub >= (who.lists() - start) as u64 {
+        let start = all.starts[n.base.0 as usize];
+        let behind = all.ns.expansions[n.base.0 as usize].subs.rank(n.sub);
+        if start >= who.lists() || behind >= (who.lists() - start) as u64 {
             return Err(UNKNOWN_NODE);
         }
-        let k = start + n.sub as usize;
+        let k = start + behind as usize;
         let ghost was = *who;
         if let Some(others) = who.list(k) {
             assert forall|x: int, y: int|
@@ -782,7 +791,7 @@ fn list_unit(
                     && #[trigger] computed(dd, qn, x, y) == n.den() implies others@.contains(
                 x as usize,
             ) by {
-                assert(listed_at(starts@, was, computed(dd, qn, x, y), x));
+                assert(listed_at(*all, was, computed(dd, qn, x, y), x));
             }
             if !others_apart(d, (q, u), Ghost(n.den()), others, steps) {
                 return Err(TWICE);
@@ -802,10 +811,13 @@ fn list_unit(
     Ok(())
 }
 
-/// No two units of plan `q` compute one node for one row. `n` is the number of the graph's nodes.
-fn check_once(d: &DeploymentData, q: usize, starts: &[usize], n: usize, steps: &mut u64) -> (r:
-    Result<(), Refusal>)
+/// No two units of plan `q` compute one node for one row.
+fn check_once(d: &DeploymentData, q: usize, all: &NodeList<'_>, steps: &mut u64) -> (r: Result<
+    (),
+    Refusal,
+>)
     requires
+        all.starts@.len() == all.ns.expansions@.len(),
         q < d.plans@.len(),
         forall|u: int|
             0 <= u < d.plans@[q as int].units@.len() ==> (
@@ -817,7 +829,7 @@ fn check_once(d: &DeploymentData, q: usize, starts: &[usize], n: usize, steps: &
     proof {
         lemma_plan(*d, q as int);
     }
-    let mut who: NestedLists<usize> = NestedLists::with_lists(n);
+    let mut who: NestedLists<usize> = NestedLists::with_lists(all.len);
     let nu = d.plans[q].units.len();
     let mut u: usize = 0;
     while u < nu
@@ -829,7 +841,8 @@ fn check_once(d: &DeploymentData, q: usize, starts: &[usize], n: usize, steps: &
             forall|u: int|
                 0 <= u < d.plans@[q as int].units@.len() ==> (
                 #[trigger] d.plans@[q as int].units@[u]).contract.0 < d.contracts@.len(),
-            listed_to(dd, qn, u as int, starts@, who),
+            listed_to(dd, qn, u as int, *all, who),
+            all.starts@.len() == all.ns.expansions@.len(),
             forall|u1: int, u2: int, i1: int, i2: int|
                 #![trigger computed(dd, qn, u1, i1), computed(dd, qn, u2, i2)]
                 0 <= u1 < u2 < u && 0 <= i1 < plan_unit(dd, qn, u1).binding.body_nodes.len() && 0
@@ -841,7 +854,7 @@ fn check_once(d: &DeploymentData, q: usize, starts: &[usize], n: usize, steps: &
                 ) != computed(dd, qn, u2, i2) || units_apart(dd, qn, u1, u2),
         decreases nu - u,
     {
-        if let Err(cause) = list_unit(d, (q, u), starts, &mut who, steps) {
+        if let Err(cause) = list_unit(d, (q, u), all, &mut who, steps) {
             return Err(refuse(cause, q, u, None));
         }
         u += 1;
@@ -1054,13 +1067,14 @@ pub fn check_key_forms(d: &DeploymentData, ns: &NodesData, t: &LensData, steps: 
     assert(ns.den() == optimized_graph(dd).nodes);
     let parts = find_parts(d, ns, steps);
     let all = all_members(d, steps);
-    let Some((starts, n)) = node_starts(ns) else {
+    let Some(listed) = list_nodes(ns) else {
         return Err(refuse(UNKNOWN_NODE, 0, 0, None));
     };
     let mut plans: Vec<PlanStages> = Vec::new();
     let mut q: usize = 0;
     while q < d.plans.len()
         invariant
+            listed.starts@.len() == listed.ns.expansions@.len(),
             q <= d.plans@.len(),
             dd == d.den(),
             ns.den() == optimized_graph(dd).nodes,
@@ -1082,7 +1096,7 @@ pub fn check_key_forms(d: &DeploymentData, ns: &NodesData, t: &LensData, steps: 
         decreases d.plans@.len() - q,
     {
         check_plan_keys(d, ns, &parts, q, steps)?;
-        check_once(d, q, starts.as_slice(), n, steps)?;
+        check_once(d, q, &listed, steps)?;
         let one = plan_stages(d, (ns, all.as_slice()), q, Ghost(*t), steps);
         let ghost (was, last) = (plans@, one);
         plans.push(one);

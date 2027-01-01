@@ -1,0 +1,8 @@
+# Control: a node takes a value that one other chip has, though no note says that every chip has it. Verus refuses that this is the node's operand.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-operand-of-another-chip"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::check_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-operand-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "check_operand"
+replace = 'if own.chip != seen.chip && !everywhere {'
+with = 'if own.chip >= x.f.module().chips && !everywhere {'

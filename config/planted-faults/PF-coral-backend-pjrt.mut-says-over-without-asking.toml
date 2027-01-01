@@ -1,0 +1,12 @@
+# Control: The driver says that a call is over and does not ask the library.
+[planted_features.expect."PF-coral-backend-pjrt.mut-says-over-without-asking"]
+site = "std/backends/pjrt/src/objects/driver.rs::TpuDriver::ready"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-says-over-without-asking".edit]]
+file = "std/backends/pjrt/src/objects/driver.rs"
+fn = "ready"
+replace = '''
+let r = open.ready(event);
+'''
+with = '''
+let r: Result<bool, DriverError> = Ok(true);
+'''

@@ -1,0 +1,11 @@
+# Control: Two calls get one number.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-number-twice"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::note"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-number-twice".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "note"
+replace = '''
+        self.last += 1;
+'''
+with = '''
+'''

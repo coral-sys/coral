@@ -1,0 +1,8 @@
+# Control: The free slots are asked of one old position too few of each request. Verus refuses lemma_reads_old.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-one-old-row-unasked"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_reads_old"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-one-old-row-unasked".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "old_kept"
+replace = '0 <= j < self.had(r)'
+with = '0 <= j < self.had(r) - 1'

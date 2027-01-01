@@ -1,0 +1,8 @@
+# Control: a result is written over the argument before the plan's. Verus refuses places_in.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-result-over-another-argument"]
+site = "std/lowerings/stablehlo/src/layout.rs::places_in"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-result-over-another-argument".edit]]
+file = "std/lowerings/stablehlo/src/layout.rs"
+fn = "places_in"
+replace = 'Some(i)'
+with = 'Some(if i > 0 { i - 1 } else { i })'

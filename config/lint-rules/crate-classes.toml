@@ -66,8 +66,10 @@ trusted = [
   "std/kernels/h100-recurrent",
   "std/kernels/h100-rows",
   "std/kernels/mi210",
+  "std/kernels/tpu",
   "std/kernels/h100-declarations",  # the one function by which a startup asks for a card's
   "std/kernels/mi210-declarations",
+  "std/kernels/tpu-declarations",
   "plan/schema",  # the types a proposer returns, with the number formats and what a declaration is made of; tcb-inventory.toml says which files are believed
   "runtime/submission",
   "support/sha256",
@@ -75,6 +77,7 @@ trusted = [
   "std/drivers/cuda",
   "std/drivers/hip",
   "support/real-axioms",
+  "std/drivers/pjrt",
   "std/backends/cuda",  # the calls that open a CUDA GPU (assumption cuda-open)
   "std/backends/hip",  # the same for HIP (assumption hip-open)
   "std/backends/gpu",  # the device, capture and vendor files; its other files are verified
@@ -83,12 +86,16 @@ trusted = [
 shell = [
   "cli",
   "engines/deepseek2/h100",
+  "engines/deepseek2/tpu",
   "engines/deepseek4/h100",
   "engines/deepseek4/h100-policy",
+  "engines/deepseek4/tpu",
   "engines/gemma3/mi210",
   "engines/gemma3/mi210-policy",
+  "engines/gemma3/tpu",
   "engines/llama31/h100",
   "engines/llama31/mi210",
+  "engines/llama31/tpu",
   "engines/qwen36/defaults",
   "engines/qwen36/h100",
   "engines/qwen36/h100-fp8",
@@ -101,6 +108,7 @@ shell = [
   "server/startup",
   "server/devices/h100",
   "server/devices/mi210",
+  "server/devices/tpu",
   "server/command",
   "server/worker",
   "std",  # names of other crates and no code: the models and the drivers are among them, which a verified crate may not use
@@ -108,16 +116,21 @@ shell = [
   "tests/contract-malformed",
   "tests/control-evidence",
   "tests/cpu-kernels",
+  "tests/driver-arguments",
+  "tests/emitter-as-listed",  # a second build of the emitter for one test: the layers let tests/plans alone use it, so no build of `coral` can
   "tests/host-model",
   "tests/fake-driver",
   "tests/ffi-fakes",
   "tests/h100-starts",
   "tests/hardware/graph-readback",
   "tests/hardware/simt-capture",
+  "tests/one-chip-kernels",
   "tests/openai-goldens",
   "tests/planted-texts",
   "tests/plans",
   "tests/premise-checker",
+  "tests/simulated-programs",
+  "tests/tpu-sim",
   "tools/cli",
   "tools/contract-scaffold",
   "tools/coral-oracle",
@@ -128,9 +141,11 @@ shell = [
   "tools/plan-cli",
 ]
 trusted_verified = [
+  "std/drivers/pjrt",  # its promises (src/library.rs) are read by Verus; proved is only that no two formats have one number
   "std/drivers/ffi",  # what a driver decides before a vendor call (src/checks/) is verified
   "std/kernels/h100-declarations",  # `target` is verified
   "std/kernels/mi210-declarations",
+  "std/kernels/tpu-declarations",
   "runtime/submission",
   "support/sha256",
   "support/real-axioms",
@@ -147,18 +162,29 @@ ground = [
 ]
 data = "config/lint-rules/wire-data-only.toml"
 assembly = [
+  "std/backends/pjrt",  # the driver over the PJRT binding
+  "tests/compiled-backends",  # a small backend over the crate below, and its planted faults
   "tests/simulated-backend",
   "std/devices/h100",
   "std/devices/mi210",
+  "std/devices/tpu",
+  "std/devices/tpu-vendor",  # what opens the chips for the crate above: the driver over the trusted binding, under the backend
+  "std/backends/compiled",  # the device over compiled programs: it opens its row of the submission records and records its ranges there, and its watch ends the process
+  "std/backends/compiled-records",  # the one caller of the submission records for a compiled device
+  "std/backends/compiled-skeleton",  # proofs alone, of a session over any device that tells its story by the crate above
   "std/backends/gpu-init",  # the device initialization that every SIMT vendor shares
   "engines/deepseek4/h100-pins",  # data: the files that the root below opens
   "engines/deepseek4/h100-session",
+  "engines/deepseek4/tpu-session",
   "engines/qwen36/h100-fp8-pins",
   "engines/qwen36/h100-fp8-session",
   "engines/gemma3/mi210-session",
   "engines/shared/h100",
   "engines/shared/mi210",
+  "engines/shared/tpu",
+  "engines/shared/tpu-v6e",
   "tests/witness/root-caller",  # a test's checked caller of the root above; no server links it
+  "tests/witness/tpu-root",  # what the TPU's root above says of its programs, a proof alone; no server links it
 ]
 exceptions = [
   # Until the checked SHA-256 leaves support/sha256.
@@ -166,6 +192,7 @@ exceptions = [
   { crate = "plan/devices", uses = "support/sha256", until = "W1-A2" },
   { crate = "runtime/serving", uses = "support/sha256", until = "W1-A2" },
   { crate = "runtime/plugin", uses = "support/sha256", until = "W1-A2" },
+  { crate = "std/backends/compiled-driver", uses = "support/sha256", until = "W1-A2" },
   # Until the CPU device leaves the submission records, which are then a verified crate.
   { crate = "runtime/execution", uses = "runtime/submission", until = "W2-T6" },
   { crate = "runtime/runner", uses = "runtime/submission", until = "W2-T6" },

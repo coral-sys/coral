@@ -2,7 +2,7 @@
 [planted_features.expect."PF-coral-theorems.mut-seen-two-feeds"]
 site = "core/theorems/src/execution/run/read_back.rs::lemma_no_feed_dropped"
 [[planted_features.expect."PF-coral-theorems.mut-seen-two-feeds".edit]]
-file = "core/theorems/src/execution/run/read_back.rs"
+file = "core/spec/src/serving/seen/joins.rs"
 fn = "one_feed"
 replace = '''==> i == j'''
 with = '''==> true'''

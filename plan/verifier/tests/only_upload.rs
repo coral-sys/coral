@@ -441,10 +441,10 @@ fn a_name_loading_outside_the_frame_is_refused() {
 }
 
 /// The base plan, where unit 2's contract has two body nodes, and the last operand of the last one
-/// goes on from the item before it where a word of buffer `t` says so.
-fn going_on(t: u64) -> DeploymentData {
+/// takes values of other items by a term over a word of buffer `t`: `of` makes it of that term.
+fn by_term(t: u64, of: fn(AffineData) -> OperandData) -> DeploymentData {
     let mut d = dep(base());
-    let cont = AffineData {
+    let term = AffineData {
         linear: lin(-1),
         words: vec![(
             -1,
@@ -462,27 +462,56 @@ fn going_on(t: u64) -> DeploymentData {
     };
     d.contracts[2].body = vec![
         node(vec![OperandData::Input(0)]),
-        node(vec![
-            OperandData::Body(0),
-            OperandData::Carry {
-                init: 0,
-                body: 0,
-                cont,
-            },
-        ]),
+        node(vec![OperandData::Body(0), of(term)]),
     ];
     d
 }
 
-/// The tables that a carry operand's term reads are named like those of a member count: an upload's
-/// or an inbox passes, one that a kernel writes is refused, and so is one with a second writer.
+/// The last operand goes on from the item before it.
+fn going_on(t: u64) -> DeploymentData {
+    by_term(t, |cont| OperandData::Carry {
+        init: 0,
+        body: 0,
+        cont,
+    })
+}
+
+/// The last operand reads the items up to its own after its port.
+fn extended(t: u64) -> DeploymentData {
+    by_term(t, |count| OperandData::Extended {
+        init: 0,
+        body: 0,
+        count,
+        own: OwnItemsData::up_to_reader(),
+    })
+}
+
+/// The same, and the word tells which item the last of them is.
+fn ends_by(t: u64) -> DeploymentData {
+    by_term(t, |last| OperandData::Extended {
+        init: 0,
+        body: 0,
+        count: aff(lin(1)),
+        own: OwnItemsData { last, every: 1 },
+    })
+}
+
+/// The tables that a carry operand's term, or the count or the last item of an extended operand,
+/// reads are named like those of a member count: an upload's or an inbox passes, one that a kernel
+/// writes is refused, and so is one with a second writer.
 #[test]
-fn a_carrys_term_over_a_buffer_a_kernel_writes_is_refused() {
-    let d = going_on(3);
+fn an_operands_term_over_a_buffer_a_kernel_writes_is_refused() {
+    for form in [going_on, extended, ends_by] {
+        operands_term_is_an_uploads(form);
+    }
+}
+
+fn operands_term_is_an_uploads(form: fn(u64) -> DeploymentData) {
+    let d = form(3);
     assert_eq!(name_tables(&d, 0), vec![3]);
-    assert_eq!((staged(&d), staged(&going_on(0))), (Ok(()), Ok(())));
+    assert_eq!((staged(&d), staged(&form(0))), (Ok(()), Ok(())));
     assert_eq!(
-        staged(&going_on(1)),
+        staged(&form(1)),
         refused(
             "a staged table's one writer is no upload",
             Some(1),
@@ -490,7 +519,7 @@ fn a_carrys_term_over_a_buffer_a_kernel_writes_is_refused() {
             vec![0]
         )
     );
-    let mut d = going_on(0);
+    let mut d = form(0);
     d.contracts[1] = contract(vec![vec![1, 0]]);
     assert_eq!(
         staged(&d),
@@ -502,7 +531,7 @@ fn a_carrys_term_over_a_buffer_a_kernel_writes_is_refused() {
         )
     );
     assert_eq!(
-        staged(&going_on(9)),
+        staged(&form(9)),
         refused(
             "a name loads a word from a buffer outside the frame",
             None,

@@ -1,0 +1,8 @@
+# Control: The second piece of a request that is read in two is taken for the front again: its rows read what stands on its pages by the first entries' numbers. Verus refuses entries_by_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-entries-each-piece-from-the-front"]
+site = "std/lowerings/stablehlo/src/emit/reads.rs::entries_by_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-entries-each-piece-from-the-front".edit]]
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "entries_by_rows"
+replace = 'b, BinaryOperation::Add, place, z.before as i64'
+with = 'b, BinaryOperation::Add, place, 0'

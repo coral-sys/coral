@@ -1,0 +1,8 @@
+# Control: rows that the text takes out of another value count as the operand's. Verus refuses check_taken.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-rows-taken-of-another-value"]
+site = "std/lowerings/stablehlo/src/checked/for_some/rows.rs::check_taken"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-rows-taken-of-another-value".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/rows.rs"
+fn = "check_taken"
+replace = 'from[0].0 != all.0 || '
+with = ''

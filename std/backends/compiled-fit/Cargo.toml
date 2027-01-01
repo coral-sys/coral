@@ -1,0 +1,44 @@
+[package]
+name = "coral-backend-compiled-fit"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "A compiled program's data against the contract of the launch that names it: which bytes it takes and gives, and on which chips. Checked code that decides it, proved."
+
+[lib]
+name = "coral_backend_compiled_fit"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+# The formats of numbers and their widths, as the driver has them; and what Verus knows of a program's data.
+coral-backend-compiled-driver = { path = "../compiled-driver", version = "0.1.0" }
+# The statement: `fits`.
+coral-backend-compiled-model = { path = "../compiled-model", version = "0.1.0" }
+coral-collections = { path = "../../../support/collections", version = "0.1.0" }
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-plan-analysis = { path = "../../../plan/analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+# What two plans have as one buffer, in the words of the check that every plan states what is kept.
+coral-plan-dataflow = { path = "../../../plan/dataflow", version = "0.1.0" }
+# What the first lines of a text say.
+coral-plan-program-head = { path = "../../../plan/program-head", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+# The digest by which a launch names a text: `spec_sha256`.
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+# That a term has one value in two memories which agree on its words.
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

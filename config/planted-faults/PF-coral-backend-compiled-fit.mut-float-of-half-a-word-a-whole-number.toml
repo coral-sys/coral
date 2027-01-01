@@ -1,0 +1,8 @@
+# Control: f16 counts as a whole number.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-float-of-half-a-word-a-whole-number"]
+site = "std/backends/compiled-fit/src/copies.rs::is_whole_number"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-float-of-half-a-word-a-whole-number".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "is_whole_number"
+replace = 'ElementWire::F8E4M3Fn | ElementWire::Bf16 | ElementWire::F16 | ElementWire::F32'
+with = 'ElementWire::F8E4M3Fn | ElementWire::Bf16 | ElementWire::F32'

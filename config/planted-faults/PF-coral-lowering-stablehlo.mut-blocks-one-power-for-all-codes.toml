@@ -1,0 +1,8 @@
+# Control: A kept row's codes are all made numbers by the power of their first group. Verus refuses kept_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-one-power-for-all-codes"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::kept_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-one-power-for-all-codes".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "kept_rows"
+replace = 'window_rows(b, bytes, bits, (codes, group))?'
+with = 'window_rows(b, bytes, bits, (codes, codes))?'

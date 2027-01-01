@@ -33,6 +33,12 @@ pub(super) struct Walk<'a> {
     pub(super) aux_inputs: &'a BTreeSet<u64>,
     /// The nodes that each rank computes for its own rows alone.
     pub(super) own_rows: &'a OwnRows,
+    /// Whether each buffer has an allocation of its own and no plan is captured, as in
+    /// [`PlanLayout::whole_arrays`].
+    pub(super) whole_arrays: bool,
+    /// The items of `steps` in the order in which they were made ([`PlanLayout::order`]); empty
+    /// where the first rank walks all of them.
+    pub(super) order: &'a [Item],
     /// The facts about the values in pages, from the plans that read them, for a plan that keeps
     /// one and reads none of it.
     pub(super) passed: Vec<kv::PassedOn>,
@@ -107,12 +113,16 @@ impl<'a> Walk<'a> {
         class: usize,
     ) -> (&'s [WalkStep], PartNeedWire) {
         if let Some(len) = walked.runs.get(&at) {
-            return (
-                &walked.steps[at..at + len],
-                PartNeedWire::AllRanks {
-                    count: self.t.ranks.len() as u64,
-                },
-            );
+            let part = PartNeedWire::AllRanks {
+                count: self.t.ranks.len() as u64,
+            };
+            // With the step behind the run where an entry wants that one to follow.
+            let more = walked.steps.get(at..=at + len).filter(|more| {
+                let need = self.need(more, part, class, &ReadSub::new());
+                let mut entries = self.catalog.entries.iter().map(|e| &e.covers);
+                entries.any(|c| c.followed_by.is_some() && c.matches(&need))
+            });
+            return (more.unwrap_or(&walked.steps[at..at + len]), part);
         }
         let steps = &walked.steps[..walked.end(at)];
         let first = &steps[at];

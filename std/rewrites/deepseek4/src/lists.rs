@@ -8,11 +8,13 @@ use crate::law::PartitionDeepSeek4;
 use coral_rewrite_quant::experts_and_product::PartitionExpertsAndProduct;
 use coral_op_shaped::rms_scale::RmsScale;
 use coral_op_sparse_attention::attend::{AttendBlock, AttendBlocks, GroupedMatmul, UnrotatePairs};
+use coral_op_sparse_attention::taken::AttendTakenBlocks;
 use coral_op_sparse_attention::entry::{BlockEntry, Hadamard, LookupBack, LookupInBlock};
 use coral_op_hyper_connections::mixing::{HyperIn, HyperLast, HyperOut, HyperWeights};
 use coral_op_shaped::cut_gated_silu::CutGatedSilu;
 use coral_op_shaped::shaped::ShapedOp;
 use coral_op_dense::choice::BlockChoice;
+use coral_op_dense::choice_by_scores::{BlockScores, ChoiceByScores, EntriesOfPart};
 use coral_op_dense::choice_in_parts::{BlockChoicePart, ChoiceOfParts};
 use coral_op_dense::copy::{Concat, Lookup, RepeatSlice, Slice};
 use coral_op_dense::feed_token::FeedToken;
@@ -23,7 +25,7 @@ use coral_op_dense::norm::RmsNorm;
 use coral_op_dense::rotate::RotatePairs;
 use coral_op_dense::routed::{RoutedChoice, RoutedWeights};
 use coral_op_dense::sample::Sample;
-use coral_op_dense::sections::SectionSlice;
+use coral_op_dense::sections::{SectionConcat, SectionSlice};
 use coral_op_quant::humming::card_scales::Fp4Scales;
 use coral_op_quant::experts::RoundedExperts;
 use coral_op_quant::experts_and_product::ExpertsAndProduct;
@@ -39,9 +41,10 @@ operators! {
     /// So the drafter's graph does not give the kernel's value, and its plans claim none. No graph
     /// of the model itself names this operator.
     ///
-    /// The model's graph names none of the last six either. They are needed by other parts:
+    /// The model's graph names none of the last seven either. They are needed by other parts:
     /// - The decode rule that samples one token needs `FeedToken`.
     /// - The host's kernels, which copy the weights, need the two slices.
+    /// - The split of a raw row by its halves needs the slice by sections and `SectionConcat`.
     /// - The split of the experts needs `Fp4Tiles` and `Fp4Scales`, for the form in which a GPU
     ///   holds the experts' bytes, and `RoundedExperts`, the experts without the product beside
     ///   them, because it asks the law of that operator.
@@ -83,6 +86,7 @@ operators! {
         FeedToken,
         Slice,
         SectionSlice,
+        SectionConcat,
         Fp4Tiles,
         Fp4Scales,
         RoundedExperts,
@@ -96,3 +100,59 @@ operators! {
 /// included.
 pub type V4Laws =
     list![PartitionExpertsAndProduct<V4Held>, PartitionDeepSeek4<V4Held, ShapedOp<AttendBlock>>];
+
+operators! {
+    /// The operators for chips that share one program. The search in parts gives scores and one
+    /// operator chooses by them, and the attention over chosen entries reads the choice as truths:
+    /// so a unit that does all of it has one choice to show. The drafter's operators, the search
+    /// in parts that choose, and the experts in tiles are not here.
+    pub type V4MeshOperators = [
+        ClientWord,
+        Weight,
+        Lookup,
+        Matmul,
+        Add,
+        RmsNorm,
+        RepeatSlice,
+        Concat,
+        RotatePairs,
+        Sample,
+        ShapedOp<HyperWeights>,
+        ShapedOp<HyperLast>,
+        ShapedOp<HyperIn>,
+        ShapedOp<HyperOut>,
+        ShapedOp<RmsScale>,
+        ShapedOp<BlockEntry>,
+        ShapedOp<LookupInBlock>,
+        ShapedOp<LookupBack>,
+        ShapedOp<AttendBlocks>,
+        ShapedOp<AttendTakenBlocks>,
+        ShapedOp<UnrotatePairs>,
+        ShapedOp<GroupedMatmul>,
+        RoutedChoice,
+        RoutedWeights,
+        BlockScores,
+        EntriesOfPart,
+        ChoiceByScores,
+        ShapedOp<CutGatedSilu>,
+        QuantMx,
+        PartOp<MxCodes>,
+        PartOp<MxScales>,
+        ExpertsAndProduct,
+        FeedToken,
+        Slice,
+        SectionSlice,
+        SectionConcat,
+        Fp4Tiles,
+        Fp4Scales,
+        RoundedExperts,
+    ];
+    /// The position of each operator in the list.
+    pub struct V4MeshHeld;
+}
+
+/// The split of every operator but the experts, the attention over taken entries included.
+pub type V4MeshSplit = PartitionDeepSeek4<V4MeshHeld, ShapedOp<AttendTakenBlocks>>;
+
+/// The laws for them.
+pub type V4MeshLaws = list![PartitionExpertsAndProduct<V4MeshHeld>, V4MeshSplit];

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from lint_harness import Base, crate_path
+from lint_harness import Base, crate_path, said_by
 
 LOOP = crate_path("coral-server-worker", "src/step_loop.rs")
 SHELL = crate_path("coral-server-worker", "src/lib.rs")
@@ -18,22 +18,6 @@ RULES = ("ghost-trait-impls", "serving-driver")
 ENGINE = "pub struct Planted;\nimpl coral_runtime_executor::Engine for Planted {\n    fn poll(&mut self) -> Result<NextPoll, FaultWire> { loop {} }\n}\n"
 EXECUTOR = "pub struct Planted;\nimpl coral_runtime_executor::Executor for Planted {\n    fn give_up(&mut self) {}\n}\n"
 DRIVES = "pub struct Planted;\nimpl<S> coral_runtime_executor::Controller<S> for Planted {\n    fn ended(&mut self, _: Vec<u64>, _: bool) {}\n}\n"
-
-# What would tell a proof something of a `Controller`: a contract, or anything ghost.
-SAYS = re.compile(r"\b(requires|ensures|returns|no_unwind|spec|proof|axiom|ghost|tracked|Ghost|Tracked)\b")
-
-
-def said_by(source: str, trait: str) -> list[str]:
-    """The words of SAYS in the code of `trait`, from its name to the brace that closes it, comments left out."""
-    code = re.sub(r"//[^\n]*", "", source)
-    at = re.search(rf"\bpub trait {trait}\b", code)
-    assert at, f"no `pub trait {trait}` there: name the file that has it now"
-    depth, i = 0, code.index("{", at.start())
-    for j in range(i, len(code)):
-        depth += {"{": 1, "}": -1}.get(code[j], 0)
-        if depth == 0:
-            return SAYS.findall(code[at.start():j])
-    raise AssertionError(f"`{trait}` does not end")
 
 
 class ExecutorTraits(Base):
@@ -90,6 +74,7 @@ class ExecutorTraits(Base):
         """The rule above sees no ghost function that has a body of its own, so the trait is read here."""
         self.t.there(SEAM)
         source = (self.t.root / SEAM).read_text()
+        self.assertIn(self.TURN, source, "the text that the plants stand behind is not in the trait, so nothing would be planted")
         self.assertEqual(said_by(source, "Controller"), [], "`Controller` tells a proof something: then plain Rust may not implement it (serving-driver.toml)")
         for planted in ("open spec fn planted(&self) -> bool { true }", "proof fn planted(&self) { }", "fn planted(&self, x: Ghost<int>);"):
             self.assertEqual(len(said_by(source.replace(self.TURN, f"{self.TURN}\n    {planted}"), "Controller")), 1, planted)

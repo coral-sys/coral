@@ -1,0 +1,8 @@
+# Control: a row may have a name that is not in the server's list. Verus refuses lemma_not_held.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-row-of-no-list"]
+site = "std/lowerings/stablehlo/src/proofs/not_held.rs::lemma_not_held"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-row-of-no-list".edit]]
+file = "std/lowerings/stablehlo/src/proofs/not_held.rs"
+fn = "lemma_not_held"
+replace = 'op_specs_ok::<O>(ops, g) && O::lacks(name_mark(A::id())),'
+with = 'O::lacks(name_mark(A::id())),'

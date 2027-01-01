@@ -1,0 +1,8 @@
+# Control: a chip divides its number by that of all chips and not by the copies of a part, so it takes another chip's part. Verus refuses part_index.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-of-another-chip"]
+site = "std/lowerings/stablehlo/src/builder/chips.rs::part_index"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/builder/chips.rs"
+fn = "part_index"
+replace = 'let copies = (self.mesh.chips / parts) as i64;'
+with = 'let copies = self.mesh.chips as i64;'

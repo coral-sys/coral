@@ -26,7 +26,7 @@ coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
 verify = true
 
 [package.metadata.coral]
-# tests/pins.rs compares the pins with these files of the kernel tree, and the constants with the replays' vendor.toml.
+# tests/pins.rs compares the pins with these files of the kernel tree, and the runtime's pin with the replays' runtime-files.toml.
 reads = [
   "../../kernels/mi210/kernels/gfx90a/manifests",
   "../../kernels/mi210/kernels/hipblaslt",

@@ -9,12 +9,12 @@
 //! copy to the host (unit 25, buffer 86) and the host's read of it (unit 26). The run starts from
 //! one memory and runs its 64 events back to back in submission order.
 //!
-//! **Where the buffers lie.** One slot is 256 bytes. Memory made when a session opens is at slots 0
-//! to 86, a buffer at the slot of its number. What a host unit reads, a weight or an inbox, is no
-//! such memory: each record gives its buffer a slot of its own, a name, above all of them
-//! (`named`): slots 114 to 128 in record 0, 129 to 140 in record 1, 141 to 152 in record 2. Slots
-//! 87 to 113 are what the session kept free for those homes when it opened. A record names every
-//! host buffer that its plan does not write, used or not.
+//! **Where the buffers lie.** This example chose these places; nothing holds them against those
+//! that a session gives. One slot is 256 bytes. Memory of the whole run is at slots 0 to 86, a
+//! buffer at the slot of its number. What a host unit reads, a weight or an inbox, is no such
+//! memory: each record gives its buffer a slot of its own, a name, above all of them (`named`): 114
+//! to 128 in record 0, 129 to 140 in record 1, 141 to 152 in record 2. Slots 87 to 113 are left
+//! free. A record names every host buffer that its plan does not write, used or not.
 //!
 //! The values are real BF16 cells, but for the input rows, the words, the positions and the tokens,
 //! which are integers. By slot:
@@ -639,9 +639,9 @@ pub open spec fn run_shape() -> RunShape {
     RunShape { h: 1, s: 1, n: 1, w: 2, share: 1, hs: 1, hw: 2, cap: 1 }
 }
 
-/// Record `k`'s names, as a session gives them to a record of one batched request (`frame_names`):
-/// the load key names the load step; a serving record's one token row, group -2, is its own step;
-/// and group 0 has the steps of its request in order, which start at step 1.
+/// Record `k`'s names, this example's choice, held against no session's (`frame_names`): the load
+/// key names the load step; a serving record's one token row, group -2, is its own step; and group
+/// 0 has the steps of its request in order, which start at step 1.
 pub open spec fn run_names(k: nat) -> Names {
     let load = IMap::empty().insert(load_key(), StepId(0));
     let row = load.insert(ItemKey { group: -2, index: 0 }, StepId(k)).insert(

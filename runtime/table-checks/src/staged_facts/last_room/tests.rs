@@ -57,7 +57,7 @@ fn every_point(
 
 /// Guards of a fact over `r` (coordinate 0) and `b` (coordinate 1), by what they say. The words are
 /// 0, 2, 2, 5, 7, followed by 3, 1, 0, 1, 2, 0, 9.
-const GUARDS: [(&str, Term<'_>); 10] = [
+const GUARDS: [(&str, Term<'_>); 11] = [
     (
         "from the run's first place on",
         (0, &[(1, 1)], &[(-1, 0, &[(1, 0)])]),
@@ -80,6 +80,10 @@ const GUARDS: [(&str, Term<'_>); 10] = [
         (-1, &[(1, 1), (-1, 1), (1, 0)], &[]),
     ),
     ("behind the last place", (-100, &[(1, 1)], &[])),
+    (
+        "by a word that is not staged for the last place",
+        (0, &[], &[(1, 6, &[(1, 1)])]),
+    ),
 ];
 
 #[test]
@@ -157,4 +161,33 @@ fn the_room_is_the_runs_own_places() {
         "a word that reads the place gives no room"
     );
     assert_eq!(whole.room(&mut vec![1], 0), (0, 0));
+}
+
+/// **A guard that reads the place by a table leaves the others their room**, if the table has a
+/// word for each place. A place without a word has to be asked, and is refused there.
+#[test]
+fn a_word_at_the_place_leaves_the_others_their_room() {
+    let words: [i32; 14] = [0, 2, 2, 5, 7, 3, 1, 0, 1, 2, 0, 9, 4, 4];
+    let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+    let rooms = |many: usize| -> Vec<_> {
+        let tables = [StagedTable {
+            buffer: BufferIx(1),
+            offset: 0,
+            bytes: &bytes[..4 * many],
+        }];
+        let range = FactBox {
+            bounds: &[linear(4, &[]), linear(9, &[])],
+            guards: &[
+                affine(&GUARDS[5].1),
+                affine(&GUARDS[0].1),
+                affine(&GUARDS[1].1),
+            ],
+            term: &affine(&(0, &[], &[])),
+            params: &[],
+            tables: &tables,
+        };
+        (0..4).map(|run| range.room(&mut vec![run], 9)).collect()
+    };
+    assert_eq!(rooms(14), [(0, 2), (2, 2), (2, 5), (5, 7)]);
+    assert_eq!(rooms(13), [(0, 9); 4], "the last place has no word");
 }

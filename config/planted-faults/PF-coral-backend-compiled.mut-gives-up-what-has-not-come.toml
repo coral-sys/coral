@@ -1,0 +1,14 @@
+# Control: The host gives its bytes of a weight up though one chip has not got its array yet.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-up-what-has-not-come"]
+site = "std/backends/compiled/src/seam/memory/launch/early.rs::RangeContents::hand_over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-up-what-has-not-come".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/early.rs"
+fn = "hand_over"
+replace = '''
+            if !told_after(gave)? {
+                return Ok(false);
+            }
+'''
+with = '''
+            let _came = told_after(gave)?;
+'''

@@ -89,6 +89,7 @@ pub fn buffers<F: Format, const K: usize, n: Live<ROWS>, s: Live<REQS>, held: Pa
     let more = over("coral/concat", [1], x0, K);
     let ports = each![q < K: port![rows(x, q)]];
     mirror![rows(x, 2) of x0];
+    let copy = port![rows(x, 3) copies x0];
     let half = K + 1;
     for q in 1..K {
         output![y[q][e][e < K]] = sums;

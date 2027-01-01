@@ -1,0 +1,8 @@
+# Control: a joining node may take the token from the launch itself, as from the row before it, and not from a port; `lemma_unit_apart` must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-join-from-launch"]
+site = "plan/ir/src/word_join.rs::lemma_unit_apart"
+[[planted_features.expect."PF-coral-plan-ir.mut-join-from-launch".edit]]
+file = "plan/ir/src/word_join.rs"
+fn = "node_apart"
+replace = 'k.body@[i].args@[x] is Input'
+with = 'true'

@@ -1,0 +1,8 @@
+# Control: A place in front of the request's first row is told to be there, so whoever takes the rows reads what stands at the first position, or no number. Verus refuses lemma_one_place.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-none-is-there"]
+site = "std/lowerings/stablehlo/src/proofs/last_rows.rs::lemma_one_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-none-is-there".edit]]
+file = "std/lowerings/stablehlo/src/proofs/last_rows.rs"
+fn = "finds_lines"
+replace = '== truth(0 <= j)'
+with = '== truth(true)'

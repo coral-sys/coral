@@ -17,7 +17,7 @@ use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::plugin::decode::DecodeSpec;
 use coral_plan_ir::plugin::links::Links;
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::plugin::links::keeps_values;
+use coral_plan_ir::plugin::links::{feeds, keeps_values};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::ClientOutput;
 #[cfg(verus_keep_ghost)]
@@ -37,7 +37,9 @@ use coral_spec::serving::request::{ReqId, ReqInput, Served};
 use coral_spec::model::value::TensorDataV;
 use coral_runtime_plugin::plugin::{Request, TensorData, TensorRef};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::plan_verifier::optimized_graph;
+use coral_spec::execution::plan_verifier::{optimized_graph, Deployment, SemanticsEnv};
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::eval::Tensor;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::{EdgeId, GraphNodeId, StageId, StepId};
 use vstd::prelude::*;
@@ -306,6 +308,18 @@ impl<O: OpList> StepRule<O> for ArgmaxOne {
     ) {
         lemma_token_feed(last, up, fed, 2, j);
         lemma_same_words_meaning(last[j]->0, fed[j], cx);
+    }
+
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    ) {
+        reveal(feeds);
     }
 
     fn feed_check(

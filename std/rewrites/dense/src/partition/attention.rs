@@ -108,6 +108,16 @@ pub trait Attends: OpSpec + Sized {
     /// entry's place, head or column.
     spec fn change(z: Reading) -> spec_fn(real) -> real;
 
+    /// The change goes by the entries of a head and the divisor alone, and not by how many heads
+    /// there are.
+    proof fn lemma_change(z: Reading, y: Reading)
+        requires
+            z.dim == y.dim && z.divisor == y.divisor,
+        ensures
+            Self::change(z) == Self::change(y),
+            Self::more(z) == Self::more(y),
+    ;
+
     /// The op's value is that of attention on the changed queries.
     proof fn lemma_attends(z: Reading, units: nat, f: nat, ins: Seq<Seq<Tensor>>)
         ensures
@@ -161,6 +171,9 @@ impl Attends for Attend {
         |e: real| e
     }
 
+    proof fn lemma_change(z: Reading, y: Reading) {
+    }
+
     proof fn lemma_attends(z: Reading, units: nat, f: nat, ins: Seq<Seq<Tensor>>) {
         assert(z.words(units, f) + Self::more(z) =~= z.words(units, f));
         assert(each(Self::change(z), ins[0][0]) =~= ins[0][0]);
@@ -191,6 +204,9 @@ impl Attends for AttendScaled {
     open spec fn change(z: Reading) -> spec_fn(real) -> real {
         |e: real|
             e * (root(2, z.dim as nat as real)->Some_0 / root(2, z.divisor as nat as real)->Some_0)
+    }
+
+    proof fn lemma_change(z: Reading, y: Reading) {
     }
 
     proof fn lemma_attends(z: Reading, units: nat, f: nat, ins: Seq<Seq<Tensor>>) {
@@ -252,7 +268,7 @@ pub open spec fn is_attention<A: Attends>(x: SplitAxis, o: OpId, z: Reading, uni
 }
 
 /// Checks `is_attention` for `heads` query heads and `keys` key heads.
-fn check_attention<A: Attends>(
+pub(super) fn check_attention<A: Attends>(
     x: &SplitAxis,
     o: u64,
     z: Reading,
@@ -325,7 +341,7 @@ pub open spec fn heads_fit(z: Reading, units: nat, ins: Seq<Seq<Tensor>>) -> boo
 }
 
 /// What an op that `is_attention` computes.
-proof fn lemma_attention_means<O: At<A, T>, A: Attends, T>(
+pub(super) proof fn lemma_attention_means<O: At<A, T>, A: Attends, T>(
     x: SplitAxis,
     o: OpId,
     z: Reading,
@@ -734,7 +750,7 @@ pub open spec fn cuts_fit(c: (Cuts, Cuts), z: Reading) -> bool {
 }
 
 /// **Changing the entries of a cut of the queries gives the cut of the changed queries.**
-proof fn lemma_each_cut(c: Cuts, g: spec_fn(real) -> real, q: Tensor, k: int)
+pub(super) proof fn lemma_each_cut(c: Cuts, g: spec_fn(real) -> real, q: Tensor, k: int)
     requires
         c.wf(),
         0 <= k < c.n(),
@@ -799,7 +815,7 @@ proof fn lemma_attention_part(c: (Cuts, Cuts), z: Reading, q: Tensor, ins: Seq<S
 }
 
 /// The length of the whole value.
-proof fn lemma_attended_all_len(
+pub(super) proof fn lemma_attended_all_len(
     z: Reading,
     units: nat,
     q: Tensor,
@@ -819,7 +835,12 @@ proof fn lemma_attended_all_len(
 }
 
 /// The length of one place's value.
-proof fn lemma_attended_len(h: Heads, q: Tensor, kv: (Seq<Tensor>, Seq<Tensor>), at: Seq<nat>)
+pub(super) proof fn lemma_attended_len(
+    h: Heads,
+    q: Tensor,
+    kv: (Seq<Tensor>, Seq<Tensor>),
+    at: Seq<nat>,
+)
     ensures
         attended(h, q, kv.0, kv.1, at).len() == h.heads * h.dim,
 {

@@ -1,0 +1,8 @@
+# Control: verified startup does not ask whether the token that a step takes on the device reaches the program through its join alone; check_fed_token must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-fed-join-unasked"]
+site = "runtime/execution/src/session/startup/fed_token.rs::check_fed_token"
+[[planted_features.expect."PF-coral-runtime-execution.mut-fed-join-unasked".edit]]
+file = "runtime/execution/src/session/startup/fed_token.rs"
+fn = "check_fed_token"
+replace = 'if let Err(e) = check_join_apart(d, links) {'
+with = 'if let Err(e) = Ok::<(), coral_plan_ir::word_join::JoinRefusal>(()) {'

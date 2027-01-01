@@ -1,0 +1,8 @@
+# Control: The slots of the step are not held against the positions that requests had before it, so a row of the step may stand where an old one is read. Verus refuses lemma_row_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-over-an-old-row"]
+site = "std/lowerings/stablehlo/src/proofs/last_rows_behind.rs::lemma_row_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-over-an-old-row".edit]]
+file = "std/lowerings/stablehlo/src/proofs/last_rows_behind.rs"
+fn = "stores_the_step"
+replace = '&& y.own_placed(w) && y.old_kept(w)'
+with = '&& y.own_placed(w)'

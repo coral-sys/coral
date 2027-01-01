@@ -1,0 +1,12 @@
+# Control: A refusal behind a call that the driver took is told as one that changed nothing.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-late-refusal-is-harmless"]
+site = "std/backends/compiled/src/seam/stopped.rs::told_after"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-late-refusal-is-harmless".edit]]
+file = "std/backends/compiled/src/seam/stopped.rs"
+fn = "told_after"
+replace = '''
+Err(OwnerError::Refused(why)) => Err(CallStopped::Lost(Cause::Refusal(Box::new(why)))),
+'''
+with = '''
+Err(OwnerError::Refused(why)) => Err(CallStopped::Refused(refusal(&why))),
+'''

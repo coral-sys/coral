@@ -121,7 +121,9 @@ impl CoversWire {
                 *count == n && rank < n
             }
             (PartPatternWire::AllRanks { count }, PartNeedWire::AllRanks { count: n }) => {
-                *count == n && self.ops.len() == need.ops.len()
+                // The step that has to follow is no part of the unit, and the need lists it.
+                let listed = self.ops.len() + usize::from(self.followed_by.is_some());
+                *count == n && listed == need.ops.len()
             }
             (PartPatternWire::ByRows { count }, PartNeedWire::ByRows { count: n })
             | (PartPatternWire::Alike { count }, PartNeedWire::Alike { count: n }) => *count == n,
@@ -690,6 +692,29 @@ mod tests {
             asked(&[0, 1], PartNeedWire::Whole),
             Some(("t/add".into(), 1))
         );
+    }
+
+    /// An entry over all ranks that wants a step to follow is asked with that step behind its own,
+    /// and covers its own alone.
+    #[test]
+    fn an_entry_over_all_ranks_sees_the_step_that_has_to_follow() {
+        let p = policy();
+        let mut last = entry("t/last", &["add", "norm"]);
+        last.covers.parts = vec![PartPatternWire::AllRanks { count: 2 }];
+        last.covers.followed_by = Some(("mul".into(), vec![]));
+        let c = catalog(vec![last]);
+        let asked = |ops: &[u64]| {
+            let part = PartNeedWire::AllRanks { count: 2 };
+            let need = NeedWire {
+                part,
+                ..need(&p, ops)
+            };
+            chosen(&c, &need).ok()
+        };
+        assert_eq!(asked(&[0, 1, 2]), Some(("t/last".into(), 2)));
+        for ops in [&[0, 1][..], &[0, 1, 1], &[0, 1, 2, 2]] {
+            assert_eq!(asked(ops), None, "{ops:?}");
+        }
     }
 
     /// The lines of [`CoversWire::mismatches`] and the match go together: none where the entry

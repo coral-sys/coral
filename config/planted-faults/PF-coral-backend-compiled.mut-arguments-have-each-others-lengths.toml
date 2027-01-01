@@ -1,0 +1,12 @@
+# Control: The lengths of the arguments stand in the other order.
+[planted_features.expect."PF-coral-backend-compiled.mut-arguments-have-each-others-lengths"]
+site = "std/backends/compiled/src/seam/lies.rs::lens_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-arguments-have-each-others-lengths".edit]]
+file = "std/backends/compiled/src/seam/lies.rs"
+fn = "lens_of"
+replace = '''
+        r.push(bytes(&takes[r.len()].array));
+'''
+with = '''
+        r.push(bytes(&takes[takes.len() - 1 - r.len()].array));
+'''

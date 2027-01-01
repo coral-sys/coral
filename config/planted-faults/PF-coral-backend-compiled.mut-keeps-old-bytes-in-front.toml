@@ -1,0 +1,11 @@
+# Control: What the host writes into a slot goes behind the bytes that it had.
+[planted_features.expect."PF-coral-backend-compiled.mut-keeps-old-bytes-in-front"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledSlot::fill"
+[[planted_features.expect."PF-coral-backend-compiled.mut-keeps-old-bytes-in-front".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "fill"
+replace = '''
+        self.bytes.clear();
+'''
+with = '''
+'''

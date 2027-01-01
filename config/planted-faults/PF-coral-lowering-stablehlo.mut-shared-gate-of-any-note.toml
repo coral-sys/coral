@@ -1,0 +1,8 @@
+# Control: the gate may be made with another line of weights than the note of the sum names. Verus refuses is_the_gate.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-gate-of-any-note"]
+site = "std/lowerings/stablehlo/src/checked/routed/shared.rs::is_the_gate"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-gate-of-any-note".edit]]
+file = "std/lowerings/stablehlo/src/checked/routed/shared.rs"
+fn = "is_the_gate"
+replace = 'if own.0 == row.0 && by.0 == share.0 && value.0 == gate.0 {'
+with = 'if own.0 == row.0 && value.0 == gate.0 {'

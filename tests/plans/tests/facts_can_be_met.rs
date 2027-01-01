@@ -1,7 +1,7 @@
 //! **Can the facts that a served kernel promises all hold at once?** For each contract that a card
-//! runs, of each served target but DeepSeek-V4's two, and that leaves integer facts: words are
-//! looked for that meet what its first event asks and keep what each event leaves, where only the
-//! words that the event may write can change. Asked at the least, the middle and the largest
+//! runs, of each served target but DeepSeek-V4's two on GPUs, and that leaves integer facts: words
+//! are looked for that meet what its first event asks and keep what each event leaves, where only
+//! the words that the event may write can change. Asked at the least, the middle and the largest
 //! numbers of a launch. A contract whose facts contradict each other would make every check that
 //! goes by them say yes to anything.
 //!
@@ -14,13 +14,16 @@
 //! against what the operator's definition says of its values, and one that is of no form known here
 //! turns the test red.
 //!
-//! *Not asked:* DeepSeek-V4, whose boxes take the search far longer than a day's test may; launches
-//! of the host, and copies between two GPUs.
+//! *Not asked:* DeepSeek-V4 on GPUs, whose boxes take the search far longer than a day's test may;
+//! launches of the host, and copies between two GPUs.
 #![allow(
     clippy::expect_used,
     clippy::panic,
     reason = "a test: a broken setup must stop it"
 )]
+use coral_kernel_tpu::binaries::ranks::pictures_5376::BUILT_FOR_PICTURES;
+use coral_kernel_tpu::binaries::ranks::width_5376::BUILT_FOR;
+use coral_model_gemma3::config::Gemma3Config;
 use coral_plan_ir::data::*;
 use coral_plan_verifier::from_wire::deployment_of;
 use coral_spec::model::value::WordKindData;
@@ -197,6 +200,9 @@ fn value_keeps(op: &str, with: &[u64], fact: &AssertData) -> Option<bool> {
     let (least, most, different) = match (op, with) {
         // A token of the vocabulary, or -1 where the settings leave none (`Sample`).
         ("coral/sample", [vocab]) => (-1, i64::try_from(*vocab).ok()? - 1, 1),
+        // A token of the vocabulary, whatever the step before left: token 0 in the place of all
+        // else (`legal_or_zero`, std/ops/dense/src/feed_token.rs).
+        ("coral/feed-word", [vocab]) => (0, i64::try_from(*vocab).ok()? - 1, 1),
         // Different experts below the count: proved of all that the operator accepts
         // (`lemma_choice_names_different_experts`, std/ops/dense/src/experts/choice.rs).
         ("coral/expert-choice", [experts, chosen, ..]) => (
@@ -294,6 +300,35 @@ fn copies_pages(p: &PlanData, d: &DeploymentData) -> bool {
     })
 }
 
+/// `k` with one fact that it leaves turned into its opposite beside it, for each such fact that has
+/// no guard and reads a word: no words keep the two.
+fn contradicted(k: &ContractData) -> impl Iterator<Item = (AffineData, ContractData)> + '_ {
+    let of = k.events.iter().enumerate();
+    let of = of.flat_map(|(e, v)| v.int_post.iter().map(move |a| (e, a)));
+    of.filter_map(|(e, a)| {
+        let mut opposite = a.clone();
+        let AssertData::AllHold {
+            guards, conclusion, ..
+        } = &mut opposite
+        else {
+            return None;
+        };
+        if !guards.is_empty() || conclusion.words.is_empty() {
+            return None;
+        }
+        // Not (t >= 0) is -t - 1 >= 0.
+        let l = &mut conclusion.linear;
+        l.constant = -l.constant - 1;
+        l.terms.iter_mut().for_each(|x| x.0 = -x.0);
+        assert!(l.stride_terms.is_empty(), "a stride in a fact");
+        conclusion.words.iter_mut().for_each(|x| x.0 = -x.0);
+        let term = conclusion.clone();
+        let mut k = k.clone();
+        k.events[e].int_post.push(opposite);
+        Some((term, k))
+    })
+}
+
 /// Asks every contract of `d`, whose declarations `names` says; prints N of M, and gives what is
 /// not met.
 fn ask(name: &str, d: &DeploymentData, names: &[String]) -> Vec<String> {
@@ -357,6 +392,13 @@ fn ask(name: &str, d: &DeploymentData, names: &[String]) -> Vec<String> {
             .collect()
     });
     let (mut met, mut values, mut odd) = (0, 0, BTreeMap::<String, usize>::new());
+    for (form, n) in &list {
+        let (c, k, params) = &asked[**n];
+        let facts: usize = k.events.iter().map(|e| e.int_post.len()).sum();
+        let tried = numbers(k, params);
+        let same = form_of.iter().filter(|f| f == form).count();
+        println!("FACTS AT {name}: contract {c}, {}, and {} with the same text: {facts} facts, {tried:?} {:?}", names[*c as usize], same - 1, answers[form]);
+    }
     for ((c, k, _), form) in asked.iter().zip(&form_of) {
         // Numbers at which the contract cannot be asked are no step's.
         let all: Vec<&Found> = answers[form]
@@ -399,14 +441,104 @@ fn ask(name: &str, d: &DeploymentData, names: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// The targets whose names begin with `card`, one after the other, but DeepSeek-V4's.
-fn on(card: &str) {
-    let (mut odd, mut left_out, mut n) = (vec![], vec![], 0);
+/// The contracts of `d` that a card runs and that leave integer facts, each with the ranges of its
+/// plan's numbers.
+fn with_facts(d: &DeploymentData) -> BTreeMap<u64, &[(i64, i64)]> {
+    let host = |x: u64| matches!(d.devices[x as usize].kind, DeviceKindData::Host);
+    let mut all: BTreeMap<u64, &[(i64, i64)]> = BTreeMap::new();
+    for p in &d.plans {
+        for c in p.units.iter().map(|u| u.contract.0) {
+            let events = &d.contracts[c as usize].events;
+            let mut launches = events.iter().flat_map(|e| &e.launches);
+            let of_a_card = launches.all(|l| l.peer.is_none() && !host(l.device));
+            if of_a_card && events.iter().any(|e| !e.int_post.is_empty()) {
+                all.entry(c).or_insert(&p.frame.params);
+            }
+        }
+    }
+    all
+}
+
+/// Plants two contradictions in `k`, which is `what`, at its largest numbers: a fact with its
+/// opposite, and an expert's number that is below their count and at least that, where there is a
+/// choice of experts. `None` if the search sees both.
+fn planted_in(
+    d: &DeploymentData,
+    k: &ContractData,
+    params: &[(i64, i64)],
+    what: &str,
+) -> Option<String> {
+    let tried = numbers(k, params);
+    let most = tried.last().expect("numbers at which it can be asked");
+    let seen = |k: &ContractData| match at_numbers(k, most) {
+        Found::No(why) => Some(why),
+        _ => None,
+    };
+    let Some(why) = contradicted(k).find_map(|(_, k)| seen(&k)) else {
+        return Some(what.to_string());
+    };
+    println!("FACTS PLANTED {what}: {why}");
+    let ops = k.body.iter().map(|b| &d.policy.ops[b.op as usize]);
+    let op = ops.into_iter().find(|op| op.id == "coral/expert-choice")?;
+    let experts = i64::try_from(op.attributes[0]).expect("a count");
+    let is =
+        |t: &AffineData| t.linear.constant == -experts && t.words.len() == 1 && t.words[0].0 == 1;
+    let of = contradicted(k).find(|(t, _)| is(t));
+    let no = of.is_some_and(|(_, k)| seen(&k).is_some());
+    println!("FACTS EXPERTS {what}: below {experts} and at least {experts}, seen: {no}");
+    (!no).then(|| format!("the experts of {what}"))
+}
+
+/// Plants contradictions in one contract of each text of facts ([`text_of`], [`planted_in`]), and
+/// gives those in which one was not seen.
+fn plant_in_each(name: &str, d: &DeploymentData, names: &[String]) -> Vec<String> {
+    let with = with_facts(d);
+    let mut texts = HashSet::new();
+    let of_a_new_text = |(c, params): &(&u64, &&[(i64, i64)])| {
+        texts.insert(text_of(&d.contracts[**c as usize], params))
+    };
+    let all: Vec<(u64, &[(i64, i64)])> = (with.iter().filter(of_a_new_text))
+        .map(|(c, params)| (*c, *params))
+        .collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let one = || {
+        let mut unseen = vec![];
+        while let Some((c, params)) =
+            all.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+        {
+            let what = format!("{name}: contract {c}, {}", names[*c as usize]);
+            unseen.extend(planted_in(d, &d.contracts[*c as usize], params, &what));
+        }
+        unseen
+    };
+    let unseen: Vec<String> = std::thread::scope(|s| {
+        let hands = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+        let hands: Vec<_> = (0..hands).map(|_| s.spawn(one)).collect();
+        let said = hands.into_iter().map(|h| h.join().expect("no panic"));
+        said.flatten().collect()
+    });
+    println!(
+        "FACTS PLANTED {name}: in {} contracts, one of each text of the {} with facts; not seen: {unseen:?}",
+        all.len(),
+        with.len()
+    );
+    unseen
+}
+
+/// The targets that are not asked: DeepSeek-V4 on four GPUs, whose boxes take the search far longer
+/// than a day's test may. By name, since the same model on the mesh takes it a moment: of its
+/// contracts only those of the fed token and of the sampler promise whole numbers.
+const TOO_LONG: [&str; 2] = ["h100-deepseek4", "h100-deepseek4-drafts"];
+
+/// The targets whose names begin with `card`, one after the other, but [`TOO_LONG`]: each that is
+/// listed (`none_left_out`).
+fn on(card: &str, plants: bool) {
+    let (mut odd, mut left_out, mut asked) = (vec![], vec![], vec![]);
     for (t, text) in as_started::TARGETS
         .iter()
         .filter(|(t, _)| t.name.starts_with(card))
     {
-        if t.name.contains("deepseek4") {
+        if TOO_LONG.contains(&t.name) {
             left_out.push(t.name);
             continue;
         }
@@ -419,15 +551,38 @@ fn on(card: &str) {
             .map(|o| {
                 o.as_ref()
                     .map_or("a contract without a declaration".into(), |o| {
-                        format!("{} {}{:?}", o.name, o.variant, o.sizes)
+                        let Some(join) = &o.join else {
+                            return format!("{} {}{:?}", o.name, o.variant, o.sizes);
+                        };
+                        // A merged unit goes by its parts.
+                        let mut parts = vec![];
+                        for part in &join.parts {
+                            if !parts.contains(&part.origin.name.as_str()) {
+                                parts.push(&part.origin.name);
+                            }
+                        }
+                        format!("{} parts, {}", join.parts.len(), parts.join(" "))
                     })
             })
             .collect();
-        odd.extend(ask(t.name, &deployment_of(made.plans.deployment), &names));
-        n += 1;
+        let d = deployment_of(made.plans.deployment);
+        if plants {
+            let unseen = plant_in_each(t.name, &d, &names);
+            odd.extend(
+                unseen
+                    .iter()
+                    .map(|x| format!("no contradiction seen in {x}")),
+            );
+        }
+        odd.extend(ask(t.name, &d, &names));
+        asked.push(t.name);
     }
-    println!("FACTS ASKED {n} targets on {card}; not asked: {left_out:?}");
-    assert!(n > 2, "{n} targets on {card}");
+    println!(
+        "FACTS ASKED {} targets on {card}: {asked:?}; not asked: {left_out:?}",
+        asked.len()
+    );
+    as_started::none_left_out(card, &[&asked[..], &left_out].concat()).expect("each is asked");
+    assert!(!asked.is_empty(), "nothing is asked on {card}");
     assert!(
         odd.is_empty(),
         "contracts whose facts are not shown to hold at once:\n{}",
@@ -438,13 +593,246 @@ fn on(card: &str) {
 #[test]
 #[ignore = "a minute and more in a release build; coral-main-daily runs it"]
 fn what_a_kernel_of_an_h100_promises_can_all_be_true() {
-    on("h100");
+    on("h100", false);
 }
 
 #[test]
 #[ignore = "a minute and more in a release build; coral-main-daily runs it"]
 fn what_a_kernel_of_an_mi210_promises_can_all_be_true() {
-    on("mi210");
+    on("mi210", false);
+}
+
+/// Contradictions are planted in one contract of each text of facts.
+#[test]
+#[ignore = "three minutes in a release build; coral-main-daily runs it"]
+fn what_a_program_of_the_mesh_promises_can_all_be_true() {
+    on("tpu", true);
+}
+
+/// The contracts over eight ranks of a mesh that no served target launches yet, those of Gemma 3
+/// 27B, each with its row and the pages of its store: what they ask of a launch is asked here, by
+/// their declarations alone.
+const UNSERVED: &[(&str, u64, i64)] = &[
+    ("all_embeds_by_rows", 0, 0),
+    ("all_scales", 0, 0),
+    ("all_norms_of_heads", 0, 0),
+    ("all_norms_of_heads", 1, 0),
+    ("all_gelu_gates", 0, 0),
+    ("all_keep", 2, BUILT_FOR[0] as i64),
+    ("all_keep", 3, BUILT_FOR_PICTURES[0] as i64),
+    ("all_attend_scaled", 0, BUILT_FOR[0] as i64),
+    ("all_attend_scaled", 1, BUILT_FOR_PICTURES[0] as i64),
+    ("all_keep_slid", 0, BUILT_FOR[1] as i64),
+    ("all_attend_slid", 0, BUILT_FOR[1] as i64),
+    ("all_embeds_fed_by_rows", 0, 0),
+    ("all_feeds_once", 1, 0),
+];
+
+/// Those of a step of Gemma 3 27B that holds a picture's rows, and the first operator of one that
+/// holds none.
+const WITH_PICTURES: &[(&str, u64, i64)] = &[
+    ("all_embeds_none_auxiliary", 0, 0),
+    ("all_embeds_auxiliary", 0, 0),
+    ("all_keep_slid", 1, BUILT_FOR_PICTURES[0] as i64),
+    ("all_attend_slid", 1, BUILT_FOR[1] as i64),
+    ("all_attend_group", 0, BUILT_FOR_PICTURES[0] as i64),
+    ("all_attend_group_slid", 0, BUILT_FOR[1] as i64),
+];
+
+/// Declaration `row` of the mesh's kernel `name` at a step of so many rows and requests, over a
+/// store of `pages` pages.
+fn of_the_mesh(
+    name: &str,
+    row: u64,
+    pages: i64,
+    (rows, requests): (i64, i64),
+) -> (ContractData, Vec<(i64, i64)>) {
+    use coral_kernel_tpu::declared::{declared, KERNELS};
+    let kernel = KERNELS.iter().find(|k| k.text.name == name);
+    let mut sizes = kernel.expect("a kernel of the mesh").most.to_vec();
+    sizes[0] = rows;
+    match &mut sizes[..] {
+        [_, of_step, of_store] => (*of_step, *of_store) = (requests, pages),
+        // The picks that a step leaves for the next one.
+        [_, kept] => *kept = 64,
+        _ => {}
+    }
+    let said = declared(name, row, &sizes).expect("its declaration");
+    let kernel = coral_plan_kernel_declarations::kernel_of(said).expect("a kernel");
+    (kernel.contract, kernel.params)
+}
+
+/// The least, the middle and the largest numbers of `k`. Where one of them alone does not fit, as
+/// the rows of a table for a step of 32 requests, it is the largest.
+fn three_numbers(k: &ContractData, params: &[(i64, i64)]) -> Vec<Vec<i64>> {
+    let one = |p: Vec<i64>| {
+        let fits = |p: &Vec<i64>| {
+            let alone: Vec<(i64, i64)> = p.iter().map(|x| (*x, *x)).collect();
+            !numbers(k, &alone).is_empty()
+        };
+        if fits(&p) {
+            return p;
+        }
+        let raised = (0..p.len()).map(|i| {
+            let mut p = p.clone();
+            p[i] = params[i].1;
+            p
+        });
+        let mut raised = raised.filter(fits);
+        raised.next().unwrap_or_else(|| panic!("no step has {p:?}"))
+    };
+    let at = |of: fn(&(i64, i64)) -> i64| one(params.iter().map(of).collect());
+    let mut all = vec![at(|x| x.0), at(|x| x.0 + (x.1 - x.0) / 2), at(|x| x.1)];
+    all.dedup();
+    all
+}
+
+/// Asks one of them at a step of so many rows and requests, as
+/// [`what_an_unserved_program_of_the_mesh_asks`] says: how many opposites were planted, and how
+/// many of them the search shows to be impossible.
+fn asked_of_the_mesh(name: &str, row: u64, pages: i64, step: (i64, i64)) -> (usize, usize) {
+    let (k, params) = of_the_mesh(name, row, pages, step);
+    let tried = three_numbers(&k, &params);
+    assert_eq!(tried.len(), 3, "{name} {row}: {params:?} {tried:?}");
+    for p in &tried {
+        // The token that a feed gives has its range from the operator, not from the search. A step
+        // without a row, which the first number counts, gives none.
+        let met = match k.events[0].int_post.is_empty() || p[0] == 0 {
+            true => Found::Met,
+            false => Found::MetBesideAValue,
+        };
+        assert_eq!(at_numbers(&k, p), met, "{name} {row} at {p:?}");
+    }
+    // `contradicted` changes what an event leaves, so what this one asks stands there.
+    let mut left = k.clone();
+    left.events[0].int_post = left.events[0].int_pre.clone();
+    let opposites: Vec<ContractData> = contradicted(&left).map(|(_, bad)| bad).collect();
+    let shown = |n: usize| -> bool {
+        let mut both = k.clone();
+        both.events[0].int_pre = opposites[n].events[0].int_post.clone();
+        let Some(AssertData::AllHold { bounds, .. }) = both.events[0].int_pre.last() else {
+            panic!("{name} {row}: opposite {n} is no such fact")
+        };
+        // The numbers at which it says something of a word, the shortest search first, up to one
+        // that shows it to be impossible. The largest are left out: there no row is past the live
+        // ones, and the search is the longest.
+        let says = |p: &&Vec<i64>| bounds.iter().all(|b| linear(b, p, &[]) > 0);
+        let mut said = vec![];
+        for p in tried[..2].iter().filter(says) {
+            said.push(at_numbers(&both, p));
+            if let Some(Found::NeverAsked(_)) = said.last() {
+                return true;
+            }
+        }
+        assert!(
+            !said.is_empty()
+                && !said.contains(&Found::Met)
+                && !said.contains(&Found::MetBesideAValue),
+            "{name} {row}: a fact and its opposite, number {n}, are both met: {said:?}"
+        );
+        false
+    };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let some = || {
+        let take = || next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let mine = std::iter::repeat_with(take).take_while(|n| *n < opposites.len());
+        mine.filter(|n| shown(*n)).count()
+    };
+    let seen: usize = std::thread::scope(|s| {
+        let hands: Vec<_> = (0..4).map(|_| s.spawn(some)).collect();
+        hands.into_iter().map(|h| h.join().expect("no panic")).sum()
+    });
+    let planted = opposites.len();
+    println!("FACTS UNSERVED {name} {row} at {step:?}: met at {tried:?}; of {planted} opposites none met, {seen} shown to be impossible");
+    assert!(
+        planted == 0 || seen > 0,
+        "{name} {row}: no opposite is seen"
+    );
+    (planted, seen)
+}
+
+/// Asks each of `of` at each of `steps`, as [`asked_of_the_mesh`] does.
+fn all_met(of: &'static [(&str, u64, i64)], steps: [(i64, i64); 2]) {
+    let each = of.iter().flat_map(|u| steps.map(|step| (u, step)));
+    let all: Vec<(usize, usize)> = std::thread::scope(|s| {
+        let hands: Vec<_> = each
+            .map(|((name, row, pages), step)| {
+                s.spawn(move || asked_of_the_mesh(name, *row, *pages, step))
+            })
+            .collect();
+        let said = hands.into_iter().map(|h| h.join().expect("no panic"));
+        said.collect()
+    });
+    let planted: usize = all.iter().map(|x| x.0).sum();
+    let seen: usize = all.iter().map(|x| x.1).sum();
+    println!(
+        "FACTS UNSERVED: {} of {} met at three numbers each; {planted} opposites planted, none met, {seen} shown to be impossible",
+        all.len(),
+        of.len() * 2
+    );
+    assert!(planted > 0, "nothing was planted");
+}
+
+/// **What each of them asks can be met**, at the least, the middle and the largest numbers of a
+/// step of 32 rows and of 1,024. Planted: beside each fact without a guard its opposite. No words
+/// meet the two; the search says so where it need not choose, else that it does not know.
+#[test]
+fn what_an_unserved_program_of_the_mesh_asks() {
+    all_met(UNSERVED, [(32, 32), (1_024, 64)]);
+}
+
+/// The same of the steps with a picture, which have 512 rows or 1,024. The words that are found
+/// need not hold a picture: that steps with one meet the facts too says
+/// `tests/one-chip-kernels/tests/ranks_alike/pictures.rs`.
+#[test]
+#[ignore = "three minutes in a release build; coral-main-daily runs it"]
+fn what_a_step_with_a_picture_asks() {
+    all_met(WITH_PICTURES, [(512, 64), (1_024, 64)]);
+}
+
+/// The same of the encoder's programs, which are made for one picture: with none and with one.
+#[test]
+fn what_the_encoder_of_a_picture_asks() {
+    use coral_kernel_tpu::declared::{declared, KERNELS};
+    let of = |name: &str| name.starts_with("all_picture_");
+    let mut asked = 0;
+    for kernel in KERNELS.iter().filter(|k| of(k.text.name)) {
+        let name = kernel.text.name;
+        let rows = (0..).map_while(|row| declared(name, row, &[1]));
+        for said in rows {
+            let k = coral_plan_kernel_declarations::kernel_of(said).expect("a kernel");
+            for p in three_numbers(&k.contract, &k.params) {
+                assert_eq!(at_numbers(&k.contract, &p), Found::Met, "{name} at {p:?}");
+                asked += 1;
+            }
+        }
+    }
+    println!("FACTS UNSERVED: {asked} of {asked} questions of the encoder met");
+    assert!(asked >= 32, "{asked}");
+}
+
+/// **The scale in the kernel's row is the model's**: the root of 5,376 as `Gemma3Config` rounds it.
+#[test]
+fn the_scale_of_the_embedding_is_the_models() {
+    use coral_plan_schema::read_config::read_config;
+    let text = include_str!("../../../std/models/configs/gemma3_27b.config.json");
+    let mut source = read_config(text.as_bytes()).expect("a config.json");
+    let config = Gemma3Config::read(&mut source).expect("a configuration");
+    let said = coral_kernel_tpu::declared::declared("all_scales", 0, &[32]).expect("a scale");
+    let (numerator, denominator) = config.embed_scale();
+    let (name, words) = &said.ops[0];
+    assert_eq!(*name, "coral/scale");
+    let bf16 = 0;
+    assert_eq!(
+        words[..],
+        [config.hidden, numerator, denominator, bf16].map(Some)
+    );
+    // Planted: the scale of a model half as wide.
+    let other = Gemma3Config {
+        hidden: config.hidden / 2,
+        ..config
+    };
+    assert_ne!(other.embed_scale(), (numerator, denominator));
 }
 
 /// Planted: a kernel that leaves one word that is at least 5 and at most 3. And the same with 7 in
@@ -750,6 +1138,10 @@ fn a_fact_that_an_operator_does_not_keep_is_found() {
         [sample(&holds(1, 0)), sample(&holds(-1, 98))],
         [Some(false); 2]
     );
+    // A fed token is never below 0, where a sampler's may be.
+    let fed = |f: &AssertData| value_keeps("coral/feed-word", &[100], f);
+    assert_eq!([fed(&holds(1, 0)), fed(&holds(-1, 99))], [Some(true); 2]);
+    assert_eq!([fed(&holds(1, -1)), fed(&holds(-1, 98))], [Some(false); 2]);
     let choice = |f: &AssertData| value_keeps("coral/expert-choice", &[64, 6, 0, 1, 1], f);
     assert_eq!(
         [

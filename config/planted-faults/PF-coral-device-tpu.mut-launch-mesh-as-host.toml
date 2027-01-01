@@ -1,0 +1,8 @@
+# Control: Only a launch on the first device of the table is asked for its program, and a launch on the mesh is let through.
+[planted_features.expect."PF-coral-device-tpu.mut-launch-mesh-as-host"]
+site = "std/devices/tpu/src/target.rs::launch_without"
+[[planted_features.expect."PF-coral-device-tpu.mut-launch-mesh-as-host".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "launch_without"
+replace = 'if is_running_program(devices, x) &&'
+with = 'if x.device == 0 && is_running_program(devices, x) &&'

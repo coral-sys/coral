@@ -1,0 +1,8 @@
+# Control: a unit may store what it computes under the name of another chip's copy of the node, so one chip's join as the other's; output_ok must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-out-other-chips-copy"]
+site = "plan/units/src/bindings.rs::output_ok"
+[[planted_features.expect."PF-coral-plan-units.mut-out-other-chips-copy".edit]]
+file = "plan/units/src/bindings.rs"
+fn = "output_ok"
+replace = 'node_eq(&t.node, &b.body_nodes[bi as usize])'
+with = 't.node.base.0 == b.body_nodes[bi as usize].base.0'

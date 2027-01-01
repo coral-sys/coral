@@ -1,0 +1,8 @@
+# Control: The writer exchanges the arrays of two arguments. Verus refuses append_arguments: the lines are not those of the data in their order.
+[planted_features.expect."PF-coral-plan-program-head.mut-head-arguments-exchanged"]
+site = "plan/program-head/src/head.rs::append_arguments"
+[[planted_features.expect."PF-coral-plan-program-head.mut-head-arguments-exchanged".edit]]
+file = "plan/program-head/src/head.rs"
+fn = "append_arguments"
+replace = 'append_argument(out, &s[i], Ghost(more));'
+with = 'append_argument(out, &s[if s.len() == 2 { 1 - i } else { i }], Ghost(more));'

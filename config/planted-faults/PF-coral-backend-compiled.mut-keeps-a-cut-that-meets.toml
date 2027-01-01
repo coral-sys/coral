@@ -1,0 +1,12 @@
+# Control: A cut of a host copy stays though an upload has changed its bytes.
+[planted_features.expect."PF-coral-backend-compiled.mut-keeps-a-cut-that-meets"]
+site = "std/backends/compiled/src/seam/memory/settle.rs::RangeContents::forget_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-keeps-a-cut-that-meets".edit]]
+file = "std/backends/compiled/src/seam/memory/settle.rs"
+fn = "forget_of"
+replace = '''
+            if of.meets(span) {
+'''
+with = '''
+            if false {
+'''

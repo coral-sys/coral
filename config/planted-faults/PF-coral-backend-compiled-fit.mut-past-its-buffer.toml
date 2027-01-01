@@ -1,0 +1,8 @@
+# Control: An array may go past its buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-past-its-buffer"]
+site = "std/backends/compiled-fit/src/apart.rs::check_inside"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-past-its-buffer".edit]]
+file = "std/backends/compiled-fit/src/apart.rs"
+fn = "check_inside"
+replace = 'if !check_range_in_buffer(f, p.buffer, &from, &none, 1, p.len, steps) {'
+with = 'if false && !check_range_in_buffer(f, p.buffer, &from, &none, 1, p.len, steps) {'

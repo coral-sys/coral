@@ -1,0 +1,12 @@
+# Control: a write is said to lie in the one buffer of its cells though a write unit of it lies in another, and a store that it meets there does not see it. only_of must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-only-buffer-of-the-cells"]
+site = "plan/devices/src/declared/joining.rs::only_of"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-only-buffer-of-the-cells".edit]]
+file = "plan/devices/src/declared/joining.rs"
+fn = "only_of"
+replace = '''
+    if check_all_in(&v.cells, n) && check_all_in(&v.write_units, n) {
+'''
+with = '''
+    if check_all_in(&v.cells, n) {
+'''

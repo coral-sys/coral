@@ -23,6 +23,10 @@ use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::plugin::decode::DecodeSpec;
 use coral_plan_ir::plugin::links::Links;
 #[cfg(verus_keep_ghost)]
+use coral_plan_ir::plugin::links::feeds;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::eval::Tensor;
+#[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
     ClientOutput, chain_ok, comes_before, gave, output_has_token, output_tokens_in_order,
     tokens_placed,
@@ -60,7 +64,7 @@ use coral_runtime_plugin::plugin::request_map::reach::{
     lemma_last_input_in_chain,
 };
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::plan_verifier::SemanticsEnv;
+use coral_spec::execution::plan_verifier::{Deployment, SemanticsEnv};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::{EdgeId, GraphNodeId, StageId, StepId, ValueId};
 #[cfg(verus_keep_ghost)]
@@ -130,12 +134,16 @@ impl<O: OpList> DecodeSpec<O> for OneAnswer {
         token_links_exec(w)
     }
 
-    /// Nothing beside what a library checks of every rule.
+    /// No step takes its token from the device. Beside it nothing that a library does not check of
+    /// every rule.
     open spec fn matches_deployment(w: Seq<nat>, d: DeploymentData) -> bool {
-        true
+        token_links(w).feed is None
     }
 
     fn check_matches_deployment(w: &[u64], d: &DeploymentData) -> (r: Result<(), &'static str>) {
+        if token_links_exec(w).feed.is_some() {
+            return Err("this rule takes no token from the device");
+        }
         Ok(())
     }
 }
@@ -391,6 +399,20 @@ impl<O: OpList> StepRule<O> for OneAnswer {
         cx: coral_spec::model::eval::CodecEnv,
         j: int,
     ) {
+    }
+
+    /// No step of it takes its token from the device: its links have no feed edge.
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    ) {
+        reveal(rule_checked);
+        reveal(feeds);
     }
 
     fn feed_check(

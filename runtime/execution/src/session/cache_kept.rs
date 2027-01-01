@@ -4,14 +4,15 @@
 //!
 //! Two facts are combined here. The plan verifier (`cache_writes_at_slots`) says that an event
 //! stores into row `v` of a kept cache only at a token whose slot word is the last cell that the
-//! row stands for (`v` itself if each cell has a row), by the slot table that the event's own
+//! row stands for (`v` itself if each cell has a row), by the slot table that the write's own
 //! `Apart` fact names. The record check (`cells_match`) says what that table holds: the cells of
 //! the steps that the record runs, and -1. So no event stores into a row that belongs to no new
 //! step.
 //!
-//! With several stores of pages, a record has a slot table for each. Verified startup says that an
-//! event which stores into a cache states cache facts of that cache's store alone (`writers_on`).
-//! So the block table that a fact names tells whose slots the event reads.
+//! With several stores of pages, a record has a slot table for each, and one event may store into
+//! several stores. Verified startup says that a write which stores into a cache has facts of that
+//! cache's store alone for its own (`writers_on`). So the block table that the fact names tells
+//! whose slots the write goes by (`table_of::lemma_stored_by_table`).
 //!
 //! Only finished records are covered, since their events met their contracts
 //! (`lemma_finished_invocations`).
@@ -24,18 +25,18 @@
 //! it from verified startup, the record check and the copies.
 #[cfg(verus_keep_ghost)]
 use {
-    super::cache_slots::lemma_fact_den,
     super::values_in_memory::record_misses,
     coral_runtime_table_checks::batch::Batch,
     coral_runtime_table_checks::staged_facts::apart_kv::{KvIds, kv_fact, lemma_kv_token},
     coral_runtime_table_checks::staged_facts::cell_facts::{lemma_slot_is_new, no_new_step},
     coral_runtime_table_checks::staged_facts::record_cells::{CellTables, BatchPages, cells_match},
-    coral_runtime_table_checks::staged_facts::table_of::{event_on, facts_on_table, writers_on},
+    coral_runtime_table_checks::staged_facts::table_of::{
+        event_on, fact_over, lemma_stored_by_table, writers_on, writes_on,
+    },
     coral_runtime_table_checks::staged_facts::table_words::{is_table, SpecTableShape},
     coral_math::blocks::closing_place,
     coral_plan_ir::bounds::{input_bounds_ok, lemma_bounds_unit},
     coral_plan_ir::data::DeploymentData,
-    coral_plan_dataflow::cache_writers::event_off_cache,
     coral_plan_dataflow::restored_unit::by_number,
     coral_plan_dataflow::kept_cache_writes::*,
     coral_spec::execution::plan_verifier::*,
@@ -113,21 +114,8 @@ pub open spec fn slots_checked(
         ) ==> exists|it: (KvIds, CellTables)| #[trigger] slots_if(d, r, n, (u, j, i), it, on, by)
 }
 
-/// If the `Apart` fact at place `at.2` of event `at.1` of unit `at.0` of the record is a cache
-/// fact, it is over the block table `t`.
-pub closed spec fn fact_over(
-    d: Deployment,
-    st: PlanInvocation,
-    at: (int, int, int),
-    t: SpecTableShape,
-) -> bool {
-    forall|ids: KvIds|
-        contract_of(d, st.plan, at.0).events[at.1].int_pre[at.2] == #[trigger] kv_fact(ids)
-            ==> is_table(t, ids.block)
-}
-
-/// If the cache facts of an event of record `n` are over the table `on.1`, none of its tokens names
-/// a row that belongs to no new step.
+/// If a fact of an event of record `n` is over the table `on.1`, none of its tokens names a row
+/// that belongs to no new step.
 proof fn lemma_no_token(
     d: Deployment,
     r: Run,
@@ -144,7 +132,10 @@ proof fn lemma_no_token(
         0 <= at.0 < r.invocations[n].units.len(),
         0 <= at.1 < r.invocations[n].units[at.0].events.len(),
         0 <= it.0 < contract_of(d, r.invocations[n].plan, at.0).events[at.1].int_pre.len()
-            ==> fact_over(d, r.invocations[n], (at.0, at.1, it.0), on.1),
+            ==> fact_over(
+            contract_of(d, r.invocations[n].plan, at.0).events[at.1].int_pre[it.0],
+            on.1,
+        ),
     ensures
         !names_at(
             contract_of(d, r.invocations[n].plan, at.0).events[at.1],
@@ -165,92 +156,11 @@ proof fn lemma_no_token(
             assert(names_slots(e.int_pre[it.0]));
         }
         reveal(slots_if);
+        reveal(fact_over);
         assert(is_table(on.1, x.0.block));
         reveal(slots_at);
         lemma_kv_token(m, st.args, x.0, it.1, on.2);
         lemma_slot_is_new(m, st.args, by.0, by.1, x.1, it.1, on.2);
-    }
-}
-
-/// An event that stores nothing into the cache's buffer stores nothing into its row `v`.
-proof fn lemma_event_off(
-    dx: DeploymentData,
-    r: Run,
-    n: int,
-    at: (int, int),
-    cv: (PagedCacheLayout, int),
-)
-    requires
-        invocation_physical(dx.den(), r.invocations[n]),
-        event_off_cache(
-            dx.den(),
-            r.invocations[n].plan,
-            contract_of(dx.den(), r.invocations[n].plan, at.0).events[at.1],
-            cv.0,
-        ),
-        cached_position_bytes(r.invocations[n].args, cv.0, cv.1).subset_of(
-            buffer_bytes(
-                r.invocations[n].args,
-                dx.den().plans[r.invocations[n].plan as int].frame,
-                cv.0.layout.pool,
-            ),
-        ),
-        0 <= at.0 < r.invocations[n].units.len(),
-        0 <= at.1 < r.invocations[n].units[at.0].events.len(),
-    ensures
-        r.invocations[n].units[at.0].events[at.1].stores.disjoint(
-            cached_position_bytes(r.invocations[n].args, cv.0, cv.1),
-        ),
-{
-    let (d, st) = (dx.den(), r.invocations[n]);
-    let (c, v) = cv;
-    let e = contract_of(d, st.plan, at.0).events[at.1];
-    let ev = st.units[at.0].events[at.1];
-    assert(event_ok(e, st.args, ev) && ints_hold(e.int_pre, ev.m0, st.args) && args_ok(
-        d,
-        st.plan,
-        st.args,
-    )) by {
-        reveal(invocation_physical);
-    }
-    reveal(event_off_cache);
-    assert forall|y: Addr|
-        !(ev.stores.contains(y) && cached_position_bytes(st.args, c, v).contains(y)) by {
-        if ev.stores.contains(y) && cached_position_bytes(st.args, c, v).contains(y) {
-            assert(views_write_bytes(ev.m0, st.args, e.writes).contains(y));
-        }
-    }
-}
-
-/// The event states cache facts over table `t` alone, also in the contract's specification.
-proof fn lemma_facts_over(dx: DeploymentData, st: PlanInvocation, at: (int, int), t: SpecTableShape)
-    requires
-        input_bounds_ok(dx),
-        st.plan < dx.den().plans.len(),
-        0 <= at.0 < dx.den().plans[st.plan as int].units.len(),
-        0 <= at.1 < contract_of(dx.den(), st.plan, at.0).events.len(),
-        facts_on_table(
-            dx.contracts@[dx.plans@[st.plan as int].units@[at.0].contract.0 as int].events@[at.1].int_pre@,
-            t,
-        ),
-    ensures
-        forall|i: int|
-            0 <= i < contract_of(dx.den(), st.plan, at.0).events[at.1].int_pre.len()
-                ==> #[trigger] fact_over(dx.den(), st, (at.0, at.1, i), t),
-{
-    assert forall|i: int|
-        0 <= i < contract_of(
-            dx.den(),
-            st.plan,
-            at.0,
-        ).events[at.1].int_pre.len() implies #[trigger] fact_over(
-        dx.den(),
-        st,
-        (at.0, at.1, i),
-        t,
-    ) by {
-        lemma_fact_den(dx, st.plan as int, (at.0, at.1, i));
-        reveal(facts_on_table);
     }
 }
 
@@ -315,25 +225,17 @@ pub proof fn lemma_row_kept(
         assert(event_on(dx, (q, u, j), c, t)) by {
             reveal(writers_on);
         }
-        reveal(event_on);
-        if event_off_cache(d, st.plan, contract_of(d, st.plan, u).events[j], c) {
-            lemma_event_off(dx, r, n, (u, j), cv);
-        } else {
-            lemma_facts_over(dx, st, (u, j), t);
-            assert forall|it: (int, int)|
-                !#[trigger] names_at(
-                    contract_of(d, st.plan, u).events[j],
-                    st.units[u].events[j].m0,
-                    st.args,
-                    it,
-                    w,
-                ) by {
-                if 0 <= it.0 < contract_of(d, st.plan, u).events[j].int_pre.len() {
-                    assert(fact_over(d, st, (u, j, it.0), t));
-                }
-                lemma_no_token(d, r, n, (u, j), (c.places * c.rows_per_page, t, w), by, it);
+        lemma_event_stores(dx, r, n, (u, j), c);
+        let (e, ev) = (contract_of(d, st.plan, u).events[j], st.units[u].events[j]);
+        assert(writes_on(d, st.plan, e, c, t)) by {
+            reveal(event_on);
+        }
+        assert forall|y: Addr| !(ev.stores.contains(y) && bytes.contains(y)) by {
+            if ev.stores.contains(y) && bytes.contains(y) {
+                let o = lemma_stored_by_table((d, st.plan), e, c, t, (ev.m0, st.args), (v, y));
+                let on = (c.places * c.rows_per_page, t, w);
+                lemma_no_token(d, r, n, (u, j), on, by, (o.0, o.1));
             }
-            lemma_event_kept(dx, r, n, (u, j), cv);
         }
     }
 }
@@ -391,75 +293,50 @@ pub proof fn lemma_no_slot_kept(
         assert(st.units[u].events.len() == contract_of(d, st.plan, u).events.len()) by {
             reveal(invocation_physical);
         }
-        assert forall|it: (int, int)|
-            !#[trigger] names_at(
-                contract_of(d, st.plan, u).events[j],
-                st.units[u].events[j].m0,
-                st.args,
-                it,
-                w,
-            ) by {
-            if 0 <= it.0 < contract_of(d, st.plan, u).events[j].int_pre.len() {
-                assert(!names_slots(contract_of(d, st.plan, u).events[j].int_pre[it.0]));
+        lemma_event_stores(dx, r, n, (u, j), c);
+        let (e, ev) = (contract_of(d, st.plan, u).events[j], st.units[u].events[j]);
+        assert forall|y: Addr|
+            !(ev.stores.contains(y) && cached_position_bytes(st.args, c, v).contains(y)) by {
+            if ev.stores.contains(y) && cached_position_bytes(st.args, c, v).contains(y) {
+                reveal(event_writes_at_slots);
+                let mem = (ev.m0, st.args);
+                let o = choose|o: (int, int, int)| #[trigger] stores_at_own_slot(e, mem, o, w, y);
+                assert(stores_at_own_slot(e, mem, o, w, y));
+                assert(!names_slots(e.int_pre[o.0]));
             }
         }
-        lemma_event_kept(dx, r, n, (u, j), cv);
     }
 }
 
-/// If no token of an event names row `v`, the event stores nothing into it.
-proof fn lemma_event_kept(
-    dx: DeploymentData,
-    r: Run,
-    n: int,
-    at: (int, int),
-    cv: (PagedCacheLayout, int),
-)
+/// What the plan verifier and the finished record give of one event: it met its facts, it stores
+/// into the cache by slots of its writes' own, and only what its writes say.
+proof fn lemma_event_stores(dx: DeploymentData, r: Run, n: int, at: (int, int), c: PagedCacheLayout)
     requires
         invocation_physical(dx.den(), r.invocations[n]),
-        all_plans_write_at_slots(dx, cv.0) && !by_number(
+        all_plans_write_at_slots(dx, c) && !by_number(
             dx,
             r.invocations[n].plan as int,
-            cv.0.layout.pool.0,
-        ),
-        forall|it: (int, int)|
-            !#[trigger] names_at(
-                contract_of(dx.den(), r.invocations[n].plan, at.0).events[at.1],
-                r.invocations[n].units[at.0].events[at.1].m0,
-                r.invocations[n].args,
-                it,
-                closing_place(cv.0.places, cv.1),
-            ),
-        0 <= cv.1,
-        cached_position_bytes(r.invocations[n].args, cv.0, cv.1).subset_of(
-            buffer_bytes(
-                r.invocations[n].args,
-                dx.den().plans[r.invocations[n].plan as int].frame,
-                cv.0.layout.pool,
-            ),
+            c.layout.pool.0,
         ),
         0 <= at.0 < r.invocations[n].units.len(),
         0 <= at.1 < r.invocations[n].units[at.0].events.len(),
     ensures
-        r.invocations[n].units[at.0].events[at.1].stores.disjoint(
-            cached_position_bytes(r.invocations[n].args, cv.0, cv.1),
-        ),
+        ({
+            let (d, st) = (dx.den(), r.invocations[n]);
+            let (e, ev) = (contract_of(d, st.plan, at.0).events[at.1], st.units[at.0].events[at.1]);
+            &&& args_ok(d, st.plan, st.args) && ints_hold(e.int_pre, ev.m0, st.args)
+            &&& event_writes_at_slots(d, st.plan, e, c)
+            &&& forall|y: Addr| #[trigger]
+                ev.stores.contains(y) ==> views_write_bytes(ev.m0, st.args, e.writes).contains(y)
+        }),
 {
-    let d = dx.den();
-    let st = r.invocations[n];
-    let u = at.0;
-    let j = at.1;
-    let c = cv.0;
-    let v = cv.1;
-    let w = closing_place(c.places, v);
-    let e = contract_of(d, st.plan, u).events[j];
-    let ev = st.units[u].events[j];
+    let (d, st, (u, j)) = (dx.den(), r.invocations[n], at);
+    let (e, ev) = (contract_of(d, st.plan, u).events[j], st.units[u].events[j]);
     assert(event_ok(e, st.args, ev) && ints_hold(e.int_pre, ev.m0, st.args) && args_ok(
         d,
         st.plan,
         st.args,
-    ) && event_chain_ok(st.units[u]) && st.plan < d.plans.len() && st.units.len()
-        == d.plans[st.plan as int].units.len()) by {
+    ) && st.plan < d.plans.len() && st.units.len() == d.plans[st.plan as int].units.len()) by {
         reveal(invocation_physical);
     }
     lemma_plan_sizes(dx, st.plan as int);
@@ -467,15 +344,6 @@ proof fn lemma_event_kept(
         reveal(invocation_physical);
     }
     lemma_event_by_row(dx, c, st.plan as int, u, j);
-    assert forall|y: Addr|
-        !(ev.stores.contains(y) && cached_position_bytes(st.args, c, v).contains(y)) by {
-        if ev.stores.contains(y) && cached_position_bytes(st.args, c, v).contains(y) {
-            assert(views_write_bytes(ev.m0, st.args, e.writes).contains(y));
-            reveal(event_writes_at_slots);
-            let it = choose|it: (int, int)| #[trigger] names_at(e, ev.m0, st.args, it, w);
-            assert(!names_at(e, ev.m0, st.args, it, w));
-        }
-    }
 }
 
 /// `all_plans_write_at_slots` at one event.

@@ -1,0 +1,12 @@
+# Control: The book stands though nobody can say whether the last call ran.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-goes-on-after-a-lost-call"]
+site = "std/backends/compiled-records/src/device_story.rs::LogBook::lemma_stands"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-goes-on-after-a-lost-call".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "LogBook::lemma_stands"
+replace = '''
+            !(c is MayHaveRun),
+'''
+with = '''
+
+'''

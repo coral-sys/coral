@@ -1,0 +1,12 @@
+# Control: the unit check does not ask how many rows a port has that an operand goes on from (expected refusal: check_lens).
+[planted_features.expect."PF-coral-plan-units.mut-own-terms-unasked"]
+site = "plan/units/src/unit.rs::check_lens"
+[[planted_features.expect."PF-coral-plan-units.mut-own-terms-unasked".edit]]
+file = "plan/units/src/unit.rs"
+fn = "check_lens"
+replace = '''
+    if !check_own_terms(t.frame, k, &mut writes, steps) {
+'''
+with = '''
+    if !check_own_terms(t.frame, k, &mut writes, steps) && false {
+'''

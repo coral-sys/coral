@@ -37,7 +37,6 @@ proof fn lemma_three_steps(w: EvaluationContext, m: Mem)
     hide(item_step);
     hide(members_exact);
     hide(mirrors_ok);
-    hide(operand_follows);
     hide(output_follows);
     hide(ports_used);
     hide(view_defined);

@@ -351,6 +351,60 @@ pub fn choice_of_parts(told: &[&[f64]], chosen: usize) -> WideNumbers {
     ids
 }
 
+/// `coral/block-scores`: the scores of the entries of part `part`, without the root that is the same for all, 0 at the places behind them.
+pub fn block_scores_part(
+    query: &[f64],
+    weights: &[f64],
+    entries: &[&[f64]],
+    places: usize,
+    [run, parts, part]: [usize; 3],
+) -> Option<WideNumbers> {
+    let width = query.len() / weights.len();
+    let score = |e: &[f64]| {
+        let heads = query.chunks_exact(width).zip(weights);
+        heads.map(|(q, w)| dot(q, e).max(0.0) * w).sum::<f64>()
+    };
+    let own = (0..entries.len()).filter(|j| j / run % parts == part);
+    let mut told: WideNumbers = own.map(|j| score(entries[j])).collect();
+    if told.len() > places {
+        return None;
+    }
+    told.resize(places, 0.0);
+    Some(told)
+}
+
+/// `coral/entries-of-part`: how many of `count` entries belong to part `part`.
+pub fn entries_of_part(
+    count: usize,
+    places: usize,
+    [run, parts, part]: [usize; 3],
+) -> Option<WideNumbers> {
+    let own = (0..count).filter(|j| j / run % parts == part).count();
+    (own <= places).then(|| vec![own as f64])
+}
+
+/// `coral/choice-by-scores`: of lists that are each a part's scores and last their count, a truth for each entry of the text, 32 in a whole number, for the `chosen` entries with the best scores of all parts; of equal scores the lower part's, then the lower place's.
+pub fn choice_by_scores(told: &[&[f64]], chosen: usize, run: usize) -> WideNumbers {
+    let places = told[0].len() - 1;
+    let mut cells: Vec<(f64, usize, usize)> = vec![];
+    for (p, part) in told.iter().enumerate() {
+        cells.extend((0..part[places] as usize).map(|j| (part[j] + 0.0, p, j)));
+    }
+    cells.sort_by(|a, b| b.0.total_cmp(&a.0).then((a.1, a.2).cmp(&(b.1, b.2))));
+    let mut truths = vec![0u32; told.len() * places / 32];
+    for (_, p, j) in cells.into_iter().take(chosen) {
+        let entry = (j / run * told.len() + p) * run + j % run;
+        truths[entry / 32] |= 1 << (entry % 32);
+    }
+    truths.into_iter().map(f64::from).collect()
+}
+
+/// The numbers of the entries that such truths take, of `count` entries.
+pub fn taken_by(truths: &[f64], count: usize) -> WideNumbers {
+    let taken = |j: &usize| truths[j / 32] as u32 >> (j % 32) & 1 == 1;
+    (0..count).filter(taken).map(|j| j as f64).collect()
+}
+
 /// The rows that attention reads: the last `window` of `rows`, then the entries, one a closed block, all of them or those that the first places of `choice` name, as many as there are entries.
 pub fn read_rows<'a>(
     rows: &[&'a [f64]],

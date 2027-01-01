@@ -1,0 +1,8 @@
+# Control: What is read is held against a store into a pool with lines of another length. Verus refuses find_stored_lines.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-any-store"]
+site = "std/lowerings/stablehlo/src/checked/kept_lines.rs::find_stored_lines"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-any-store".edit]]
+file = "std/lowerings/stablehlo/src/checked/kept_lines.rs"
+fn = "find_stored_lines"
+replace = 'k.rows != n.rows || k.wide != n.wide || k.places != n.lines'
+with = 'k.rows != n.rows || k.places != n.lines'

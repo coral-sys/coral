@@ -1,0 +1,8 @@
+# Control: a choice by the score is taken for the node whatever bias the node has. Verus refuses check_experts.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-check-bias-unasked"]
+site = "std/lowerings/stablehlo/src/checked/experts.rs::check_experts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-check-bias-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/experts.rs"
+fn = "check_experts"
+replace = 'operands.push(OperatorInput::Flat(by));'
+with = ''

@@ -1,0 +1,8 @@
+# Control: An array is held to the last note of its allocation alone.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-last-note-alone"]
+site = "std/backends/compiled-fit/src/one_array.rs::look_back"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-last-note-alone".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "look_back"
+replace = 'at = other.before;'
+with = 'return Some(false);'

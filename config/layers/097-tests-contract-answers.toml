@@ -12,6 +12,7 @@ may_depend_on = [
   "std/kernels/contract-parts",
   "std/kernels/h100",
   "std/kernels/mi210",
+  "std/kernels/tpu",
   "support/sha256",
   "tests/cpu-kernels",
 ]

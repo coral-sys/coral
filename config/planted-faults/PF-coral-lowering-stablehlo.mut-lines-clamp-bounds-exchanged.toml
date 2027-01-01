@@ -1,0 +1,8 @@
+# Control: The first line of a clamp has the least number in place of the largest. Verus refuses lemma_result_of_clamp.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-clamp-bounds-exchanged"]
+site = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs::lemma_result_of_clamp"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-clamp-bounds-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/meaning/lines.rs"
+fn = "are_clamp_lines"
+replace = 'Operation::Constant(Number::Int(most))'
+with = 'Operation::Constant(Number::Int(least))'

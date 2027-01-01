@@ -1,0 +1,8 @@
+# Control: Two copies became one while the launch was prepared, and what was found before that is still used.
+[planted_features.expect."PF-coral-backend-compiled.mut-uses-an-old-look-up"]
+site = "std/backends/compiled/src/seam/memory/launch/send.rs::RangeContents::send"
+[[planted_features.expect."PF-coral-backend-compiled.mut-uses-an-old-look-up".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/send.rs"
+fn = "send"
+replace = 'moved = true;'
+with = 'moved = false;'

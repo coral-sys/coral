@@ -993,7 +993,7 @@ fn an_answer_is_tried_for_the_requests_after_it() {
             run.t = run.t.drafting_from_all_answers();
         }
         if own_text {
-            let own = crate::OwnTextOnly::default();
+            let own = crate::RequestNotes::default();
             for n in 0..1_000 {
                 own.asks(n);
                 own.admitted(n, n);
@@ -1870,6 +1870,7 @@ fn run_windowed(
         request_slots,
         places: PLACES,
         ahead: WIDTH,
+        batches: 1,
         steps: STEPS,
         kept: 0,
     };
@@ -1951,6 +1952,7 @@ fn a_pass_without_a_page_in_the_window_is_asked_for_nothing() {
         request_slots: 4,
         places: PLACES,
         ahead: WIDTH,
+        batches: 1,
         steps: PAGE,
         kept: 0,
     };

@@ -69,7 +69,9 @@ use {
     coral_theorems::serving::client_output_values::{
         lemma_accepted, lemma_release_client_output_values_ok, output_valued, client_output_valued,
     },
+    coral_theorems::execution::run::read_back::lemma_seen_rest,
     coral_theorems::execution::run::unfinished_run::lemma_cut_parts,
+    coral_theorems::serving::seen_rule::lemma_seen_taint,
     coral_spec::execution::plan_verifier::*,
     coral_spec::model::eval::*,
     coral_spec::model::graph::*,
@@ -298,7 +300,7 @@ proof fn lemma_output_operator()
 
 // ---------------------------------------------------------------- What the run's cut keeps
 /// The run up to the last record that was read, which is one of its own, has no taint either, and
-/// its outputs are the run's.
+/// its outputs are the run's. The same of that run as the claim reads it (`seen_read`).
 pub(crate) proof fn lemma_cut_clean(t: SessionTrace, w: Served)
     requires
         run_taint(w.sem, w.d, w.r) == ISet::<ValueId>::empty(),
@@ -309,6 +311,8 @@ pub(crate) proof fn lemma_cut_clean(t: SessionTrace, w: Served)
             0 <= i < read_run(t, w).r.emitted.len() ==> w.r.emitted.contains(
                 #[trigger] read_run(t, w).r.emitted[i],
             ),
+        run_taint(w.sem, w.d, seen_read(t, w).r) == ISet::<ValueId>::empty(),
+        seen_read(t, w).r.emitted == read_run(t, w).r.emitted,
 {
     let c = read_run(t, w).r;
     lemma_cut_parts(w.r, t.upto);
@@ -335,6 +339,8 @@ pub(crate) proof fn lemma_cut_clean(t: SessionTrace, w: Served)
         assert(w.r.emitted.filter(kept).contains(c.emitted[i]));
         w.r.emitted.lemma_filter_contains_rev(kept, c.emitted[i]);
     }
+    lemma_seen_taint(w.sem, w.d, c, word_place(t.opened));
+    lemma_seen_rest(c, word_place(t.opened), c.emitted);
 }
 
 /// Where nothing faulted or missed, every value is clean.

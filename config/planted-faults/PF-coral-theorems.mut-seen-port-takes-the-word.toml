@@ -1,0 +1,8 @@
+# Control: a node beside the join may take the token straight from a port; lemma_apart_source must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-port-takes-the-word"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_apart_source"
+[[planted_features.expect."PF-coral-theorems.mut-seen-port-takes-the-word".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "takes_word_port"
+replace = '''Operand::Input(p) => is_word_port(b, a, p)'''
+with = '''Operand::Input(_) => false'''

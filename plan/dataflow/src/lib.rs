@@ -94,6 +94,7 @@ pub mod one_answer_core;
 pub mod nodes_order;
 pub mod own_name;
 pub mod own_name_end;
+pub mod own_name_extended;
 pub mod own_name_slid;
 pub mod own_name_tables;
 pub mod own_words;

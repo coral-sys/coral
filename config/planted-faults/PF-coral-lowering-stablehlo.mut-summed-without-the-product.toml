@@ -1,0 +1,8 @@
+# Control: the shared expert's product is left out. Verus refuses lemma_added.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-without-the-product"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs::lemma_added"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-without-the-product".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs"
+fn = "total"
+replace = 'self.product,'
+with = 'self.made(),'

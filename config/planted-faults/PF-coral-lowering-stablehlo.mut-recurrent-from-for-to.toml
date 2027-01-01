@@ -1,0 +1,12 @@
+# Control: the kernel gets the unit that a request leaves its state in for the one it starts from. Verus refuses step_by_kernel.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-from-for-to"]
+site = "std/lowerings/stablehlo/src/emit/recurrent/called.rs::step_by_kernel"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-from-for-to".edit]]
+file = "std/lowerings/stablehlo/src/emit/recurrent/called.rs"
+fn = "step_by_kernel"
+replace = '''x.from,
+        x.to,
+        x.has,'''
+with = '''x.to,
+        x.from,
+        x.has,'''

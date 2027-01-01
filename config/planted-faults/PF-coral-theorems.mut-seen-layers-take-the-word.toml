@@ -1,0 +1,8 @@
+# Control: the layers of the example take the sampler's word beside the join; lemma_made_apart must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-layers-take-the-word"]
+site = "core/theorems/src/execution/run/read_back/two_gpus.rs::lemma_made_apart"
+[[planted_features.expect."PF-coral-theorems.mut-seen-layers-take-the-word".edit]]
+file = "core/theorems/src/execution/run/read_back/two_gpus.rs"
+fn = "made_body"
+replace = '''Operand::Body(0)'''
+with = '''Operand::Input(1)'''

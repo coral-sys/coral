@@ -1,0 +1,8 @@
+# Control: A cut that also takes fewer words of each row is taken for the table's first rows, so a word of the second request's list is looked for at the wrong place. Verus refuses taken_from.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-rows-of-a-narrower-table"]
+site = "std/lowerings/stablehlo/src/checked/first_rows.rs::taken_from"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-rows-of-a-narrower-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/first_rows.rs"
+fn = "taken_from"
+replace = 'if many == 2 && (from[1] != 0 || own.shape[1] != all.shape[1]) {'
+with = 'if many == 2 && from[1] != 0 {'

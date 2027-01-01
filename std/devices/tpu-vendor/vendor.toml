@@ -1,0 +1,2 @@
+# Whose code this folder's dependency tree may hold: that of the vendor named here and of no other (rule `own-vendor`, tools/hygiene.py). It opens the chips of std/devices/tpu.
+vendor = "tpu"

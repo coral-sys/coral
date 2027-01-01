@@ -1,0 +1,8 @@
+# Control: a kept row with the byte of no power is not told. Verus refuses is_sick.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-none-read-as-a-number"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::is_sick"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-none-read-as-a-number".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "is_sick"
+replace = 'let is_none = is(b, powers, Order::Eq, OF_NONE)?;'
+with = 'let is_none = is(b, powers, Order::Gt, OF_NONE)?;'

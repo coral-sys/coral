@@ -1,0 +1,8 @@
+# Control: the word of how many rows were there may say too few, and the port would leave one out. Verus refuses the lemma that gives the facts.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-count-without-low"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-count-without-low".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slid_asks"
+replace = '''&&& 0 < s.window && still_asked(a, k, no_fewer(x, w)) && still_asked('''
+with = '''&&& 0 < s.window && still_asked('''

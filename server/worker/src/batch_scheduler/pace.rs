@@ -43,6 +43,8 @@ pub(super) enum Direction {
 struct Went {
     plan: u32,
     at: Duration,
+    /// When its submission began: before `at` where the submission itself takes long.
+    began: Duration,
     /// It has no token of a prompt.
     quiet: bool,
     /// How many copied pages come between it and the batch before it, on the queue of the steps.
@@ -165,24 +167,37 @@ impl Pace {
         if let Some(clock) = &self.clock {
             let behind_pages = std::mem::take(&mut self.pages_since);
             self.batches += 1;
+            let at = clock();
             self.out.push_back(Went {
                 plan,
-                at: clock(),
+                at,
+                began: at,
                 quiet,
                 behind_pages,
             });
         }
     }
 
-    /// Notes that the oldest batch is over. Returns how long it took, in nanoseconds: since it was
-    /// submitted or the one before it was over, whichever was later, including the copies before
-    /// it. 0 without a clock.
+    /// Notes that the submission of the newest batch began at `began`, by [`Pace::now`]. A backend
+    /// may let a submission wait for the first launches of the same batch, so that the devices work
+    /// long before [`Pace::went`] hears of it.
+    pub(super) fn submission_began(&mut self, began: Duration) {
+        if let Some(went) = self.out.back_mut() {
+            went.began = began.min(went.at);
+        }
+    }
+
+    /// Notes that the oldest batch is over. Returns how long it took, in nanoseconds, for the
+    /// counts: since its submission began or the one before it was over, whichever was later,
+    /// including the copies before it. 0 without a clock. The limits for copies go by the time from
+    /// the end of its submission on, since no copy is submitted during one.
     pub(super) fn record_arrival(&mut self) -> u64 {
         let (
             Some(clock),
             Some(Went {
                 plan,
                 at,
+                began,
                 quiet,
                 behind_pages,
             }),
@@ -203,13 +218,14 @@ impl Pace {
         if quiet {
             self.quiet = self.last;
         }
+        let whole = nanos(now.saturating_sub(began.max(self.back)));
         self.back = now;
         let back = self.batches - self.out.len() as u64;
         self.copies
             .iter_mut()
             .filter(|c| c.began.is_none() && c.batches <= back)
             .for_each(|c| c.began = Some(now));
-        took
+        whole
     }
 
     /// How many pages may be submitted for restore now, while the oldest batch runs: at least one.
@@ -560,6 +576,27 @@ mod tests {
         let t = Arc::clone(&now);
         p.by(move || Duration::from_micros(t.load(Relaxed)), FIRST_COPIES);
         (p, now)
+    }
+
+    /// The time of a batch is told with its submission, and the limit for pages goes by the time
+    /// behind it.
+    #[test]
+    fn a_submission_is_told_and_sets_no_limit() {
+        let mut limits = vec![];
+        for began in [None, Some(1_000)] {
+            let (mut p, now) = paced();
+            now.store(16_000, Relaxed);
+            p.went(3, true);
+            if let Some(began) = began {
+                p.submission_began(Duration::from_micros(began));
+            }
+            now.store(34_000, Relaxed);
+            let told = p.record_arrival();
+            assert_eq!(told, 1_000 * (34_000 - began.unwrap_or(16_000)));
+            p.went(3, true);
+            limits.push(p.pages_to_restore(1_000, 1));
+        }
+        assert_eq!(limits[0], limits[1]);
     }
 
     /// Half of the step that runs, by the last one of its own plan and by what earlier pages cost.

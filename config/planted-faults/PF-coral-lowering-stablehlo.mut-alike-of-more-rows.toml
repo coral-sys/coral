@@ -1,0 +1,8 @@
+# Control: that no two experts are alike is taken for more rows than the choice has. Verus refuses check_none_alike.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-alike-of-more-rows"]
+site = "std/lowerings/stablehlo/src/checked/facts/alike.rs::check_none_alike"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-alike-of-more-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/facts/alike.rs"
+fn = "check_none_alike"
+replace = '*own != rows ||'
+with = '*own > rows ||'

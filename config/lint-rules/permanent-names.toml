@@ -4,6 +4,8 @@
 # code uses one representation directly instead). A word means a snake_case or kebab-case part (`legacy_store`,
 # `coral-new-x`) or a CamelCase part (`LegacyPlan`, `ProtoV11Core`), never letters inside another word (`renewal`,
 # `Newton`). Function names, fields and locals are not judged (`fn new` is Rust's constructor). No allow list: rename.
+# One name of a trial is refused as a string: the operator `believed` of the prefix `coral`, which says nothing of its value and
+# stands for a whole program of a trial server. A graph that has it is not the model's, so no claim, no trust row and no served target may rest on it.
 # Controls: tools/lint_tests/test_permanent_names.py.
 [ast.rules.permanent-names]
 level = "deny"
@@ -11,3 +13,5 @@ kind = "crate_hygiene"
 tests = true
 forbid_crate_names = "(?i)(^|[-_])(proto[-_]?v11|v2|v5|legacy|new|clean)([-_]|$)|(bridge|adapter|compat)$"
 forbid_item_names = { pattern = '(^|_)(?i:proto_?v11|v2|v5|legacy|new|clean)(_|$)|(ProtoV11|V2|V5|Legacy|New|Clean)([A-Z0-9]|$)|(?i:bridge|adapter|compat)$', help = "name it for the permanent role it plays; translate nothing: use the one representation directly" }
+# `[/]` and not `/`: rule-refs takes the plain form for a path.
+forbid_identifiers = { pattern = "^coral[/]believed$", strings = true, help = "name the model's own operators in the graph; a trial stays on its branch" }

@@ -1,0 +1,18 @@
+# Control: A program that cuts a value over the chips inside itself is taken.
+[planted_features.expect."PF-coral-device-tpu.mut-data-cut-inside-taken"]
+site = "std/devices/tpu/src/target.rs::check_data"
+[[planted_features.expect."PF-coral-device-tpu.mut-data-cut-inside-taken".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "check_data"
+replace = '''
+    if let Some(i) = find_cut_inside(all.as_slice()) {
+        return Err(
+            "the program ".to_owned().concat(
+                hex_words(all[i].text_sha256.as_slice()).as_str(),
+            ).concat(
+                " cuts a value over the chips inside itself, and this server takes no such program",
+            ),
+        );
+    }
+'''
+with = ''

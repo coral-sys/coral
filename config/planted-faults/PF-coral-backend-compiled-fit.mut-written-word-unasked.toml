@@ -1,0 +1,8 @@
+# Control: A store may write over the table that says where its rows go.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-written-word-unasked"]
+site = "std/backends/compiled-fit/src/named.rs::check_names_copy"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-written-word-unasked".edit]]
+file = "std/backends/compiled-fit/src/named.rs"
+fn = "check_names_copy"
+replace = '    if guarded {'
+with = '    if false {'

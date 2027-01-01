@@ -30,7 +30,7 @@ verus! {
 /// The two lists of inputs have the same rows and entries: only the queries and the sinks may
 /// differ.
 // verus-lint: allow(no-new-open-spec): names a piece of the statement; the lemmas of this file unfold it
-spec fn same_kept(ins: Seq<Seq<Tensor>>, q: Seq<Seq<Tensor>>) -> bool {
+pub(crate) open spec fn same_kept(ins: Seq<Seq<Tensor>>, q: Seq<Seq<Tensor>>) -> bool {
     ins.len() == q.len() && forall|i: int| 2 <= i < ins.len() ==> #[trigger] ins[i] == q[i]
 }
 
@@ -98,7 +98,7 @@ proof fn lemma_over_read(
 }
 
 /// Number `e` of head `h` of a part is number `e` of head `lo + h` of the whole.
-proof fn lemma_one_number(
+pub(crate) proof fn lemma_one_number(
     w: Seq<nat>,
     v: Seq<nat>,
     ins: Seq<Seq<Tensor>>,
@@ -184,7 +184,7 @@ pub(crate) proof fn lemma_lengths(w: Seq<nat>)
 
 /// What the words say of the inputs: how many there are, that a head reads its own part of the
 /// first two, and that it reads all of the others.
-proof fn lemma_reads(rows: nat, more: Seq<u64>)
+pub(crate) proof fn lemma_reads(rows: nat, more: Seq<u64>)
     requires
         <ShapedOp<AttendBlocks> as Shared>::takes(more),
     ensures
@@ -240,7 +240,13 @@ proof fn lemma_reads(rows: nat, more: Seq<u64>)
 
 /// The part's inputs are the whole's: a run of the queries and of the sinks, and the same rows and
 /// entries.
-proof fn lemma_part_reads(rows: nat, more: Seq<u64>, ins: Seq<Seq<Tensor>>, lo: nat, n: nat)
+pub(crate) proof fn lemma_part_reads(
+    rows: nat,
+    more: Seq<u64>,
+    ins: Seq<Seq<Tensor>>,
+    lo: nat,
+    n: nat,
+)
     requires
         <ShapedOp<AttendBlocks> as Shared>::takes(more),
         fit(<ShapedOp<AttendBlocks> as Shared>::reads(more), rows, ins),
@@ -327,7 +333,13 @@ proof fn lemma_defined(w: Seq<nat>, ins: Seq<Seq<Tensor>>)
 
 /// The part has a value exactly where the whole has one: only the queries and the sinks have
 /// another length, each its own.
-proof fn lemma_part_defined(rows: nat, more: Seq<u64>, ins: Seq<Seq<Tensor>>, lo: nat, n: nat)
+pub(crate) proof fn lemma_part_defined(
+    rows: nat,
+    more: Seq<u64>,
+    ins: Seq<Seq<Tensor>>,
+    lo: nat,
+    n: nat,
+)
     requires
         <ShapedOp<AttendBlocks> as Shared>::takes(more),
         fit(<ShapedOp<AttendBlocks> as Shared>::reads(more), rows, ins),

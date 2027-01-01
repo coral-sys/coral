@@ -18,6 +18,8 @@ class ControlSelectionMutants:
         # config/planted-faults/M-planted-gone.toml would select. No other suite (test_bar names the file only as a path).
         runs, summary = self.select(self.MUTANTS, env=self.root_base(lambda t: t + self.MANUAL, self.MUTANTS))
         self.assertEqual(runs, ["coral/tools/test_lint.py -j 4 Clean.test_clean_tree_passes_both"
+                                " EightChips.test_a_text_that_the_script_does_not_write_is_refused"
+                                " EightChips.test_the_files_are_what_the_script_writes"
                                 " KeptControls.test_a_control_that_follows_its_code_and_a_new_one_pass"
                                 " KeptControls.test_a_control_that_moves_with_its_function_needs_no_line"
                                 " KeptControls.test_a_lost_control_is_refused_unless_the_body_retires_it"
@@ -28,6 +30,7 @@ class ControlSelectionMutants:
                                 " ManualAnchors.test_a_scoped_manual_mutant_matches_by_tokens_inside_its_fn"
                                 " ManualAnchors.test_a_scoped_manual_mutant_whose_text_is_in_another_fn_is_refused"
                                 " ManualAnchors.test_every_manual_mutant_finds_its_anchor_once"
+                                " ManualAnchors.test_the_step_names_every_manual_mutant_that_is_refused"
                                 " PlantedChecksRun.test_a_control_kept_outside_the_source_guards_the_function_it_changes"
                                 " PlantedScoped.test_a_build_the_runner_cannot_forget_is_no_verdict"
                                 " PlantedScoped.test_a_dead_control_fails_after_the_fallback"
@@ -52,7 +55,7 @@ class ControlSelectionMutants:
                                 " StopListGit.test_a_rename_and_main_moving_on_pass"
                                 " StopListGit.test_each_form_is_refused_on_a_real_diff"
                                 " StopListGit.test_kinds_and_marks_on_a_real_diff"])
-        self.assertTrue(summary.startswith("selected: test_lint[35 tests]"), summary)
+        self.assertTrue(summary.startswith("selected: test_lint[38 tests]"), summary)
         # a comment-only edit changes no entry: Clean and the tests that write the file
         runs, _ = self.select(self.MUTANTS, env=self.root_base(lambda t: t + "# planted comment\n", self.MUTANTS))
         self.assertEqual(len(runs), 1)
@@ -183,6 +186,8 @@ class ControlSelectionMutants:
             "StopListGit.test_kinds_and_marks_on_a_real_diff",
             "StopListGit.test_a_moved_enum_passes_on_a_real_diff_and_a_new_variant_does_not",
             "StopListGit.test_a_rename_and_main_moving_on_pass",
+            # and the `main` of make_eight.py, which these two run, likewise
+            "EightChips.test_a_text_that_the_script_does_not_write_is_refused", "EightChips.test_the_files_are_what_the_script_writes",
             # reads its suite_failures()
             "RunnerLimit.test_the_bar_names_what_failed_and_what_was_cut"})
         self.assertEqual(self.select("ci/disk_guard.py")[0], ["ci/test_disk_guard.py"])

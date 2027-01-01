@@ -1,0 +1,8 @@
+# Control: the sort puts the last expert first, so that no tile has its own expert's choices. Verus refuses by_their_keys.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-largest-first"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::by_their_keys"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-largest-first".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "by_their_keys"
+replace = 'b.binary(BinaryOperation::Subtract, most, both)?'
+with = 'b.binary(BinaryOperation::Subtract, both, most)?'

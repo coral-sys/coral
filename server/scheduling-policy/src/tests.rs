@@ -405,10 +405,10 @@ fn a_pool_smaller_than_the_longest_request_is_refused_at_start() {
 /// The same for a store behind a window, by the pages that a request may hold: 4 for a request of
 /// 512 positions, beside the one page for prompt tokens. A store of five pages that sets one apart
 /// has four; with four pages the start is refused, so that no request is accepted that would wait
-/// for a page for ever.
+/// for a page for ever. With two batches in flight three pages are set apart.
 #[test]
 fn a_store_behind_a_window_that_holds_no_request_is_refused_at_start() {
-    let of = |pages| {
+    let of = |pages, depth| {
         let window = Window {
             steps: 128,
             cells: 64,
@@ -424,14 +424,18 @@ fn a_store_behind_a_window_that_holds_no_request_is_refused_at_start() {
                 places: 512,
                 pages: 8,
                 window: Some(window),
+                token_from_gpu: depth > 1,
+                depth,
                 ..k(64, 1)
             },
         )
     };
-    assert_eq!(of(5), Ok(()));
-    let why =
-        "behind a window of 128 steps a request may hold 4 pages beside the 1 for prompt tokens, and the pool has 4";
-    assert_eq!(of(4), Err(why.into()));
+    for (depth, apart) in [(1, 1), (2, 3)] {
+        assert_eq!(of(4 + apart, depth), Ok(()));
+        let pages = 3 + apart;
+        let why = format!("behind a window of 128 steps a request may hold 4 pages beside the {apart} for prompt tokens, and the pool has {pages}");
+        assert_eq!(of(pages, depth), Err(why));
+    }
 }
 
 /// The step classes of the one-device Llama plans: 1 to 32 requests of one step each, then 32

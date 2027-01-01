@@ -1,0 +1,8 @@
+# Control: A store of entries whose pool has another number of pages than the attention reads is taken for its store. Verus refuses find_pool.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-other-sizes"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::find_pool"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-other-sizes".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "find_pool"
+replace = 'found.sizes.1 != n.pages || '
+with = ''

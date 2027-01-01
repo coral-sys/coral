@@ -1,0 +1,8 @@
+# Control: a run may go on with another text in a line that said one, so a page of the cache would be of another prompt. Verus refuses Lineage::lemma_says_later.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-later-known-line-changes"]
+site = "runtime/session-tables/src/lineage/says.rs::Lineage::lemma_says_later"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-later-known-line-changes".edit]]
+file = "runtime/session-tables/src/lineage/says.rs"
+fn = "line_filled_in"
+replace = 'b == a'
+with = 'b.took is Some'

@@ -1,0 +1,9 @@
+# Control: a text that draws is taken without a look at what the contract asks of its settings. Verus refuses check_chosen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-settings-nobody-asked"]
+site = "std/lowerings/stablehlo/src/checked/chosen.rs::check_chosen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-settings-nobody-asked".edit]]
+file = "std/lowerings/stablehlo/src/checked/chosen.rs"
+fn = "check_chosen"
+replace = '''            check_settings(x, b)?;
+'''
+with = ''

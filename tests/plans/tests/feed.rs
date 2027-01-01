@@ -30,8 +30,10 @@ use coral_planner_lm::walk::Item;
 use coral_op_dense::feed_token::FEED_FILLER;
 use coral_op_dense::sample::MAX_VOCAB;
 use coral_graph_ir::data::RewriteData;
-use coral_plan_ir::data::{ArgData, AssertData, ContractData, DeploymentData, DeviceKindData};
-use coral_plan_ir::ids::PlanIx;
+use coral_plan_ir::data::{
+    ArgData, AssertData, ContractData, DeploymentData, DeviceKindData, OperandData,
+};
+use coral_plan_ir::ids::{ContractIx, PlanIx};
 use coral_plan_devices::contract_bytes::key_bytes;
 use coral_plan_dataflow::kept_picks::{plan_keeps_outputs, CAUSE_PICKS_LEFT};
 use coral_plan_dataflow::values_src::CAUSE_NO_SOURCE;
@@ -39,7 +41,8 @@ use coral_plan_ir::model::ModelData;
 use coral_plan_ir::plugin::links::{check_links, Links};
 use coral_plan_verifier::model_wire::model_of;
 use coral_plan_ir::refusal::{Refusal, Rule};
-use coral_plan_ir::word_join::{check_join_apart, JoinRefusal};
+use coral_plan_ir::word_join::{check_join_apart, JoinFault, JoinRefusal};
+use coral_plan_units::unit;
 use coral_plan_verifier::verify::verify_plan;
 use coral_plan_schema::data::{LinearWire, PolicyWire};
 use coral_plan_schema::ids::{BufferIxWire, NodeIxWire};
@@ -210,6 +213,8 @@ fn built(
     g1.parts = split.parts;
     let mut layout = PlanLayout {
         own_rows: coral_planner_lm::plan::OwnRows::default(),
+        whole_arrays: false,
+        order: vec![],
         graph: &graph,
         reference_graph: g1,
         policy,
@@ -442,14 +447,18 @@ fn the_join_stands_apart_in_every_plan() -> Result<(), String> {
 }
 
 /// Controls on Llama's plans, each with its cause: the embedding reads the leaf itself, in the
-/// graph or in one unit; a unit computes one node more beside the join, or reads or stores another;
-/// the certificate splits the join.
+/// graph or in one unit; a node beside the join in one unit reads the leaf; a unit names more body
+/// nodes than its contract has; the certificate splits the join. What a joining unit reads and
+/// stores beside that is no matter of this check, so the plan verifier is asked too: it refuses a
+/// unit that reads another node than the join does, one that stores the join under another node's
+/// name, and three that store under the join's name what is not the join: another node's value, or
+/// one of the join's operands.
 #[test]
 fn a_join_that_does_not_stand_apart_is_refused() -> Result<(), String> {
     let mut on = mi210(1);
     on.classes.truncate(3);
     let m = cut(true)?;
-    let (_, d, _) = verified(&m, &on)?;
+    let (model, d, _) = verified(&m, &on)?;
     let l = links(&d);
     let ([leaf, _], [join, embed]) = (m.ends(), m.join().ok_or("no join")?);
     let ((q, u), (r, v)) = (
@@ -471,25 +480,67 @@ fn a_join_that_does_not_stand_apart_is_refused() -> Result<(), String> {
         change(&mut other);
         assert_eq!(check_join_apart(&other, &l), Err(why));
     };
-    let at_join = JoinRefusal::Unit { plan: r, unit: v };
-    refused(JoinRefusal::Unit { plan: q, unit: u }, &|d| {
+    let at = |plan, unit, why| JoinRefusal::Unit { plan, unit, why };
+    refused(at(q, u, JoinFault::LeafWithoutJoin { port: 0 }), &|d| {
         d.plans[q].units[u].binding.inputs[0].node.base.0 = leaf;
     });
-    refused(at_join, &|d| {
+    let one_more = |d: &mut DeploymentData| {
         let more = d.plans[q].units[u].binding.body_nodes[0].clone();
         d.plans[r].units[v].binding.body_nodes.push(more);
-    });
-    refused(at_join, &|d| {
-        d.plans[r].units[v].binding.inputs[0].node.base.0 = embed
-    });
-    refused(at_join, &|d| {
-        d.plans[r].units[v].binding.outputs[0].node.base.0 = embed
+    };
+    refused(at(r, v, JoinFault::BodyUnnamed), &one_more);
+    // The leaf is what the join reads first, and the lookup's first operand is the token.
+    refused(at(r, v, JoinFault::ReadsBesideJoin { node: 1 }), &|d| {
+        one_more(d);
+        let of = |d: &DeploymentData, q: usize, u: usize| {
+            d.contracts[d.plans[q].units[u].contract.0 as usize].clone()
+        };
+        let (mut both, lookup) = (of(d, r, v), of(d, q, u));
+        both.body.push(lookup.body[0].clone());
+        d.plans[r].units[v].contract = ContractIx(d.contracts.len() as u64);
+        d.contracts.push(both);
     });
     refused(JoinRefusal::JoinSplit, &|d| {
         d.cert
             .resize(d.reference_graph.nodes.len(), RewriteData::Identity);
         d.cert[join as usize] = RewriteData::ProvedLaw { law: 0, added: 1 };
     });
+
+    let by_the_verifier = |why: &str, apart, change: &dyn Fn(&mut DeploymentData)| {
+        let mut other = d.clone();
+        change(&mut other);
+        assert_eq!(check_join_apart(&other, &l), apart);
+        let said = verify_plan::<LmLibrary>(&model, &other).err();
+        let Some(Refusal::Failed {
+            rule: Rule::Bindings,
+            cause,
+            site,
+            ..
+        }) = said
+        else {
+            panic!("{said:?}")
+        };
+        let at = (site.plan, site.unit.map(|x| x.0));
+        assert_eq!((cause, at), (why, (Some(r as u64), Some(v as u64))));
+    };
+    by_the_verifier(unit::GRAPH, Ok(()), &|d| {
+        d.plans[r].units[v].binding.inputs[0].node.base.0 = embed;
+    });
+    by_the_verifier(unit::SHAPE, Ok(()), &|d| {
+        d.plans[r].units[v].binding.outputs[0].node.base.0 = embed;
+    });
+    let no_join = at(r, v, JoinFault::LeafWithoutJoin { port: 0 });
+    by_the_verifier(unit::SHAPE, Err(no_join), &|d| {
+        d.plans[r].units[v].binding.body_nodes[0].base.0 = embed;
+    });
+    for operand in [0, 1] {
+        by_the_verifier(unit::SHAPE, Ok(()), &|d| {
+            let mut copies = d.contracts[d.plans[r].units[v].contract.0 as usize].clone();
+            copies.outputs[0].source = OperandData::Input(operand);
+            d.plans[r].units[v].contract = ContractIx(d.contracts.len() as u64);
+            d.contracts.push(copies);
+        });
+    }
     Ok(())
 }
 

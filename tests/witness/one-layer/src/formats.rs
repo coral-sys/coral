@@ -139,6 +139,29 @@ spec fn digit(n: int, by: int) -> u8 {
     (n / by % 256) as u8
 }
 
+/// 8 bytes are the number of their first 4 and, over it, that of the last 4.
+proof fn lemma_eight(b: Seq<u8>)
+    requires
+        b.len() == 8,
+    ensures
+        le_u64(b) == b[0] + 256 * b[1] + 65536 * b[2] + 16777216 * b[3] + 4294967296 * (b[4] + 256
+            * b[5] + 65536 * b[6] + 16777216 * b[7]),
+{
+    let (lo, hi) = (b.subrange(0, 4), b.subrange(4, 8));
+    assert(lo[0] == b[0] && lo[1] == b[1] && lo[2] == b[2] && lo[3] == b[3]);
+    assert(hi[0] == b[4] && hi[1] == b[5] && hi[2] == b[6] && hi[3] == b[7]);
+}
+
+/// A number below 2^24 is made of its three digits to the base 256.
+proof fn lemma_digits(n: int)
+    requires
+        0 <= n < 16777216,
+    ensures
+        digit(n, 1) + 256 * digit(n, 256) + 65536 * digit(n, 65536) == n,
+{
+    assert(n == n / 1 % 256 + 256 * (n / 256 % 256) + 65536 * (n / 65536 % 256));
+}
+
 /// **8 bytes can mean each word that a sampler gives**, -1 and -2 among them.
 pub proof fn lemma_can_mean_word(cx: CodecEnv, c: CodecId, v: real)
     requires
@@ -146,8 +169,6 @@ pub proof fn lemma_can_mean_word(cx: CodecEnv, c: CodecId, v: real)
     ensures
         can_mean(cx, c, 8, v),
 {
-    reveal(reads_as);
-    reveal(decodes_word);
     let n = v.floor();
     let b = if n == -1 {
         seq![255u8, 255, 255, 255, 255, 255, 255, 255]
@@ -156,13 +177,13 @@ pub proof fn lemma_can_mean_word(cx: CodecEnv, c: CodecId, v: real)
     } else {
         seq![digit(n, 1), digit(n, 256), digit(n, 65536), 0u8, 0, 0, 0, 0]
     };
-    let (lo, hi) = (b.subrange(0, 4), b.subrange(4, 8));
-    assert(lo[0] == b[0] && lo[1] == b[1] && lo[2] == b[2] && lo[3] == b[3]);
-    assert(hi[0] == b[4] && hi[1] == b[5] && hi[2] == b[6] && hi[3] == b[7]);
-    if n >= 0 {
-        assert(n == n / 1 % 256 + 256 * (n / 256 % 256) + 65536 * (n / 65536 % 256));
+    assert(decode_word(WordKind::I64, b) == n) by {
+        lemma_eight(b);
+        if n >= 0 {
+            lemma_digits(n);
+        }
     }
-    assert(decode_word(WordKind::I64, b) == n);
+    lemma_word_bytes(cx, c, b);
     assert(means(cx, c, b, v));
 }
 

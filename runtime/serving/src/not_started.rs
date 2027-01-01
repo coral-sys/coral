@@ -335,6 +335,10 @@ fn block(plan: usize, why: BlockBuilderFault) -> (&'static str, Vec<i64>) {
             "a plan's inbox has a table that the writer of the blocks does not know, or two that share a byte: the plan",
             one(plan),
         ),
+        BlockBuilderFault::ShortList { places, needed } => (
+            "a list of rows of a plan's inbox has fewer places than a step of the plan can need: the plan, the places, the most that a step can need",
+            vec![plan, i64::from(places), i64::from(needed)],
+        ),
         BlockBuilderFault::UnprovedFact(BlockProofFault::Parts) => (
             "the parts of a plan's inbox leave a byte of it out, or two of them lie in one buffer: the plan",
             one(plan),
@@ -914,6 +918,14 @@ mod tests {
         };
         let all = [
             (BlockBuilderFault::Columns, "two that share a byte", vec![4]),
+            (
+                BlockBuilderFault::ShortList {
+                    places: 31,
+                    needed: 32,
+                },
+                "fewer places than a step",
+                vec![4, 31, 32],
+            ),
             (
                 BlockBuilderFault::UnprovedFact(BlockProofFault::Parts),
                 "leave a byte of it out",

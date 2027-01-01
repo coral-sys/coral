@@ -354,6 +354,75 @@ pub(super) proof fn lemma_event_den(a: EventData, b: EventData)
 }
 
 // ---------------------------------------------------------------- Operands, ports, body, outputs
+/// An operand that goes on from the item before: its port and body node, and its term.
+fn put_carry(out: &mut Vec<Tok>, init: u64, body: u64, cont: &AffineData)
+    ensures
+        final(out)@ == old(out)@ + enc(
+            tree_operand(OperandData::Carry { init, body, cont: *cont }),
+        ),
+{
+    let ghost start = out@;
+    put_open(out);
+    put_leaf(out, 2);
+    put_leaf(out, init);
+    put_leaf(out, body);
+    put_affine(out, cont);
+    put_close(out);
+    proof {
+        lemma_node4(
+            start,
+            KeyTree::Number(2),
+            KeyTree::Number(init),
+            KeyTree::Number(body),
+            tree_affine(*cont),
+            out@,
+        );
+    }
+}
+
+/// The items of an extended operand: the last one, and how far apart they stand.
+fn put_own_items(out: &mut Vec<Tok>, own: &OwnItemsData)
+    ensures
+        final(out)@ == old(out)@ + enc(tree_own_items(*own)),
+{
+    let ghost start = out@;
+    put_open(out);
+    put_affine(out, &own.last);
+    put_leaf(out, own.every);
+    put_close(out);
+    proof {
+        lemma_node2(start, tree_affine(own.last), KeyTree::Number(own.every), out@);
+    }
+}
+
+/// An extended operand: its port and body node, its count and its items.
+fn put_extended(out: &mut Vec<Tok>, init: u64, body: u64, count: &AffineData, own: &OwnItemsData)
+    ensures
+        final(out)@ == old(out)@ + enc(
+            tree_operand(OperandData::Extended { init, body, count: *count, own: *own }),
+        ),
+{
+    let ghost start = out@;
+    put_open(out);
+    put_leaf(out, 3);
+    put_leaf(out, init);
+    put_leaf(out, body);
+    put_affine(out, count);
+    put_own_items(out, own);
+    put_close(out);
+    proof {
+        lemma_node5(
+            start,
+            KeyTree::Number(3),
+            KeyTree::Number(init),
+            KeyTree::Number(body),
+            tree_affine(*count),
+            tree_own_items(*own),
+            out@,
+        );
+    }
+}
+
 pub(super) fn put_operand(out: &mut Vec<Tok>, o: &OperandData)
     ensures
         final(out)@ == old(out)@ + enc(tree_operand(*o)),
@@ -363,22 +432,11 @@ pub(super) fn put_operand(out: &mut Vec<Tok>, o: &OperandData)
         OperandData::Input(p) => (0, *p),
         OperandData::Body(b) => (1, *b),
         OperandData::Carry { init, body, cont } => {
-            put_open(out);
-            put_leaf(out, 2);
-            put_leaf(out, *init);
-            put_leaf(out, *body);
-            put_affine(out, cont);
-            put_close(out);
-            proof {
-                lemma_node4(
-                    start,
-                    KeyTree::Number(2),
-                    KeyTree::Number(*init),
-                    KeyTree::Number(*body),
-                    tree_affine(*cont),
-                    out@,
-                );
-            }
+            put_carry(out, *init, *body, cont);
+            return;
+        },
+        OperandData::Extended { init, body, count, own } => {
+            put_extended(out, *init, *body, count, own);
             return;
         },
     };
@@ -389,6 +447,18 @@ pub(super) fn put_operand(out: &mut Vec<Tok>, o: &OperandData)
     proof {
         lemma_node2(start, KeyTree::Number(tag), KeyTree::Number(x), out@);
         assert(tree_operand(*o) == KeyTree::Node(seq![KeyTree::Number(tag), KeyTree::Number(x)]));
+    }
+}
+
+proof fn lemma_own_items_den(a: OwnItemsData, b: OwnItemsData)
+    requires
+        tree_own_items(a) == tree_own_items(b),
+    ensures
+        a.den() == b.den(),
+{
+    if let (KeyTree::Node(sa), KeyTree::Node(sb)) = (tree_own_items(a), tree_own_items(b)) {
+        assert(sa[0] == sb[0] && sa[1] == sb[1]);
+        lemma_affine_den(a.last, b.last);
     }
 }
 
@@ -404,6 +474,14 @@ pub(super) proof fn lemma_operand_den(a: OperandData, b: OperandData)
         if let (OperandData::Carry { cont: ca, .. }, OperandData::Carry { cont: cb, .. }) = (a, b) {
             assert(sa[2] == sb[2] && sa[3] == sb[3]);
             lemma_affine_den(ca, cb);
+        }
+        if let (
+            OperandData::Extended { init: _, body: _, count: ca, own: oa },
+            OperandData::Extended { init: _, body: _, count: cb, own: ob },
+        ) = (a, b) {
+            assert(sa[2] == sb[2] && sa[3] == sb[3] && sa[4] == sb[4]);
+            lemma_affine_den(ca, cb);
+            lemma_own_items_den(oa, ob);
         }
     }
 }

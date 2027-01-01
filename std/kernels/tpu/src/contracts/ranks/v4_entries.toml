@@ -1,0 +1,479 @@
+# DeepSeek-V4-Flash's makers of entries, each part as one chip has it. How this file is read: `make_eight.py` at the crate's root.
+
+head_parts = '''
+//! **DeepSeek-V4-Flash's entries of closed blocks, a rank's own in each rank's pools**
+//! ([`crate::pools::v4`]).
+use crate::pools::v4::{ScaledRows, CompressorRows};
+use super::v4_tables::{closing_rows, had_rows};
+use coral_kernel_contract_forms::part;
+use coral_kernel_contract_parts::index::{closed_blocks, IndexRows};
+use coral_kernel_contract_parts::kept::slid_rows;
+use coral_kernel_contract_parts::paged::{lengths, rows_by_request, slots_of};
+'''
+
+head_contracts = '''
+//! **DeepSeek-V4-Flash's entries of closed blocks over all eight ranks** ([`super`]), made of raw
+//! rows and stored in one launch.
+use crate::binaries::ranks::v4_entries::{ENTRIES_128, ENTRIES_4, INDEX_ENTRIES};
+use crate::pools::v4::{
+    ScaledRows, CompressorRows, ANGLES, ENTRY_128, ENTRY_4, INDEX, RAW_128, RAW_4, RAW_INDEX,
+};
+use super::parts::v4_entries::{entry_rows, entry_rows_of_128, index_entry_rows};
+use coral_kernel_contract_forms::kernel_contract;
+use coral_kernel_contract_parts::index::IndexRows;
+'''
+
+tail_contracts = '''
+
+#[cfg(test)]
+#[path = "v4_entries_tests.rs"]
+mod tests;
+'''
+
+[[contract]]
+name = "all_entry_rows"
+doc = '''
+The entry of a closed block of 4 positions, made of the block and the one before it.
+'''
+part = "entry_rows"
+part_doc = '''
+The entry of a block of `BLOCK` positions, made and kept in the row that ends it: the mean of
+the values that are kept for the last `WINDOW` positions, `BLOCK` times one more than `BEFORE`,
+or of all where there are fewer, weighted by the softmax of the kept gates; its norm; its last
+numbers turned by the block's first position, and the first rounded to `BITS` bits, with a power
+of two, `2^-LEAST` or more, for `S.SCALE` of them. Any other row keeps nothing.
+
+**Each rank makes `PART` of its numbers**, of the values and gates that it keeps: a number of an entry
+hangs on the gates for that number alone. The ranks' parts side by side are the entry, which each rank
+norms, turns, rounds and stores whole. Made of two blocks, a rank has its eighth of each half of a
+raw row.
+
+**Two stores.** The raw rows give old pages back: `first[r]` pages of request `r` have left,
+`low[t]` is the first position that row `t` reads and `listed[r]` the positions on the pages
+that are left. Of the rows that row `t` reads `had[t]` were kept before the step, and the others
+are the step's own. The entries' store keeps every page; a page has `S.PAGE` entries, and
+`slots_2[t]` is row `t`'s place among positions, `BLOCK` for each entry. **So the entry that row
+`t` makes is number `(slots_2[t] + 1) / BLOCK - 1` of the store**, where `slots_2[t] + 1` is a
+multiple of `BLOCK`, and two rows never make one entry, since no two have one place.
+
+**The host names the rows that end a block**, `which`, so a text makes an entry for each of
+these and for no other row.
+
+**A row's position is its place by the length of its request**, for a text that finds the
+block's rows by `pos`. **An entry in which any number is none** is stored with every scale byte
+255, and the bytes behind the scales are written as zeros: both as
+[`super::v4_stores::window_rows`] has them.
+'''
+one = '''
+pub fn entry_rows<
+    F: Format,
+    const W: CompressorRows,
+    const S: ScaledRows,
+    const BLOCK: usize,
+    const BEFORE: usize,
+    const WINDOW: usize,
+    const PART: usize,
+    const EPS_NUM: usize,
+    const EPS_DEN: usize,
+    const TABLE_ROWS: usize,
+    const BITS: usize,
+    const LEAST: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    raw_pages: Live<PAGES, 1>,
+    pages: Live<ENTRY_PAGES, 1>,
+    held: Param,
+>(
+    l: Launch,
+    raw: Pool![f32; raw_pages],
+    table: Table![i32; REQS of held <= W.MAX_SLOTS, W.TABLE_ROW],
+    lens: Facts![i32; REQS],
+    starts: In![i32; REQS + 1],
+    first: Facts![i32; REQS],
+    low: Facts![i32; n],
+    had: Facts![i32; ROWS],
+    listed: In![i32; REQS],
+    which: In![i32; div_ceil(ROWS, BLOCK) + REQS],
+    nth: Facts![i32; ROWS],
+    closed_4: Facts![i32; ROWS],
+    weight: In![F; S.STAYS + S.TURNED],
+    pos: In![i64; n],
+    turns: In![f32; TABLE_ROWS, S.TURNED],
+    coded: Pool![u8; pages],
+    turned: Pool![F; pages],
+    slots_2: In![i64; n],
+    table_2: Table![i32; REQS of held <= S.MAX_SLOTS, S.TABLE_ROW],
+) {
+    let own = |t, r| starts[r] <= t && t < starts[r + 1];
+    let last = |t, r| lens[r] - starts[r + 1] + t;
+    checks![
+        WINDOW == (1 + BEFORE) * BLOCK,
+        RANKS * PART == S.STAYS + S.TURNED,
+        W.WIDTH == (1 + BEFORE) * PART,
+        S.STAYS + S.STAYS / S.SCALE + 1 <= S.ROW,
+        S.TURNED_AT + size(F) * S.TURNED <= S.TURNED_ROW
+    ];
+    requires![at l:
+        rows_by_request::<n, s>(starts),
+        lengths::<{ W.MAX_LEN }, s>(lens, starts),
+        slid_rows::<{ W.PAGE }, { W.TABLE_ROW }, { W.MAX_LEN }, { W.MAX_SLOTS }, WINDOW, n, s, raw_pages, held>(
+            table, lens, starts, first, low, listed
+        ),
+        slots_of::<{ S.PAGE * BLOCK }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, n, s, pages, held>(
+            slots_2, table_2, lens, starts
+        ),
+        // Said without a condition too: the plan verifier asks it of the word that an entry's place goes by.
+        forall |t < n| -1 <= slots_2[t],
+        REQS <= held,
+        held <= W.MAX_SLOTS,
+        had_rows::<n, s>(had, low, lens, starts),
+        closed_blocks::<BLOCK, { div_ceil(S.MAX_LEN, BLOCK) }, n, s>(closed_4, lens, starts),
+        closing_rows::<BLOCK, n, s>(which, nth, closed_4, lens, starts),
+        forall |t < n| 0 <= pos[t] && pos[t] < TABLE_ROWS,
+        forall |t < n, r < s| starts[r] <= t && t < starts[r + 1]
+            ==> lens[r] - starts[r + 1] + t <= pos[t] && pos[t] <= lens[r] - starts[r + 1] + t,
+    ];
+    // An entry's place goes by the slots of the rows in use, and the plan verifier asks for their read by name.
+    reads![at l: live_rows(slots_2)];
+    items![n];
+    let [pos] = ports![pos];
+    reads![at l:
+        raw[size(f32) * W.ROW * W.PAGE * table[r * W.TABLE_ROW + p] + size(f32) * (W.ROW * j + W.AT + b)]
+            [r < REQS, i < W.PAGE * W.TABLE_ROW, b < W.WIDTH + W.WIDTH, (p, j) = split(i, W.PAGE)],
+    ];
+    let values = port![
+        raw[size(f32) * W.ROW * W.PAGE * table[r * W.TABLE_ROW + p] + size(f32) * (W.ROW * i + W.AT + el)]
+            [t < n, j < WINDOW, el < W.WIDTH, r < s, p < W.TABLE_ROW, i < W.PAGE]
+        pin r (own(t, r)) where j <= last(t, r) - low[t]
+            && W.PAGE * (first[r] + p) + i <= low[t] + j && low[t] + j - W.PAGE * (first[r] + p) - i <= 0
+            && W.PAGE * p + i < listed[r]
+        key(position, low[t] + j)
+        members last(t, r) - low[t] + 1
+    ];
+    let gates = port![
+        raw[size(f32) * W.ROW * W.PAGE * table[r * W.TABLE_ROW + p] + size(f32) * (W.ROW * i + W.AT + W.WIDTH + el)]
+            [t < n, j < WINDOW, el < W.WIDTH, r < s, p < W.TABLE_ROW, i < W.PAGE]
+        pin r (own(t, r)) where j <= last(t, r) - low[t]
+            && W.PAGE * (first[r] + p) + i <= low[t] + j && low[t] + j - W.PAGE * (first[r] + p) - i <= 0
+            && W.PAGE * p + i < listed[r]
+        key(position, low[t] + j)
+        members last(t, r) - low[t] + 1
+    ];
+    let codes = view![
+        coded[S.ROW * (S.PAGE * p + i) + el]
+            [t < n, _ < 1, el < S.STAYS, z < S.PAGE * pages + 1, p < pages, i < S.PAGE] holds fp8_e4m3
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        pin z (BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z)
+        where z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z
+    ];
+    let scales = view![
+        coded[S.ROW * (S.PAGE * p + i) + S.STAYS + el]
+            [t < n, _ < 1, el < S.STAYS / S.SCALE, z < S.PAGE * pages + 1, p < pages, i < S.PAGE] holds ue8m0
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        pin z (BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z)
+        where z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z
+    ];
+    let floats = view![
+        turned[S.TURNED_ROW * (S.PAGE * p + i) + S.TURNED_AT + size(F) * el]
+            [t < n, _ < 1, el < S.TURNED, z < S.PAGE * pages + 1, p < pages, i < S.PAGE]
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        pin z (BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z)
+        where z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z
+    ];
+    writes![at l:
+        coded[S.ROW * (S.PAGE * p + i) + el]
+            [t < n, _ < 1, el < S.STAYS, z < S.PAGE * pages + 1, p < pages, i < S.PAGE] holds fp8_e4m3
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        where BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z
+            && z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z,
+        coded[S.ROW * (S.PAGE * p + i) + S.STAYS + el]
+            [t < n, _ < 1, el < S.STAYS / S.SCALE, z < S.PAGE * pages + 1, p < pages, i < S.PAGE] holds ue8m0
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        where BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z
+            && z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z,
+        turned[S.TURNED_ROW * (S.PAGE * p + i) + S.TURNED_AT + size(F) * el]
+            [t < n, _ < 1, el < S.TURNED, z < S.PAGE * pages + 1, p < pages, i < S.PAGE]
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        where BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z
+            && z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z,
+        coded[S.ROW * (S.PAGE * p + i) + S.STAYS + S.STAYS / S.SCALE + el]
+            [t < n, _ < 1, el < S.ROW - S.STAYS - S.STAYS / S.SCALE, z < S.PAGE * pages + 1, p < pages, i < S.PAGE] holds ue8m0
+        live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+        where BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z
+            && z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z,
+    ];
+    let [weight, turns] = ports![flat(weight, n), flat(turns, n)];
+    let part: [_; PART] = op("coral/block-entry", [BLOCK, BEFORE, PART, code(F)], [values, gates]);
+    let parts = chips![part];
+    let made = over("coral/concat", [1], [PART; RANKS], parts, S.STAYS + S.TURNED);
+    let normed: [_; S.STAYS + S.TURNED] = op(
+        "coral/rms-norm",
+        [1, S.STAYS + S.TURNED, EPS_NUM, EPS_DEN, code(F)],
+        [made, weight],
+    );
+    let angles: [_; S.TURNED] = op(
+        "coral/lookup-back",
+        [TABLE_ROWS, S.TURNED, BLOCK - 1],
+        [pos, turns],
+    );
+    let cos: [_; S.TURNED / 2] = op("coral/slice", [1, S.TURNED, 0, S.TURNED / 2], [angles]);
+    let sin: [_; S.TURNED / 2] = op(
+        "coral/slice",
+        [1, S.TURNED, S.TURNED / 2, S.TURNED / 2],
+        [angles],
+    );
+    let stays: [_; S.STAYS] = op(
+        "coral/slice",
+        [1, S.STAYS + S.TURNED, 0, S.STAYS],
+        [normed],
+    );
+    let made_codes: [_; S.STAYS] = op("coral/mx-codes", [S.STAYS, S.SCALE, BITS, LEAST], [stays]);
+    let made_scales: [_; S.STAYS / S.SCALE] =
+        op("coral/mx-scales", [S.STAYS, S.SCALE, BITS, LEAST], [stays]);
+    let ends: [_; S.TURNED] = op(
+        "coral/slice",
+        [1, S.STAYS + S.TURNED, S.STAYS, S.TURNED],
+        [normed],
+    );
+    let made_floats: [_; S.TURNED] = op(
+        "coral/rotate-pairs",
+        [1, 1, S.TURNED, code(F)],
+        [ends, cos, sin],
+    );
+    output![codes] = store[BLOCK](
+        "coral/mx-codes",
+        [S.STAYS, S.SCALE, BITS, LEAST],
+        made_codes,
+    );
+    output![scales] = store[BLOCK](
+        "coral/mx-scales",
+        [S.STAYS, S.SCALE, BITS, LEAST],
+        made_scales,
+    );
+    output![floats] = store[BLOCK](
+        "coral/rotate-pairs",
+        [1, 1, S.TURNED, code(F)],
+        made_floats,
+    );
+}
+'''
+once = ["table", "lens", "starts", "first", "low", "had", "listed", "which", "nth", "closed_4", "pos", "slots_2", "table_2"]
+kept = ["table_2"]
+lives = { n = "tokens", s = "requests", raw_pages = "raw_pages", pages = "pages" }
+formats = { F = "bf16" }
+rows = [
+    "build: each ENTRIES_4, W: RAW_4, S: ENTRY_4, BLOCK: 4, BEFORE: 1, WINDOW: 8, PART: 64, EPS_NUM: 1, EPS_DEN: 1_000_000, TABLE_ROWS: ANGLES, BITS: 8, LEAST: 22",
+]
+built = "WIDTH: W.WIDTH, ROW: W.ROW, BLOCK, PAGE: W.PAGE, PAGES, ENTRY_PAGES, STAYS: S.STAYS, TURNED: S.TURNED, SCALE: S.SCALE, REQUESTS: REQS, TABLE_ROW: W.TABLE_ROW, TABLE_ROWS"
+
+
+[[contract]]
+name = "all_entry_rows_of_128"
+doc = '''
+`all_entry_rows` for a closed block of 128 positions, which is made of that block
+alone. It is a contract of its own for one name: the host's table of how many blocks of 128 are closed
+at a row is another than that of blocks of 4, and each has one name wherever it is read.
+'''
+part = "entry_rows_of_128"
+part_doc = "[`entry_rows`] with the count of closed blocks by the name that those of 128 positions have."
+like = "all_entry_rows"
+names = { closed_4 = "closed_128" }
+rows = [
+    "build: each ENTRIES_128, W: RAW_128, S: ENTRY_128, BLOCK: 128, BEFORE: 0, WINDOW: 128, PART: 64, EPS_NUM: 1, EPS_DEN: 1_000_000, TABLE_ROWS: ANGLES, BITS: 8, LEAST: 22",
+]
+
+[[contract]]
+name = "all_index_entry_rows"
+doc = '''
+The index's entry of a closed block of 4 positions, made of the block and the one before it.
+'''
+part = "index_entry_rows"
+part_doc = '''
+The index's entry of a block, made and kept in the row that ends it, as [`entry_rows`] makes an
+entry of the attention: the mean of the values kept for the last `WINDOW` positions, weighted by
+the softmax of the kept gates; its norm; its last numbers turned by the block's first position.
+**All of it is then rounded**, to `BITS` bits with one power of two, `2^-LEAST` or more, so an
+entry is two values, its codes and its scale in 32 bits, each in an array of its own. A
+number of it that is none has the code 7F, where `coral/fp8-e4m3` has no number, and not the
+scale: that is a number there, and says nothing. The raw
+rows are those of the attention's compressor's lines, from number `W.AT` of each on. All else,
+the two stores with their tables, the closing rows and the place that an entry goes to, is as
+[`entry_rows`] has it.
+'''
+one = '''
+pub fn index_entry_rows<
+    F: Format,
+    const W: CompressorRows,
+    const S: IndexRows,
+    const BEFORE: usize,
+    const WINDOW: usize,
+    const PART: usize,
+    const EPS_NUM: usize,
+    const EPS_DEN: usize,
+    const TABLE_ROWS: usize,
+    const BITS: usize,
+    const LEAST: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    raw_pages: Live<PAGES, 1>,
+    pages: Live<ENTRY_PAGES, 1>,
+    held: Param,
+>(
+    l: Launch,
+    raw: Pool![f32; raw_pages],
+    table: Table![i32; REQS of held <= W.MAX_SLOTS, W.TABLE_ROW],
+    lens: Facts![i32; REQS],
+    starts: In![i32; REQS + 1],
+    first: Facts![i32; REQS],
+    low: Facts![i32; n],
+    had: Facts![i32; ROWS],
+    listed: In![i32; REQS],
+    which: In![i32; div_ceil(ROWS, S.BLOCK) + REQS],
+    nth: Facts![i32; ROWS],
+    closed_4: Facts![i32; ROWS],
+    weight: In![F; S.WIDTH],
+    pos: In![i64; n],
+    turns: In![f32; TABLE_ROWS, S.PAIRS + S.PAIRS],
+    index: Pool![u8; pages],
+    index_scales: Pool![f32; pages],
+    slots_2: In![i64; n],
+    table_2: Table![i32; REQS of held <= S.MAX_SLOTS, S.TABLE_ROW],
+) {
+    let own = |t, r| starts[r] <= t && t < starts[r + 1];
+    let last = |t, r| lens[r] - starts[r + 1] + t;
+    checks![
+        S.WIDTH == S.STAYS + S.PAIRS + S.PAIRS,
+        RANKS * PART == S.WIDTH,
+        W.WIDTH == (1 + BEFORE) * PART,
+        WINDOW == (1 + BEFORE) * S.BLOCK
+    ];
+    requires![at l:
+        rows_by_request::<n, s>(starts),
+        lengths::<{ W.MAX_LEN }, s>(lens, starts),
+        slid_rows::<{ W.PAGE }, { W.TABLE_ROW }, { W.MAX_LEN }, { W.MAX_SLOTS }, WINDOW, n, s, raw_pages, held>(
+            table, lens, starts, first, low, listed
+        ),
+        slots_of::<{ S.EACH * S.BLOCK }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, n, s, pages, held>(
+            slots_2, table_2, lens, starts
+        ),
+        // Said without a condition too: the plan verifier asks it of the word that an entry's place goes by.
+        forall |t < n| -1 <= slots_2[t],
+        REQS <= held,
+        held <= W.MAX_SLOTS,
+        had_rows::<n, s>(had, low, lens, starts),
+        closed_blocks::<{ S.BLOCK }, { div_ceil(S.MAX_LEN, S.BLOCK) }, n, s>(closed_4, lens, starts),
+        closing_rows::<{ S.BLOCK }, n, s>(which, nth, closed_4, lens, starts),
+        forall |t < n| 0 <= pos[t] && pos[t] < TABLE_ROWS,
+        forall |t < n, r < s| starts[r] <= t && t < starts[r + 1]
+            ==> lens[r] - starts[r + 1] + t <= pos[t] && pos[t] <= lens[r] - starts[r + 1] + t,
+    ];
+    // An entry's place goes by the slots of the rows in use, and the plan verifier asks for their read by name.
+    reads![at l: live_rows(slots_2)];
+    items![n];
+    let [pos] = ports![pos];
+    reads![at l:
+        raw[size(f32) * W.ROW * W.PAGE * table[r * W.TABLE_ROW + p] + size(f32) * (W.ROW * j + W.AT + b)]
+            [r < REQS, i < W.PAGE * W.TABLE_ROW, b < W.WIDTH + W.WIDTH, (p, j) = split(i, W.PAGE)],
+    ];
+    let values = port![
+        raw[size(f32) * W.ROW * W.PAGE * table[r * W.TABLE_ROW + p] + size(f32) * (W.ROW * i + W.AT + el)]
+            [t < n, j < WINDOW, el < W.WIDTH, r < s, p < W.TABLE_ROW, i < W.PAGE]
+        pin r (own(t, r)) where j <= last(t, r) - low[t]
+            && W.PAGE * (first[r] + p) + i <= low[t] + j && low[t] + j - W.PAGE * (first[r] + p) - i <= 0
+            && W.PAGE * p + i < listed[r]
+        key(position, low[t] + j)
+        members last(t, r) - low[t] + 1
+    ];
+    let gates = port![
+        raw[size(f32) * W.ROW * W.PAGE * table[r * W.TABLE_ROW + p] + size(f32) * (W.ROW * i + W.AT + W.WIDTH + el)]
+            [t < n, j < WINDOW, el < W.WIDTH, r < s, p < W.TABLE_ROW, i < W.PAGE]
+        pin r (own(t, r)) where j <= last(t, r) - low[t]
+            && W.PAGE * (first[r] + p) + i <= low[t] + j && low[t] + j - W.PAGE * (first[r] + p) - i <= 0
+            && W.PAGE * p + i < listed[r]
+        key(position, low[t] + j)
+        members last(t, r) - low[t] + 1
+    ];
+    let codes = view![
+        index[S.PAGE_BYTES * p + S.WIDTH * i + el]
+            [t < n, _ < 1, el < S.WIDTH, z < S.EACH * pages + 1, p < pages, i < S.EACH] holds fp8_e4m3
+        live (0 <= slots_2[t] && S.BLOCK * z <= slots_2[t] + 1)
+        pin z (S.BLOCK * z <= slots_2[t] + S.BLOCK && slots_2[t] + 1 <= S.BLOCK * z)
+        where z <= S.EACH * p + i + 1 && S.EACH * p + i + 1 <= z
+    ];
+    let scales = view![
+        index_scales[size(f32) * (S.EACH * p + i) + size(f32) * el]
+            [t < n, _ < 1, el < 1, z < S.EACH * pages + 1, p < pages, i < S.EACH] holds f32
+        live (0 <= slots_2[t] && S.BLOCK * z <= slots_2[t] + 1)
+        pin z (S.BLOCK * z <= slots_2[t] + S.BLOCK && slots_2[t] + 1 <= S.BLOCK * z)
+        where z <= S.EACH * p + i + 1 && S.EACH * p + i + 1 <= z
+    ];
+    writes![at l:
+        index[S.PAGE_BYTES * p + S.WIDTH * i + el]
+            [t < n, _ < 1, el < S.WIDTH, z < S.EACH * pages + 1, p < pages, i < S.EACH] holds fp8_e4m3
+        live (0 <= slots_2[t] && S.BLOCK * z <= slots_2[t] + 1)
+        where S.BLOCK * z <= slots_2[t] + S.BLOCK && slots_2[t] + 1 <= S.BLOCK * z
+            && z <= S.EACH * p + i + 1 && S.EACH * p + i + 1 <= z,
+        index_scales[size(f32) * (S.EACH * p + i) + size(f32) * el]
+            [t < n, _ < 1, el < 1, z < S.EACH * pages + 1, p < pages, i < S.EACH] holds f32
+        live (0 <= slots_2[t] && S.BLOCK * z <= slots_2[t] + 1)
+        where S.BLOCK * z <= slots_2[t] + S.BLOCK && slots_2[t] + 1 <= S.BLOCK * z
+            && z <= S.EACH * p + i + 1 && S.EACH * p + i + 1 <= z,
+    ];
+    let [weight, turns] = ports![flat(weight, n), flat(turns, n)];
+    let part: [_; PART] = op("coral/block-entry", [S.BLOCK, BEFORE, PART, code(F)], [values, gates]);
+    let parts = chips![part];
+    let made = over("coral/concat", [1], [PART; RANKS], parts, S.WIDTH);
+    let normed: [_; S.WIDTH] = op(
+        "coral/rms-norm",
+        [1, S.WIDTH, EPS_NUM, EPS_DEN, code(F)],
+        [made, weight],
+    );
+    let angles: [_; S.PAIRS + S.PAIRS] = op(
+        "coral/lookup-back",
+        [TABLE_ROWS, S.PAIRS + S.PAIRS, S.BLOCK - 1],
+        [pos, turns],
+    );
+    let cos: [_; S.PAIRS] = op("coral/slice", [1, S.PAIRS + S.PAIRS, 0, S.PAIRS], [angles]);
+    let sin: [_; S.PAIRS] = op(
+        "coral/slice",
+        [1, S.PAIRS + S.PAIRS, S.PAIRS, S.PAIRS],
+        [angles],
+    );
+    let stays: [_; S.STAYS] = op("coral/slice", [1, S.WIDTH, 0, S.STAYS], [normed]);
+    let ends: [_; S.PAIRS + S.PAIRS] = op(
+        "coral/slice",
+        [1, S.WIDTH, S.STAYS, S.PAIRS + S.PAIRS],
+        [normed],
+    );
+    let turned: [_; S.PAIRS + S.PAIRS] = op(
+        "coral/rotate-pairs",
+        [1, 1, S.PAIRS + S.PAIRS, code(F)],
+        [ends, cos, sin],
+    );
+    let whole: [_; S.WIDTH] = op(
+        "coral/concat",
+        [1, S.STAYS, S.PAIRS + S.PAIRS],
+        [stays, turned],
+    );
+    let made_codes: [_; S.WIDTH] = op("coral/mx-codes", [S.WIDTH, S.WIDTH, BITS, LEAST], [whole]);
+    let made_scales: [_; 1] = op("coral/mx-scales", [S.WIDTH, S.WIDTH, BITS, LEAST], [whole]);
+    output![codes] = store[S.BLOCK](
+        "coral/mx-codes",
+        [S.WIDTH, S.WIDTH, BITS, LEAST],
+        made_codes,
+    );
+    output![scales] = store[S.BLOCK](
+        "coral/mx-scales",
+        [S.WIDTH, S.WIDTH, BITS, LEAST],
+        made_scales,
+    );
+}
+'''
+once = ["table", "lens", "starts", "first", "low", "had", "listed", "which", "nth", "closed_4", "pos", "slots_2", "table_2"]
+kept = ["table_2"]
+lives = { n = "tokens", s = "requests", raw_pages = "raw_pages", pages = "pages" }
+formats = { F = "bf16" }
+rows = [
+    "build: each INDEX_ENTRIES, W: RAW_INDEX, S: INDEX, BEFORE: 1, WINDOW: 8, PART: 16, EPS_NUM: 1, EPS_DEN: 1_000_000, TABLE_ROWS: ANGLES, BITS: 8, LEAST: 22",
+]
+built = "WIDTH: W.WIDTH, ROW: W.ROW, BLOCK: S.BLOCK, PAGE: W.PAGE, PAGES, ENTRY_PAGES, CODES: S.WIDTH, REQUESTS: REQS, TABLE_ROW: W.TABLE_ROW, TABLE_ROWS"

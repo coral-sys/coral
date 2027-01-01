@@ -1,0 +1,41 @@
+# Control: A backend tells of the end of a step while the one before it is open: it waited for the later one alone.
+[planted_features.expect."PF-coral-compiled-backends.mut-tells-past-an-open-step"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::both_over"
+[[planted_features.expect."PF-coral-compiled-backends.mut-tells-past-an-open-step".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "both_over"
+replace = '''
+        match self.story.ask().driver.wait(first, limit) {
+            Ok(Waited::Done) => {},
+            _ => return None,
+        }
+        let ghost between = self.story;
+        proof {
+            self.story.driver_called(written, self.story.calls().last());
+            let end = seq![self.story.calls().last()];
+            assert(self.story.calls() =~= written.calls() + end);
+            assert forall|k: int| 0 <= k < n implies entry_over(
+                self.story.calls(),
+                #[trigger] s.entries[k].note,
+            ) by {
+                if k < n - 1 {
+                    lemma_over_stays(written.calls(), end, s.entries[k].note);
+                } else {
+                    lemma_end_seen(written.calls(), self.story.calls(), D::call_of(first));
+                    reveal(entry_over);
+                }
+            }
+        }
+'''
+with = '''
+        let ghost between = self.story;
+'''
+[[planted_features.expect."PF-coral-compiled-backends.mut-tells-past-an-open-step".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "both_over"
+replace = '''
+            lemma_last_over(between.calls(), self.story.calls(), s, D::call_of(second));
+'''
+with = '''
+            lemma_end_seen(between.calls(), self.story.calls(), D::call_of(second));
+'''

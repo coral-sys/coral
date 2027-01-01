@@ -1,0 +1,8 @@
+# Control: a token that is a fault, and that the host has not read, may count as a number where the join takes it, so the join over it need not be a fault; lemma_sides_unread must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-over-a-fault"]
+site = "core/theorems/src/execution/run/read_back/unit/beside.rs::lemma_sides_unread"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-over-a-fault".edit]]
+file = "core/theorems/src/execution/run/read_back/unit/beside.rs"
+fn = "join_sides"
+replace = '''None => e[o],'''
+with = '''None => if e[o] is Fault { ef[o] } else { e[o] },'''

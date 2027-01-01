@@ -1,0 +1,8 @@
+# Control: an edge that reads the ends of blocks may be met by items at any distance (lemma_control_ends).
+[planted_features.expect."PF-coral-theorems.mut-extended-ends-any-distance"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_ends"
+[[planted_features.expect."PF-coral-theorems.mut-extended-ends-any-distance".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = 'own.every == block && block >= 1'
+with = 'true'

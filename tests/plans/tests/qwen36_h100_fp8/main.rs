@@ -106,7 +106,10 @@ fn asked(text: &str, catalog: KernelCatalogWire, class: usize, all_give: bool) -
         backend: at.backend,
         ranks: at.devices,
         classes: catalog.batch_buckets[0].buckets.clone(),
-        pool: Pool { regions },
+        pool: Pool {
+            regions,
+            once: false,
+        },
         pages: at.pages.iter().map(|n| (*n as i64, *n as i64)).collect(),
         slots: at.slots,
         width: std::num::NonZeroU64::MIN,

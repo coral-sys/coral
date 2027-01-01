@@ -1,0 +1,8 @@
+# Control: a slice of bits may begin so far on that it ends behind its operand. Verus refuses that what it picks is there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-slice-past-the-end"]
+site = "std/lowerings/stablehlo/src/checked/made.rs::picks_fit"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-slice-past-the-end".edit]]
+file = "std/lowerings/stablehlo/src/checked/made.rs"
+fn = "picks_fit"
+replace = 'words[2] <= words[1] && words[3] <= words[1] - words[2] && is_product('
+with = 'words[2] <= words[1] && words[3] <= words[1] && is_product('

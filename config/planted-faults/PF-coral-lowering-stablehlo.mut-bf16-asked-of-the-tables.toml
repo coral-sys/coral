@@ -1,0 +1,14 @@
+# Control: the condition on the codecs' table says more than before of a table that has none of the formats whose numbers are made: that a bf16 is read by some number. Verus refuses lemma_without_made_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-bf16-asked-of-the-tables"]
+site = "std/lowerings/stablehlo/src/proofs/table_reads.rs::lemma_without_made_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-bf16-asked-of-the-tables".edit]]
+file = "std/lowerings/stablehlo/src/checked/tables.rs"
+fn = "reads_codecs"
+replace = '''    &&& forall|n: int, r: CellReading|'''
+with = '''    &&& forall|n: int, b: Seq<u8>|
+        0 <= n < codecs.len() && codecs[n].id@ == "coral/bf16"@ ==> #[trigger] (rd.codecs.decode)(
+            CodecId(n as nat),
+            0,
+            seq![b],
+        ) is Finite
+    &&& forall|n: int, r: CellReading|'''

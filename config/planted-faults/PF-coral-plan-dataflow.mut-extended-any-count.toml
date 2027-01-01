@@ -1,0 +1,8 @@
+# Control: the last member of an operand that goes on up to any count passes for the token's own step (expected refusal: own_arg_up_to_row).
+[planted_features.expect."PF-coral-plan-dataflow.mut-extended-any-count"]
+site = "plan/dataflow/src/own_name_extended.rs::own_arg_up_to_row"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-extended-any-count".edit]]
+file = "plan/dataflow/src/own_name_extended.rs"
+fn = "own_arg_up_to_row"
+replace = '&& check_up_to_token(count, end) '
+with = ''

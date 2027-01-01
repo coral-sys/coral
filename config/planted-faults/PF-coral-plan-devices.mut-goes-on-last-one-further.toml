@@ -1,0 +1,8 @@
+# Control: the last item that an operand goes on with is the one behind the block. Verus refuses the lemma that says which item it is.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-last-one-further"]
+site = "plan/devices/src/declared/goes_on_read.rs::lemma_last_term"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-last-one-further".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "own_of"
+replace = '''and_word(number(-1), 1, entry_of(x.first, 3, 1)),'''
+with = '''and_word(number(0), 1, entry_of(x.first, 3, 1)),'''

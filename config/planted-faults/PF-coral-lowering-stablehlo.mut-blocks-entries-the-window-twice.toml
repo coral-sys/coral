@@ -1,0 +1,8 @@
+# Control: The attention over window and entries reads the window a second time in the place of the entries. Verus refuses over_both.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-entries-the-window-twice"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::over_both"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-entries-the-window-twice".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "over_both"
+replace = 'attend(b, query, asked.sink, &[near, more])?'
+with = 'attend(b, query, asked.sink, &[near, near])?'

@@ -30,22 +30,31 @@ pub struct IndexRows {
     pub MAX_SLOTS: usize,
 }
 
-/// What the small launch at the head of a step says for each row: `closed[t]` blocks of `S.BLOCK`
-/// positions are closed at its position, its own block among them where it ends one. A row past the
-/// live ones has 0.
+/// What the small launch at the head of a step says for each row, by [`closed_blocks`].
 #[part]
 pub fn closed_rows<const S: IndexRows, n: Live<ROWS>, s: Live<REQS>>(
     closed: In![i32; ROWS],
     lens: In![i32; REQS],
     starts: In![i32; REQS + 1],
 ) {
+    facts![closed_blocks::<{ S.BLOCK }, { S.EACH * S.TABLE_ROW }, n, s>(closed, lens, starts)];
+}
+
+/// `closed[t]` blocks of `BLOCK` positions, `MOST` at the most, are closed at the position of row
+/// `t`, its own block among them where it ends one. A row past the live ones has 0.
+#[part]
+pub fn closed_blocks<const BLOCK: usize, const MOST: usize, n: Live<ROWS>, s: Live<REQS>>(
+    closed: In![i32; ROWS],
+    lens: In![i32; REQS],
+    starts: In![i32; REQS + 1],
+) {
     let own = |t, r| starts[r] <= t && t < starts[r + 1];
     facts![
-        forall |t < ROWS| 0 <= closed[t] && closed[t] <= S.EACH * S.TABLE_ROW,
+        forall |t < ROWS| 0 <= closed[t] && closed[t] <= MOST,
         forall |t < n| 0 <= closed[t],
-        forall |t < n, r < s| own(t, r) ==> S.BLOCK * closed[t] <= lens[r] - starts[r + 1] + t + 1,
+        forall |t < n, r < s| own(t, r) ==> BLOCK * closed[t] <= lens[r] - starts[r + 1] + t + 1,
         // In the order in which the plan verifier compares it: the length, the start, the count.
-        forall |t < n, r < s| own(t, r) ==> 1 < -lens[r] + starts[r + 1] - t + S.BLOCK * closed[t] + S.BLOCK,
+        forall |t < n, r < s| own(t, r) ==> 1 < -lens[r] + starts[r + 1] - t + BLOCK * closed[t] + BLOCK,
         forall |t < ROWS - n| closed[t + n] <= 0,
     ];
 }

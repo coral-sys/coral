@@ -22,6 +22,7 @@ include = [
   "std/backends/hip/src/vendor/raw.rs",  # the same for HIP (assumption hip-open)
   "std/kernels/h100-declarations/src/lib.rs",  # what a kernel of the H100 is declared to do (assumption kernel-declarations)
   "std/kernels/mi210-declarations/src/lib.rs",  # the same for the MI210
+  "std/kernels/tpu-declarations/src/lib.rs",  # the same for the TPU
 ]
 tests = true
 require_tag = { patterns = ["external_body"], tag = "Trust assumption `{row}`", window = 8, ledger = "trust/assumptions", items = ["Items"], unique_in = "File" }
@@ -40,6 +41,7 @@ include = [
   "std/backends/hip/src/vendor/raw.rs",  # the same
   "std/kernels/h100-declarations/src/lib.rs",  # no trait specification today; the first one needs its assumption
   "std/kernels/mi210-declarations/src/lib.rs",  # the same
+  "std/kernels/tpu-declarations/src/lib.rs",  # the same
 ]
 tests = true
 require_tag = { patterns = ["external_trait_specification"], tag = "Trust assumption `{row}`", window = 8, ledger = "trust/assumptions", items = ["Items"], unique_in = "File" }

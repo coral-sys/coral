@@ -183,7 +183,7 @@ proof fn lemma_copy_posts(e: AtomicEvent, j: nat)
             if unit_of(j) == 0 {
                 lemma_copied(m, a, 1, 2, staging_of(k), name_slot(k), k);
             } else {
-                lemma_copied(m, a, 3, 1, 18, staging_of(k), k);
+                lemma_copied(m, a, 3, 1, 17, staging_of(k), k);
                 lemma_feed_facts(m, a, k);
                 lemma_ints_both(feed_facts(), copied_words(3, 1, 12), m, a);
             }
@@ -232,7 +232,7 @@ pub open spec fn kernel_shape(j: nat) -> KernelShape {
             count: 1,
             width: 8,
             codec: 1,
-            to_slot: 17,
+            to_slot: 18,
         }
     }
 }
@@ -275,10 +275,20 @@ pub open spec fn kernel_views_as(e: AtomicEvent, j: nat) -> bool {
     &&& e.writes == seq![block_view(x.to, x.count, x.width, x.codec, true)]
 }
 
+/// The lookup states nothing when it ends, and the sampler what its token is.
+#[verifier::opaque]
+pub open spec fn kernel_says_as(e: AtomicEvent, j: nat) -> bool {
+    e.int_post == (if unit_of(j) == 3 {
+        token_facts()
+    } else {
+        Seq::empty()
+    })
+}
+
 /// `e` has the parts of event `j`'s kernel.
 pub open spec fn kernel_as(e: AtomicEvent, j: nat) -> bool {
-    kernel_calls_as(e, j) && kernel_relies_as(e, j) && kernel_views_as(e, j) && e.preds.len() == 0
-        && e.int_post.len() == 0
+    kernel_calls_as(e, j) && kernel_relies_as(e, j) && kernel_views_as(e, j) && kernel_says_as(e, j)
+        && e.preds.len() == 0
 }
 
 /// The lookup's event has the parts of its kernel (`kernel_as`).
@@ -291,6 +301,7 @@ proof fn lemma_look_as(j: nat)
     reveal(kernel_calls_as);
     reveal(kernel_relies_as);
     reveal(kernel_views_as);
+    reveal(kernel_says_as);
     let (e, v, v2) = (look_event(), block_view(0, 4, 4, 0, false), block_view(3, 12, 4, 0, false));
     assert(e.reads =~= seq![v, v2].push(kept_entry_view()));
     assert(e.launches[0].slots == look_slots() && sent_of(j).code == look_code());
@@ -306,6 +317,7 @@ proof fn lemma_pick_as(j: nat)
     reveal(kernel_calls_as);
     reveal(kernel_relies_as);
     reveal(kernel_views_as);
+    reveal(kernel_says_as);
     assert(pick_event().launches[0].slots == pick_slots() && sent_of(j).code == pick_code());
 }
 
@@ -326,9 +338,9 @@ proof fn lemma_kernel_event(j: nat)
 /// The slots that the kernel of event `j` reads: its first buffer's, the block's, and for the
 /// lookup of record 2 the kept token's.
 pub open spec fn kernel_reads(j: nat) -> ISet<Addr> {
-    let two = slot_bytes(kernel_shape(j).from_slot).union(slot_bytes(18));
+    let two = slot_bytes(kernel_shape(j).from_slot).union(slot_bytes(17));
     if unit_of(j) == 2 && record_of(j) == 2 {
-        two.union(slot_bytes(17))
+        two.union(slot_bytes(18))
     } else {
         two
     }
@@ -344,11 +356,11 @@ proof fn lemma_kernel_places(j: nat)
             &&& a.base.contains_key(BufferId(x.from)) && a.base[BufferId(x.from)] == slot_addr(
                 x.from_slot,
             )
-            &&& a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(18)
+            &&& a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(17)
             &&& a.base.contains_key(BufferId(x.to)) && a.base[BufferId(x.to)] == slot_addr(
                 x.to_slot,
             )
-            &&& a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(17)
+            &&& a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(18)
             &&& a.ints.contains_key(ParamId(0)) && a.ints[ParamId(0)] == 1
             &&& a.ints.contains_key(ParamId(1)) && a.ints[ParamId(1)] == record_of(j) - 1 && 0
                 < record_of(j) < 3
@@ -359,8 +371,8 @@ proof fn lemma_kernel_places(j: nat)
     lemma_run_args(record_of(j));
     assert(loads_of(j) =~= kernel_reads(j)) by {
         let x = kernel_shape(j);
-        assert(reads_slot(j, x.from_slot) && reads_slot(j, 18));
-        assert(unit_of(j) == 2 && record_of(j) == 2 ==> reads_slot(j, 17));
+        assert(reads_slot(j, x.from_slot) && reads_slot(j, 17));
+        assert(unit_of(j) == 2 && record_of(j) == 2 ==> reads_slot(j, 18));
     }
 }
 
@@ -463,10 +475,10 @@ proof fn lemma_kernel_words(e: AtomicEvent, j: nat, m: Mem)
     let (l, a, x) = (e.launches[0], run_args(record_of(j)), kernel_shape(j));
     lemma_kernel_places(j);
     lemma_pointer(l, a, m, 0, x.from, x.from_slot);
-    lemma_pointer(l, a, m, 1, 3, 18);
+    lemma_pointer(l, a, m, 1, 3, 17);
     lemma_pointer(l, a, m, 2, x.to, x.to_slot);
     if unit_of(j) == 2 {
-        lemma_pointer(l, a, m, 3, 4, 17);
+        lemma_pointer(l, a, m, 3, 4, 18);
     }
     assert(received(l, a, m).len() == l.slots.len()) by {
         reveal(received);
@@ -537,7 +549,7 @@ proof fn lemma_look_reads(m: Mem, j: nat)
     lemma_kernel_places(j);
     lemma_look_there(m, j);
     lemma_block(m, a, 0, 4, 4, 0, false, 16);
-    lemma_block(m, a, 3, 12, 4, 0, false, 18);
+    lemma_block(m, a, 3, 12, 4, 0, false, 17);
     lemma_kept_read(m, a, k);
     let vs = seq![v, v2].push(kept_entry_view());
     assert(vs.len() == 3 && vs[0] == v && vs[1] == v2 && vs[2] == kept_entry_view());
@@ -559,14 +571,14 @@ proof fn lemma_pick_reads(m: Mem, j: nat)
     let a = run_args(record_of(j));
     lemma_kernel_places(j);
     lemma_block(m, a, 6, 2, 4, 0, false, 19);
-    lemma_block(m, a, 3, 12, 4, 0, false, 18);
+    lemma_block(m, a, 3, 12, 4, 0, false, 17);
     lemma_two_reads(
         m,
         a,
         block_view(6, 2, 4, 0, false),
         block_view(3, 12, 4, 0, false),
         slot_bytes(19),
-        slot_bytes(18),
+        slot_bytes(17),
     );
 }
 
@@ -671,6 +683,28 @@ proof fn lemma_kernel_buffers(e: AtomicEvent, j: nat)
     reveal(buffers_right);
 }
 
+/// What a kernel states when it ends holds: the lookup states nothing, and the sampler that its
+/// token is 0 or 1.
+proof fn lemma_kernel_posts(e: AtomicEvent, j: nat)
+    requires
+        is_kernel_at(j) && kernel_as(e, j),
+    ensures
+        posts_right(e, j),
+{
+    reveal(kernel_says_as);
+    if unit_of(j) == 2 {
+        lemma_no_posts(e, j);
+    } else {
+        let k = record_of(j);
+        let a = run_args(k);
+        lemma_kernel_places(j);
+        assert forall|m: Mem| leaves_there(j, m) implies #[trigger] ints_hold(e.int_post, m, a) by {
+            lemma_token_facts(m, a, k);
+        }
+        reveal(posts_right);
+    }
+}
+
 /// **The kernel's event is the plan's.**
 pub(crate) proof fn lemma_kernel_right(j: nat)
     requires
@@ -684,7 +718,7 @@ pub(crate) proof fn lemma_kernel_right(j: nat)
     lemma_kernel_bytes(e, j);
     lemma_kernel_buffers(e, j);
     lemma_one_row(e, j);
-    lemma_no_posts(e, j);
+    lemma_kernel_posts(e, j);
     lemma_event_right(j);
 }
 

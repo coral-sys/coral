@@ -1,0 +1,8 @@
+# Control: The host's token is not asked for on the first chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-host-token-on-some-chips"]
+site = "std/backends/compiled-fit/src/chips.rs::is_token_for_all"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-host-token-on-some-chips".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_token_for_all"
+replace = 'if !ports[at].on[k as usize] {'
+with = 'if k > 0 && !ports[at].on[k as usize] {'

@@ -1,0 +1,8 @@
+# Control: A unit that moves floats is passed over.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-moves-refusal-ignored"]
+site = "std/backends/compiled-fit/src/plans.rs::check_moves"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-moves-refusal-ignored".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_moves"
+replace = 'return Err(ProgramMisfitAt { plan: q, unit: u, why });'
+with = 'let _passed = why;'

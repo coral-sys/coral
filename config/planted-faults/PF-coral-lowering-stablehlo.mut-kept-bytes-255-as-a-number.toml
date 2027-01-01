@@ -1,0 +1,8 @@
+# Control: the byte 255 stands for 2^128. Verus refuses lemma_no_number_of_255.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-255-as-a-number"]
+site = "std/lowerings/stablehlo/src/proofs/kept_bytes.rs::lemma_no_number_of_255"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-255-as-a-number".edit]]
+file = "std/lowerings/stablehlo/src/proofs/kept_bytes.rs"
+fn = "coded_number"
+replace = 'if 0 <= n < 255 {'
+with = 'if 0 <= n <= 255 {'

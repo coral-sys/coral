@@ -9,14 +9,16 @@ use crate::files::{bf16_tensor, files_of, files_where, needed, MANIFESTS, OBJECT
 use crate::host::{
     file_sizes, files_beside_pins, load_fits, pins_fit, NodesMemory, FEWER_HOST_CACHE_PAGES,
 };
+use crate::inside::Inside;
 use crate::placement::host_cache_bytes;
 use crate::live::{self, pages_for_scheduler, request_slots, session_config, Batching, Room, REQUESTS};
-use crate::uses::{least_params, sizes, step_size};
+use crate::uses::{greedy_twins, least_params, sizes, step_size};
 use crate::lacking;
 use crate::{
-    check_placement, check_points, load_takes, points_allowed, points_of_plans, value_plans,
-    Application, Files, Listed, LoadTakes, NoSession, OwnHostCache, PictureForm, PicturesOf,
-    MultiGpu, UntestedDriverStart, WorldConfig, ALLOW_UNTESTED_DRIVER, OUTSIDE,
+    check_chips, check_placement, check_points, load_held, load_takes, points_allowed,
+    points_of_plans, value_plans, Application, Files, Listed, LoadTakes, NoSession, OwnHostCache,
+    PictureForm, PicturesOf, MultiGpu, UntestedDriverStart, WorldConfig, ALLOW_UNTESTED_DRIVER,
+    OUTSIDE,
 };
 use coral_server_scheduling_policy::{WindowPoolSizing, Window};
 use coral_plan_schema::data::DeploymentWire;
@@ -147,6 +149,9 @@ pub struct Setup {
     /// Whether the host holds the checkpoint's files beside the first requests too: then their
     /// memory is given back meanwhile, and otherwise before.
     pub files_may_stay: bool,
+    /// What the load takes of the host's memory at once, where the card's driver says what it holds
+    /// ([`Card::load_holds`](crate::Card::load_holds)). The runtime compares it.
+    pub at_once: Option<u64>,
 }
 
 /// **What a start takes of the host's memory for the host cache**, for a refusal to say.
@@ -190,17 +195,23 @@ fn pictures_fit(form: &PictureForm, stays: u64, has: u64) -> Result<(usize, u64)
 }
 
 /// What the scheduler is told of the plans that compute and read the values of a picture, of which
-/// each stands for as many tokens as `form` says.
+/// each stands for as many tokens as `form` says. As with the plans of tokens, it is not told of a
+/// greedy twin by its size.
 fn values_of(
     d: &DeploymentWire,
     uses: &PlanUses,
     form: &PictureForm,
+    greedy_twins: &[(u32, u32)],
 ) -> Result<AuxInputPlans, String> {
-    value_plans(
+    let mut of = value_plans(
         d,
         uses,
         u32::try_from(form.tokens_per_picture).map_err(|_| "a picture of too many places")?,
-    )
+    )?;
+    for (_, twin) in greedy_twins {
+        of.reader_plan_sizes[*twin as usize] = None;
+    }
+    Ok(of)
 }
 
 impl Application {
@@ -246,7 +257,20 @@ impl Application {
         self.card
             .several
             .as_ref()
-            .filter(|_| self.config.world.gpus > 1)
+            .filter(|_| self.config.world.devices > 1)
+    }
+
+    /// What the card's driver holds of the load of `plans` in the host's memory, with the server's
+    /// own part ([`Card::load_holds`](crate::Card::load_holds)). `None`: the weights go through
+    /// pinned memory.
+    fn held(
+        &self,
+        plans: &PlannedDeployment,
+        sizing: &[i64],
+        gpus: &[u64],
+    ) -> Result<Option<u64>, String> {
+        let of = |holds| load_held(&plans.deployment, &plans.uses, sizing, gpus, holds);
+        self.card.load_holds.map(of).transpose()
     }
 
     /// Refused, by the target's name: a [`BootConfig`](crate::BootConfig) that no target can run
@@ -261,11 +285,17 @@ impl Application {
                 s.max_in_flight_batches
             )
         };
+        // A card that takes one rank is a GPU, whose target has as many as GPUs.
+        let ranks = match self.card.most_ranks {
+            0 | 1 => String::new(),
+            most => format!(", as many ranks on each device and at most {most}"),
+        };
         Err(format!(
-            "the target {} is set up wrong: it needs a number of GPUs, no 0 and at most {MOST_IN_FLIGHT} batches in flight{}, and has {:?}; it needs at least one \
+            "the target {} is set up wrong: it needs a number of GPUs, no 0 and at most {MOST_IN_FLIGHT} batches in flight{}{}, and has {:?}; it needs at least one \
              decode rule, none twice, and has [{}]; and a step's limit of 1 to 600 s, and has {} s",
             self.name,
             self.card.several.as_ref().map(several).unwrap_or_default(),
+            ranks,
             self.config.world,
             self.config.rule_ids().join(", "),
             self.config.step_limit_secs
@@ -295,16 +325,16 @@ impl Application {
         let list = options.get("--gpus").unwrap_or(GPUS);
         let gpus = ordinals(list)?;
         let world = &self.config.world;
-        let several = world.gpus > 1;
+        let several = world.devices > 1;
         let serves = !several || self.card.several.is_some();
-        if serves && gpus.len() == world.gpus {
+        if serves && gpus.len() == world.devices {
             return Ok((gpus, world));
         }
         let on = match (serves, several) {
             (false, _) => "no number of GPUs: its card serves alone, and the target is for several"
                 .to_string(),
             (true, false) => "one GPU".to_string(),
-            (true, true) => format!("{} GPUs", world.gpus),
+            (true, true) => format!("{} GPUs", world.devices),
         };
         Err(format!(
             "--gpus {list}: the {} target serves on {on}",
@@ -327,9 +357,14 @@ impl Application {
     /// as an operator can meet it with a right plan.
     pub fn not_opened(&self, why: &OpenRefusedWire) -> String {
         let device = self.card.device_noun;
+        // Where the number comes from, on a card whose driver says what it holds.
+        let by = match self.card.load_holds {
+            Some(_) => ", which is what its loading takes at once",
+            None => "",
+        };
         match why {
             OpenRefusedWire::HostMemory { needs, has, largest: _ } => format!(
-                "the {device} did not open: the host has too little free memory to load the model: {needs} bytes needed, the checkpoint's own among \
+                "the {device} did not open: the host has too little free memory to load the model: {needs} bytes needed{by}, the checkpoint's own among \
                  them, and {has} bytes were free when the server counted. Free host memory, or raise the limit of its container, and start again"
             ),
             // The device's own words.
@@ -557,6 +592,10 @@ impl Application {
                 sources,
                 (&[], 0),
             )?;
+            let takes = LoadTakes {
+                held: self.held(&plans, &load_sizing(&plans)?, &devices)?,
+                ..takes
+            };
             let nodes: Vec<_> = nodes
                 .iter()
                 .map(|on| NodesMemory {
@@ -668,7 +707,19 @@ impl Application {
         // Before a file of the target is read, as it needs none. The vendor's runtime files are
         // judged by the pin that startup holds the bytes of each to, not by the list on the disk,
         // which only says where they are.
-        let sizes = sizes(&plans.uses);
+        let greedy_twins = if (self.policy)().has_greedy_twins() {
+            greedy_twins(&plans.uses)?
+        } else {
+            vec![]
+        };
+        let mut sizes = sizes(&plans.uses);
+        // The scheduler takes a twin in its plan's place alone, and never by its size.
+        greedy_twins
+            .iter()
+            .for_each(|(_, twin)| sizes[*twin as usize] = None);
+        let values = pictures
+            .map(|p| values_of(&plans.deployment, &plans.uses, &p, &greedy_twins))
+            .transpose()?;
         let steps: Vec<_> = (0..plans.uses.plans.len())
             .map(|q| step_size(&plans.uses.plans, q))
             .collect();
@@ -811,7 +862,44 @@ impl Application {
             say(&format!("{}: GPU {gpu}:", self.name));
             placed?.report.iter().for_each(|l| say(l));
         }
+        if let Some(chips) = &self.card.chips {
+            for device in &devices {
+                check_chips(
+                    &plans.deployment,
+                    &plans.uses,
+                    &sizing,
+                    *device,
+                    chips,
+                    depth,
+                    &(self.card.root.constants)(),
+                )?
+                .iter()
+                .for_each(|l| say(&format!("{}: {l}", self.name)));
+            }
+        }
         let manifests = files_of(&self.card.kernels.manifests, &kernels, options)?;
+        if let Some(chips) = &self.card.chips {
+            let inside = Inside::of(&manifests, depth, &chips.beside)?;
+            say(&format!("{}: {}", self.name, inside.line()));
+            let less = inside.less_room((self.card.root.constants)(), chips.count);
+            for (device, fixed) in less
+                .iter()
+                .flat_map(|c| devices.iter().map(move |d| (d, c)))
+            {
+                check_chips(
+                    &plans.deployment,
+                    &plans.uses,
+                    &sizing,
+                    *device,
+                    chips,
+                    depth,
+                    fixed,
+                )
+                .map_err(|why| {
+                    format!("{why}, which the programs' code and inner values and the library need")
+                })?;
+            }
+        }
         let wanted = self.card.kernels.objects_of(&plans.deployment, &manifests);
         let group = |name: &str, files| FileGroup {
             name: name.to_string(),
@@ -858,7 +946,17 @@ impl Application {
             &model.reference.data.weights,
             (&host_cache_sizes.pages, host_cache_sizes.recurrent_states),
         )?;
-        let takes = LoadTakes { opening, ..takes };
+        let held = self.held(&plans, &sizing, &devices)?;
+        let takes = LoadTakes {
+            opening,
+            held,
+            ..takes
+        };
+        // What the runtime compares too, in place of its own sum of the load plan.
+        let at_once = takes.at_once(&files_of_weights)?;
+        if let Some(bytes) = at_once {
+            say(&at_once_line(self.name, bytes));
+        }
         nodes.iter().for_each(|on| {
             say(&format!(
                 "{}: memory nodes {:?}, where pinned memory goes, have {} bytes, free or in cached files, for what the start pins",
@@ -947,7 +1045,6 @@ impl Application {
         let of = lacking::StepNeeds {
             feeds,
             drafts: drafter.is_some() || width > 1,
-            recurrent_states: keeps_states,
             several: gpus.len() > 1,
         };
         let session = lacking::with_request_slots(session, active_requests, of)?;
@@ -956,13 +1053,6 @@ impl Application {
                 "{}: at most {depth} batches are in flight at once",
                 self.name
             ));
-            // A model with states goes on from the end of a prompt in any case.
-            if shared && !keeps_states {
-                say(&format!(
-                    "{}: so the prefix cache has prompts alone, and no generated tokens that a step took on the GPU",
-                    self.name
-                ));
-            }
         }
         say(&format!(
             "{}: {active_requests} requests run at once, and the others wait; the block table has {} lists",
@@ -970,6 +1060,7 @@ impl Application {
         ));
         let batching = Batching {
             sizes,
+            greedy_twins,
             width,
             pages: pages_for_scheduler(&session, pages, active_requests, world.page_rows),
             prefix_cache: shared,
@@ -1004,9 +1095,7 @@ impl Application {
             drafter,
             text_drafts,
             drafts_from_all_answers,
-            values: pictures
-                .map(|p| values_of(&plans.deployment, &plans.uses, &p))
-                .transpose()?,
+            values,
             // Known once the devices are open.
             untested_driver: None,
         };
@@ -1039,6 +1128,7 @@ impl Application {
         ));
         Ok(Setup {
             files_may_stay,
+            at_once,
             open,
             session,
             batching,
@@ -1161,6 +1251,7 @@ impl ServeTarget for Application {
             host_cache_sizes,
             began,
             files_may_stay,
+            at_once,
         } = self.prepared(checkpoint, options, say)?;
         let gpus = open.devices.clone();
         let (passes, most) = (batching.drafter.is_some(), options.get(MAX_COPY_PAGES));
@@ -1185,7 +1276,7 @@ impl ServeTarget for Application {
             batching.untested_driver = untested.map(|u| u.version);
         };
         let open_root = allowed.map_or(self.card.root.open, |a| a.open);
-        let loaded = open_root(open, session, &mut on_opened)
+        let loaded = open_root(open, session, at_once, &mut on_opened)
             .map_err(|why| self.no_session(why, &gpus, &host_cache_sizes))?;
         let what = "the memory is taken, the graphs are recorded and the weights are on the GPUs";
         say(&stage_line(self.name, began, what));

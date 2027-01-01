@@ -1,0 +1,8 @@
+# Control: the first number behind the table counts as inside, so it gets the table's last row. Verus refuses within.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-one-row-too-many"]
+site = "std/lowerings/stablehlo/src/emit/dense/moves.rs::within"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-one-row-too-many".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "within"
+replace = 'let end_of_each = b.constant(Number::Int(end as i64), element, &shape)?;'
+with = 'let end_of_each = b.constant(Number::Int(end as i64 + 1), element, &shape)?;'

@@ -1,0 +1,8 @@
+# Control: The start drops the answer of the comparison of two plans.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-two-plans-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_plans"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-two-plans-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_plans"
+replace = 'if let Err((plan, unit, why)) = check_plan_pairs(d, ps) {'
+with = 'if let (true, Err((plan, unit, why))) = (false, check_plan_pairs(d, ps)) {'

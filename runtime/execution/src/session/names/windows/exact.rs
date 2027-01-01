@@ -15,6 +15,8 @@ use coral_plan_ir::facts::lin_c;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::bindings::shape_ok;
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::counts_before;
+#[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::{before_own, block_end, from_token_word, takes_ends};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::window_read::{last_members, token_first};
@@ -215,7 +217,10 @@ pub(super) proof fn lemma_chain_exact(
         is_var(x.binding.inputs[p].group, Var::Dim(DimId(3))) && block_end(
             x.binding.inputs[p].index,
             block as int,
-        ) && !before_own(x.contract.inputs[p].members),
+        ) && !before_own(x.contract.inputs[p].members) && !counts_before(
+            x.contract.inputs[p].view,
+            x.contract.inputs[p].members,
+        ),
         x.binding.inputs[p].pin.get() is Some,
         rows_named(x.names, b),
         0 <= at.0 < b.len() && 0 <= at.1 < b[at.0].chain.len(),
@@ -333,7 +338,13 @@ pub(super) proof fn lemma_last_from(
 
 /// The window of the last steps up to position `k` of the chain `c`, if `y` is the first position
 /// that it reaches: the steps at positions `y` to `k`.
-pub(super) proof fn lemma_last_window(d: StepGraph, c: Seq<StepId>, k: int, gi: Input, y: int)
+pub(in crate::session::names) proof fn lemma_last_window(
+    d: StepGraph,
+    c: Seq<StepId>,
+    k: int,
+    gi: Input,
+    y: int,
+)
     requires
         0 <= k < c.len(),
         gi.window.lo == 0 && gi.window.pick is Each,

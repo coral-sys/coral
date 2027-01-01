@@ -1,0 +1,13 @@
+# Control: A call with another number of arguments than its program has is taken for that program.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-count-unasked"]
+site = "std/backends/compiled/src/seam/programs.rs::Programs::of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-count-unasked".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "Programs::of"
+replace = '''
+if same_bytes(call.text.as_slice(), l.wire.text_sha256.as_slice()) && call.at.len()
+                == l.slots {
+'''
+with = '''
+if same_bytes(call.text.as_slice(), l.wire.text_sha256.as_slice()) {
+'''

@@ -12,7 +12,7 @@
 [[layer]]
 name = "std/backends"
 dir = "std/backends"
-exclude_dirs = ["std/backends/gpu", "std/backends/gpu-init"]
+exclude_dirs = ["std/backends/compiled", "std/backends/compiled-driver", "std/backends/compiled-fit", "std/backends/compiled-model", "std/backends/compiled-ranges", "std/backends/compiled-records", "std/backends/compiled-skeleton", "std/backends/compiled-texts", "std/backends/gpu", "std/backends/gpu-init", "std/backends/pjrt"]
 allow_empty = true
 report_unused = false
 may_depend_on = [

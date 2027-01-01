@@ -1,0 +1,8 @@
+# Control: A made row goes by the slot of the block behind the one that its row closes, so at the place of a block stands another block's entry. Verus refuses lemma_made_there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-of-another-block"]
+site = "std/lowerings/stablehlo/src/proofs/entry_behind.rs::lemma_made_there"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-of-another-block".edit]]
+file = "std/lowerings/stablehlo/src/proofs/entry_behind.rs"
+fn = "goes_by_which"
+replace = '== y.slot(w, t->Int_0)'
+with = '== y.slot(w, t->Int_0) + self.k.block'

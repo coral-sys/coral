@@ -17,10 +17,10 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         let behind_one = self.values.just_went();
         if behind_one {
             self.look_for_values(h);
-            if self.next_at_once() && self.values_go(h, clients)? {
+            if self.next_at_once() && self.values_go(h, clients, false)? {
                 return Ok(None);
             }
-        } else if self.values_go(h, clients)? {
+        } else if self.values_go(h, clients, false)? {
             return Ok(None);
         }
         let denied = |t: &Self| {
@@ -74,7 +74,9 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                         }
                         continue;
                     }
-                    if behind_one && self.values_go(h, clients)? {
+                    if (behind_one || self.values.held_back())
+                        && self.values_go(h, clients, true)?
+                    {
                         return Ok(None);
                     }
                     self.tell_put_off(&quiet, h.lists_busy());
@@ -86,6 +88,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 continue;
             };
             let plan = self.fit_draft_tokens(h, plan);
+            let plan = self.or_greedy_twin(plan);
             if !self.clients_read(h, true) {
                 quiet = Quiet::Clients;
                 continue;
@@ -104,6 +107,13 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 }
                 // Draft tokens may be the cause: a client with room for one token may have none for
                 // four.
+                // A request that was noted as greedy may be none. The full plan takes any. But an
+                // input that left its unit is missing to both.
+                Err(BatchRefusedWire::Refused(why))
+                    if !self.value_left(why) && self.gives_up_greedy_twin(plan) =>
+                {
+                    self.events.refused(&format!("{why:?}"));
+                }
                 Err(BatchRefusedWire::Refused(why)) if self.discard_batch_drafts() => {
                     self.events.record_retry_without_drafts(&format!("{why:?}"));
                 }
@@ -111,7 +121,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                     if self.value_left(why) && !std::mem::replace(&mut again, true) =>
                 {
                     self.events.refused(&format!("{why:?}"));
-                    if self.values_go(h, clients)? {
+                    if self.values_go(h, clients, true)? {
                         return Ok(None);
                     }
                 }
@@ -161,6 +171,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     pub(super) fn launch(&mut self, h: &mut S, plan: u32) -> Option<Result<(), BatchRefusedWire>> {
         self.line_up(plan)?;
         self.set_batch_draft_tokens();
+        let began = self.pace.now();
         let sent = h.submit_batch(
             self.request_slots.as_mut()?,
             plan,
@@ -168,7 +179,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             &mut self.ends,
         );
         Some(sent.map(|invocation| {
-            self.sent(invocation, plan, HowMade::Never);
+            self.sent(h, invocation, plan, HowMade::Never);
+            self.pace.submission_began(began);
         }))
     }
 
@@ -222,7 +234,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     }
 
     /// Notes that batch `invocation` of plan `plan` was submitted, made as `how` says.
-    pub(super) fn sent(&mut self, invocation: InvocationIdWire, plan: u32, how: HowMade) {
+    /// Must be called before any request of `h` releases a page.
+    pub(super) fn sent(&mut self, h: &S, invocation: InvocationIdWire, plan: u32, how: HowMade) {
         let went = |(request_slot, take): (&RequestSlot, &u32)| {
             let o = self.ones[request_slot.index()].as_ref()?;
             BatchedRequestWent::of(o.req, o.pos, o.prompt, *take)
@@ -232,7 +245,11 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             plan,
             self.order.iter().zip(&self.takes).filter_map(went),
         );
+        self.log_window_pages(h, invocation);
         self.events.made(how);
+        if self.plan_of_size(plan) != plan {
+            self.events.by_greedy_plan();
+        }
         if let Some(what) = self.first_lacks.filter(|_| !self.waiting.is_empty()) {
             self.events.first_lacks(what);
         }
@@ -258,10 +275,11 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         let before = u32::try_from(before / prompt.max(1)).unwrap_or(u32::MAX);
         // Only batches of token plans are timed. Whether a batch reads a prompt is decided by its
         // own tokens, since a plan that may take prompt tokens is also used for answers alone.
+        let of_tokens = self.values.of_tokens(self.plan_of_size(plan));
         let timed = self
             .batch_times
             .as_mut()
-            .filter(|_| self.values.of_tokens(plan))
+            .filter(|_| of_tokens)
             .map(|t| t.goes(prompt > 0));
         self.out.push_back(Out {
             invocation,

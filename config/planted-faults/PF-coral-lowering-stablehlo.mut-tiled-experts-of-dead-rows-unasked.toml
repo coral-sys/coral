@@ -1,0 +1,8 @@
+# Control: nobody asks that the experts of every row are integers, those of no item too. Verus refuses check_tiled.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-experts-of-dead-rows-unasked"]
+site = "std/lowerings/stablehlo/src/checked/rounded_experts.rs::check_tiled"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-experts-of-dead-rows-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/rounded_experts.rs"
+fn = "check_tiled"
+replace = 'check_ids(x, b, n.near, (n.sizes.rows, n.sizes.chosen), Ghost(asks@))?;'
+with = ''

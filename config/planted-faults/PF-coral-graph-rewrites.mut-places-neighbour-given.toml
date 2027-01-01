@@ -1,0 +1,8 @@
+# Control: a place where nothing stands gives the next entry that is kept, a neighbour. Places::get must not verify.
+[planted_features.expect."PF-coral-graph-rewrites.mut-places-neighbour-given"]
+site = "graph/rewrites/src/places.rs::Places::get"
+[[planted_features.expect."PF-coral-graph-rewrites.mut-places-neighbour-given".edit]]
+file = "graph/rewrites/src/places.rs"
+fn = "Places::get"
+replace = 'if k < self.far.len() && self.far[k].0 == i {'
+with = 'if k < self.far.len() {'

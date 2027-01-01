@@ -7,7 +7,10 @@
 Prints `full=`, `packages=` (the crates owning a changed file, plus their reverse dependencies), `verus_packages=`
 (those with Verus code: a vstd dependency or a `verus!` macro), `verus_dirs=` (those of them that set `verify = true`,
 as `name=dir` pairs, each after the selected crates it depends on), `verus_code=` (those of the `verus_dirs=` crates
-whose sources hold a `verus!` block: a verified crate without one may legitimately report 0 verified) and `run=`; with
+whose sources hold a `verus!` block: a verified crate without one may legitimately report 0 verified) and `run=`;
+without --edited, `external_verus_dirs=`, as `name=dir` pairs too: the crates of tests/external that set `verify = true` and
+stand on what changed (outside_verus). They are another workspace, with a lock file of its own, so no other line has them:
+`tools/external_build.sh --verus <the folder below tests/external>` proves one. With
 --edited, `verus_test_only=` (the `verus_dirs=` crates, less the readers below, whose changed files are all under their
 tests/, benches/ or examples/: tools/bar.sh's verus step leaves them out) and `verus_plain=` (plain_verus_crates: the
 crates with `verify = false` that main builds under Verus, where an edited file holds or compiles in an impl of a trait not
@@ -3589,6 +3592,84 @@ def contract_dependents(cs: list[dict], ws_rel: str, changed: list[str], edited:
     return items, dep_order([by_name[n] for n in sorted(keep)])
 
 
+OUTSIDE = "tests/external"  # the crates of authors from outside: a workspace of their own, whose members are its folders
+
+
+def outside_crates(ws: Path) -> list[dict] | None:
+    """Each folder below tests/external with a manifest, as tools/external_build.sh takes them: no list names them. `stands`: the
+    folders, relative to `ws`, that its path dependencies lead to, those for tests alone left out, for Verus builds none of
+    them. A manifest that does not parse counts as one that asks for Verus and leads to no crate (outside_verus names
+    it). None on a Python without tomllib."""
+    try:
+        import tomllib
+    except ImportError:
+        return None
+
+    def read(f: Path) -> dict | None:
+        try:
+            return tomllib.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):  # tomllib's error is a ValueError
+            print(f"affected: {f.relative_to(ws).as_posix()} does not parse", file=sys.stderr)
+            return None
+
+    if not (ws / OUTSIDE / "Cargo.toml").is_file():
+        return []
+    shared = ((read(ws / OUTSIDE / "Cargo.toml") or {}).get("workspace") or {}).get("dependencies") or {}
+    out = []
+    for at, below, files in os.walk(ws / OUTSIDE):
+        below[:] = sorted(d for d in below if d != "target" and not d.startswith("."))
+        rel = Path(at).relative_to(ws).as_posix()
+        if "Cargo.toml" not in files or rel == OUTSIDE:
+            continue
+        m = read(Path(at) / "Cargo.toml")
+        if m is None:
+            out.append({"name": rel.rsplit("/", 1)[-1], "rel": rel, "verify": True, "stands": [rel + "/Cargo.toml"]})
+            continue
+        stands = set()
+        for part in (m, *(m.get("target") or {}).values()):
+            for dep, d in ((k, v) for kind in ("dependencies", "build-dependencies") for k, v in (part.get(kind) or {}).items()):
+                home = rel
+                if isinstance(d, dict) and d.get("workspace"):
+                    d, home = shared.get(dep), OUTSIDE
+                if isinstance(d, dict) and "path" in d:
+                    to = d["path"]
+                    stands.add(to.removeprefix("CORAL_ROOT/") if to.startswith("CORAL_ROOT/") else posixpath.normpath(posixpath.join(home, to)))
+        package = m.get("package") or {}
+        verify = ((package.get("metadata") or {}).get("verus") or {}).get("verify")
+        out.append({"name": package.get("name", rel), "rel": rel, "verify": verify is True, "stands": sorted(stands)})
+    return out
+
+
+def outside_verus(ws: Path, cs: list[dict], ws_rel: str, changed: list[str] | None, owners: Collection[str] = ()) -> list[dict] | None:
+    """The outside crates that Verus has to prove again, each after those that it stands on. `owners`: the crates of the
+    workspace `cs` that own one of the repo-relative `changed` paths; None for `changed` is every crate. An outside crate
+    is among them when a file of its own changed, or a crate changed that it stands on, directly or through others of
+    either workspace. A path that leads to no crate, as after a move, names its crate always: rather one proof too many than
+    one that nobody asks for. None: this Python cannot read the manifests."""
+    outside = outside_crates(ws)
+    if outside is None:
+        return None
+    lib = [dict(c, deps=c.get("lib_deps", c["deps"])) for c in cs]
+    moved = {*owners, *reverse_dependencies(lib, set(owners))}
+    hit = {c["rel"] for c in cs if c["name"] in moved}
+    inner = sorted(outside, key=lambda c: len(c["rel"]), reverse=True)  # a nested crate owns its own files
+    for path in changed or ():
+        rel = path[len(ws_rel) + 1:] if path.startswith(ws_rel + "/") else ""
+        if not rel.startswith(OUTSIDE + "/") or inert(path):
+            continue
+        if rel == f"{OUTSIDE}/Cargo.toml":
+            changed = None  # what all of them share
+            break
+        hit.update([c["rel"] for c in inner if rel.startswith(c["rel"] + "/")][:1])
+    homes = {c["rel"] for c in (*cs, *outside)}
+    while more := {c["rel"] for c in outside if c["rel"] not in hit
+                   and (changed is None or any(d in hit or d not in homes for d in c["stands"]))}:
+        hit |= more
+    name = {c["rel"]: c["name"] for c in outside}
+    return [c for c in dep_order([dict(c, deps=[name[d] for d in c["stands"] if d in name]) for c in outside if c["rel"] in hit])
+            if c["verify"]]
+
+
 def leaf_crates(cs: list[dict], sel: list[dict]) -> list[str]:
     """The crates of `sel` that no workspace crate depends on, through any kind of dependency: nothing outside such a
     crate can name its items. tools/main_drift.py judges a change of one that the shape judge cannot read (`crate:*`)
@@ -5963,6 +6044,7 @@ def main(argv: list[str]) -> int:
     if rows is None:
         print("affected: config/consumers/ is absent here and on origin/main: no consumer tests", file=sys.stderr)
     cfull, cdeps_build, cfull_by = True, cs, "every crate asked for"
+    outside = None if a.edited or a.base and not a.all else outside_verus(ws, workspace, "", None)
     if a.all or not a.base:
         full, sel, manifests = True, cs, True
     else:
@@ -5988,6 +6070,10 @@ def main(argv: list[str]) -> int:
             print("\n".join([f"full={'true' if full else 'false'}", packages_line(sel), verus_line(sel), verus_code_line(sel)]))
             return 0
         full, sel = select(cs, ws_rel, changed, gone, dependents=not a.edited, root=root, exec_data=exec_rows)
+        if not a.edited:
+            # what a crate reads at run time changes no proof of it, nor of what stands on it
+            _, own = select([dict(c, reads=()) for c in workspace], ws_rel, changed, gone, dependents=False, root=root, exec_data=exec_rows)
+            outside = outside_verus(ws, workspace, ws_rel, None if full else changed, [c["name"] for c in own])
         readers = _reader_crates(a, changed, cs, exec_rows, full, gone, readers, root, sel, ws_rel)
         _module_scopes(a, changed, cs, full, mscope, readers, sel, workspace, ws_rel)
         if a.compile_dependents or a.build_scope:
@@ -6104,6 +6190,8 @@ def main(argv: list[str]) -> int:
              f"module_features={' '.join(f'{c}/{x}' for c, sc in sorted(mscope.items()) for x in sc.get('features', []))}",
              f"module_tests={';'.join(c + ':' + ('*' if sc['root'] or sc['all_tests'] else ','.join(sc['filters'])) for c, sc in sorted(mscope.items()))}",
              f"module_test_targets={';'.join(c + ':' + ('*' if sc['tests'] is None else ','.join(sc['tests'])) for c, sc in sorted(mscope.items()))}"]
+    if outside is not None:  # absent, not empty, where nobody looked: --edited, or a Python that cannot read the manifests
+        lines.append(f"external_verus_dirs={' '.join(c['name'] + '=' + c['rel'] for c in outside)}")
     if a.compile_dependents:
         lines += compile_lines(cfull, cdeps_build, cfull_by)
     print("\n".join(lines))

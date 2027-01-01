@@ -1,0 +1,8 @@
+# Control: the kernel of the example gives a request the kept inputs of before its rows, not moved on by them. Verus refuses lemma_it_moves_the_inputs.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-example-inputs-stay"]
+site = "std/lowerings/stablehlo/src/proofs/recurrent_kernel.rs::lemma_it_moves_the_inputs"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-example-inputs-stay".edit]]
+file = "std/lowerings/stablehlo/src/proofs/recurrent_kernel.rs"
+fn = "known_inputs"
+replace = 'let at = i[1] + x.own(r);'
+with = 'let at = i[1];'

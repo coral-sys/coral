@@ -1,0 +1,11 @@
+# Control: an array of plain bytes is taken for codes: the array's own type is not asked. Verus refuses whole_array.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-codes-told-as-bytes"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::whole_array"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-codes-told-as-bytes".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "whole_array"
+replace = ''' || !same_element(
+        module.takes[at.take].array.element,
+        of,
+    )'''
+with = ''

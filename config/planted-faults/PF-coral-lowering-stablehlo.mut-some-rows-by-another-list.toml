@@ -1,0 +1,8 @@
+# Control: an earlier value that goes by another list counts as one that goes by this. Verus refuses check_some_operand.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-rows-by-another-list"]
+site = "std/lowerings/stablehlo/src/checked/for_some/rows.rs::check_some_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-rows-by-another-list".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/rows.rs"
+fn = "check_some_operand"
+replace = 't.which.0 != s.which.0 || '
+with = ''

@@ -1,0 +1,12 @@
+# Control: an attention takes a node that is all chips' parts for keys or values. Verus refuses check_goes_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-for-keys"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_goes_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-for-keys".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_goes_on"
+replace = '''
+    if !own.at.is_itself() {
+        return Err("keys or values that no operation makes");
+    }
+'''
+with = ''

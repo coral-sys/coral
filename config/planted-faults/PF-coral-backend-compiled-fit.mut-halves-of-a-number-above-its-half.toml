@@ -1,0 +1,8 @@
+# Control: two halves of 32 bits may have a number whose format lets it be 2^31.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-halves-of-a-number-above-its-half"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_in_pairs"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-halves-of-a-number-above-its-half".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_in_pairs"
+replace = '< 0x8000_0000'
+with = '<= 0x8000_0000'

@@ -1,7 +1,9 @@
 //! Tests that the configuration is read whole, that each setting of the larger models is refused by
 //! its name, and that the graph has the expected nodes.
-use crate::config::{DeepSeekConfig, Yarn};
-use crate::graph::{own, tensors, DeepSeek, DeepSeekLayer, DeepSeekModel, FeedForward, LeafTensors};
+use crate::config::{Angles, DeepSeekConfig, Yarn};
+use crate::graph::{
+    own, tensors, DeepSeek, DeepSeekByTable, DeepSeekLayer, DeepSeekModel, FeedForward, LeafTensors,
+};
 use coral_plan_schema::config::{reference_of, ConfigReader, ConfigValue, ModelError};
 use coral_plan_schema::graph::Kind;
 use coral_plan_schema::rope::{check_yarn_frequencies, yarn_frequencies, TableError};
@@ -65,6 +67,7 @@ fn the_config_of_v2_lite_is_read_whole() {
         max_context_tokens: 163_840,
         format: 0,
         eos: vec![100_001],
+        angles: Angles::Computed,
     };
     assert_eq!(c, want);
     assert_eq!(c.yarn_words(), vec![64, 10_000, 40, 32, 1, 4096, 1]);
@@ -501,6 +504,7 @@ fn by_words(id: &str, w: &[u64]) -> Option<(Vec<u64>, u64, Option<u64>)> {
         (own::ROTATE_PAIRS, &[1, heads, dim, f]) => {
             (vec![heads * dim, dim / 2, dim / 2], heads * dim, Some(f))
         }
+        (ops::REPEAT_SLICE, &[row, from, half, 1]) if from + half <= row => (vec![row], half, None),
         (own::TURN_COS | own::TURN_SIN, &[1, half, f]) => (vec![1, half], half, Some(f)),
         (own::ATTEND_LATENT, &[1, h, nope, rope, latent, value, _, _, f]) => (
             vec![
@@ -533,16 +537,22 @@ fn by_words(id: &str, w: &[u64]) -> Option<(Vec<u64>, u64, Option<u64>)> {
     })
 }
 
-/// Every node of the published model, and of the same model in 32-bit floats: its inputs and its
+/// Every node of the published model, of the same model in 32-bit floats, and of the one with a
+/// table of angles: its inputs and its
 /// result have the lengths that its words give. It stores the model's format, except for the
 /// router, the experts' weights, the cosines and the sines, which are 32-bit floats in both.
 #[test]
 fn the_words_of_every_node_fit_its_inputs() {
-    for (text, format) in [
-        (LITE.to_string(), 0),
-        (LITE.replacen("bfloat16", "float32", 1), 1),
+    for (text, format, table) in [
+        (LITE.to_string(), 0, false),
+        (LITE.replacen("bfloat16", "float32", 1), 1, false),
+        (LITE.to_string(), 0, true),
     ] {
-        let m = DeepSeekModel::new(read(&text).expect("config")).expect("graph");
+        let mut c = read(&text).expect("config");
+        if table {
+            c = c.by_table(131_072).expect("a table");
+        }
+        let m = DeepSeekModel::new(c).expect("graph");
         let g = &m.graph;
         let wide = |n: NodeIxWire| {
             let of = |l: &DeepSeekLayer| match l.feed_forward {
@@ -757,4 +767,123 @@ fn a_wrong_table_is_seen_where_it_differs() {
     assert!(DeepSeek
         .tables(reader(&exchanged))
         .is_err_and(|why| why.contains("rope_scaling")));
+}
+
+/// What each of several ranks has whole: of each layer the product that gives the latent with its
+/// key, the two parts cut out of it, the norm and the turn, and nothing of the queries.
+#[test]
+fn a_rank_has_the_latents_and_the_turned_keys_whole() {
+    let m = DeepSeekModel::new(read(LITE).expect("config")).expect("graph");
+    let whole = crate::ranks::whole_latents(&m.graph);
+    let first = |n: NodeIxWire| m.graph.nodes[n.0 as usize].inputs[0].0;
+    let of = |l: &DeepSeekLayer| {
+        [
+            l.latent_and_key,
+            first(l.latent),
+            l.latent,
+            first(l.key_rope),
+            l.key_rope,
+        ]
+    };
+    let mut want: Vec<_> = m.layers.iter().flat_map(of).collect();
+    want.sort_unstable();
+    assert_eq!(whole, want);
+    assert_eq!(whole.len(), 5 * 27);
+}
+
+/// Where the pages of latents are dealt to the ranks, no rank has a part of the attention or of
+/// what it is made of: beside the latents and the turned keys the product of the queries, their
+/// parts, the turn and the attention itself. The products of its outputs are not among them: they
+/// are a word of their own.
+#[test]
+fn no_rank_has_a_part_of_the_attention_over_dealt_pages() {
+    let m = DeepSeekModel::new(read(LITE).expect("config")).expect("graph");
+    let whole = crate::ranks::whole_attention(&m.graph);
+    let latents = crate::ranks::whole_latents(&m.graph);
+    assert!(latents.iter().all(|n| whole.contains(n)));
+    let id = |n: &NodeIxWire| m.graph.ops[m.graph.nodes[n.0 as usize].op].id.as_str();
+    let products = whole.iter().filter(|n| id(n) == ops::MATMUL).count();
+    assert_eq!(products, 2 * 27);
+    let attentions = whole.iter().filter(|n| id(n) == own::ATTEND_LATENT);
+    assert_eq!(attentions.count(), 27);
+    let outputs = crate::ranks::output_products(&m.graph);
+    assert_eq!(outputs, m.layers.iter().map(|l| l.o).collect::<Vec<_>>());
+    assert!(outputs.iter().all(|n| !whole.contains(n)));
+}
+
+/// **The form with a table differs from the other in its angles alone.** Three nodes in front of
+/// the layers, the row and its two halves, take the place of two in each layer, and the table that
+/// of the frequencies; every other node has the same operator over the same nodes. Its texts are no
+/// longer than the table, and the table is made with the name, the shape and the format of that
+/// leaf.
+#[test]
+fn a_table_changes_the_angles_alone() {
+    let own = DeepSeekModel::new(read(LITE).expect("config")).expect("graph");
+    let c = read(LITE)
+        .expect("config")
+        .by_table(131_072)
+        .expect("a table");
+    let m = DeepSeekModel::new(c.clone()).expect("graph");
+    assert_eq!(c.max_context_tokens, 131_072);
+    assert_eq!(m.graph.nodes.len(), own.graph.nodes.len() - 2 * 27 + 3);
+    let angles = m.layers[0].angles;
+    assert!(m.layers.iter().all(|l| l.angles == angles));
+    // Where each node of the one graph stands in the other.
+    let mut there = std::collections::BTreeMap::new();
+    let (mut a, mut b) = (0, 0);
+    while a < own.graph.nodes.len() {
+        let at = NodeIxWire(a as u64);
+        if let Some(i) = own
+            .layers
+            .iter()
+            .find_map(|l| l.angles.iter().position(|n| *n == at))
+        {
+            there.insert(at, angles[i]);
+            a += 1;
+            continue;
+        }
+        if NodeIxWire(b as u64) == NodeIxWire(angles[0].0 - 1) {
+            b += 3;
+        }
+        there.insert(at, NodeIxWire(b as u64));
+        let (x, y) = (&own.graph.nodes[a], &m.graph.nodes[b]);
+        let (p, q) = (&own.graph.ops[x.op], &m.graph.ops[y.op]);
+        if at == own.weights[LEAVES - 1] {
+            assert_eq!((x.len, y.len), (32, 131_072 * 64));
+        } else {
+            assert_eq!((&p.id, &p.attributes, x.len), (&q.id, &q.attributes, y.len));
+        }
+        let read: Vec<_> = x.inputs.iter().map(|(n, r)| (there[n], *r)).collect();
+        assert_eq!(read, y.inputs, "node {a}");
+        (a, b) = (a + 1, b + 1);
+    }
+    assert_eq!(b, m.graph.nodes.len());
+    let family = DeepSeekByTable { positions: 131_072 };
+    let served = family.read(reader(LITE)).expect("a model");
+    assert_eq!(served.max_context_tokens, 131_072);
+    let row = served.reference.data.weights.last().expect("weights");
+    let tables = family.tables(reader(LITE)).expect("the table");
+    let [table] = &tables[..] else {
+        panic!("{} tables", tables.len())
+    };
+    assert_eq!(
+        (table.name, table.dtype, &table.shape[..], table.bytes.len()),
+        ("rope.cos_sin", "F32", &[131_072, 64][..], 33_554_432)
+    );
+    assert_eq!(
+        (table.name, table.dtype, &table.shape),
+        (
+            &row.tensors[0].name[..],
+            &row.dtype[..],
+            &row.tensors[0].shape
+        )
+    );
+    for rows in [0, 163_841] {
+        let refused = Err(ModelError::Unsupported(
+            "max_position_embeddings".into(),
+            ConfigValue::Int(rows),
+        ));
+        assert_eq!(read(LITE).expect("config").by_table(rows as u64), refused);
+    }
+    assert_eq!(Angles::Table { positions: 131_072 }, c.angles);
 }

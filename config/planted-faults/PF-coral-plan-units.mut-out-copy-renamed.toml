@@ -1,0 +1,8 @@
+# Control: a unit may copy a port and give the copy another node's name; output_ok must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-out-copy-renamed"]
+site = "plan/units/src/bindings.rs::output_ok"
+[[planted_features.expect."PF-coral-plan-units.mut-out-copy-renamed".edit]]
+file = "plan/units/src/bindings.rs"
+fn = "output_ok"
+replace = 'node_eq(&t.node, &s.node) && '
+with = ''

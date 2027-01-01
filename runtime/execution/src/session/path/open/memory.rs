@@ -49,7 +49,7 @@ pub(super) open spec fn handles_gave_memory<B: Backend>(a: Seq<B>, b: Seq<B>) ->
 /// `handles_gave_memory` for one handle.
 pub(super) open spec fn handle_gave_memory(v: HandleView, w: HandleView) -> bool {
     &&& w.device == v.device && w.host == v.host && w.hosts == v.hosts && w.sid == v.sid
-        && w.deployment == v.deployment && w.number == v.number
+        && w.deployment == v.deployment && w.programs == v.programs && w.number == v.number
     &&& w.joins == v.joins && w.captured == v.captured && w.graph_comms == v.graph_comms
         && w.retired == v.retired
     &&& v.given.is_prefix_of(w.given)

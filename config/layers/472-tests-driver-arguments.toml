@@ -1,0 +1,8 @@
+# tests/driver-arguments (coral-driver-arguments): what the tests' drivers without hardware ask of an execution's arguments, over the driver's trait alone. Plain Rust, no outside crate and no build
+# script. The backend and the offline tool name it in their [dev-dependencies] only (strata.toml denies it to every crate of std/ through normal dependencies); no server links it.
+[[layer]]
+name = "tests/driver-arguments"
+dir = "tests/driver-arguments"
+may_depend_on = ["std/backends/compiled-driver"]
+external_allow = []
+external_build = true

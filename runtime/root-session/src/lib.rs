@@ -22,8 +22,8 @@ use coral_runtime_serving::{
 use coral_runtime_requests::{
     BatchIndex, StoreIdWire, AuxiliaryInputKind, AdmittedWire, CallErrWire, InvocationIdWire,
     FaultWire, ModelInfo, BatchRefusedWire, PageEndWire, PassWire, BatchedRequestResultWire,
-    ReqIdWire, RequestSlot, RequestWire, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire,
-    StreamItemWire, SubmitErrorWire, WaitingClient,
+    ReqIdWire, RequestSlot, RequestWire, RowListsWire, ServerEndReason, StatesKept, StepIdWire,
+    StepSchemaWire, StreamItemWire, SubmitErrorWire, WaitingClient,
 };
 use std::sync::Arc;
 use vstd::prelude::*;
@@ -424,6 +424,26 @@ impl<P: RootPicks> LmRunningSession<P> {
     /// (`coral_runtime_serving::RunningSession::client_tokens_claimed`).
     pub closed spec fn client_tokens_claimed(&self, x: LmStream) -> bool {
         self.inner.client_tokens_claimed(x.inner)
+    }
+
+    /// `coral_runtime_serving::RunningSession::known_by_invariant`: for the theorem of a claim. No
+    /// server calls it, and it has no runtime effect.
+    pub fn known_by_invariant(&self)
+        ensures
+            self.session().known_by_invariant_says(),
+    {
+        self.inner.known_by_invariant()
+    }
+
+    /// `coral_runtime_serving::RunningSession::answers`: no runtime effect.
+    pub fn answers(&self)
+        ensures
+            self.session().answers_says(),
+    {
+        self.inner.answers();
+        proof {
+            reveal(RunningSession::answers_says);
+        }
     }
 
     /// `coral_runtime_serving::RunningSession::claim_for_stream`: no runtime effect. With it comes
@@ -829,6 +849,11 @@ impl<P: RootPicks> BatchExecutor for LmRunningSession<P> {
         Some(LmActiveRequests { inner })
     }
 
+    /// `coral_runtime_serving::RunningSession::row_lists`.
+    fn row_lists(&self) -> (r: Result<Vec<Option<RowListsWire>>, &'static str>) {
+        BatchExecutor::row_lists(&self.inner)
+    }
+
     fn wait_and_maybe_submit(
         &mut self,
         s: &mut LmActiveRequests,
@@ -1195,6 +1220,10 @@ impl<P: RootPicks> BatchExecutor for LmRunningSession<P> {
             reveal(RunningSession::copies_says);
         }
         BatchExecutor::submit_restore(&mut self.inner, &mut s.inner)
+    }
+
+    fn texts_lost(&self, s: &LmActiveRequests) -> u64 {
+        BatchExecutor::texts_lost(&self.inner, &s.inner)
     }
 
     fn max_copies(&self) -> u32 {

@@ -1427,3 +1427,1643 @@ with = "if true || three_words(algo) {"
 [manual_mutant.oracle]
 kind = "test"
 command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_batch_and_an_algorithm_of_the_other_vendor_are_refused"]
+
+# Negative controls of the weights that go early (`std/backends/compiled/src/seam/early.rs`). That the bytes have come is proved (config/planted-faults/). Which copies the host may do without, and that the load's wait waits, no proof says, since that changes no byte of the memory: the tests alone see it.
+
+[[manual_mutant]]
+id = "M-bk-early-two-types-let-go"
+file = "std/backends/compiled/src/seam/memory/launch/early.rs"
+fn = "RangeContents::hand_over"
+replace = 'if sent.span.len >= early.keeps && self.one_way(&sent, at, early) {'
+with = 'if sent.span.len >= early.keeps {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_weight_of_two_types_goes_twice_and_stays_on_the_host"]
+
+[[manual_mutant]]
+id = "M-bk-early-notes-nothing-after-a-launch"
+file = "std/backends/compiled/src/seam/memory/early.rs"
+fn = "Early::note"
+replace = 'let place = self.calls_before(call);'
+with = 'let place = self.calls_before(call); if self.launched { return; }'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_launch_packed_late_keeps_the_bytes_that_it_needs"]
+
+[[manual_mutant]]
+id = "M-bk-early-any-address-is-known"
+file = "std/backends/compiled/src/seam/memory/early.rs"
+fn = "NotedCall::is_same"
+replace = 'self.program == call.program && self.at.len()'
+with = 'self.program == call.program || self.at.len()'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_noted_launch_is_found_again"]
+
+[[manual_mutant]]
+id = "M-bk-early-wait-lets-go"
+file = "std/backends/compiled/src/seam/memory/launch/early.rs"
+fn = "RangeContents::send_with"
+replace = 'if rest {'
+with = 'if false && rest {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_weight_that_one_chip_does_not_get_refuses_the_start"]
+
+# The same of what the owner and the memory do by the end of a copy where no proof says it: which chips' arrays have to be there before the host lets a copy go once a launch came, and when an array that nobody holds any more is freed.
+
+[[manual_mutant]]
+id = "M-bk-early-frees-while-its-copy-runs"
+file = "std/backends/compiled/src/own/held.rs"
+fn = "OwnerHeld::put_away"
+replace = 'if let Some(nth) = self.not_come(&arrival) {'
+with = 'if let Some(nth) = self.not_come(&arrival).filter(|_| false) {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "no_array_is_freed_while_its_copy_runs"]
+
+[[manual_mutant]]
+id = "M-bk-early-a-result-frees-what-a-copy-writes"
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "OwnerHeld::place"
+replace = 'match self.not_come(&arrival) {'
+with = 'match self.not_come(&arrival).filter(|_| false) {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "no_array_is_freed_while_its_copy_runs"]
+
+[[manual_mutant]]
+id = "M-bk-early-frees-one-copy-too-soon"
+file = "std/backends/compiled/src/own/held/arrive.rs"
+fn = "OwnerHeld::free_after_copies"
+replace = 'if self.left[i].nth < self.seen {'
+with = 'if self.left[i].nth <= self.seen {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "an_older_copys_end_frees_no_array_whose_own_copy_runs"]
+
+# Which ranges get their zeros early, and that the load's wait waits for them (`std/backends/compiled/src/seam/memory/launch/unwritten.rs`): that changes no byte of the memory either.
+
+[[manual_mutant]]
+id = "M-bk-early-zeros-for-every-table"
+file = "std/backends/compiled/src/seam/memory/early.rs"
+fn = "Early::taken_for_good"
+replace = 'if !one.takes.donated || !self.one_way(one.span, &one.takes.array) {'
+with = 'if !self.one_way(one.span, &one.takes.array) {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_table_that_nobody_has_written_waits_for_its_upload"]
+
+[[manual_mutant]]
+id = "M-bk-early-zeros-for-two-types"
+file = "std/backends/compiled/src/seam/memory/early.rs"
+fn = "Early::taken_for_good"
+replace = 'if !one.takes.donated || !self.one_way(one.span, &one.takes.array) {'
+with = 'if !one.takes.donated {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_store_that_two_launches_take_otherwise_is_not_sent_early"]
+
+[[manual_mutant]]
+id = "M-bk-early-zeros-counted-and-not-sent"
+file = "std/backends/compiled/src/seam/memory/launch/unwritten.rs"
+fn = "RangeContents::lay_zeros_early"
+replace = 'let gave = owner.send_now(value);'
+with = 'let gave: Result<(), crate::own::OwnerError> = Ok(());'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_store_that_nobody_has_written_is_on_its_chips_after_the_first_wait"]
+
+[[manual_mutant]]
+id = "M-bk-early-zeros-asked-and-not-waited-for"
+file = "std/backends/compiled/src/seam/memory/launch/unwritten.rs"
+fn = "RangeContents::wait_for_unwritten"
+replace = 'let gave = owner.copied(value, true);'
+with = 'let gave = owner.copied(value, false).map(|_| true);'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "many_stores_go_a_few_at_a_time"]
+
+[[manual_mutant]]
+id = "M-bk-early-ready-before-the-zeros"
+file = "std/backends/compiled/src/seam/memory/launch/unwritten.rs"
+fn = "RangeContents::lay_unwritten"
+replace = 'let all = self.wait_for_unwritten(owner, early, None);'
+with = 'let all = self.wait_for_unwritten(owner, early, Some(0));'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "many_stores_go_a_few_at_a_time"]
+
+# Negative control of the start's call of the check of each program's data (`check_data`), judged by a test beside the proof: with the call's answer thrown away a program that does not fit its launch is taken.
+[[manual_mutant]]
+id = "M-cl-data-start-asks-nothing"
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = 'if let Err(why) = check_data(f.programs.as_slice(), d) {'
+with = 'if let Err(why) = check_data(f.programs.as_slice(), d).or(Ok::<(), String>(())) {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "programs_that_do_not_fit_the_plan_are_refused"]
+
+# Negative controls of the emitted texts (`std/lowerings/stablehlo/src`, plain Rust, which no proof reads: only its builder and the operator `add` are proved). Each lie still builds a text, and that text gives a wrong number.
+# The crate's tests alone compute nothing, so the oracle is both steps: tests/run/simulated.sh writes the cases of one test and computes them on simulated chips. A lie counts only when a number of the case that the pattern
+# names is wrong: an emitter that refuses, panics or does not build is no verdict. These are tests of the texts, and prove nothing of them.
+# No number shows these here: a copy that goes through floats (chips alone turn the smallest into 0), the coarse `stablehlo.logistic`, and the element and the barrier of a sum over the chips (the
+# simulated chips add exactly, and a barrier changes no number). Tests that read the program hold them, and the last entry is the control of one. A lie inside a pinned kernel is not seen at all: its text is never read.
+
+# A program that was given a list of kernels is written with a plain attention where none of them fits, and nobody hears of it.
+[[manual_mutant]]
+id = "M-hlo-plain-without-a-word"
+file = "std/lowerings/stablehlo/src/calls.rs"
+fn = "or_plain"
+replace = 'if self.plain {'
+with = 'if self.plain || role == CallRole::AttendPagedRead {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "calls::tests::a_kernel_that_is_missing_in_the_list_is_told"]
+expected_pattern = "a refusal: None"
+
+# Of two kernels that fit one call the first in the list is taken, and nobody hears of the other.
+[[manual_mutant]]
+id = "M-hlo-first-of-two-kernels"
+file = "std/lowerings/stablehlo/src/calls.rs"
+fn = "found"
+replace = '(&[one], _) => Ok(Some(one)),'
+with = '(&[one, ..], _) if one.role == role => Ok(Some(one)), (&[one], _) => Ok(Some(one)),'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "calls::tests::two_kernels_that_fit_one_call_are_refused"]
+expected_pattern = "left: Ok(Some(PinnedCall {"
+
+# A program takes the first pinned kernel that fits, whichever chips its text was made for.
+[[manual_mutant]]
+id = "M-hlo-kernel-for-other-chips"
+file = "std/lowerings/stablehlo/src/calls.rs"
+fn = "found"
+replace = '.partition(|c| Some(c.generation) == self.generation);'
+with = '.partition(|c| c.role == role);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "calls::tests::a_kernel_for_other_chips_is_not_taken"]
+expected_pattern = 'left: Err(TwoKernels { one: "for_v5e", other: "for_v6e" })'
+
+# The sum over the chips is made over every second one alone.
+[[manual_mutant]]
+id = "M-hlo-sum-over-half-of-the-chips"
+file = "std/lowerings/stablehlo/src/emit/dense/joins.rs"
+fn = "sum_over_chips"
+replace = "let sum = b.all_reduce(same, chips)?;"
+with = "let sum = b.all_reduce(same, chips / 2)?;"
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::merged_ranks::a_sum_over_the_chips_goes_on_into_the_next_part"]
+expected_pattern = "WRONG merged-ranks"
+
+# The choice of experts asks its key without the flag: a NaN with the sign stands last, and its row goes on as if it were well.
+[[manual_mutant]]
+id = "M-hlo-choice-key-without-its-flag"
+file = "std/lowerings/stablehlo/src/emit/experts/choice.rs"
+fn = "largest"
+replace = "let key = b.rank_key(x, own, true)?;"
+with = "let key = b.rank_key(x, own, false)?;"
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "tests::left_facts::a_score_that_is_no_number_is_taken_first_and_makes_the_row_none"]
+expected_pattern = "WRONG choice-of-no-number"
+
+[[manual_mutant]]
+id = "M-hlo-store-one-place-for-all-without-a-slot"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "each_its_own"
+replace = "b.select(is_none, own, at)"
+with = "b.select(is_none, none, at)"
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::each_row_without_a_slot_has_a_place_of_its_own"]
+expected_pattern = "WRONG keep-each-its-own"
+
+[[manual_mutant]]
+id = "M-hlo-store-promise-unasked"
+file = "std/lowerings/stablehlo/src/compose/unit.rs"
+fn = "stores_into"
+replace = "let apart = says_places_differ(&self.contract.relies_on, self.items(), &slots);"
+with = "let apart = says_places_differ(&self.contract.relies_on, self.items(), &slots) || rows > 0;"
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::stores::a_store_promises_that_all_places_differ_where_the_launch_asks_it"]
+expected_pattern = "panicked at std/lowerings/stablehlo/src/compose/tests/stores.rs"
+
+[[manual_mutant]]
+id = "M-hlo-store-promise-slot-outside-the-pool"
+file = "std/lowerings/stablehlo/src/compose/values/own_rows.rs"
+fn = "says_places_differ"
+replace = "slot_in_the_pool(items, slots).is_some_and(|f| says(&f))"
+with = "slot_in_the_pool(items, slots).is_some()"
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::stores::a_store_promises_that_all_places_differ_where_the_launch_asks_it"]
+expected_pattern = "panicked at std/lowerings/stablehlo/src/compose/tests/stores.rs"
+
+[[manual_mutant]]
+id = "M-hlo-store-row-without-a-slot-in-the-pool"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "each_its_own"
+replace = "let own = b.binary(BinaryOperation::Subtract, none, row)?;"
+with = "let own = row;"
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::each_row_without_a_slot_has_a_place_of_its_own"]
+expected_pattern = "WRONG keep-each-its-own"
+
+[[manual_mutant]]
+id = "M-hlo-simulated-chip-takes-a-false-promise"
+file = "tests/simulated-programs/src/evaluate.rs"
+fn = "one"
+replace = "*all_differ && kernels.holds_promises"
+with = "*all_differ && !kernels.holds_promises"
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-simulated-programs", "--test", "operations", "a_device_that_holds_promises_refuses_a_false_one"]
+expected_pattern = "two are equal"
+
+# A kernel that stores the step's rows too is taken for a step of more rows than its window, of which it would lose the first without a word.
+[[manual_mutant]]
+id = "M-hlo-stores-more-rows-than-the-window"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "storing_call"
+replace = "if found.is_some() && w.window > 0 && rows > w.window {"
+with = "if found.is_some() && w.window > 0 && rows > w.window.saturating_add(rows) {"
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "emit::pages::tests::window::a_kernel_that_stores_through_a_window_names_its_form"]
+expected_pattern = "a refusal"
+
+# An array of which each chip has a part inside the program is taken as if every chip had all of it.
+[[manual_mutant]]
+id = "M-hlo-array-cut-inside"
+file = "std/lowerings/stablehlo/src/compose/unit.rs"
+fn = "array"
+replace = 'if matches!(array.place, ProgramPlaceWire::Cut { .. }) {'
+with = 'if matches!(array.place, ProgramPlaceWire::Cut { .. }) && self.number > 0 {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::refusals::an_array_that_is_cut_inside_the_program_is_refused"]
+expected_pattern = '0: Err(Shape { at: "reshape"'
+
+# A contract whose facts hold of no launch is lowered, so that what is proved of its launches says nothing.
+[[manual_mutant]]
+id = "M-hlo-facts-that-never-hold"
+file = "std/lowerings/stablehlo/src/compose/unit.rs"
+fn = "of"
+replace = 'if (event.int_pre.iter()).any(|f| matches!(f, AssertWire::Stores { .. })) {'
+with = 'if (event.int_pre.iter()).any(|f| matches!(f, AssertWire::Stores { .. })) && event.launches.is_empty() {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::refusals::a_launch_that_asks_for_a_stored_value_is_refused"]
+expected_pattern = "Ok(Module {"
+
+# A copy of a port into another integer format is let through, of which nothing is proved.
+[[manual_mutant]]
+id = "M-hlo-copy-into-another-format"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "output"
+replace = 'if of_port.is_some() && has != format {'
+with = 'if false && of_port.is_some() && has != format {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-lowering-stablehlo", "--lib", "a_copy_into_another_format_is_refused"]
+
+# Two weights of one shape, arguments 2 and 4 of the program, change places.
+[[manual_mutant]]
+id = "M-hlo-two-arguments-exchanged"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "input"
+replace = 'at.map(Val).ok_or_else(|| self.unit.no_array(buffer))'
+with = '''
+        let exchanged = |at| match at {
+            2 => Val(4),
+            4 => Val(2),
+            at => Val(at),
+        };
+        at.map(exchanged).ok_or_else(|| self.unit.no_array(buffer))
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::merged_ranks::a_sum_over_the_chips_goes_on_into_the_next_part"]
+expected_pattern = "WRONG merged-ranks"
+
+# Whoever asks for a node's row gets that of the node before it, where the two are of one type.
+[[manual_mutant]]
+id = "M-hlo-value-of-an-earlier-part"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "of_body"
+replace = '''
+        match self.made(j)? {
+            Made::Moved {
+                bits,
+'''
+with = '''
+        let rows = |made: Made| match made {
+            Made::Numbers(OperatorInput::Rows(x)) => Some(x),
+            _ => None,
+        };
+        let earlier = j > 0
+            && match (rows(self.body[j]), rows(self.body[j - 1])) {
+                (Some(x), Some(y)) => self.b.ty(x) == self.b.ty(y),
+                _ => false,
+            };
+        let j = if earlier { j - 1 } else { j };
+        match self.made(j)? {
+            Made::Moved {
+                bits,
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::merged_ranks::a_sum_over_the_chips_goes_on_into_the_next_part"]
+expected_pattern = "WRONG merged-ranks"
+
+# A row of a page goes one place before its own.
+[[manual_mutant]]
+id = "M-hlo-page-one-row-off"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'let at = b.binary(BinaryOperation::Maximum, slots, none)?;'
+with = '''
+    let before = b.binary(BinaryOperation::Add, slots, none)?;
+    let at = b.binary(BinaryOperation::Maximum, before, none)?;
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::stores::keys_and_values_go_to_their_slots"]
+expected_pattern = "WRONG unit-keep"
+
+# The cosine of a position's angle is its sine.
+[[manual_mutant]]
+id = "M-hlo-sine-for-cosine"
+file = "std/lowerings/stablehlo/src/emit/dense/turn.rs"
+fn = "turn_cos"
+replace = 'turn(b, words, rows, inputs, QUARTER)'
+with = 'turn(b, words, rows, inputs, 0)'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::turn::angles_are_right_at_the_ends_of_the_form"]
+expected_pattern = "WRONG dense-turn-cos-ends"
+
+# A pair is turned the other way round.
+[[manual_mutant]]
+id = "M-hlo-pair-the-other-way"
+file = "std/lowerings/stablehlo/src/emit/dense/rotate_pairs.rs"
+fn = "pairs_across"
+replace = 'let second = b.unary(UnaryOperation::Negate, second)?;'
+with = 'let first = b.unary(UnaryOperation::Negate, first)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::pairs::rotary_position_turns_neighbours_in_their_places"]
+expected_pattern = "WRONG dense-rotate-pairs"
+
+# A number is paired with the one half a head behind it, as `coral/rotate` does, and not with its neighbour.
+[[manual_mutant]]
+id = "M-hlo-pair-across-the-halves"
+file = "std/lowerings/stablehlo/src/emit/dense/rotate_pairs.rs"
+fn = "rotate_pairs"
+replace = 'let pairs = b.reshape(same, &shape)?;'
+with = '''
+    let pairs = b.reshape(same, &[all, heads, 2, half])?;
+    let pairs = b.transpose(pairs, &[0, 1, 3, 2])?;
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::pairs::rotary_position_turns_neighbours_in_their_places"]
+expected_pattern = "WRONG dense-rotate-pairs"
+
+# The padding of a stored position is written over, with the first numbers that stood there.
+[[manual_mutant]]
+id = "M-hlo-padding-written-over"
+file = "std/lowerings/stablehlo/src/emit/latent.rs"
+fn = "over"
+replace = 'line.push(b.slice(found, 1, self.stored, self.wide)?);'
+with = 'line.push(b.slice(found, 1, 0, self.wide - self.stored)?);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::tests::a_kept_latent_changes_its_own_place_and_no_other_bit"]
+expected_pattern = "WRONG keep-latent"
+
+# A position has its key first and then its latent.
+[[manual_mutant]]
+id = "M-hlo-key-before-latent"
+file = "std/lowerings/stablehlo/src/emit/latent.rs"
+fn = "over"
+replace = 'let mut line = vec![self.latents, self.keys];'
+with = 'let mut line = vec![self.keys, self.latents];'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::tests::a_kept_latent_changes_its_own_place_and_no_other_bit"]
+expected_pattern = "WRONG keep-latent"
+
+# The other position of a stored pair gets what stood at the row's own. (A row that forgets a neighbour of its own step is refused by the simulated chips themselves: two unequal writes to one place.)
+[[manual_mutant]]
+id = "M-hlo-pair-with-its-own-twice"
+file = "std/lowerings/stablehlo/src/emit/latent.rs"
+fn = "in_pairs"
+replace = 'let stands = b.select(is_second, first, second)?;'
+with = 'let stands = b.select(is_second, second, first)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::tests::a_kept_latent_changes_its_own_place_and_no_other_bit"]
+expected_pattern = "WRONG keep-latent-pairs"
+
+# Both rows of a pair of positions put it back, while the program promises that no place comes twice.
+[[manual_mutant]]
+id = "M-hlo-pair-put-back-twice"
+file = "std/lowerings/stablehlo/src/emit/latent.rs"
+fn = "places_once"
+replace = 'let at = b.select(yields, none, at)?;'
+with = 'let at = b.select(yields, at, at)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::tests::a_pair_of_positions_has_one_row_that_puts_it_back"]
+expected_pattern = "WRONG keep-latent-places"
+
+# The scores are multiplied by the gain once, and not by its square.
+[[manual_mutant]]
+id = "M-hlo-gain-once"
+file = "std/lowerings/stablehlo/src/emit/latent.rs"
+fn = "scored"
+replace = 'for _ in 0..2 {'
+with = 'for _ in 0..1 {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::tests::each_head_attends_over_the_latents_of_its_request"]
+expected_pattern = "WRONG attend-latent"
+
+# Each chip's part of an attention counts as if it had the largest score of all.
+[[manual_mutant]]
+id = "M-hlo-part-as-the-largest"
+file = "std/lowerings/stablehlo/src/emit/latent/dealt.rs"
+fn = "together"
+replace = 'let below = b.binary(BinaryOperation::Subtract, most, highest)?;'
+with = 'let below = b.binary(BinaryOperation::Subtract, most, most)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::dealt::tests::the_chips_parts_make_the_attention_of_the_whole"]
+expected_pattern = "WRONG attend-latent-dealt"
+
+# The values of the chips are added, and their weights are not.
+[[manual_mutant]]
+id = "M-hlo-parts-weights-left-out"
+file = "std/lowerings/stablehlo/src/emit/latent/dealt.rs"
+fn = "together"
+replace = 'let both = b.concatenate(&[values, total], 2)?;'
+with = 'let none = b.binary(BinaryOperation::Subtract, total, total)?; let both = b.concatenate(&[values, none], 2)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::dealt::tests::the_chips_parts_make_the_attention_of_the_whole"]
+expected_pattern = "WRONG attend-latent-dealt"
+
+# A chip counts pages that it does not have.
+[[manual_mutant]]
+id = "M-hlo-page-of-another-chip"
+file = "std/lowerings/stablehlo/src/emit/latent/dealt.rs"
+fn = "own_share"
+replace = 'let seen = b.binary(BinaryOperation::And, before, here)?;'
+with = 'let seen = b.binary(BinaryOperation::And, before, before)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::dealt::tests::the_chips_parts_make_the_attention_of_the_whole"]
+expected_pattern = "WRONG attend-latent-dealt"
+
+# A row is stored half a chip's pages further on.
+[[manual_mutant]]
+id = "M-hlo-stored-by-half-a-part"
+file = "std/lowerings/stablehlo/src/emit/latent/dealt.rs"
+fn = "keep_own"
+replace = 'let slots = from_the_part(b, slots, z.pages * z.page, chips)?;'
+with = 'let slots = from_the_part(b, slots, z.pages * z.page / 2, chips)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::latent::dealt::tests::a_row_is_stored_on_the_chip_that_has_its_page"]
+expected_pattern = "WRONG keep-latent-dealt"
+
+# The bits of a number that was moved are read as a whole number.
+[[manual_mutant]]
+id = "M-hlo-bits-read-as-numbers"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "of_body"
+replace = 'let cast = self.as_bits(bits, format)?;'
+with = '''
+                let cast = match bits {
+                    OperatorInput::Rows(x) => OperatorInput::Rows(self.b.convert(x, format)?),
+                    OperatorInput::Flat(x) => OperatorInput::Flat(self.b.convert(x, format)?),
+                };
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::moves::what_is_moved_and_then_computed_on_is_a_number"]
+expected_pattern = "WRONG unit-norm-queries"
+
+# The sum over the chips is added to itself.
+[[manual_mutant]]
+id = "M-hlo-sum-over-the-chips-twice"
+file = "std/lowerings/stablehlo/src/emit/dense/joins.rs"
+fn = "sum_over_chips"
+replace = "let made = b.barrier(sum)?;"
+with = "let twice = b.binary(crate::ir::BinaryOperation::Add, sum, sum)?; let made = b.barrier(twice)?;"
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::merged_ranks::a_sum_over_the_chips_goes_on_into_the_next_part"]
+expected_pattern = "WRONG merged-ranks"
+
+# The sum over the chips goes on without its barrier: the compiler splits it, adds the residual on the pieces and gathers behind it. No number tells, so the crate's own test reads the program: its words are the pattern.
+[[manual_mutant]]
+id = "M-hlo-sum-without-its-barrier"
+file = "std/lowerings/stablehlo/src/emit/dense/joins.rs"
+fn = "sum_over_chips"
+replace = "let made = b.barrier(sum)?;"
+with = "let made = sum;"
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::the_nodes_of_all_chips_are_one_text"]
+expected_pattern = "a sum over the chips that is read without a barrier"
+
+# A window is one position wider than the operator's.
+[[manual_mutant]]
+id = "M-hlo-window-one-wider"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "some_rows"
+replace = 'let within = b.compare(Order::Gt, at, before)?;'
+with = 'let within = b.compare(Order::Ge, at, before)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::window::a_row_sees_the_last_positions_up_to_its_own"]
+expected_pattern = "WRONG attend-window"
+
+# It is one narrower.
+[[manual_mutant]]
+id = "M-hlo-window-one-narrower"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "some_rows"
+replace = 'Number::Int(w.window as i64)'
+with = 'Number::Int(w.window as i64 - 1)'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::window::a_row_sees_the_last_positions_up_to_its_own"]
+expected_pattern = "WRONG attend-window"
+
+# The scores are divided by the root of the head's size, whatever the words say.
+[[manual_mutant]]
+id = "M-hlo-divisor-left-out"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "some_rows"
+replace = 'Number::Int(w.divisor as i64)'
+with = 'Number::Int(w.dim as i64)'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::window::a_row_sees_the_last_positions_up_to_its_own"]
+expected_pattern = "WRONG attend-window"
+
+# The pool is read in the order of the kernels' library, each head's key beside its value: with two key heads the shape is the same.
+[[manual_mutant]]
+id = "M-hlo-pool-by-heads"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "some_rows"
+replace = 'let v = b.slice(kv, 2, 1, 2)?;'
+with = 'let (k, v) = { let by_head = b.transpose(kv, &[0, 1, 3, 2, 4])?; let (k, v) = (b.slice(by_head, 2, 0, 1)?, b.slice(by_head, 2, 1, 2)?); (b.reshape(k, &one)?, v) };'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::window::a_row_attends_through_its_window"]
+expected_pattern = "WRONG unit-window"
+
+# The GELU gate leaves the cube out.
+[[manual_mutant]]
+id = "M-hlo-gelu-without-its-cube"
+file = "std/lowerings/stablehlo/src/emit/dense/gelu.rs"
+fn = "gelu"
+replace = 'let inner = b.binary(BinaryOperation::Add, x, part)?;'
+with = 'let inner = { let all = b.binary(BinaryOperation::Add, x, part)?; b.binary(BinaryOperation::Subtract, all, part)? };'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::gemma::a_gate_by_gelu_is_right_where_it_is_nearly_closed"]
+expected_pattern = "WRONG dense-gated-gelu-tanh"
+
+# A row is divided by the model's number.
+[[manual_mutant]]
+id = "M-hlo-scale-turned-round"
+file = "std/lowerings/stablehlo/src/emit/dense/scale.rs"
+fn = "scale"
+replace = 'let result = b.binary(BinaryOperation::Multiply, x, by)?;'
+with = 'let result = b.binary(BinaryOperation::Divide, x, by)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::gemma::a_row_times_a_number_of_the_model"]
+expected_pattern = "WRONG dense-scale"
+
+# Faults planted in the emitter of a step with a picture. The first operator takes the next row of the picture, or scales a picture's row; a picture's row reads up to its own place alone; two requests that end at one
+# place pass for one picture; the window is counted from the picture's end; the kernel is called though it may have too few places for the step's runs. Each is refused by the test that its oracle names.
+[[manual_mutant]]
+id = "M-hlo-picture-next-row"
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "word_or_picture"
+replace = 'let first = b.constant(Number::Int(vocab as i64), element, &[rows, 1])?;'
+with = 'let first = b.constant(Number::Int(vocab as i64 - 1), element, &[rows, 1])?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::moves::a_word_is_scaled_and_a_pictures_row_is_not"]
+expected_pattern = "WRONG word-or-picture"
+
+[[manual_mutant]]
+id = "M-hlo-picture-scaled"
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "word_or_picture"
+replace = 'let made = b.select(is, theirs, scaled)?;'
+with = 'let theirs = b.bits_as(theirs, numbers)?; let theirs = super::scale::scale(b, &[width, over, under, stored], rows, &[OperatorInput::Rows(theirs)])?; let theirs = b.bits_as(theirs, bits)?; let made = b.select(is, theirs, scaled)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::dense::tests::moves::a_word_is_scaled_and_a_pictures_row_is_not"]
+expected_pattern = "WRONG word-or-picture"
+
+[[manual_mutant]]
+id = "M-hlo-picture-reads-its-own-place"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "last_of_group"
+replace = 'b.reduce(Fold::Maximum, theirs, &[1])'
+with = '{ let _ = theirs; Ok(own) }'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::groups::a_row_of_a_picture_sees_all_of_it"]
+expected_pattern = "WRONG attend-groups"
+
+[[manual_mutant]]
+id = "M-hlo-picture-of-two-requests"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "last_of_group"
+replace = 'let of_one = b.binary(BinaryOperation::And, of_one, ends)?;'
+with = 'let of_one = b.binary(BinaryOperation::And, ends, ends)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::groups::a_row_of_a_picture_sees_all_of_it"]
+expected_pattern = "WRONG attend-groups"
+
+[[manual_mutant]]
+id = "M-hlo-picture-window-from-its-end"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "some_rows"
+replace = 'let before = b.binary(BinaryOperation::Subtract, own, window)?;'
+with = 'let before = b.binary(BinaryOperation::Subtract, up_to, window)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::pages::tests::groups::a_row_of_a_picture_sees_all_of_it"]
+expected_pattern = "WRONG attend-groups"
+
+[[manual_mutant]]
+id = "M-hlo-picture-no-room-asked"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "has_room"
+replace = 'n <= RUNS_MORE / 2'
+with = 'n <= RUNS_MORE'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "a_step_with_more_pictures_than_the_kernel_has_room_for_is_refused"]
+expected_pattern = "a_step_with_more_pictures_than_the_kernel_has_room_for_is_refused ... FAILED"
+
+[[manual_mutant]]
+id = "M-hlo-picture-two-kept-taken"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "word_or_picture"
+replace = 'if array.element != Element::U16 || unit.total(*buffer)? != places * width {'
+with = 'if array.element != Element::U16 {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "a_step_that_keeps_another_number_of_pictures_than_one_is_refused"]
+expected_pattern = "a_step_that_keeps_another_number_of_pictures_than_one_is_refused ... FAILED"
+
+# The same emitter, where it has to refuse a unit or a kernel. Each of these lies takes a check away, so the control is that a named test sees the unit accepted: `a refusal: Module` are that test's own words over a text that should not
+# be there. These too are tests and no proof. A lie inside a pinned kernel's text is seen by none of them.
+
+# A sum or a list over the chips takes their parts in another order, or one part twice and another never.
+[[manual_mutant]]
+id = "M-hlo-parts-in-another-order"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "node"
+replace = 'if in_order {'
+with = 'if in_order || !args.is_empty() {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::chips_that_do_not_do_the_same_are_refused"]
+expected_pattern = "a refusal: Module"
+
+# A contract whose settings are i32 has a text, in which a temperature below 0 asks for greedy decoding and the operator says it does not.
+[[manual_mutant]]
+id = "M-hlo-sampler-with-i32-settings"
+file = "std/lowerings/stablehlo/src/emit/dense/sample.rs"
+fn = "inputs_of"
+replace = 'Element::I32 => return refuse("sample", "settings in i32, where a number below 0 is none"),'
+with = 'Element::I32 => {},'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "emit::dense::tests::sizes::settings_in_i32_are_refused_by_name"]
+expected_pattern = "Ok(Some(Type {"
+
+# A greedy choice over the chips' parts: a chip gives a word's number in its own part and not in the whole row; and of equal largest logits on two chips the last word is taken.
+[[manual_mutant]]
+id = "M-hlo-greedy-word-of-its-own-part"
+file = "std/lowerings/stablehlo/src/emit/dense/sample/greedy.rs"
+fn = "on_all_chips"
+replace = 'let in_row = b.binary(BinaryOperation::Add, word, before)?;'
+with = 'let (in_row, _) = (word, before);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::ranks::a_step_that_asks_for_temperature_0_chooses_the_largest_alone"]
+expected_pattern = "WRONG ranks-token-greedy"
+
+[[manual_mutant]]
+id = "M-hlo-greedy-last-of-equals"
+file = "std/lowerings/stablehlo/src/emit/dense/sample/greedy.rs"
+fn = "lowest_of"
+replace = '''
+    let behind = b.constant(Number::Int((parts * own) as i64), Element::I32, &[rows, parts])?;
+    let kept = b.select(is_largest, words, behind)?;
+    let lowest = b.reduce(Fold::Minimum, kept, &[1])?;
+'''
+with = '''
+    let behind = b.constant(Number::Int(-1), Element::I32, &[rows, parts])?;
+    let kept = b.select(is_largest, words, behind)?;
+    let lowest = b.reduce(Fold::Maximum, kept, &[1])?;
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::ranks::a_step_that_asks_for_temperature_0_chooses_the_largest_alone"]
+expected_pattern = "WRONG ranks-token-greedy"
+
+# A step gets the greedy choice though its launch does not ask for temperature 0.
+[[manual_mutant]]
+id = "M-hlo-greedy-unasked"
+file = "std/lowerings/stablehlo/src/compose/values/greedy.rs"
+fn = "greedy"
+replace = 'if !self.asks_for_temperature_0(settings)? {'
+with = 'if self.asks_for_temperature_0(settings).is_err() {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::a_step_that_does_not_ask_it_of_every_live_row_has_the_sampler"]
+expected_pattern = "panicked at std/lowerings/stablehlo/src/compose/tests/ranks.rs"
+
+# Each chip chooses by settings of its own, and the text gives the first chip's choice to all.
+[[manual_mutant]]
+id = "M-hlo-choice-of-a-chips-own"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "node"
+replace = 'if on != On::Every && is_choice(&op.id) {'
+with = 'if on != On::Every && is_choice(&op.id) && args.is_empty() {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::a_choice_by_settings_of_a_chips_own_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# A chip's step goes on from a value that all chips have, which passes for the chip's first own one.
+[[manual_mutant]]
+id = "M-hlo-goes-on-from-what-all-chips-have"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "own_operand"
+replace = '.map(|s| self.own(s))'
+with = '.map(|s| match s { Source::Port(i) => Own::Port(self.port_at[i]), Source::Body(j) => Own::Node(self.node_at[j]) })'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::recurrent::a_rank_that_goes_on_from_what_all_have_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# A second attention over a pool that is stored already goes by tables of which nothing is said.
+[[manual_mutant]]
+id = "M-hlo-second-attention-unasked"
+file = "std/lowerings/stablehlo/src/compose/values/own_rows.rs"
+fn = "stores_own_rows"
+replace = 'let sizes = sizes.map_err(unit.view(pool))?;'
+with = 'if self.pools.contains_key(&pool) { return Ok(stores); } let sizes = sizes.map_err(unit.view(pool))?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::own_rows::a_second_attention_by_other_tables_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# Nothing is asked of the tables by which a window's rows begin.
+[[manual_mutant]]
+id = "M-hlo-window-unasked"
+file = "std/lowerings/stablehlo/src/compose/unit.rs"
+fn = "windows_hold"
+replace = 'if let Some(why) = unsaid(&self.contract.relies_on, wanted).map_err(&no)? {'
+with = 'if let Some(why) = unsaid(&self.contract.relies_on, wanted).map_err(&no)?.filter(|_| false) {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::window::a_window_of_which_the_launch_says_too_little_is_refused"]
+expected_pattern = "Ok(Module"
+
+# The operator's words may name another window than the positions that it is given have.
+[[manual_mutant]]
+id = "M-hlo-window-of-other-words"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "words_within"
+replace = '(2, size) if size == window.size => {}'
+with = '(_, size) if size <= u64::MAX => {}'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::window::a_window_that_is_one_wider_or_narrower_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# A kernel that does not say in which order it reads the pool is called over two key heads.
+[[manual_mutant]]
+id = "M-hlo-kernel-of-another-order"
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "for_kernels"
+replace = 'vec![scale, window, order]'
+with = '{ let _ = order; vec![scale, window] }'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "emit::pages::tests::window::a_kernel_with_a_window_says_all_three_numbers"]
+expected_pattern = "left: 0"
+
+# A step's own rows behind a window: more of them than the window has.
+[[manual_mutant]]
+id = "M-hlo-step-past-the-window"
+file = "std/lowerings/stablehlo/src/compose/values/own_rows.rs"
+fn = "rows_lie"
+replace = 'w| said.rows > w.size'
+with = 'w| said.rows > 2 * w.size'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::window_own_rows::a_step_of_more_rows_than_the_window_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# Chip 1 reads and stores by tables of its own, of which nothing is said.
+[[manual_mutant]]
+id = "M-hlo-own-rows-by-a-chips-own-tables"
+file = "std/lowerings/stablehlo/src/compose/values/own_rows.rs"
+fn = "rows_lie"
+replace = 'four.any(|t| given(&t) && !self.is_everyones(t))'
+with = 'four.any(|t| given(&t) && !self.is_everyones(t)) && unit.contract.outputs.is_empty()'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::own_rows::a_chip_with_tables_of_its_own_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# A chip stores the value of another chip.
+[[manual_mutant]]
+id = "M-hlo-stores-another-chips-value"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "kept"
+replace = 'if c != chip =>'
+with = 'if c != chip && self.chips == 0 =>'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::a_neighbours_rows_and_a_table_in_parts_are_refused"]
+expected_pattern = "a refusal: Module"
+
+# The note of a call that stores the step's rows says that the kernel was given the values as keys.
+[[manual_mutant]]
+id = "M-hlo-storing-call-noted-with-other-rows"
+file = "std/lowerings/stablehlo/src/emit/pages/storing.rs"
+fn = "store_and_attend"
+replace = '''
+        keys,
+        values,
+        pool: over.pool,'''
+with = '''
+        keys: values,
+        values: keys,
+        pool: over.pool,'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-test-plans", "--test", "mesh_rank_texts", "--", "--exact", "an_attention_that_stores_is_the_contracts_node"]
+expected_pattern = "a kernel that is given other rows than those which the contract names"
+
+# A row past the live ones may have a slot, so a store of nobody's numbers goes into a page.
+[[manual_mutant]]
+id = "M-hlo-dead-row-has-a-slot"
+file = "std/lowerings/stablehlo/src/compose/unit.rs"
+fn = "stores_into"
+replace = 'if !self.none_past(&slots, rows) {'
+with = 'if !self.none_past(&slots, rows) && rows == 0 {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::stores::a_store_that_does_not_say_enough_is_refused"]
+expected_pattern = "Ok(Module {"
+
+# A chip looks its rows up in the run of the table that another chip has.
+[[manual_mutant]]
+id = "M-hlo-another-chips-run-of-a-table"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "same_operator"
+replace = '&& chip.checked_mul(step) == Some(its[at])'
+with = '&& chip.checked_mul(step).is_some()'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::chips_that_do_not_do_the_same_are_refused"]
+expected_pattern = "a refusal: Module"
+
+# One chip reads other numbers of its own array than chip 0, whose part is written down for all.
+[[manual_mutant]]
+id = "M-hlo-one-chips-own-input"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "ranks"
+replace = 'if ports[c] != ports[0] || !same_nodes'
+with = 'if !same_nodes'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::a_chip_that_reads_another_piece_of_its_array_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# One chip's copy of a value that all chips have lies at another place. It guards a form that no unit of Llama's served plans has.
+[[manual_mutant]]
+id = "M-hlo-one-chips-copy"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "ranks"
+replace = 'if first.is_none() || !copies.iter().enumerate().all(same) {'
+with = 'if first.is_none() || copies.is_empty() && !copies.iter().enumerate().all(same) {'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "compose::tests::ranks::a_copy_at_another_place_of_its_array_is_refused"]
+expected_pattern = "a refusal: Module"
+
+# Two results of a program go to one place. The program of the test has no other fault: what was given for good goes back, and each result is of its array's type.
+[[manual_mutant]]
+id = "M-hlo-two-results-in-one-place"
+file = "std/lowerings/stablehlo/src/layout.rs"
+fn = "apart"
+replace = 'goes_to(gives, g, gives[g].into)'
+with = 'goes_to(gives, 0, gives[g].into)'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "tests::refusals::operands_that_do_not_fit_are_refused"]
+expected_pattern = "one place, two values"
+
+# A pinned kernel is taken though it says another constant than the operator, here another scale of an attention's scores.
+[[manual_mutant]]
+id = "M-hlo-kernel-with-another-constant"
+file = "std/lowerings/stablehlo/src/calls.rs"
+fn = "found"
+replace = '&& c.has_constants(constants)'
+with = '&& (c.has_constants(constants) || !constants.is_empty())'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "emit::pages::tests::a_kernel_that_fits_is_taken"]
+expected_pattern = "the kernel is no attention over pages in bf16"
+
+# Each chip goes on with the token that it chose itself. On one chip there is nothing to see, so the case is that of eight, whose chips have different numbers.
+[[manual_mutant]]
+id = "M-hlo-each-chip-its-own-choice"
+file = "std/lowerings/stablehlo/src/builder.rs"
+fn = "given_by_the_first_chip"
+replace = 'let all = self.all_reduce(given, chips)?;'
+with = 'let all = self.select(first, given, x)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "tests::joins::a_choice_is_the_first_chips_on_every_chip"]
+expected_pattern = "WRONG choice-8"
+
+# Whether the chips have the same integers (`builder/copies.rs`). Three lies: the emitter leaves each chip its own choice, the check lets every array through, the check takes what own integers make for shared.
+[[manual_mutant]]
+id = "M-hlo-no-chip-chooses-for-all"
+file = "std/lowerings/stablehlo/src/emit.rs"
+fn = "chosen_by_the_first_chip"
+replace = 'b.given_by_the_first_chip(x)'
+with = '{ let _ = &b; Ok(x) }'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "tests::copies::a_token_that_each_chip_chose_for_itself_is_refused"]
+expected_pattern = "numbers that each chip made for itself"
+
+[[manual_mutant]]
+id = "M-hlo-unequal-copies-let-through"
+file = "std/lowerings/stablehlo/src/builder.rs"
+fn = "whole_are_one"
+replace = 'self.same_on_every_chip(outputs[o])?;'
+with = 'let _ = self.same_on_every_chip(outputs[o]);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "tests::copies::a_token_that_each_chip_chose_for_itself_is_refused"]
+expected_pattern = "not refused by the check of copies"
+
+# An encoder that the plan cuts by its patches: which chip has which patches, whose picture it is, and what an attention of some rows reads.
+[[manual_mutant]]
+id = "M-hlo-cut-every-chip-the-first-run"
+file = "std/lowerings/stablehlo/src/emit/exchange.rs"
+fn = "own_run"
+replace = 'b.take_rows(by_part, own)'
+with = 'let _ = own; let own = b.constant(crate::ir::Number::Int(0), crate::ir::Element::I32, &[])?; b.take_rows(by_part, own)'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::cut_picture::each_chip_asks_with_its_own_patches_over_those_of_all"]
+expected_pattern = "WRONG unit-cut-picture"
+
+[[manual_mutant]]
+id = "M-hlo-cut-each-chip-its-own-picture"
+file = "std/lowerings/stablehlo/src/compose/values.rs"
+fn = "across"
+replace = 'let x = exchange::first_chips(&mut self.b, x)?;'
+with = 'let _ = exchange::first_chips(&mut self.b, x)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::cut_picture::each_chip_asks_with_its_own_patches_over_those_of_all"]
+expected_pattern = "WRONG unit-cut-picture"
+
+[[manual_mutant]]
+id = "M-hlo-part-of-all-though-all-use-it"
+file = "std/lowerings/stablehlo/src/compose/ranks.rs"
+fn = "is_for_chip"
+replace = 'users.peek().is_some() && users.all(is_the_chips)'
+with = 'let _ = is_the_chips; users.peek().is_some()'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "a_choice_and_the_sum_over_its_experts_are_taken"]
+expected_pattern = "a_choice_and_the_sum_over_its_experts_are_taken ... FAILED"
+
+[[manual_mutant]]
+id = "M-hlo-rows-keys-for-values"
+file = "std/lowerings/stablehlo/src/emit/together.rs"
+fn = "over_all"
+replace = 'by_head(v, places, all)?);'
+with = 'by_head(k, places, all)?); let _ = v;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::together::tests::some_places_see_every_place"]
+expected_pattern = "WRONG attend-rows"
+
+[[manual_mutant]]
+id = "M-hlo-rows-each-run-the-first-queries"
+file = "std/lowerings/stablehlo/src/emit/together.rs"
+fn = "over_all"
+replace = 'let q = b.slice(q, 1, from, to)?;'
+with = 'let q = b.slice(q, 1, 0, to - from)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::together::tests::some_places_see_every_place"]
+expected_pattern = "WRONG attend-rows"
+
+[[manual_mutant]]
+id = "M-hlo-own-integers-taken-as-shared"
+file = "std/lowerings/stablehlo/src/builder/copies.rs"
+fn = "of_step"
+replace = 'number.same = all.same && !all.of_floats;'
+with = 'number.same = true;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["cargo", "test", "--offline", "-p", "coral-lowering-stablehlo", "--lib", "--", "--exact", "tests::copies::what_an_own_integer_decides_is_own"]
+expected_pattern = "not refused by the check of copies"
+
+# Negative controls of the compiled backend that a test judges, not Verus (`std/backends/compiled/src/seam/ends.rs`, `own/held/steps.rs`). **Verus stays green on each of them, and nothing that is claimed breaks**:
+# - The ticket's handle: `over` requires a ticket that this handle gave, so in checked code the comparison never fires. It is there for a caller that is not checked.
+# - The slot's length: `send_upload` and `send_read` require a slot as long as the range, so in checked code that comparison never fires either.
+# - The host's bytes of a copy: the driver's contract says that the driver itself keeps them for as long as the library may read them, and a copy that fails ends the owner. So no proof asks when the owner lets go of its own share. Without
+#   the first line it goes too early, without the second it is never known to have come, and stays.
+# - The free of an array that a step may use: the driver's `free` gives the memory back once all that was begun with the array is over, by its words and the library's, and asks nothing of its caller. The owner waits for that step all the
+#   same, so that no array goes back while something of ours may use it.
+
+[[manual_mutant]]
+id = "M-compiled-ticket-of-another-handle"
+file = "std/backends/compiled/src/seam/ends.rs"
+fn = "CompiledDevice::over"
+replace = 'if t.handle != self.handle {'
+with = 'if false && t.handle != self.handle {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "what_another_handle_made_is_refused"]
+
+[[manual_mutant]]
+id = "M-compiled-upload-of-another-length"
+file = "std/backends/compiled/src/seam/submits.rs"
+fn = "CompiledDevice::send_upload"
+replace = 'if dst.length() != slot.range.length() {'
+with = 'if false && dst.length() != slot.range.length() {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_slot_of_another_length_than_the_range_is_refused"]
+
+[[manual_mutant]]
+id = "M-compiled-readback-of-another-length"
+file = "std/backends/compiled/src/seam/submits.rs"
+fn = "CompiledDevice::send_read"
+replace = 'if src.length() != slot.range.length() {'
+with = 'if false && src.length() != slot.range.length() {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "a_slot_of_another_length_than_the_range_is_refused"]
+
+[[manual_mutant]]
+id = "M-compiled-frees-what-a-step-uses"
+file = "std/backends/compiled/src/own/held.rs"
+fn = "OwnerHeld::after_steps"
+replace = 'let Some(i) = self.last_step() else {'
+with = 'let Some(i) = self.last_step().filter(|_| false) else {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled", "--lib", "an_array_is_freed_only_after_the_steps_that_may_use_it"]
+
+# The same of the TPU's driver (`std/backends/pjrt`): which chips make the device. It promises how many they are, that each is of the target's kind, and that a program runs on the very list that it keeps: `load` compares that list with
+# the library's own, so a wrong one refuses every program, and no word comes from another chip. That the list has the chips that were named, each once, only these tests say.
+
+[[manual_mutant]]
+id = "M-tpu-driver-takes-a-chip-twice"
+file = "std/backends/pjrt/src/objects/driver.rs"
+fn = "chips_wrong"
+replace = 'if chips[before] == chips[at] {'
+with = 'if false && chips[before] == chips[at] {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-pjrt", "--lib", "chips_that_make_no_device_are_refused_and_the_client_is_closed"]
+
+[[manual_mutant]]
+id = "M-tpu-driver-lays-all-on-one-chip"
+file = "std/backends/pjrt/src/objects/kinds.rs"
+fn = "chips_taken"
+replace = 'places.push(devices[number].at);'
+with = 'places.push(0);'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-pjrt", "--lib", "the_chips_are_found_by_their_ids_in_the_order_given"]
+
+# How a program's arrays lie on a chip: `load` compares it with the host's arrays and promises nothing of it, so only a test sees the comparison gone. The first two compare a list with itself.
+
+[[manual_mutant]]
+id = "M-tpu-driver-takes-an-input-laid-otherwise"
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "compare_layouts"
+replace = '''H::laid_otherwise("input", takes.as_slice(), sent.as_slice())'''
+with = '''H::laid_otherwise("input", takes.as_slice(), takes.as_slice())'''
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-pjrt", "--lib", "a_program_whose_arrays_lie_otherwise_than_the_hosts_is_unloaded"]
+
+[[manual_mutant]]
+id = "M-tpu-driver-takes-an-output-laid-otherwise"
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "compare_layouts"
+replace = '''H::laid_otherwise("output", gives.as_slice(), sent.as_slice())'''
+with = '''H::laid_otherwise("output", gives.as_slice(), gives.as_slice())'''
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-pjrt", "--lib", "a_program_whose_arrays_lie_otherwise_than_the_hosts_is_unloaded"]
+
+[[manual_mutant]]
+id = "M-tpu-driver-takes-a-program-without-layouts"
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "compare_layouts"
+replace = '''Err(e) => return Err(said("how the program's arrays lie on a chip", e)),'''
+with = '''Err(_) => return Ok(()),'''
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-pjrt", "--lib", "a_program_whose_arrays_lie_otherwise_than_the_hosts_is_unloaded"]
+
+# Refusals of the TPU's checked start (`std/devices/tpu`) that no contract states: what they let through is never loaded, or the
+# plan's check refuses it later, so what is lost is the operator's word. A test holds each. The refusals that a contract states
+# have their controls in config/planted-faults/PF-coral-device-tpu.*.
+# One refusal has none: a pin that nobody has filled in (`is_placeholder` in `pinned`). Without its check only a set of files whose
+# SHA-256 is 32 zeros would be taken, and a fault that changes nothing that anybody can see is no control. Its words are held by the
+# test `a_pin_that_nobody_filled_in_is_refused_and_says_the_digest`.
+[[manual_mutant]]
+id = "M-open-tpu-wire-unknown-taken"
+file = "std/devices/tpu/src/programs.rs"
+fn = "data_of_text"
+replace = "let Some(wire) = V::wire_of(text, digest) else {"
+with = "let Some(wire) = (match V::wire_of(text, digest) { Some(w) => Some(w), None => Some(ProgramWire { text_sha256: *digest, mesh: 1, takes: Vec::new(), gives: Vec::new() }) }) else {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "a_program_that_the_vendor_does_not_know_is_refused_by_digest"]
+
+[[manual_mutant]]
+id = "M-open-tpu-no-launch-taken"
+file = "std/devices/tpu/src/target.rs"
+fn = "fits"
+replace = "Ok(asked) => if asked == 0 && !d.plans.is_empty() {"
+with = "Ok(asked) => if false && asked == 0 && !d.plans.is_empty() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "plans_that_run_no_program_are_refused"]
+
+[[manual_mutant]]
+id = "M-open-tpu-mesh-ordinal-unasked"
+file = "std/devices/tpu/src/target.rs"
+fn = "one_mesh"
+replace = "if at.len() == 1 && at[0] == 0 {"
+with = "if at.len() == 1 {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "only_the_one_mesh_is_opened"]
+
+[[manual_mutant]]
+id = "M-open-tpu-openers-mesh-unasked"
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = "one_mesh(at)?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "only_the_one_mesh_is_opened"]
+
+[[manual_mutant]]
+id = "M-open-tpu-group-missing-taken"
+file = "std/devices/tpu/src/target.rs"
+fn = "take"
+replace = 'Err(files_refused(name, "it was not given".to_owned()))'
+with = "Ok(Vec::new())"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "a_group_missing_twice_or_unknown_is_refused"]
+
+[[manual_mutant]]
+id = "M-open-tpu-group-left-over-taken"
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::check"
+replace = "if !given.is_empty() {"
+with = "if false && !given.is_empty() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "a_group_missing_twice_or_unknown_is_refused"]
+
+[[manual_mutant]]
+id = "M-open-tpu-compiled-unnamed-taken"
+file = "std/devices/tpu/src/programs.rs"
+fn = "join_programs"
+replace = "if !some_manifest_has(manifests, COMPILED_AT, &file.2) {"
+with = "if false && !some_manifest_has(manifests, COMPILED_AT, &file.2) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "a_compiled_file_of_another_digest_is_refused_by_name"]
+
+[[manual_mutant]]
+id = "M-open-tpu-text-unnamed-left-out"
+file = "std/devices/tpu/src/programs.rs"
+fn = "join_programs"
+replace = "None => {"
+with = "None if !some_manifest_has(manifests, 0, &text_sha256) => {}, None => {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "a_text_that_no_manifest_names_is_refused_by_name"]
+
+[[manual_mutant]]
+id = "M-open-tpu-text-uncompiled-left-out"
+file = "std/devices/tpu/src/programs.rs"
+fn = "join_programs"
+replace = "None => {"
+with = "None if some_manifest_has(manifests, 0, &text_sha256) => {}, None => {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-device-tpu", "--test", "start", "a_text_without_its_compiled_file_is_refused_by_name"]
+
+# The root of the mesh. A crate that asks for the strict flags may have no feature (tools/api_safety.py), so its fault cannot stand in config/planted-faults, whose tool builds with the feature `mutant`. It is laid from outside
+# here, and the root's own test has to see it. That Verus refuses the same edit in `MeshV5e::open` is seen by hand alone.
+[[manual_mutant]]
+id = "M-tpu-lm-other-applications-pins"
+file = "engines/shared/tpu/src/lib.rs"
+fn = "MeshV5e::open"
+replace = 'ServingSession::open_with::<_, _>(c, self.takes, self.target, weight_kernels())'
+with = '''
+let _ = &self.target;
+        let other = MeshPins { runtime: LIBTPU, kernel_manifests: LIBTPU };
+        ServingSession::open_with::<_, _>(c, self.takes, MeshTarget::pinned(other), weight_kernels())
+'''
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-server-device-tpu", "--test", "root", "the_pin_given_refuses_other_programs"]
+
+# Negative controls of the comparison of a server's two plans, judged by a test: with each of them the check only refuses more, so its proof stays green, and a right plan is refused.
+[[manual_mutant]]
+id = "M-fit-kept-by-its-number-alone"
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_from"
+replace = 'if spoken[b] && same_buffer_x(d, of, q, b as u64) {'
+with = 'if spoken[b] {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled-fit", "--test", "fit", "two_plans_may_have_one_dead_place_as_two_arrays"]
+
+[[manual_mutant]]
+id = "M-fit-dead-table-held"
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "note_from_kept"
+replace = 'if check_tiles_apart(g, place.buffer, b) {'
+with = 'if false && check_tiles_apart(g, place.buffer, b) {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-compiled-fit", "--test", "fit", "a_dead_table_beside_a_kept_one_may_be_two_arrays"]
+
+# Negative control of the row that gives no output, a piece of a prompt, judged by a test: with it the request counts as one whose text is lost and its later pages are not kept. The contract allows
+# that too, so its proof stays green, and no word is wrong.
+[[manual_mutant]]
+id = "M-session-prompt-piece-loses-text"
+file = "runtime/session/src/execution_state/checked_execution/active_requests/learned.rs"
+fn = "CheckedExecution::learns_read_token"
+replace = 'if s.back[i].ids.as_slice().is_empty() {'
+with = 'if false {'
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-test-plans", "--test", "tiny", "a_prompt_of_two_pieces_loses_no_text"]
+
+# A half goes to the larger number, not to the even one.
+[[manual_mutant]]
+id = "M-hlo-round-half-up"
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "nearest"
+replace = 'let odd = b.compare(Order::Gt, over, one)?;'
+with = 'let odd = b.compare(Order::Ge, over, one)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::rounding::tests::every_number_goes_to_the_nearest_and_a_half_to_the_even_one"]
+expected_pattern = "WRONG rounding-beside"
+
+# The first two powers of two have one unit: the unit is not halved the last time.
+[[manual_mutant]]
+id = "M-hlo-round-least-numbers"
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "counted"
+replace = 'let bound = power(b, (8, rest), element, shape)?;'
+with = 'let bound = power(b, (8, rest + i64::from(rest == 0)), element, shape)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::rounding::tests::every_number_goes_to_the_nearest_and_a_half_to_the_even_one"]
+expected_pattern = "WRONG rounding-beside"
+
+# A group of zeros has a scale under the least one.
+[[manual_mutant]]
+id = "M-hlo-round-zeros-scale"
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "group_scales"
+replace = 'let (scale, under) = (made.0, made.1);'
+with = 'let half = power(b, (1, -1), element, &own)?; let less = b.binary(Multiply, made.0, half)?; let none = b.constant(Number::Int(0), element, &own)?; let some = b.compare(Order::Gt, most, none)?; let scale = b.select(some, made.0, less)?; let under = made.1;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::rounding::tests::a_group_is_scaled_by_its_largest_number"]
+expected_pattern = "WRONG rounding-groups"
+
+# A largest number that just fits its scale takes the next one.
+[[manual_mutant]]
+id = "M-hlo-round-scale-that-just-fits"
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "scales"
+replace = 'let far = b.compare(Order::Gt, size, bound)?;'
+with = 'let far = b.compare(Order::Ge, size, bound)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::rounding::tests::a_group_is_scaled_by_its_largest_number"]
+expected_pattern = "WRONG rounding-groups"
+
+# The number of a group goes to the numbers of the next one too.
+[[manual_mutant]]
+id = "M-hlo-round-scale-of-the-next-group"
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "whose_group"
+replace = 'let its = b.binary(BinaryOperation::Divide, number, many)?;'
+with = 'let one = b.constant(Number::Int(1), Element::I32, &laid)?; let next = b.binary(Add, number, one)?; let its = b.binary(BinaryOperation::Divide, next, many)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::rounding::tests::a_group_is_scaled_by_its_largest_number"]
+expected_pattern = "WRONG rounding-groups"
+
+# What is no number becomes a zero.
+[[manual_mutant]]
+id = "M-hlo-round-hides-the-sick"
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "nearest"
+replace = '''let by = b.binary(Subtract, up, over)?;
+    let made = b.binary(Add, r, by);'''
+with = 'let made = b.binary(Add, whole, up);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::rounding::tests::a_sick_number_is_not_hidden"]
+expected_pattern = "WRONG rounding-sick"
+
+# The window begins one position too early, so the row itself is left out.
+[[manual_mutant]]
+id = "M-hlo-read-a-place-too-far"
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "last_places"
+replace = 'let first = with(b, BinaryOperation::Subtract, own, window as i64 - 1)?;'
+with = 'let first = with(b, BinaryOperation::Subtract, own, window as i64)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::reads::tests::the_last_positions_of_every_row_are_read"]
+expected_pattern = "WRONG read-places"
+
+# A place before a request's first position is told as one that is there.
+[[manual_mutant]]
+id = "M-hlo-read-before-the-first"
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "last_places"
+replace = 'let there = b.compare(Order::Ge, position, none)?;'
+with = 'let there = b.compare(Order::Ge, position, first)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::reads::tests::the_last_positions_of_every_row_are_read"]
+expected_pattern = "WRONG read-places"
+
+# The rows of the last request that ends at a row are the next one's.
+[[manual_mutant]]
+id = "M-hlo-read-the-next-request"
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "stand"
+replace = 'let over = b.compare(Order::Le, each_end, each_row)?;'
+with = 'let over = b.compare(Order::Lt, each_end, each_row)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::reads::tests::the_last_positions_of_every_row_are_read"]
+expected_pattern = "WRONG read-places"
+
+# The last page of a group's reach is the one before it once more.
+[[manual_mutant]]
+id = "M-hlo-read-a-page-less"
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "listed"
+replace = 'let number = held(b, number, 0, each as i64 - 1)?;'
+with = 'let number = held(b, number, 0, each as i64 - 2)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::reads::tests::rows_of_one_request_read_their_pages_together"]
+expected_pattern = "WRONG read-pages"
+
+# A row behind the group's last one reads the group's pages.
+[[manual_mutant]]
+id = "M-hlo-read-of-another-request"
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "where_it_counts"
+replace = 'b.select(counts, sees, no)'
+with = '{ b.select(counts, sees, no)?; b.binary(BinaryOperation::Or, sees, counts) }'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::reads::tests::rows_of_one_request_read_their_pages_together"]
+expected_pattern = "WRONG read-pages"
+
+# The entry of the block that is not closed yet is read.
+[[manual_mutant]]
+id = "M-hlo-read-an-open-entry"
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "entries_by_rows"
+replace = 'let sees = b.compare(Order::Lt, entry, closed)?;'
+with = 'let sees = b.compare(Order::Le, entry, closed)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::reads::tests::closed_entries_are_read_by_whole_pages"]
+expected_pattern = "WRONG read-entries"
+
+# A row reads one position more than its window has.
+[[manual_mutant]]
+id = "M-hlo-kept-window-too-long"
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "window_piece"
+replace = 'let sizes = (asked.window, asked.page);'
+with = 'let sizes = (asked.window + 1, asked.page);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::blocks::kept::tests::a_step_reads_its_windows_by_pages"]
+expected_pattern = "WRONG kept-window"
+
+# Every row of a group reads what the group's first row does.
+[[manual_mutant]]
+id = "M-hlo-kept-group-reads-as-its-first"
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "groups_stand"
+replace = 'let own = stand_at(b, all, at.row)?;'
+with = 'let same = b.broadcast(first.own, &[laid[0], laid[1]], &[0])?; let own = Stand { request: same, own: same };'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::blocks::kept::tests::a_step_reads_its_windows_by_pages"]
+expected_pattern = "WRONG kept-window"
+
+# The step's coded rows go to the pool behind the attention that is to read them.
+[[manual_mutant]]
+id = "M-hlo-kept-window-from-before-the-step"
+file = "std/lowerings/stablehlo/src/compose/values/blocks.rs"
+fn = "window_pools"
+replace = 'self.left(pools[1], rest, unit.array(pools[1])?)?,'
+with = '{ self.left(pools[1], rest, unit.array(pools[1])?)?; self.input(pools[1])? },'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::kept_own_rows::a_row_attends_to_the_coded_rows_of_its_own_step"]
+expected_pattern = "WRONG unit-kept-own"
+
+# An attention reads the entries as they were before its step made more.
+[[manual_mutant]]
+id = "M-hlo-kept-entries-from-before-the-step"
+file = "std/lowerings/stablehlo/src/compose/values/blocks.rs"
+fn = "far"
+replace = 'self.left(pools[1], turned, unit.array(pools[1])?)?,'
+with = '{ self.left(pools[1], turned, unit.array(pools[1])?)?; self.input(pools[1])? },'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::kept_own_entries::a_row_attends_to_the_entries_of_its_own_step"]
+expected_pattern = "WRONG unit-kept-own-entries"
+
+# An entry goes to the place of the first row that ends a block, whichever row it is of.
+[[manual_mutant]]
+id = "M-hlo-entry-at-another-rows-place"
+file = "std/lowerings/stablehlo/src/compose/values/entries.rs"
+fn = "named_places"
+replace = 'let taken = b.take_rows(places, which)?;'
+with = 'let turned = b.iota(Element::I32, &shape, 0)?; let taken = b.take_rows(places, turned)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::block_entries::the_rows_that_end_a_block_make_its_entry"]
+expected_pattern = "WRONG unit-entry"
+
+# A place of the table that has no row stores an entry too, at the slot of its own number.
+[[manual_mutant]]
+id = "M-hlo-entry-of-no-row-stored"
+file = "std/lowerings/stablehlo/src/compose/values/entries.rs"
+fn = "named_places"
+replace = 'let nowhere = b.constant(Number::Int(-1), b.element(places), &shape)?;'
+with = 'let of = b.element(places); let nowhere = b.iota(of, &shape, 0)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::block_entries::the_rows_that_end_a_block_make_its_entry"]
+expected_pattern = "WRONG unit-entry"
+
+# What a row adds to its entry is taken of the step's first rows, and not of the rows that end a
+# block.
+[[manual_mutant]]
+id = "M-hlo-entry-with-another-rows-numbers"
+file = "std/lowerings/stablehlo/src/compose/values/entries.rs"
+fn = "of_named"
+replace = '*x = OperatorInput::Rows(self.b.take_rows(v, which)?);'
+with = 'let turned = self.b.iota(Element::I32, &[by.many], 0)?; *x = OperatorInput::Rows(self.b.take_rows(v, turned)?);'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::block_entries::the_rows_that_end_a_block_make_its_entry"]
+expected_pattern = "WRONG unit-entry-both-blocks-added"
+
+# Of two rows of one line each puts its own half back and what the other half had before the step.
+[[manual_mutant]]
+id = "M-hlo-rows-of-a-line-forget-each-other"
+file = "std/lowerings/stablehlo/src/emit/rows_left.rs"
+fn = "in_pairs"
+replace = 'let others = b.select(is_new, brought, stands)?;'
+with = 'let others = { let _ = (is_new, brought); stands };'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::kept_rows::a_page_may_be_cut_another_way"]
+expected_pattern = "WRONG unit-kept-two-a-row"
+
+# A row goes to the other half of its line.
+[[manual_mutant]]
+id = "M-hlo-rows-to-the-other-half"
+file = "std/lowerings/stablehlo/src/emit/rows_left.rs"
+fn = "in_pairs"
+replace = 'let is_back = b.compare(Order::Eq, half, one)?;'
+with = 'let is_back = b.compare(Order::Ne, half, one)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "compose::tests::kept_rows::a_page_may_be_cut_another_way"]
+expected_pattern = "WRONG unit-kept-two-a-row"
+
+# A row goes into the line of its page that has the page's own number, not the row's.
+[[manual_mutant]]
+id = "M-hlo-line-of-the-pages-number"
+file = "std/lowerings/stablehlo/src/emit/lying_rows.rs"
+fn = "places_there"
+replace = 'let there = b.binary(BinaryOperation::Add, there, in_page)?;'
+with = 'let _ = in_page; let there = b.binary(BinaryOperation::Add, there, of.page)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::lying_rows::tests::a_pool_of_lines_is_stored_into_as_it_lies"]
+expected_pattern = "WRONG rows-into-lines-many"
+
+# What waits for the round before comes back one place off: the word behind it is among the pages.
+[[manual_mutant]]
+id = "M-hlo-pages-one-off-behind-the-barrier"
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "after"
+replace = 'let flat = b.slice(both, 0, 0, count)?;'
+with = 'let flat = b.slice(both, 0, 1, count + 1)?;'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::blocks::kept::tests::rounds_over_taken_entries_change_no_number"]
+expected_pattern = "WRONG kept-rounds-taken"
+
+# The scales of a sick row have the byte 127, that of 1, and not 255. No proof speaks of a sick row.
+[[manual_mutant]]
+id = "M-hlo-sick-row-with-its-powers"
+file = "std/lowerings/stablehlo/src/emit/coded_rows.rs"
+fn = "coded"
+replace = 'let mark = b.constant(Number::Int(255), Element::U8,'
+with = 'let mark = b.constant(Number::Int(127), Element::U8,'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::coded_rows::tests::every_code_and_every_power_is_its_byte"]
+expected_pattern = "WRONG coded-rows-bf16"
+
+# A place with one power that is none and another as it comes is taken for a row of numbers.
+[[manual_mutant]]
+id = "M-hlo-sick-where-every-power-is-none"
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "is_sick"
+replace = 'b.reduce(Fold::Maximum, is_none, &[1])'
+with = 'b.reduce(Fold::Minimum, is_none, &[1])'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::blocks::codes::tests::each_code_becomes_its_number"]
+expected_pattern = "WRONG codes-each-by-chip"
+
+# A place of a row that was none goes into the products of the rows that do not read it.
+[[manual_mutant]]
+id = "M-hlo-sick-place-in-the-products"
+file = "std/lowerings/stablehlo/src/emit/blocks.rs"
+fn = "cleaned"
+replace = 'b.select(read, marked, yes)?'
+with = '{ let _ = (marked, yes); b.unary(UnaryOperation::Not, read)? }'
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "std/lowerings/stablehlo/tests/run/simulated.sh", "emit::blocks::codes::tests::the_taken_entries_are_read_by_list_and_by_truths"]
+expected_pattern = "WRONG codes-taken"

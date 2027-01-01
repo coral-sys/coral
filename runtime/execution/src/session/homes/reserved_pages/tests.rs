@@ -175,6 +175,7 @@ fn said(
         vec![StoreShape {
             units: 3,
             reserved_pages,
+            parts: 1,
             rows: 1,
             width: 3,
             cells: 2,
@@ -390,6 +391,7 @@ fn another_cache_has_no_byte_of_the_loaded_buffer() {
             .map(|reserved_pages| StoreShape {
                 units: 3,
                 reserved_pages,
+                parts: 1,
                 rows: 1,
                 width: 3,
                 cells: 2,

@@ -490,6 +490,16 @@ impl Vision {
         all
     }
 
+    /// Those of [`Vision::by_patches`], and with them the keys and the values, for a card whose
+    /// parts give each other these two, behind their bias, and not the norm before them.
+    pub fn by_patches_with_keys_and_values(&self) -> Vec<NodeIxWire> {
+        let mut all = self.by_patches();
+        let of = self.layers.iter().flat_map(|l| &l.qkv[1..]);
+        all.extend(of.flat_map(|b| [b.product, b.bias, b.sum]));
+        all.sort_unstable();
+        all
+    }
+
     /// The checkpoint tensor of each weight leaf: its name, its shape as stored, its dtype and its
     /// number format.
     pub fn weight_sources(&self) -> Vec<WeightSourceWire> {

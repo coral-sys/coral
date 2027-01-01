@@ -1,0 +1,12 @@
+# Control: a read that ends at the row itself, by one word a row, passes for a port with the rows from before the step (expected refusal: find_member_block).
+[planted_features.expect."PF-coral-plan-units.mut-counts-before-a-whole-read"]
+site = "plan/units/src/before_record.rs::find_member_block"
+[[planted_features.expect."PF-coral-plan-units.mut-counts-before-a-whole-read".edit]]
+file = "plan/units/src/before_record.rs"
+fn = "find_member_block"
+replace = '''
+    if end.words.len() != 3 && end.words.len() != 4 {
+'''
+with = '''
+    if end.words.len() != 3 && end.words.len() != 4 && end.words.len() != 1 {
+'''

@@ -1,0 +1,8 @@
+# Control: a note says that rows are drawn, the text draws none, and the check does not see it, so the promise lacks a condition that the proof has. Verus refuses check_module.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-without-a-draw-in-the-text"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_module"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-without-a-draw-in-the-text".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_module"
+replace = 'if !is_drawing(made.module()) {'
+with = 'if false {'

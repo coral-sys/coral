@@ -34,8 +34,8 @@ use coral_runtime_plugin::plugin::StepRule;
 use coral_runtime_requests::{
     BatchIndex, StoreIdWire, AuxiliaryInputKind, AdmittedWire, CallErrWire, InvocationIdWire,
     EndWire, FaultWire, ModelInfo, BatchRefusedWire, PageEndWire, PassWire,
-    BatchedRequestResultWire, ReqIdWire, RequestSlot, RequestWire, ServerEndReason, StatesKept,
-    StepIdWire, StepSchemaWire, StreamItemWire, SubmitErrorWire, WaitingClient,
+    BatchedRequestResultWire, ReqIdWire, RequestSlot, RequestWire, RowListsWire, ServerEndReason,
+    StatesKept, StepIdWire, StepSchemaWire, StreamItemWire, SubmitErrorWire, WaitingClient,
 };
 use vstd::prelude::*;
 
@@ -211,6 +211,10 @@ impl<
             cells,
             (u32::MAX, most),
         )
+    }
+
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str> {
+        Self::row_lists(self)
     }
 
     fn wait_and_maybe_submit(
@@ -494,6 +498,10 @@ impl<
             final(self).copies_says(old(self)),
     {
         Self::submit_restore(self, s)
+    }
+
+    fn texts_lost(&self, s: &ServedActiveRequests<WaitingClient>) -> u64 {
+        s.texts_lost()
     }
 
     fn max_copies(&self) -> u32 {

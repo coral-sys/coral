@@ -1,0 +1,8 @@
+# Control: the node's weights are those of the arrays' first layer. Verus refuses lemma_own_bytes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-over-the-first-layers-bytes"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs::lemma_own_bytes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-over-the-first-layers-bytes".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs"
+fn = "own_run"
+replace = '(self.sizes.moved * bytes_of_one(p)) as nat,'
+with = '0nat,'

@@ -1,0 +1,8 @@
+# Control: the port shows the unit that a request leaves its state in, and not the one that it starts from. Verus refuses check_view.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-at-the-unit-that-is-written"]
+site = "std/lowerings/stablehlo/src/checked/carried/view.rs::check_view"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-at-the-unit-that-is-written".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/view.rs"
+fn = "check_view"
+replace = 'so_often(unit as i64, t.from, of(0, 0, 0, 0, 1)),'
+with = 'so_often(unit as i64, t.to, of(0, 0, 0, 0, 1)),'

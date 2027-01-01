@@ -820,7 +820,10 @@ fn plans_by(
         backend: TARGET.into(),
         ranks: (1..=cards).collect(),
         classes: CLASSES.to_vec(),
-        pool: Pool { regions: vec![] },
+        pool: Pool {
+            regions: vec![],
+            once: false,
+        },
         pages: vec![],
         slots: 4,
         width: one(),
@@ -832,6 +835,8 @@ fn plans_by(
     };
     let layout = PlanLayout {
         own_rows,
+        whole_arrays: false,
+        order: vec![],
         graph: &graph,
         reference_graph: g1,
         policy,

@@ -5,7 +5,7 @@ use crate::engine::memory::FILLS;
 use crate::engine::ranges::{both, joined, joined_strips, lies, without, Lies, Span, Strip};
 use crate::engine::seen::{self, Blind};
 use crate::engine::unit::{
-    After, bound_words, DOES_NOT_HOLD, point_of, word_buffers, At, Items as Kind, Unit,
+    After, bound_words, DOES_NOT_HOLD, EXTENDED, point_of, word_buffers, At, Items as Kind, Unit,
 };
 use crate::fills::Stored;
 use crate::watched::{Beside, Idle, Items, Place, FACT, MOVES, NOT_KNOWN, NO_ITEMS, OTHER_TABLE};
@@ -518,8 +518,10 @@ pub fn items_of(at: &At<'_>, rows: &[Range<i64>], weights: &[Span], u: &Unit) ->
     }
     let mut on = vec![false; n];
     for arg in c.body.iter().flat_map(|b| &b.args) {
-        let OperandData::Carry { init, cont, .. } = arg else {
-            continue;
+        let (init, cont) = match arg {
+            OperandData::Input(_) | OperandData::Body(_) => continue,
+            OperandData::Carry { init, cont, .. } => (init, cont),
+            OperandData::Extended { .. } => return Err(EXTENDED.into()),
         };
         let pin = c.inputs.get(us(*init)).and_then(|p| p.pin.as_ref());
         for (i, on) in on.iter_mut().enumerate().skip(1) {
@@ -693,7 +695,9 @@ impl Asked<'_> {
     fn untouched(&self, at: &At<'_>, after: &After, reading: &[bool]) -> bool {
         let c = self.u.contract();
         let goes_on = c.body.iter().flat_map(|b| &b.args).filter_map(|a| match a {
-            OperandData::Carry { cont, .. } => Some(cont),
+            OperandData::Carry { cont: term, .. } | OperandData::Extended { count: term, .. } => {
+                Some(term)
+            }
             _ => None,
         });
         let mut bound = deciding(c);

@@ -250,8 +250,8 @@ fn wordless(contract: &ContractWire, source: &OperandWire) -> bool {
         OperandWire::Input(p) => usize::try_from(*p)
             .ok()
             .and_then(|p| contract.inputs.get(p)),
-        // One that reads the item before it does not go item by item.
-        OperandWire::Body(_) | OperandWire::Carry { .. } => None,
+        // One that takes a value of another item does not go item by item.
+        OperandWire::Body(_) | OperandWire::Carry { .. } | OperandWire::Extended { .. } => None,
     };
     port.is_some_and(|PortWire { view: v, .. }| {
         !v.cells.is_empty()
@@ -422,6 +422,7 @@ fn origin(
         codecs: codecs(contract, &variant.formats, need)?,
         rank_devices: cards(contract, need),
         states_values: true,
+        join: None,
     })
 }
 
@@ -524,6 +525,12 @@ fn port_nodes(
                     init,
                     body,
                     cont: _,
+                }
+                | OperandWire::Extended {
+                    init,
+                    body,
+                    count: _,
+                    own: _,
                 } => {
                     follows(*body, node)?;
                     reads(*init, node.clone())?;

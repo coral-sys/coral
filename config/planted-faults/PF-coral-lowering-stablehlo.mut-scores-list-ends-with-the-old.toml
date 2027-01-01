@@ -1,0 +1,8 @@
+# Control: the list of a row ends with the entries from before the step. Verus refuses lemma_list_cut.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-list-ends-with-the-old"]
+site = "std/lowerings/stablehlo/src/checked/scores_behind.rs::lemma_list_cut"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-list-ends-with-the-old".edit]]
+file = "std/lowerings/stablehlo/src/checked/scores_behind.rs"
+fn = "lists_of"
+replace = 'many: n.many()'
+with = 'many: n.old(x.who)'

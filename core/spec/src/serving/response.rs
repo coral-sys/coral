@@ -37,7 +37,7 @@ use crate::serving::links::{
 use crate::execution::session::{ClaimRule, PinnedStartup, SessionTrace};
 #[cfg(verus_keep_ghost)]
 use crate::serving::session::{
-    ItemV, Segment, ClientOutput, read_run, rule_run, runs_after, segments_ok,
+    ItemV, Segment, ClientOutput, one_word_place, rule_run, runs_after, seen_read, segments_ok,
     client_may_have_read, output_tokens_in_order,
 };
 #[cfg(verus_keep_ghost)]
@@ -116,8 +116,9 @@ pub open spec fn giving_steps(segs: Seq<Segment>) -> Seq<StepId> {
 /// is such an input, at the next step and in a later run of the text after the request was set
 /// aside. So a wrong one does not by itself make a later output unclean; a value of the KV cache
 /// that the later one reads does, if it is tainted. An output that the next step takes in on the
-/// device (`feed_parent`) is counted as computed from. Whose a miss is, this does not say:
-/// `calls_ran` does.
+/// device (`feed_parent`) is counted as computed from in the run as it was. In the run as it is
+/// read (`rule_run`), of which the claim asks this, it is such an input too, once the host has read
+/// it. Whose a miss is, this does not say: `calls_ran` does.
 #[verifier::opaque]
 pub open spec fn clean_outputs(w: Served, l: LinksV, s: Seq<StepId>) -> ISet<nat> {
     ISet::new(
@@ -158,10 +159,15 @@ pub open spec fn outputs_untainted(
 /// the reference model, on this request alone; in exact arithmetic the two graphs have the same
 /// values. So it is also where another output of the same response is tainted. Of a tainted one
 /// nothing is said.
+///
+/// Its first clause says that all rules that take a token on the device take it at one place
+/// (`one_word_place`). The clauses after it read the run at that place (`rule_run`), so this
+/// sentence stands by itself.
 #[verifier::opaque]
 pub open spec fn one_client(t: SessionTrace, w: Served, q: ReqId, items: Seq<ItemV>) -> bool {
     let k = t.asked[q].rule.0 as int;
     let (rule, c) = (t.opened.rules[k], rule_run(t, w, k));
+    &&& one_word_place(t.opened)
     &&& first_of(items, t.client_outputs[q])
     &&& was_answered(items) ==> exists|segs: Seq<Segment>, y: Seq<TensorDataV>| #[trigger]
         client_output_from_segments(c, rule, runs_after(t, q), q, t.client_outputs[q], segs, y)
@@ -213,10 +219,13 @@ pub open spec fn client_on(
 /// on the numbers before it, and what any client read of such outputs, on any rule, lies on it. So
 /// two clients whose clean tokens were computed from one item, of a cached page or of one batch,
 /// have one number for it (`control_one_value_two_clients`, coral-theorems). It does not say that
-/// this number is the one that a GPU stored, except for the outputs that came back.
+/// this number is the one that a GPU stored, except for the outputs that came back. The run is read
+/// at the one place where its steps take a token on the device, which the first clause says there
+/// is.
 #[verifier::opaque]
 pub open spec fn all_clients_on(t: SessionTrace, w: Served, env: Env) -> bool {
-    let c = read_run(t, w);
+    let c = seen_read(t, w);
+    &&& one_word_place(t.opened)
     &&& explains(evaluation_context_of(c.sem, c.d, c.r), run_taint(c.sem, c.d, c.r), env)
     &&& forall|q: ReqId, items: Seq<ItemV>| #[trigger]
         client_may_have_read(t, q, items) ==> client_on(

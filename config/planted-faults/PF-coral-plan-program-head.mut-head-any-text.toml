@@ -1,0 +1,8 @@
+# Control: Any text that is long enough says what any data say.
+[planted_features.expect."PF-coral-plan-program-head.mut-head-any-text"]
+site = "plan/program-head/src/head.rs::check_head"
+[[planted_features.expect."PF-coral-plan-program-head.mut-head-any-text".edit]]
+file = "plan/program-head/src/head.rs"
+fn = "check_head"
+replace = 'let same = same_bytes(slice_subrange(text, 0, own.len()), own.as_slice());'
+with = 'let same = true;'

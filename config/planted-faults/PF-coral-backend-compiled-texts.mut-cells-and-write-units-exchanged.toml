@@ -1,0 +1,13 @@
+# Control: the emitter reads what a view writes for what it reads, and the other way round. Verus refuses lemma_view.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-cells-and-write-units-exchanged"]
+site = "std/backends/compiled-texts/src/reading.rs::lemma_view"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-cells-and-write-units-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/meaning/wire.rs"
+fn = "read_view"
+replace = 'cells: read_cells(cells@),'
+with = 'cells: read_cells(write_units@),'
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-cells-and-write-units-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/meaning/wire.rs"
+fn = "read_view"
+replace = 'write_units: read_cells(write_units@),'
+with = 'write_units: read_cells(cells@),'

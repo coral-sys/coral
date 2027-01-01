@@ -1,0 +1,3 @@
+# The list of the vendor's runtime files that this card opens (a path from coral/), which its compared replays rest on. tools/replay_sources.py leaves
+# the list out of what another card's compared replays rest on; std/devices/h100/tests/vendor_file.rs holds it to what is opened.
+runtime_files = "std/kernels/h100/kernels/cuda/closure-files"

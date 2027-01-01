@@ -1,0 +1,8 @@
+# Control: What is taken for good is not asked.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-for-good-by-anyone"]
+site = "std/backends/compiled-fit/src/taken.rs::check_taken_written"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-for-good-by-anyone".edit]]
+file = "std/backends/compiled-fit/src/taken.rs"
+fn = "check_taken_written"
+replace = 'if w.takes[i].donated {'
+with = 'if false && w.takes[i].donated {'

@@ -1,0 +1,8 @@
+# Control: The reader says that a word is below what the view only says it is not above. Verus refuses below_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-word-kept-one-too-low"]
+site = "std/lowerings/stablehlo/src/compose/dense/picked.rs::below_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-word-kept-one-too-low".edit]]
+file = "std/lowerings/stablehlo/src/compose/dense/picked.rs"
+fn = "below_by"
+replace = 'form.constant.checked_add(1)'
+with = 'form.constant.checked_add(0)'

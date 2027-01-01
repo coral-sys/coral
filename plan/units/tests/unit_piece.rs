@@ -15,6 +15,7 @@ use coral_plan_ir::data::*;
 use coral_graph_ir::ids::*;
 use coral_plan_ir::ids::*;
 use coral_plan_ir::refusal::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::*;
 use coral_plan_units::owned_cells::STORED_ELSEWHERE;
 use coral_plan_units::one_output::*;
@@ -270,7 +271,7 @@ fn case() -> Case {
         pick: PickData::Each,
     };
     let node = |op, inputs| ExpansionNodes {
-        subs: vec![Some(NodeData { op, inputs })],
+        subs: Places::of(vec![Some(NodeData { op, inputs })], None),
     };
     let launch = LaunchData {
         kernel: 0,
@@ -348,7 +349,7 @@ fn case() -> Case {
         lens: LensData {
             expansion_lens: (0..2)
                 .map(|_| ExpansionLens {
-                    subs: vec![LEN as u64],
+                    subs: Places::of(vec![LEN as u64], 0),
                 })
                 .collect(),
         },
@@ -818,13 +819,16 @@ fn convolution(x: &mut Case) {
         pick: PickData::Each,
     };
     x.nodes.expansions.push(ExpansionNodes {
-        subs: vec![Some(NodeData {
-            op: 1,
-            inputs: vec![before, input],
-        })],
+        subs: Places::of(
+            vec![Some(NodeData {
+                op: 1,
+                inputs: vec![before, input],
+            })],
+            None,
+        ),
     });
     x.lens.expansion_lens.push(ExpansionLens {
-        subs: vec![LEN as u64],
+        subs: Places::of(vec![LEN as u64], 0),
     });
     x.frame.allocs[0].tiles.push(c(TOKENS * WIDE));
     x.frame.buffers.push(BufferData {
@@ -952,9 +956,9 @@ fn a_token_that_goes_on_with_another_value_is_refused() {
 
 /// The graph reads the state of the convolution's result over these steps back.
 fn graph_window(x: &mut Case, lo: u64, hi: Option<u64>) {
-    if let Some(n) = &mut x.nodes.expansions[2].subs[0] {
+    change(&mut x.nodes.expansions[2], |n| {
         (n.inputs[0].lo, n.inputs[0].hi) = (lo, hi);
-    }
+    });
 }
 
 /// The value of the token ahead is that token's to store.
@@ -1140,4 +1144,13 @@ fn a_unit_behind_such_a_kind_is_judged_as_before() {
     let unknown = |u| (Rule::Bindings, CAUSE_PIN_UNKNOWN, Some(UnitIx(u)));
     assert_eq!(refused(1), unknown(0));
     assert_eq!(refused(3), unknown(2));
+}
+
+/// Changes the one node of a base.
+fn change(base: &mut ExpansionNodes, edit: impl FnOnce(&mut NodeData)) {
+    if let Some(Some(node)) = base.subs.get(0) {
+        let mut node = node.clone();
+        edit(&mut node);
+        base.subs = Places::of(vec![Some(node)], None);
+    }
 }

@@ -1,0 +1,8 @@
+# Control: the device's log says more than the calls that it tells: the last good call is left out of them; the story is not right by them.
+[planted_features.expect."PF-coral-backend-compiled.mut-tells-more-than-its-calls"]
+site = "std/backends/compiled/src/seam/tells.rs::CompiledDevice::lemma_told"
+[[planted_features.expect."PF-coral-backend-compiled.mut-tells-more-than-its-calls".edit]]
+file = "std/backends/compiled/src/seam/tells.rs"
+fn = "CompiledDevice::told"
+replace = 'self.story.calls().take(self.story.good_calls())'
+with = 'self.story.calls().take(self.story.good_calls() - 1)'

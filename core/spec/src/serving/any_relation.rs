@@ -5,25 +5,29 @@
 //! (coral-theorems, `serving::any_relation`) proves it from what `theorem_release` asks.
 use crate::model::explanation::{OutputExplanation, SeededRequest};
 #[cfg(verus_keep_ghost)]
-use crate::execution::plan_verifier::contract_of;
+use crate::execution::plan_verifier::{contract_of, optimized_graph};
 #[cfg(verus_keep_ghost)]
 use crate::execution::plan_verifier::Deployment;
 #[cfg(verus_keep_ghost)]
 use crate::execution::kernel_contract::{
     KernelContract, Operand, Output, UnitEvent, body_ins, body_len, carry_eval, entry, exit,
-    item_count, item_inputs, operand_vals, output_stored,
+    extended_item, item_count, item_inputs, member_count, operand_vals, output_stored,
 };
 use crate::model::eval::Tensor;
 #[cfg(verus_keep_ghost)]
 use crate::model::eval::{CodecEnv, OperatorSemantics, Sem};
 use crate::model::graph::OpId;
 #[cfg(verus_keep_ghost)]
+use crate::model::graph::GraphNodeId;
+#[cfg(verus_keep_ghost)]
 use crate::execution::memory::{Addr, Point, cells_bytes, point_ok};
 use crate::execution::session::ClaimRule;
 #[cfg(verus_keep_ghost)]
 use crate::execution::session::{PinnedStartup, SessionTrace};
 #[cfg(verus_keep_ghost)]
-use crate::serving::session::read_run;
+use crate::serving::seen::join_right;
+#[cfg(verus_keep_ghost)]
+use crate::serving::session::{read_run, word_place};
 #[cfg(verus_keep_ghost)]
 use crate::claim::release_claim;
 #[cfg(verus_keep_ghost)]
@@ -104,7 +108,14 @@ pub open spec fn fits(t: SessionTrace, rel: Accepts) -> bool {
             && t.opened.d.reference_graph.kinds[op] is Discrete && (t.opened.sem.policy.exact)(
             op,
             ins,
-        ) is None && rel(op, ins, x) ==> (t.opened.sem.policy.rel)(op, ins, x)
+        ) is None && rel(op, ins, x) ==> (t.opened.sem.policy.rel)(
+            op,
+            ins,
+            x,
+        )
+    // What it accepts of a token that a step took on the device, it accepts of the same token from
+    // the step's own leaf: the claim reads the run so (`seen_read`).
+    &&& join_right(sem_with(t.opened.sem, rel), t.opened.d, word_place(t.opened))
 }
 
 // ---------------------------------------------------------------- The run's own measure
@@ -115,7 +126,7 @@ pub open spec fn call_stored(ev: UnitEvent, x: Addr) -> bool {
 }
 
 /// Output source `o` of item `i` is a value that the call computed, and no copy of an input: a body
-/// node's, or one that goes on from the item before.
+/// node's, one that goes on from the item before, or one that is computed in part.
 pub open spec fn from_body(c: KernelContract, ev: UnitEvent, i: int, o: Operand) -> bool {
     match o {
         Operand::Input(_) => false,
@@ -128,6 +139,7 @@ pub open spec fn from_body(c: KernelContract, ev: UnitEvent, i: int, o: Operand)
             cont,
             i,
         ) matches Some(v) && v >= 0,
+        Operand::Extended { .. } => true,
     }
 }
 
@@ -189,8 +201,8 @@ pub open spec fn item_chain_whole(cx: CodecEnv, c: KernelContract, ev: UnitEvent
         in_item_chain(c, ev.args, entry(ev), i, j) ==> #[trigger] item_whole(cx, c, ev, j)
 }
 
-/// Operand `o` of whole item `i` is there: it names a port or a body node of the contract, and a
-/// value that goes on from the item before is one of a whole item.
+/// Operand `o` of whole item `i` is there: it names a port or a body node of the contract, and each
+/// value that it takes of another item is one of a whole item.
 #[verifier::opaque]
 pub open spec fn operand_there(
     cx: CodecEnv,
@@ -213,6 +225,21 @@ pub open spec fn operand_there(
             0 < i && body < c.body.len() && item_whole(cx, c, ev, i - 1)
         } else {
             init < c.inputs.len()
+        },
+        Operand::Extended { init, body, count, own } => {
+            &&& init < c.inputs.len() && body < c.body.len()
+            &&& carry_eval(entry(ev), ev.args, c, init, count, i) matches Some(n) && carry_eval(
+                entry(ev),
+                ev.args,
+                c,
+                init,
+                own.last,
+                i,
+            ) matches Some(last) && forall|j: int|
+                member_count(entry(ev), ev.args, c.inputs[init as int], i) <= j < n ==> {
+                    &&& 0 <= #[trigger] extended_item(last, own.every, n, j)
+                    &&& item_whole(cx, c, ev, extended_item(last, own.every, n, j))
+                }
         },
     }
 }
@@ -262,11 +289,19 @@ pub open spec fn computed_in(
         computation(t.opened.sem.codecs, t.opened.d, read_run(t, w).r, at) == Some((op, ins, x))
 }
 
-/// Where the library's relation stands in any measure's place: at a decision, and at an operator
-/// that the server itself computes.
+/// Where the library's relation stands in any measure's place: at a decision, at an operator that
+/// the server itself computes, and where a token goes in: the claim reads a token that a step took
+/// on the device as one from its leaf (`seen_read`), and no call computed it from there.
 pub open spec fn uses_served_relation(t: SessionTrace, op: OpId) -> bool {
     server_computes(t, op) || t.opened.d.reference_graph.kinds.contains_key(op)
-        && t.opened.d.reference_graph.kinds[op] is Discrete
+        && t.opened.d.reference_graph.kinds[op] is Discrete || joins_words(t, op)
+}
+
+/// `op` is what joins the token of a step's leaf with the token that it took on the device.
+#[verifier::opaque]
+pub open spec fn joins_words(t: SessionTrace, op: OpId) -> bool {
+    exists|n: GraphNodeId| #[trigger]
+        word_place(t.opened).joins.contains(n) && optimized_graph(t.opened.d).nodes[n].op == op
 }
 
 /// **The measure that run `w` has of itself**: a result is acceptable if it is the exact one, or if

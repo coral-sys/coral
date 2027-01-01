@@ -1,0 +1,8 @@
+# Control: the rows of a block are taken for its columns. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-blocks-exchanged"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-blocks-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = '[block.0, block.1]'
+with = '[block.1, block.0]'

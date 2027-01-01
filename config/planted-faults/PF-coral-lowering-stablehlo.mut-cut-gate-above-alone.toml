@@ -1,0 +1,8 @@
+# Control: the value is cut above alone, and not below. Verus refuses cut_gated_silu.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-cut-gate-above-alone"]
+site = "std/lowerings/stablehlo/src/emit/dense/cut_gate.rs::cut_gated_silu"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-cut-gate-above-alone".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/cut_gate.rs"
+fn = "cut_gated_silu"
+replace = 'let up = b.binary(BinaryOperation::Maximum, up, below)?;'
+with = 'let up = b.binary(BinaryOperation::Minimum, up, limit)?;'

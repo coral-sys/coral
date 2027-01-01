@@ -1,0 +1,10 @@
+# Control: what a client was told, with the request map of the run as it was and not as it is read: of a page that another answer filled nothing gives that map.
+[planted_features.expect."PF-coral-runtime-session.mut-told-by-the-map-as-it-was"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::lemma_session_output_valid_in_trace"
+[[planted_features.expect."PF-coral-runtime-session.mut-told-by-the-map-as-it-was".edit]]
+file = "runtime/session/src/execution_state/theorem/shown.rs"
+fn = "lemma_session_output_valid_in_trace"
+replace = '''            seen_of(read_run(s.trace(pins), w), word_place(s.trace(pins).opened)),
+            s.links(),'''
+with = '''            read_run(s.trace(pins), w),
+            s.links(),'''

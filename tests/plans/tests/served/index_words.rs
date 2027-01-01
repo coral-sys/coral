@@ -24,13 +24,25 @@ use coral_plan_ir::data::{
     kind_width, AffineData, ArgData, AssertData, ContractData, EventData, LinearData, PolicyData,
     VarData, ViewData,
 };
+use coral_plan_schema::origin::{DeclarationOriginWire, JoinOriginWire};
 use coral_test_plans::wrong_launches::{builds, Build};
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::served_plans::served;
+use crate::served_plans::{served, whole};
 
 /// The oracle's `Elem` has no format for these: numbers to calculate with.
 const CODES: [&str; 2] = ["coral/fp8-e4m3", "coral/fp8-e4m3-blk"];
+
+/// Whole numbers between two bounds that the format itself says: a file with another one is refused
+/// where its numbers are read, and no launch writes in them ([`open_words`] holds that). So each
+/// word of such a weight is bounded from below and from above, whatever a contract says of it.
+const WITHIN: [&str; 2] = ["coral/i64-within", "coral/u8-within"];
+
+/// The id of the format `codec`.
+fn format_of(policy: &PolicyData, codec: u64) -> Option<&str> {
+    let row = policy.codecs.get(usize::try_from(codec).ok()?)?;
+    Some(row.id.as_str())
+}
 
 fn is_integer_codec(policy: &PolicyData, codec: u64) -> bool {
     let row = usize::try_from(codec)
@@ -38,13 +50,36 @@ fn is_integer_codec(policy: &PolicyData, codec: u64) -> bool {
         .and_then(|i| policy.codecs.get(i));
     row.is_none_or(|r| {
         !CODES.contains(&r.id.as_str())
+            && !WITHIN.contains(&r.id.as_str())
             && Elem::of_codec(&r.id, &r.attributes).map_or(true, Elem::is_integer)
     })
 }
 
 /// The builds of the card of target `name`.
 fn builds_of(name: &str) -> Vec<Build> {
-    if name.starts_with("mi210") {
+    if name.starts_with("tpu") {
+        // A text has no names for its arguments: each goes by its place. The largest programs, of
+        // a whole step, have 16,428; one of a single operator a few for each chip.
+        let places: Vec<&str> = (0..16_640).map(|i| &*i.to_string().leak()).collect();
+        let most = |entry: &str| {
+            if entry.starts_with("merged_") {
+                16_640
+            } else {
+                1_024
+            }
+        };
+        let one = |(entry, digest): &(&'static str, &str)| Build {
+            entry,
+            params: places[..most(entry)].to_vec(),
+            digest: (0..digest.len() / 2)
+                .filter_map(|i| u8::from_str_radix(&digest[2 * i..2 * i + 2], 16).ok())
+                .collect(),
+        };
+        coral_kernel_tpu::programs::DIGESTS
+            .iter()
+            .map(one)
+            .collect()
+    } else if name.starts_with("mi210") {
         use coral_kernel_mi210::binaries::{code, coll, matmul};
         builds(
             &[code::ALL, coll::ALL, matmul::ALL].concat(),
@@ -143,6 +178,8 @@ struct Said {
     low_if: bool,
     /// From above there.
     high_if: bool,
+    /// From above, always, and by a number below 0.
+    below_zero: bool,
 }
 
 /// How a word stands.
@@ -150,6 +187,8 @@ struct Said {
 enum How {
     Bounded,
     BoundedIf,
+    /// From above alone, by a number below 0.
+    BelowZero,
     /// From above alone.
     AtMost,
     /// From below alone.
@@ -167,6 +206,8 @@ impl Said {
             How::BoundedIf
         } else if self == Said::default() {
             How::Nothing
+        } else if self.below_zero {
+            How::BelowZero
         } else if self.high || self.high_if {
             How::AtMost
         } else {
@@ -211,6 +252,7 @@ impl Said {
             high: self.high || b.high,
             low_if: self.low_if || b.low_if,
             high_if: self.high_if || b.high_if,
+            below_zero: self.below_zero || b.below_zero,
         }
     }
 }
@@ -290,6 +332,15 @@ fn said(args: &RealArgs, e: &EventData) -> (BTreeMap<(u64, i64), Said>, Vec<Fami
                     continue;
                 }
                 if let Some(at) = linear_at(args, &pt, &w.index) {
+                    // The conclusion is that `linear + k * word` is 0 or more: with `k` below 0 and
+                    // no other word, one below 0 for `linear` leaves the word no other number.
+                    let rest = linear_at(args, &pt, &conclusion.linear);
+                    let says = Said {
+                        below_zero: says.high
+                            && conclusion.words.len() == 1
+                            && rest.is_some_and(|x| x < 0),
+                        ..says
+                    };
                     let of = out.entry((w.buffer.0, at * width)).or_default();
                     *of = of.and(says);
                 }
@@ -343,6 +394,26 @@ fn arguments(
     out
 }
 
+/// The format of plain bytes.
+const PLAIN_BYTES: &str = "coral/u8";
+
+/// **The programs of which every array of plain bytes was followed at once**, each with the name by
+/// which [`READ`] has all of them: DeepSeek-V4-Flash's two steps for v6e, whose stores of rows and
+/// whose weights are such arrays, over a thousand arguments a step.
+const BYTES_OF: [(&str, &str); 2] = [
+    ("merged_9b2cc48dec61.", "merged_9b2cc48dec61.bytes"),
+    ("merged_3ef4c005ecbd.", "merged_3ef4c005ecbd.bytes"),
+];
+
+/// The name by which an argument is looked up that a launch reads as plain `bytes`, or in another
+/// format.
+fn by_kind(of: &str, bytes: bool) -> &str {
+    let all = BYTES_OF
+        .iter()
+        .find(|(build, _)| bytes && of.starts_with(build));
+    all.map_or(of, |x| x.1)
+}
+
 /// The name of the argument that points at byte `at` of a buffer or nearest before it; `None` where
 /// each points behind it.
 fn argument(of: Option<&Vec<(i64, String)>>, at: i64) -> Option<&str> {
@@ -364,8 +435,14 @@ enum Use {
     Tested,
     /// It passes over the row whose word is open: nobody has that row.
     PassedOver,
+    /// It leaves out a write by a number below 0, and by no other: so each open word has to be
+    /// below 0 by a fact of the contract, which [`unread`] asks.
+    OutBelowZero,
     /// It compares it, calculates with it or hands it on, and makes no address of it.
     NoAddress,
+    /// Four bits of it at the most are the row of tables of sixteen that the kernel has in its
+    /// registers, and else it makes no address of it.
+    FourBits,
     /// It only writes the table.
     Written,
     /// The last word of a record of eight, which holds nothing.
@@ -373,7 +450,7 @@ enum Use {
     /// The tensor maps of a processor: the trust assumption `h100-processor-slots`.
     ProcessorNotes,
 }
-use Use::{Filler, NoAddress, PassedOver, ProcessorNotes, Tested, Written};
+use Use::{Filler, FourBits, NoAddress, OutBelowZero, PassedOver, ProcessorNotes, Tested, Written};
 
 /// **The arguments with open words**: how the build's name begins, the parameter, what the kernel
 /// does, and one of the targets that need the row. Each was read in the kernel's own text.
@@ -578,12 +655,6 @@ const READ: &[(&str, &str, Use, &str)] = &[
         "h100-deepseek4-drafts",
     ),
     ("rccl_tree_all_gather_", "send", NoAddress, "mi210-drafter"),
-    (
-        "v4_table_rows_i32",
-        "table",
-        NoAddress,
-        "h100-deepseek4-drafts",
-    ),
     ("v4_fp4_", "B", NoAddress, "h100-deepseek4-drafts"),
     ("v4_fp4_", "BS", NoAddress, "h100-deepseek4-drafts"),
     (
@@ -618,6 +689,889 @@ const READ: &[(&str, &str, Use, &str)] = &[
         ProcessorNotes,
         "h100-qwen36",
     ),
+    // The programs of the TPU: a word is open where no request has its row, and an argument goes by
+    // its place in the launch. Read in the seven texts,
+    // each with its lines. A program has the name of its text's digest, so another text needs
+    // another reading. Of the operations that take an index a gather clamps it into the array, and
+    // a scatter leaves out a write to a place that is not there. The tokens and the positions: the
+    // program asks the range and gives zeros for a number out of it.
+    ("merged_742456447e05", "0", Tested, "tpu"),
+    ("merged_742456447e05", "17", Tested, "tpu"),
+    ("merged_aca3b89e04fb", "0", Tested, "tpu"),
+    ("merged_aca3b89e04fb", "17", Tested, "tpu"),
+    // Where a row's keys and values go in the pool: a scatter. The fact is `slots_of`
+    // (std/kernels/tpu/src/contracts/ranks/parts/pages.rs).
+    ("merged_742456447e05", "90", OutBelowZero, "tpu"),
+    ("merged_aca3b89e04fb", "90", OutBelowZero, "tpu"),
+    ("merged_ab3adbd8e8ef", "139", OutBelowZero, "tpu"),
+    ("merged_9a68f901a69b", "139", OutBelowZero, "tpu"),
+    // The settings and the positions of the sampler: it calculates with them.
+    ("merged_3ee0057cc111", "83", NoAddress, "tpu"),
+    ("merged_3ee0057cc111", "84", NoAddress, "tpu"),
+    ("all8_picked_heads_sampled_", "17", NoAddress, "tpu"),
+    ("all8_picked_heads_sampled_", "18", NoAddress, "tpu"),
+    // The rows whose heads are asked for: the gather clamps. The result goes to a place that nobody
+    // has.
+    ("all8_picked_heads_sampled_", "0", Tested, "tpu"),
+    // Llama's programs for v6e, twenty-three of the twenty-six texts: each argument of whole
+    // numbers followed in every text to each operation that uses it. What stands between an
+    // argument and the place that it names is the same in all eleven texts of steps but for the
+    // names of the values and the number of rows. First the four steps that sample, then their
+    // greedy ones, then the three with prompts. Those with prompts for at most 32 requests stand
+    // behind all of them. The host's token: taken or not by a table that is only compared, then the
+    // range is asked, as above.
+    ("merged_c95a2f3a39a4", "0", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "0", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "0", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "0", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "0", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "0", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "0", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "0", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "0", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "0", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "0", Tested, "tpu-v6e"),
+    // The picks that the step before left, and the arrays beside them on the chips 1 to 7: numbers,
+    // of which chip 0's alone count, and which go through the range of a token like the host's. A
+    // step of fewer rows than requests also hands on the picks of the others.
+    ("merged_c95a2f3a39a4", "1", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "2", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "3", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "4", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "5", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "6", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "7", Tested, "tpu-v6e"),
+    ("merged_c95a2f3a39a4", "8", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "1", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "2", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "3", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "4", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "5", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "6", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "7", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "8", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "1", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "2", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "3", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "4", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "5", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "6", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "7", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "8", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "1", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "2", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "3", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "4", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "5", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "6", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "7", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "8", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "1", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "2", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "3", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "4", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "5", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "6", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "7", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "8", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "1", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "2", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "3", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "4", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "5", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "6", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "7", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "8", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "1", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "2", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "3", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "4", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "5", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "6", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "7", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "8", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "1", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "2", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "3", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "4", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "5", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "6", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "7", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "8", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "1", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "2", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "3", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "4", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "5", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "6", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "7", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "8", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "1", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "2", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "3", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "4", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "5", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "6", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "7", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "8", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "1", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "2", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "3", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "4", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "5", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "6", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "7", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "8", Tested, "tpu-v6e"),
+    // The positions: the range is asked, and zeros are given for a number out of it. The sampler
+    // calculates with them.
+    ("merged_c95a2f3a39a4", "19", Tested, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "19", Tested, "tpu-v6e"),
+    ("merged_51e69d3668fd", "19", Tested, "tpu-v6e"),
+    ("merged_2657895ed01d", "19", Tested, "tpu-v6e"),
+    ("merged_20bb27b7b626", "19", Tested, "tpu-v6e"),
+    ("merged_11812d0c008b", "19", Tested, "tpu-v6e"),
+    ("merged_752ce4327c79", "19", Tested, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "19", Tested, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "19", Tested, "tpu-v6e"),
+    ("merged_c6a936da90ad", "19", Tested, "tpu-v6e"),
+    ("merged_82bde5eb7648", "19", Tested, "tpu-v6e"),
+    // Where a row's keys and values go in the pool: a scatter by the larger of the place and -1,
+    // and where that is -1 by -1 less the row's own number, so that no two rows name one place.
+    ("merged_c95a2f3a39a4", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_51e69d3668fd", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_2657895ed01d", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_20bb27b7b626", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_11812d0c008b", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_752ce4327c79", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_3962b1c23f1e", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_c6a936da90ad", "68", OutBelowZero, "tpu-v6e"),
+    ("merged_82bde5eb7648", "68", OutBelowZero, "tpu-v6e"),
+    // The settings in a whole step: the sampler calculates with them, and no operation of a greedy
+    // text uses them. The steps with prompts do not take them.
+    ("merged_c95a2f3a39a4", "2608", NoAddress, "tpu-v6e"),
+    ("merged_e3399f87d1f0", "2608", NoAddress, "tpu-v6e"),
+    ("merged_51e69d3668fd", "2608", NoAddress, "tpu-v6e"),
+    ("merged_2657895ed01d", "2608", NoAddress, "tpu-v6e"),
+    ("merged_20bb27b7b626", "2608", NoAddress, "tpu-v6e"),
+    ("merged_11812d0c008b", "2608", NoAddress, "tpu-v6e"),
+    ("merged_752ce4327c79", "2608", NoAddress, "tpu-v6e"),
+    ("merged_3b42b11f4d44", "2608", NoAddress, "tpu-v6e"),
+    // The heads over picked rows, for 256 and for 32 picks: the gather of the rows clamps. The
+    // sampling ones calculate with the settings and the positions, and no operation of the greedy
+    // ones uses either. Gemma 3's eight texts of these names, for 64 picks out of 128 to 1,024
+    // rows, were read too, and Qwen's fourteen, for 32 and for 256 picks out of 256 to 2,048: the
+    // same holds of them, and of DeepSeek-V4's one, for 32 picks out of 1,024.
+    ("all8_picked_heads_once_", "0", Tested, "tpu-v6e"),
+    ("all8_picked_heads_once_", "17", NoAddress, "tpu-v6e"),
+    ("all8_picked_heads_once_", "18", NoAddress, "tpu-v6e"),
+    ("all8_picked_heads_greedy_", "0", Tested, "tpu-v6e"),
+    ("all8_picked_heads_greedy_", "17", NoAddress, "tpu-v6e"),
+    ("all8_picked_heads_greedy_", "18", NoAddress, "tpu-v6e"),
+    // The three steps with prompts for at most 32 requests, whose attention kernel stores the rows
+    // too. Their texts were read by two readers, each without the other's rows;
+    // they are the same but for the number of rows. **No word here makes the address of a
+    // write.** The kernel's calls alone write the pool, by the page lists, the lengths and the
+    // first rows, which have no word that no fact bounds. The kernel tests none of these, and its
+    // bounds checks are off, so the facts alone keep a write in the pool: every entry of every
+    // list, to its end, is the number of a page, and a length fits its list, which keeps the entry
+    // inside it. The place in the page is a remainder, and what is written there at most the rest
+    // of the page. Behind a length no entry is written through, and requests without rows are never
+    // visited.
+    //
+    // The host's token: the range is asked before the word is a row of the embedding.
+    ("merged_300c02c6c43f", "0", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "0", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "0", Tested, "tpu-v6e"),
+    // The picks that the step before left, on the chips 0 to 7: the same way through the same test,
+    // and on the chips 1 to 7 a 0 is taken for what comes of it.
+    ("merged_300c02c6c43f", "1", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "2", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "3", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "4", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "5", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "6", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "7", Tested, "tpu-v6e"),
+    ("merged_300c02c6c43f", "8", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "1", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "2", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "3", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "4", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "5", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "6", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "7", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "8", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "1", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "2", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "3", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "4", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "5", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "6", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "7", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "8", Tested, "tpu-v6e"),
+    // The positions: the word goes into the read of the angles as it is. The gather keeps it
+    // inside, since it moves a start outside its array to the nearest one inside. The test comes
+    // behind, and gives zeros for the row.
+    ("merged_300c02c6c43f", "19", Tested, "tpu-v6e"),
+    ("merged_2d96f82e695c", "19", Tested, "tpu-v6e"),
+    ("merged_7cd40f84319c", "19", Tested, "tpu-v6e"),
+    // The slots: the text does not use them.
+    ("merged_300c02c6c43f", "68", NoAddress, "tpu-v6e"),
+    ("merged_2d96f82e695c", "68", NoAddress, "tpu-v6e"),
+    ("merged_7cd40f84319c", "68", NoAddress, "tpu-v6e"),
+    // Gemma 3's eight merged programs of the text for v6e: every argument of
+    // whole numbers followed in each of the eight texts to each operation that uses it. First the
+    // steps of 32 and 64 rows, the one that samples before the greedy one, then those of 128 to
+    // 1,024 rows, whose four texts differ in the number of rows alone. The host's token: taken or
+    // not by a table that is only compared; a number out of the range of a token becomes 0, and
+    // each chip gives zeros for a row that is not in its part of the table.
+    ("merged_6284ff0f6649", "0", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "0", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "0", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "0", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "0", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "0", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "0", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "0", Tested, "tpu-gemma3"),
+    // The picks that the step before left, on the chips 0 to 7: chip 0's alone count, and they go
+    // through both tests of the host's token. The two steps of 32 rows also hand on the picks of
+    // the requests that they have no row for.
+    ("merged_6284ff0f6649", "1", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "2", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "3", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "4", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "5", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "6", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "7", Tested, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "8", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "1", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "2", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "3", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "4", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "5", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "6", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "7", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "8", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "1", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "2", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "3", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "4", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "5", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "6", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "7", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "8", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "1", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "2", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "3", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "4", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "5", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "6", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "7", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "8", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "1", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "2", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "3", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "4", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "5", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "6", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "7", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "8", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "1", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "2", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "3", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "4", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "5", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "6", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "7", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "8", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "1", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "2", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "3", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "4", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "5", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "6", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "7", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "8", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "1", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "2", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "3", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "4", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "5", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "6", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "7", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "8", Tested, "tpu-gemma3"),
+    // The positions: every layer asks the range and gives zeros for a number out of it. The two
+    // steps that sample also calculate with them.
+    ("merged_6284ff0f6649", "67", Tested, "tpu-gemma3"),
+    ("merged_117d57d028f9", "67", Tested, "tpu-gemma3"),
+    ("merged_357b15020a32", "67", Tested, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "67", Tested, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "67", Tested, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "67", Tested, "tpu-gemma3"),
+    ("merged_584908133cd9", "67", Tested, "tpu-gemma3"),
+    ("merged_05492f11f314", "67", Tested, "tpu-gemma3"),
+    // Where a row's keys and values go, in the pages of the window and in those of the whole text.
+    // The steps of 32 and 64 rows: a scatter by the larger of the place and -1, and where that is
+    // -1 by -1 less the row's own number, so that no two rows name one place.
+    ("merged_6284ff0f6649", "84", OutBelowZero, "tpu-gemma3"),
+    ("merged_6284ff0f6649", "656", OutBelowZero, "tpu-gemma3"),
+    ("merged_117d57d028f9", "84", OutBelowZero, "tpu-gemma3"),
+    ("merged_117d57d028f9", "656", OutBelowZero, "tpu-gemma3"),
+    ("merged_357b15020a32", "84", OutBelowZero, "tpu-gemma3"),
+    ("merged_357b15020a32", "656", OutBelowZero, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "84", OutBelowZero, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "656", OutBelowZero, "tpu-gemma3"),
+    // The same tables in the steps of 128 to 1,024 rows: NO OPERATION USES THEM. There the call of
+    // the attention stores the rows too, by the tables of pages, whose words have facts.
+    ("merged_2bb2d45c0000", "84", NoAddress, "tpu-gemma3"),
+    ("merged_2bb2d45c0000", "656", NoAddress, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "84", NoAddress, "tpu-gemma3"),
+    ("merged_3151fe2a1ee5", "656", NoAddress, "tpu-gemma3"),
+    ("merged_584908133cd9", "84", NoAddress, "tpu-gemma3"),
+    ("merged_584908133cd9", "656", NoAddress, "tpu-gemma3"),
+    ("merged_05492f11f314", "84", NoAddress, "tpu-gemma3"),
+    ("merged_05492f11f314", "656", NoAddress, "tpu-gemma3"),
+    // The settings: the sampler calculates with them, and no operation of a greedy text uses them.
+    // The steps of 128 rows and more do not take them.
+    ("merged_6284ff0f6649", "6996", NoAddress, "tpu-gemma3"),
+    ("merged_117d57d028f9", "6996", NoAddress, "tpu-gemma3"),
+    ("merged_357b15020a32", "6996", NoAddress, "tpu-gemma3"),
+    ("merged_66dfd0d2690c", "6996", NoAddress, "tpu-gemma3"),
+    // DeepSeek-V2-Lite's 14 steps for v6e, every argument of whole numbers followed in each text to
+    // each operation that uses it: the four that sample, for 32 to 256 rows, the four greedy ones
+    // of these sizes, and the six with longer prompts, for 512 to 2,048 rows. All have one way from
+    // these words to what they read and write. The host's token: taken or not by a table that is
+    // only compared; a number out of the range of a token becomes 0 before the embedding is read.
+    ("merged_c0c6dda46c78", "0", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "0", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "0", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "0", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "0", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "0", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "0", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "0", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "0", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "0", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "0", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "0", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "0", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "0", Tested, "tpu-deepseek2"),
+    // The picks that the step before left, on the chips 0 to 7: the same way through the same test.
+    // On the chips 1 to 7 a 0 is then taken for what comes of them.
+    ("merged_c0c6dda46c78", "1", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "2", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "3", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "4", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "5", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "6", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "7", Tested, "tpu-deepseek2"),
+    ("merged_c0c6dda46c78", "8", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "1", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "2", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "3", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "4", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "5", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "6", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "7", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "8", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "1", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "2", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "3", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "4", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "5", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "6", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "7", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "8", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "1", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "2", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "3", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "4", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "5", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "6", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "7", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "8", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "1", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "2", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "3", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "4", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "5", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "6", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "7", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "8", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "1", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "2", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "3", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "4", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "5", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "6", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "7", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "8", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "1", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "2", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "3", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "4", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "5", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "6", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "7", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "8", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "1", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "2", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "3", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "4", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "5", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "6", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "7", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "8", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "1", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "2", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "3", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "4", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "5", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "6", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "7", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "8", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "1", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "2", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "3", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "4", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "5", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "6", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "7", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "8", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "1", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "2", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "3", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "4", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "5", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "6", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "7", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "8", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "1", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "2", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "3", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "4", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "5", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "6", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "7", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "8", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "1", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "2", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "3", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "4", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "5", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "6", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "7", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "8", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "1", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "2", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "3", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "4", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "5", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "6", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "7", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "8", Tested, "tpu-deepseek2"),
+    // The positions: the gather of the angles takes a start outside of its table to the nearest one
+    // inside, and the row gets zeros if its position is not one of the table's 131,072. A step that
+    // samples also makes its random numbers of them, which are no address.
+    ("merged_c0c6dda46c78", "12", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "12", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "12", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "12", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "12", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "12", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "12", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "12", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "12", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "12", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "12", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "12", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "12", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "12", Tested, "tpu-deepseek2"),
+    // Where a row's latent and key go in the dealt pool, in each of the 27 layers. Each chip takes
+    // the first place of its own part away and asks whether what is left is one of its 655,360
+    // places. If not, it is -1. By half of the place, two rows to an entry, the entry is read,
+    // where the gather stays inside, and written back; a row with -1 gets a number of its own below
+    // 0 there, which the scatter leaves out.
+    ("merged_c0c6dda46c78", "26", Tested, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "26", Tested, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "26", Tested, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "26", Tested, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "26", Tested, "tpu-deepseek2"),
+    ("merged_16047e348b58", "26", Tested, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "26", Tested, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "26", Tested, "tpu-deepseek2"),
+    ("merged_1e793259809e", "26", Tested, "tpu-deepseek2"),
+    ("merged_91bff91e1e13", "26", Tested, "tpu-deepseek2"),
+    ("merged_b18d102061e6", "26", Tested, "tpu-deepseek2"),
+    ("merged_d7681accce86", "26", Tested, "tpu-deepseek2"),
+    ("merged_529dceb2fb04", "26", Tested, "tpu-deepseek2"),
+    ("merged_6c3f48f7ac95", "26", Tested, "tpu-deepseek2"),
+    // The settings: the sampler calculates with them, and no operation of a greedy text uses them.
+    // The steps with longer prompts do not take them.
+    ("merged_c0c6dda46c78", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_e4b13f576ec5", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_ca0ffa84c85e", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_f388b2be6f33", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_8622ac30652c", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_16047e348b58", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_e90202573a1b", "1912", NoAddress, "tpu-deepseek2"),
+    ("merged_b38b61751d85", "1912", NoAddress, "tpu-deepseek2"),
+    // The heads over picked rows, 12 texts, for 256 and for 32 picks out of 512 to 2,048 rows: the
+    // gather of the rows stays inside. The sampling ones calculate with the settings and the
+    // positions; the greedy ones use neither.
+    ("dealt8_picked_heads_once_", "0", Tested, "tpu-deepseek2"),
+    (
+        "dealt8_picked_heads_once_",
+        "17",
+        NoAddress,
+        "tpu-deepseek2",
+    ),
+    (
+        "dealt8_picked_heads_once_",
+        "18",
+        NoAddress,
+        "tpu-deepseek2",
+    ),
+    ("dealt8_picked_heads_greedy_", "0", Tested, "tpu-deepseek2"),
+    (
+        "dealt8_picked_heads_greedy_",
+        "17",
+        NoAddress,
+        "tpu-deepseek2",
+    ),
+    (
+        "dealt8_picked_heads_greedy_",
+        "18",
+        NoAddress,
+        "tpu-deepseek2",
+    ),
+    // Gemma 3 27B with pictures, 19 texts of v6e, read whole: each operation that
+    // takes a place, and what its place hangs on. Each look-up by a word of these tables gives
+    // zeros where the word is out of the range of the table it reads, by a test of that very word.
+    // The tokens of the steps without a picture, all layers one program.
+    ("merged_cc68d6540746", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_f824e29087d3", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_d90fcf3b3965", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_217ea57daca5", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_81b015429833", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_a8417a8bf72b", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_e21de4df4e5a", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_5a2a1cfa7d53", "0", Tested, "tpu-gemma3-pictures"),
+    // The tokens of a step with a picture, its first program: looked up as a word, and less the
+    // vocabulary's length as one of the picture's 256 rows. Each road has its own test.
+    ("merged_effa30fbfb63", "0", Tested, "tpu-gemma3-pictures"),
+    ("merged_f3922acf16ae", "0", Tested, "tpu-gemma3-pictures"),
+    // The positions: every layer asks the range. The two steps of 32 and 64 rows that sample also
+    // calculate with them.
+    ("merged_cc68d6540746", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_f824e29087d3", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_d90fcf3b3965", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_217ea57daca5", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_81b015429833", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_a8417a8bf72b", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_e21de4df4e5a", "57", Tested, "tpu-gemma3-pictures"),
+    ("merged_5a2a1cfa7d53", "57", Tested, "tpu-gemma3-pictures"),
+    // The same in a step with a picture, a program a layer: the first layer's, and those of the
+    // layers behind it.
+    ("merged_effa30fbfb63", "73", Tested, "tpu-gemma3-pictures"),
+    ("merged_f3922acf16ae", "73", Tested, "tpu-gemma3-pictures"),
+    ("merged_026a85346100", "140", Tested, "tpu-gemma3-pictures"),
+    ("merged_3ddf81c677c5", "140", Tested, "tpu-gemma3-pictures"),
+    ("merged_7beedbf71299", "140", Tested, "tpu-gemma3-pictures"),
+    ("merged_84a763c669c5", "140", Tested, "tpu-gemma3-pictures"),
+    ("merged_ace0a70b6258", "140", Tested, "tpu-gemma3-pictures"),
+    ("merged_c6720e0c3e05", "140", Tested, "tpu-gemma3-pictures"),
+    // Where a row's keys and values go, in the window's pages (74) and in those of the whole text
+    // (646): a scatter by the larger of the place and -1, and where that is -1 by -1 less the row's
+    // own number, so that no two rows name one place. The whole text's pages are stored so in every
+    // step, since no kernel that stores is made for a pool of 6,144.
+    (
+        "merged_cc68d6540746",
+        "74",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_f824e29087d3",
+        "74",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_d90fcf3b3965",
+        "74",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_217ea57daca5",
+        "74",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_cc68d6540746",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_f824e29087d3",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_d90fcf3b3965",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_217ea57daca5",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_81b015429833",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_a8417a8bf72b",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_e21de4df4e5a",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_5a2a1cfa7d53",
+        "646",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    // The same scatter in a step with a picture.
+    (
+        "merged_effa30fbfb63",
+        "98",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_f3922acf16ae",
+        "98",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_026a85346100",
+        "165",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_3ddf81c677c5",
+        "165",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_7beedbf71299",
+        "165",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_84a763c669c5",
+        "165",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_ace0a70b6258",
+        "165",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_c6720e0c3e05",
+        "165",
+        OutBelowZero,
+        "tpu-gemma3-pictures",
+    ),
+    // The window's table in the steps of 128 to 1,024 rows: NO OPERATION USES IT. There the call of
+    // the attention stores the rows too, by the tables of pages, whose words have facts.
+    (
+        "merged_81b015429833",
+        "74",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_a8417a8bf72b",
+        "74",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_e21de4df4e5a",
+        "74",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_5a2a1cfa7d53",
+        "74",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    // How far a row sees, in a step with a picture: handed to the attention's kernel alone. Its
+    // four texts compare a row's word with the next one's, and the answer counts only where the
+    // next row is live and of the same request.
+    (
+        "merged_026a85346100",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_0f594de6e2d2",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_3ddf81c677c5",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_7beedbf71299",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_84a763c669c5",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_ace0a70b6258",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_c00336b1da9a",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_c6720e0c3e05",
+        "19",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    // The settings: the sampler calculates with them, and no operation of a greedy text uses them.
+    (
+        "merged_cc68d6540746",
+        "6994",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_f824e29087d3",
+        "6994",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_d90fcf3b3965",
+        "6994",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    (
+        "merged_217ea57daca5",
+        "6994",
+        NoAddress,
+        "tpu-gemma3-pictures",
+    ),
+    // The encoder: the picture's bytes, which are made numbers and nothing else.
+    ("merged_920da5384a23", "0", NoAddress, "tpu-gemma3-pictures"),
+    // DeepSeek-V4-Flash's two steps for v6e, of 32 and of 1,024 rows, all 43 layers (the head of
+    // the longer one is among `all8_picked_heads_once_`, above): each of these arguments was
+    // followed through the whole text to every operation that its numbers come to. None of them but
+    // the bytes reaches the experts' kernel.
+    //
+    // The bytes, all 277 arrays of a chip in each step: the codes and scales of kept rows and of
+    // entries, and the codes and scales of weights. In the texts they are compared, made floats,
+    // stored and given back, and no whole number made of one is an index. The scores calculated
+    // from them rank the experts, and an expert's number there is a place of the sort
+    // (`emit/experts/choice.rs`, `largest`), never a number made of a byte. Besides that the codes
+    // of the experts' weights and their scales go into the experts' kernel
+    // (`tools/tpubuild/kernels/fp4/chosen.py`, `unpack`): each half of a code, `& 0x0F`, is the row
+    // of two tables of sixteen numbers in registers, a scale is added to the one's number, and the
+    // other's is a mask laid over it. Which of the weights it fetches goes by the list of experts
+    // and by no byte.
+    ("merged_9b2cc48dec61", "bytes", FourBits, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "bytes", FourBits, "tpu-deepseek4"),
+    //
+    // The host's token, and the picks that the step before left on the chips 0 to 7: one of the two
+    // is taken by a table that is only compared, and what is no token of the vocabulary is 0 before
+    // the embedding, the choice of the named experts and all else read by it
+    // (`emit/dense/moves.rs`, `feed_word`).
+    ("merged_9b2cc48dec61", "0", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "1", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "2", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "3", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "4", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "5", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "6", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "7", Tested, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "8", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "0", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "1", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "2", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "3", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "4", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "5", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "6", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "7", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "8", Tested, "tpu-deepseek4"),
+    // The rows' positions, by which the tables of angles and of a block's places are read. The
+    // number is compared with the table's length before it is cut to 32 bits, and any other gives
+    // zeros (`lookup`); or it is the position's remainder in a block (`lookup_in_block`); or the
+    // position some places back, held inside the table (`lookup_back`). The pages of a row are
+    // found by other tables. The step of 32 rows, whose head is in it, calculates with the
+    // positions for the draw.
+    ("merged_9b2cc48dec61", "115", Tested, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "115", Tested, "tpu-deepseek4"),
+    // Where a row is stored: in the window's store, among the raw rows, and in the stores of the
+    // closed blocks' entries. A number below 0 is -1 before it is cut to 32 bits, each such row
+    // then has a negative number of its own, and a store to one is left out (`emit/rows.rs`,
+    // `emit/row_lines.rs`, `emit/lying_rows.rs`). What an old line or page is read by is taken to
+    // the nearest one inside. A number above the store is ruled out by the contract.
+    ("merged_9b2cc48dec61", "140", OutBelowZero, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "776", OutBelowZero, "tpu-deepseek4"),
+    ("merged_9b2cc48dec61", "804", OutBelowZero, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "140", OutBelowZero, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "779", OutBelowZero, "tpu-deepseek4"),
+    ("merged_3ef4c005ecbd", "807", OutBelowZero, "tpu-deepseek4"),
+    // The settings of the draw: compared, and calculated with. The longer step does not take them.
+    ("merged_9b2cc48dec61", "16425", NoAddress, "tpu-deepseek4"),
 ];
 
 /// The contracts whose launches leave each other open words though limit (8) does not name them,
@@ -652,6 +1606,12 @@ fn open_words(
     ints: Vec<i64>,
     builds: &[Build],
 ) -> BTreeMap<Argument, Table> {
+    let written = c.events.iter().flat_map(|e| &e.writes);
+    let mut written = written.filter_map(|v| format_of(policy, v.codec));
+    assert!(
+        written.all(|id| !WITHIN.contains(&id)),
+        "a launch writes in a format that only the reader of a file checks"
+    );
     let args = RealArgs { ints, base: vec![] };
     let facts: Vec<_> = c.events.iter().map(|e| said(&args, e)).collect();
     let writes: Vec<BTreeSet<u64>> = c
@@ -676,12 +1636,17 @@ fn open_words(
             .reads
             .iter()
             .filter(|v| is_integer_codec(policy, v.codec))
-            .flat_map(|v| words(&args, v))
-            .filter(|(b, _)| given.contains_key(b))
+            .flat_map(|v| {
+                let bytes = format_of(policy, v.codec) == Some(PLAIN_BYTES);
+                words(&args, v)
+                    .into_iter()
+                    .map(move |(b, at)| (b, at, bytes))
+            })
+            .filter(|(b, ..)| given.contains_key(b))
             .collect();
         // By buffer, argument and state the words, so that a name is made once.
         let mut all: BTreeMap<(u64, &str, How), (usize, i64)> = BTreeMap::new();
-        for (b, at) in read {
+        for (b, at, bytes) in read {
             let how = match at {
                 Some(at) => facts
                     .iter()
@@ -700,6 +1665,7 @@ fn open_words(
             let Some(of) = argument(given.get(&b), at.unwrap_or(0)) else {
                 continue;
             };
+            let of = by_kind(of, bytes);
             if how > How::BoundedIf {
                 let at = at.unwrap_or(-1);
                 let one = all.entry((b, of, how)).or_insert((0, at));
@@ -734,9 +1700,16 @@ fn unread(
     limit: &BTreeSet<(String, String)>,
 ) -> Vec<String> {
     let named = limit.contains(&(name.to_string(), card.to_string())) || STATED.contains(&name);
-    let known = |of: &str, made: bool| if made { named } else { reason(of).is_some() };
+    let known = |of: &str, made: bool, table: &Table| {
+        if made {
+            return named;
+        }
+        let out =
+            |i: usize| READ[i].2 != OutBelowZero || table.keys().all(|h| *h == How::BelowZero);
+        reason(of).is_some_and(out)
+    };
     open.iter()
-        .filter(|((of, made), _)| !known(of, *made))
+        .filter(|((of, made), table)| !known(of, *made, table))
         .map(|((of, made), table)| {
             let left = if *made { ", left by an earlier launch" } else { "" };
             format!("{name} on the {card}: {of}{left}: words that no fact bounds, by kind how many and the first byte: {table:?}")
@@ -753,17 +1726,58 @@ struct Asked {
     used: BTreeSet<usize>,
     /// How many contracts were asked.
     contracts: usize,
+    /// How many tables of whole numbers they are said to read.
+    tables: usize,
+}
+
+/// What a contract is of, but for its buffers: the declared kernel with its sizes, and of a merged
+/// unit those of its parts in their order.
+type Kernels = Vec<(String, u64, Vec<i64>, Vec<u64>, bool)>;
+
+fn kernels_of(o: &DeclarationOriginWire) -> Kernels {
+    let one = |o: &DeclarationOriginWire| {
+        let params = o.params.iter().map(|x| x.0).collect();
+        (
+            o.name.clone(),
+            o.variant,
+            o.sizes.clone(),
+            params,
+            o.states_values,
+        )
+    };
+    o.join.as_ref().map_or_else(
+        || vec![one(o)],
+        |j| j.parts.iter().map(|p| one(&p.origin)).collect(),
+    )
+}
+
+/// The name that a sentence says: the declared kernel's, or that of the first part of a merged
+/// unit.
+fn named(o: &DeclarationOriginWire) -> String {
+    let first = |j: &JoinOriginWire| {
+        let first = j.parts.first().map_or("", |p| p.origin.name.as_str());
+        format!("a unit of {} kernels from {first} on", j.parts.len())
+    };
+    o.join.as_ref().map_or_else(|| o.name.clone(), first)
 }
 
 /// How many threads share the contracts of a plan.
 const THREADS: usize = 4;
+
+/// The target that is asked with all layers of its model: DeepSeek-V4's programs on the mesh are of
+/// whole steps, and there are none for fewer layers, so no reason of [`READ`] speaks of those.
+const WITH_ALL_LAYERS: &str = "tpu-deepseek4";
 
 /// **Each contract of `target`, asked once**: the layers of a model have the same one over other
 /// buffers. At the two ends of each frame under which a plan runs it.
 fn ask(target: &str) -> Result<Asked, String> {
     let (builds, limit) = (builds_of(target), limit_8()?);
     let mut out = Asked::default();
-    for p in &served(|t| t.name == target)? {
+    let plans = match target {
+        WITH_ALL_LAYERS => whole(target)?,
+        _ => served(|t| t.name == target)?,
+    };
+    for p in &plans {
         let d = &p.deployment;
         let mut runs: Vec<BTreeSet<Vec<i64>>> = vec![BTreeSet::new(); d.contracts.len()];
         for q in &d.plans {
@@ -778,17 +1792,13 @@ fn ask(target: &str) -> Result<Asked, String> {
         for ((origin, c), ends) in p.built.origins.iter().zip(&d.contracts).zip(runs) {
             // Work of the host launches no kernel.
             let Some(o) = origin else { continue };
-            let params: Vec<u64> = o.params.iter().map(|x| x.0).collect();
-            let same = (
-                o.name.clone(),
-                o.variant,
-                o.sizes.clone(),
-                params,
-                o.states_values,
-            );
-            if !seen.insert((same, ends.clone())) {
+            if !seen.insert((kernels_of(o), ends.clone())) {
                 continue;
             }
+            let read = c.events.iter().flat_map(|e| &e.reads);
+            out.tables += read
+                .filter(|v| is_integer_codec(&d.policy, v.codec))
+                .count();
             asked.push((o, c, ends));
         }
         // Each contract is asked by itself, so four threads share them.
@@ -800,7 +1810,7 @@ fn ask(target: &str) -> Result<Asked, String> {
                     let open = open_words(&d.policy, c, ints.clone(), &builds);
                     let own = open.keys().filter(|(_, made)| !made);
                     out.used.extend(own.filter_map(|(of, _)| reason(of)));
-                    out.wrong.extend(unread(&o.name, card, &open, &limit));
+                    out.wrong.extend(unread(&named(o), card, &open, &limit));
                 }
             }
             out
@@ -816,19 +1826,20 @@ fn ask(target: &str) -> Result<Asked, String> {
             out.wrong.extend(x.wrong);
         }
         println!(
-            "{}: {} contracts, {} that differ in more than their buffers",
+            "{}: {} contracts, {} that differ in more than their buffers, {} tables of whole numbers so far",
             p.name(),
             d.contracts.len(),
-            asked.len()
+            asked.len(),
+            out.tables
         );
         out.contracts += asked.len();
     }
     Ok(out)
 }
 
-/// The listed targets and those that were taken off the list for a while
-/// ([`coral_cli::WITHDRAWN`]), which have a test each below.
-const ALONE: [&str; 11] = [
+/// The listed targets, those that were taken off the list for a while ([`coral_cli::WITHDRAWN`])
+/// and those that are being built ([`coral_cli::UNFINISHED`]), which have a test each below.
+const ALONE: [&str; 17] = [
     "mi210",
     "mi210-drafter",
     "mi210-gemma3",
@@ -840,6 +1851,12 @@ const ALONE: [&str; 11] = [
     "h100-qwen36-fp8",
     "h100-qwen36-fp8-mtp",
     "h100-deepseek4-drafts",
+    "tpu",
+    "tpu-v6e",
+    "tpu-gemma3",
+    "tpu-deepseek2",
+    "tpu-deepseek4",
+    "tpu-gemma3-pictures",
 ];
 
 /// Asked of one target: no open word without a reason, and no row of [`READ`] left over that it is
@@ -847,7 +1864,7 @@ const ALONE: [&str; 11] = [
 fn all_read(target: &str) -> Result<(), String> {
     let of = ask(target)?;
     assert!(
-        of.contracts > 0 && !of.used.is_empty(),
+        of.contracts > 0 && of.tables > 0,
         "{target}: nothing was asked"
     );
     assert_eq!(of.wrong, BTreeSet::new(), "{target}");
@@ -861,10 +1878,33 @@ fn all_read(target: &str) -> Result<(), String> {
 #[test]
 fn every_listed_target_is_asked_and_every_reason_names_one() {
     let listed = coral_cli::SERVED.iter().chain(coral_cli::WITHDRAWN);
+    let listed = listed.chain(coral_cli::UNFINISHED);
     let listed: BTreeSet<&str> = listed.map(|t| t.name()).collect();
     assert_eq!(listed, ALONE.into(), "give each listed target a test below");
     let nobodys = READ.iter().filter(|row| !ALONE.contains(&row.3));
     assert_eq!(nobodys.count(), 0, "rows that name no target");
+}
+
+/// **Only what a launch reads as plain bytes goes by the kind, and only of the programs that were
+/// followed so**: a table of whole numbers of theirs, and the bytes of another build, go by their
+/// argument, so each needs a row of its own.
+#[test]
+fn bytes_alone_go_by_their_kind() {
+    for (build, name) in BYTES_OF {
+        let table = format!("{build}115");
+        assert_eq!(by_kind(&table, true), name);
+        assert_eq!(by_kind(&table, false), table);
+        assert!(reason(name).is_some_and(|i| READ[i].2 == FourBits));
+        let other = format!("{build}10004");
+        assert_eq!(reason(by_kind(&other, false)), None);
+    }
+    for other in [
+        "v4_fp4_up_ix.B",
+        "merged_c0c6dda46c78.10004",
+        "launch of no build, argument 3",
+    ] {
+        assert_eq!(by_kind(other, true), other);
+    }
 }
 
 /// **A contract that loses its facts of one table is found, by the table's argument**: Qwen3.6's
@@ -936,6 +1976,55 @@ fn a_table_without_its_facts_is_found() -> Result<(), String> {
     Ok(())
 }
 
+/// **A weight's numbers are bounded by its format, and by nothing else here**: DeepSeek-V4's table
+/// of named experts, which the card reads, and the scales of its experts' codes, which the host
+/// reads as it makes the card's. Where one of the two formats says no bounds, its reader is found.
+#[test]
+fn a_weight_of_a_format_without_bounds_is_found() -> Result<(), String> {
+    const TARGET: &str = "h100-deepseek4-drafts";
+    let (builds, limit) = (builds_of(TARGET), limit_8()?);
+    let all = served(|t| t.name == TARGET)?;
+    let d = &all.first().ok_or("no plans")?.deployment;
+    let without = |id: &str| {
+        let mut policy = d.policy.clone();
+        let of = policy.codecs.iter_mut().filter(|codec| codec.id == id);
+        of.for_each(|codec| codec.id = format!("{id}-not"));
+        policy
+    };
+    let of = |policy: &PolicyData| -> BTreeSet<String> {
+        let plans = d.plans.iter().flat_map(|q| {
+            let ints: Vec<i64> = q.frame.params.iter().map(|x| x.0).collect();
+            q.units
+                .iter()
+                .map(move |u| (u.contract.0 as usize, ints.clone()))
+        });
+        let mut seen = BTreeSet::new();
+        plans
+            .filter(|(at, _)| seen.insert(*at))
+            .filter(|(at, _)| {
+                let read = d.contracts[*at].events.iter().flat_map(|e| &e.reads);
+                let mut ids = read.filter_map(|v| format_of(&d.policy, v.codec));
+                ids.any(|id| WITHIN.contains(&id))
+            })
+            .flat_map(|(at, ints)| {
+                let open = open_words(policy, &d.contracts[at], ints, &builds);
+                unread("a weight's reader", "H100", &open, &limit)
+            })
+            .collect()
+    };
+    assert_eq!(of(&d.policy), BTreeSet::new());
+    // The host's work is no build of a card, so its argument goes by its place.
+    let readers = ["v4_table_rows_i32.table", "launch of no build, argument 0"];
+    for (id, reader) in WITHIN.into_iter().zip(readers) {
+        let found = of(&without(id));
+        assert!(
+            found.iter().any(|s| s.contains(reader)),
+            "{id}, {reader}: {found:?}"
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn mi210_reads_no_open_word_without_a_reason() -> Result<(), String> {
     all_read("mi210")
@@ -954,6 +2043,31 @@ fn mi210_gemma3_reads_no_open_word_without_a_reason() -> Result<(), String> {
 #[test]
 fn mi210_gemma3_pictures_reads_no_open_word_without_a_reason() -> Result<(), String> {
     all_read("mi210-gemma3-pictures")
+}
+
+#[test]
+fn tpu_reads_no_open_word_without_a_reason() -> Result<(), String> {
+    all_read("tpu")
+}
+
+#[test]
+fn tpu_gemma3_reads_no_open_word_without_a_reason() -> Result<(), String> {
+    all_read("tpu-gemma3")
+}
+
+#[test]
+fn tpu_deepseek2_reads_no_open_word_without_a_reason() -> Result<(), String> {
+    all_read("tpu-deepseek2")
+}
+
+#[test]
+fn tpu_gemma3_pictures_reads_no_open_word_without_a_reason() -> Result<(), String> {
+    all_read("tpu-gemma3-pictures")
+}
+
+#[test]
+fn tpu_v6e_reads_no_open_word_without_a_reason() -> Result<(), String> {
+    all_read("tpu-v6e")
 }
 
 #[test]
@@ -989,4 +2103,9 @@ fn h100_qwen36_fp8_mtp_reads_no_open_word_without_a_reason() -> Result<(), Strin
 #[test]
 fn h100_deepseek4_drafts_reads_no_open_word_without_a_reason() -> Result<(), String> {
     all_read("h100-deepseek4-drafts")
+}
+
+#[test]
+fn tpu_deepseek4_reads_no_open_word_without_a_reason() -> Result<(), String> {
+    all_read("tpu-deepseek4")
 }

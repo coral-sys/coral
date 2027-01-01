@@ -548,17 +548,27 @@ impl Lineage {
             s.0 < r.step_graph.steps.len() ==> #[trigger] self.knows_step_input(r, z, lk, cx, s)
     }
 
-    /// While no token was learned, the run as the host knows it is the run itself.
+    /// While no step of the run learned its token, the run as the host knows it is the run itself.
     pub proof fn lemma_nothing_learned(&self, r: Run, lk: LinksV, cx: CodecEnv)
         requires
             self.inv(),
-            self.learned() == Set::<StepId>::empty(),
+            forall|x: StepId|
+                x.0 < r.step_graph.steps.len() ==> !#[trigger] self.learned().contains(x),
             r.step_graph.steps.is_prefix_of(self.step_graph().steps),
         ensures
             self.knows_run(r, r, lk, cx),
     {
-        self.lemma_unlearned();
         reveal(Lineage::knows_run);
+        reveal(seen_step_graph);
+        let (d, n) = (self.step_graph(), r.step_graph.steps.len());
+        lemma_seen(d, schema_links(self.schema()), self.learned());
+        assert(r.step_graph.steps =~= self.seen().steps.subrange(0, n as int)) by {
+            assert forall|i: int| 0 <= i < n implies r.step_graph.steps[i]
+                == #[trigger] self.seen().steps[i] by {
+                assert(!self.learned().contains(StepId(i as nat)));
+                assert(r.step_graph.steps[i] == d.steps.subrange(0, n as int)[i]);
+            }
+        }
     }
 
     /// The two runs have the same parents on the three edges that a rule's steps are read along.

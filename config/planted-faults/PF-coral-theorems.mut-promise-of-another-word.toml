@@ -2,7 +2,7 @@
 [planted_features.expect."PF-coral-theorems.mut-promise-of-another-word"]
 site = "core/theorems/src/execution/run/read_back/left.rs::lemma_cell_there"
 [[planted_features.expect."PF-coral-theorems.mut-promise-of-another-word".edit]]
-file = "core/theorems/src/execution/run/read_back/left.rs"
+file = "core/spec/src/serving/seen/promised.rs"
 fn = "word_promised"
 replace = '''
 .word].1 == (Word {

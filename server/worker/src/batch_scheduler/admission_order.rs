@@ -100,6 +100,12 @@ pub(super) struct Line {
 }
 
 impl<S: BatchExecutor> BatchScheduler<S> {
+    /// How many requests are decoding.
+    pub(super) fn writing(&self) -> usize {
+        let all = self.ones.iter().flatten();
+        all.filter(|o| o.is_decoding()).count()
+    }
+
     /// Goes over the whole line once.
     fn line_now(&self) -> Line {
         let unread = self.waiting.iter().map(|o| u64::from(o.unread_tokens().0));
@@ -129,12 +135,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     pub(super) fn moment(&self) -> Moment {
         let line = self.line.unwrap_or_else(|| self.line_now());
         debug_assert_eq!(line, self.line_now(), "the line changed and nobody said so");
-        let writing = self
-            .ones
-            .iter()
-            .flatten()
-            .filter(|o| o.is_decoding())
-            .count();
+        let writing = self.writing();
         let reads = self
             .ones
             .iter()

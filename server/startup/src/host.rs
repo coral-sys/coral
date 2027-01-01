@@ -13,6 +13,10 @@
 //! are there, and may take gigabytes that it gives back at once. The larger of the two counts.
 //! Startup itself adds up only the load plan, so it knows neither the scales nor the files.
 //!
+//! **Where the card's driver takes each weight as a copy of its own** (`LoadTakes::held`), there is
+//! no pinned memory. What the driver holds at once stands in its place, with what the server itself
+//! has: `Card::load_holds`.
+//!
 //! **Pinned memory must also fit into the memory nodes that it is taken from** (`pins_fit`). A host
 //! with several processors has a part of its memory at each. The driver takes pinned memory from
 //! the part that the GPUs are attached to, or from the one that the server was started for
@@ -200,6 +204,19 @@ pub(crate) fn load_fits(sizes: &[u64], takes: LoadTakes, has: u64) -> Result<u64
     let over = || "the load takes over 2^64 bytes of host memory".to_string();
     let files = sum(sizes).ok_or_else(over)?;
     let pinned = takes.pinned().ok_or_else(over)?;
+    if let (Some(needs), Some(held)) = (takes.at_once(sizes)?, takes.held) {
+        if needs > has {
+            return Err(format!(
+                "the load takes {needs} bytes of host memory, and the host has {has}: {files} for the checkpoint's files, {made} for the scales that the start makes, {held} for the weights on their way to the card and for the server itself, and {kept} for the host cache"
+            ));
+        }
+        // The session counts every slot for as long as it runs, though the driver holds a long copy
+        // only until the card has it. So what is left takes the slots' own bytes again: this check
+        // decides, and the session's does not refuse what it let through.
+        return Ok((has - needs)
+            .saturating_add(takes.staged)
+            .saturating_add(kept));
+    }
     let load = sum(&[files, made, largest_transient_slot_bytes, pinned]).ok_or_else(over)?;
     let opened = sum(&[files, opening]).ok_or_else(over)?;
     let needs = load.max(opened);
@@ -332,6 +349,44 @@ mod tests {
             "{why}"
         );
         Ok(())
+    }
+
+    /// **Where the driver takes a copy of each weight, what it holds stands in place of the
+    /// slots**: 1,000 for the files, 90 for the scales, 40 held and 5 for the host cache. A host
+    /// with room for all but the server's own part is refused, with every number. The slots' own
+    /// bytes, more than the host has, refuse nothing, and the session may count all of them.
+    /// Without the driver's word the same load is refused for them, as on every other card.
+    #[test]
+    fn what_the_driver_holds_stands_in_place_of_the_slots() {
+        let takes = LoadTakes {
+            made: 90,
+            staged: 5_000,
+            largest_transient_slot_bytes: 700,
+            rings: 60,
+            kept: 5,
+            held: Some(40),
+            ..LoadTakes::default()
+        };
+        let fit = |has: u64| load_fits(&[700, 300], takes, has);
+        assert_eq!((fit(1_135), fit(1_136)), (Ok(5_005), Ok(5_006)));
+        for less in [1_134, 1_135 - 40] {
+            let why = format!(
+                "the load takes 1135 bytes of host memory, and the host has {less}: 1000 for the checkpoint's files, 90 for the scales that the start makes, 40 for \
+                 the weights on their way to the card and for the server itself, and 5 for the host cache"
+            );
+            assert_eq!(fit(less), Err(why));
+        }
+        let pinned = LoadTakes {
+            held: None,
+            ..takes
+        };
+        let why = load_fits(&[700, 300], pinned, 1_136).unwrap_err();
+        assert!(why.starts_with("the load takes 6855 bytes "), "{why}");
+        let most = LoadTakes {
+            held: Some(u64::MAX),
+            ..takes
+        };
+        assert!(load_fits(&[1], most, u64::MAX).is_err_and(|why| why.contains("over 2^64")));
     }
 
     /// **The opening of the collective library counts beside the files and beside nothing else**:

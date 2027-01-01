@@ -772,10 +772,11 @@ impl At<'_> {
 
     /// **Every word that the `items` items of `c` are worked out from** (`items_of` in `items.rs`),
     /// and what stands there, or more of them: those that a walk of each port and each output
-    /// reads, and those of the pins, of what is live and of whether an item goes on from the one
-    /// before it, at each point that a pin is held against. So while these are what they are
-    /// ([`At::stand`]) the items are what they are. `None` where one has no known number here, or
-    /// cannot be said: then they are worked out each time.
+    /// reads, and those of the pins, of what is live, of whether an item goes on from the one
+    /// before it and of how many members an extended operand has, at each point that a pin is held
+    /// against. So while these are what they are ([`At::stand`]) the items are what they are.
+    /// `None` where one has no known number here, or cannot be said: then they are worked out each
+    /// time.
     pub fn after_items(&self, c: &ContractData, items: i64) -> Option<After> {
         let mut all = BTreeSet::new();
         let mut take =
@@ -796,6 +797,12 @@ impl At<'_> {
             OperandData::Carry { init, cont, .. } => Some((
                 c.inputs.get(to_usize(*init)).and_then(|p| p.pin.as_ref()),
                 vec![cont],
+            )),
+            OperandData::Extended {
+                init, count, own, ..
+            } => Some((
+                c.inputs.get(to_usize(*init)).and_then(|p| p.pin.as_ref()),
+                vec![count, &own.last],
             )),
             _ => None,
         });
@@ -940,6 +947,11 @@ pub fn works_in_place(event: &EventData, l: &LaunchData) -> bool {
 /// nowhere else.
 pub const DOES_NOT_HOLD: &str = "does not hold here";
 
+/// Why a contract cannot be asked: no question here knows which other items an item of such an
+/// operand takes values from.
+pub const EXTENDED: &str =
+    "an operand that takes a port's members and after them values of this launch's own items";
+
 /// What [`in_turn`] has done: some launches, on each GPU with their numbers in the unit, or the
 /// facts of an event asked.
 #[derive(Debug, PartialEq, Eq)]
@@ -1066,8 +1078,10 @@ pub fn bound_words(c: &ContractData) -> BTreeSet<u64> {
     for n in &c.body {
         words_of(&n.len, &mut out);
         for a in &n.args {
-            if let OperandData::Carry { cont, .. } = a {
-                words_of(cont, &mut out);
+            if let OperandData::Carry { cont: term, .. }
+            | OperandData::Extended { count: term, .. } = a
+            {
+                words_of(term, &mut out);
             }
         }
     }

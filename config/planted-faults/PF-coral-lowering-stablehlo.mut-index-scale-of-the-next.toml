@@ -1,0 +1,8 @@
+# Control: An entry of the index is read with the scale of the entry behind it. Verus refuses lemma_index_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-scale-of-the-next"]
+site = "std/lowerings/stablehlo/src/proofs/search_index.rs::lemma_index_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-scale-of-the-next".edit]]
+file = "std/lowerings/stablehlo/src/proofs/search_list.rs"
+fn = "entry_kept"
+replace = 'told_at((x.scales)(w), c, (page->Int_0, line))'
+with = 'told_at((x.scales)(w), c, (page->Int_0, line + 1))'

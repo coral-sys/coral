@@ -1,0 +1,8 @@
+# Control: The words may name other heads than the kernel has. Verus refuses attend_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-other-heads"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::attend_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-other-heads".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "attend_by"
+replace = 'words[1] != heads || '
+with = ''

@@ -31,6 +31,7 @@ pub(crate) mod kept_picked;
 pub(crate) mod kept_records_match;
 pub(crate) mod kind;
 pub(crate) mod launches;
+pub(crate) mod learned_kept;
 pub(crate) mod launches_host;
 pub(crate) mod lines;
 pub(crate) mod live_reads;

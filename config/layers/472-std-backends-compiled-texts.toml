@@ -1,0 +1,25 @@
+# std/backends/compiled-texts (coral-backend-compiled-texts): what the emitter of program texts proves, joined to what the model of the device that runs them says. Proofs, and the checked function whose yes is an example for them (witness.rs); only the witness tests/witness/tpu-root and the tests of plans use it.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/compiled-texts"
+dir = "std/backends/compiled-texts"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/ir",
+  "plan/ir",
+  "plan/program-head",
+  "plan/schema",
+  "plan/verifier",
+  "std/backends/compiled-driver",
+  "std/backends/compiled-fit",
+  "std/backends/compiled-model",
+  "std/formats",
+  "std/lowerings",
+  "std/ops",
+  "support/math",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

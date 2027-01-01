@@ -1,0 +1,8 @@
+# Control: A copy on a mesh may lie in the very buffer that it copies.
+[planted_features.expect."PF-coral-plan-contract-builders.mut-copy-in-its-own-buffer"]
+site = "plan/contract-builders/src/mirrors.rs::check_in_other_buffers"
+[[planted_features.expect."PF-coral-plan-contract-builders.mut-copy-in-its-own-buffer".edit]]
+file = "plan/contract-builders/src/mirrors.rs"
+fn = "check_in_other_buffers"
+replace = 'if a.buffer.0 == b.buffer.0 || a.width != b.width'
+with = 'if a.width != b.width'

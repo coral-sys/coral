@@ -418,14 +418,15 @@ pub fn page_sizes(c: &SessionConfig) -> (r: Option<(u64, u64)>)
 /// `h` is the shape of store `s`, whose table is the `at`th.
 // verus-lint: allow(no-new-open-spec): equations, number for number
 pub open spec fn shape_of(h: StoreShape, s: StoreConfigWire, at: int) -> bool {
-    &&& h.units == s.units && h.reserved_pages == s.reserved_pages && h.rows == s.table->0.requests
-        && h.width == s.table->0.max_units_per_request && h.cells == s.cells_per_unit && h.pass_rows
-        == s.pass_rows
+    &&& h.units == s.units && h.reserved_pages == s.reserved_pages && h.parts == s.parts && h.rows
+        == s.table->0.requests && h.width == s.table->0.max_units_per_request && h.cells
+        == s.cells_per_unit && h.pass_rows == s.pass_rows
     &&& h.table matches Some(t) && t == at
 }
 
 /// One store and its table, as the engine takes them, with the store's [`rows_of`]. Each number
 /// that no session can have is refused by name.
+#[allow(clippy::manual_is_multiple_of, reason = "Verus has no specification for is_multiple_of")]
 fn store_of(s: &StoreConfigWire, at: usize, plans: usize) -> (r: Result<
     (TableSizes, StoreShape, u64),
     OpenRefusedWire,
@@ -451,6 +452,11 @@ fn store_of(s: &StoreConfigWire, at: usize, plans: usize) -> (r: Result<
         );
     }
     let reserved_pages = s.reserved_pages;
+    if s.parts == 0 || s.parts > s.units || s.units % s.parts != 0 {
+        return Err(
+            wrong("the pages of a pool are a whole number in each of its parts, not in", s.parts),
+        );
+    }
     let cells = count("the rows of a page: 1 to 2^31, not", 1, s.cells_per_unit)?;
     let rows = count("the rows of the block table: 1 to 2^31, not", 1, t.requests)?;
     let width = count(
@@ -486,6 +492,7 @@ fn store_of(s: &StoreConfigWire, at: usize, plans: usize) -> (r: Result<
             StoreShape {
                 units: pages as u32,
                 reserved_pages: reserved_pages as u32,
+                parts: s.parts as u32,
                 rows,
                 width,
                 cells,
@@ -1259,6 +1266,7 @@ mod tests {
         let store = |units, back| StoreConfigWire {
             units,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 16,
             table: Some(TableConfigWire {
                 requests: 2,
@@ -1346,6 +1354,7 @@ mod tests {
         let store = |units, reserved_pages| StoreConfigWire {
             units,
             reserved_pages,
+            parts: 1,
             cells_per_unit: 16,
             table: Some(TableConfigWire {
                 requests: 2,
@@ -1389,6 +1398,7 @@ mod tests {
         let store = |units, back| StoreConfigWire {
             units,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 16,
             table: Some(TableConfigWire {
                 requests: 2,
@@ -1422,6 +1432,7 @@ mod tests {
         let store = |back| StoreConfigWire {
             units: 4,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 16,
             table: Some(TableConfigWire {
                 requests: 2,
@@ -1490,6 +1501,7 @@ mod tests {
         let store = |back| StoreConfigWire {
             units: 4,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 16,
             table: None,
             steps_read: back,

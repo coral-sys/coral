@@ -1,0 +1,8 @@
+# Control: A launch may write more of a row than the row brings: the numbers behind it are of nobody. Verus refuses table_rest.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-past-the-named-bytes"]
+site = "std/lowerings/stablehlo/src/checked/bytes/row_rest.rs::table_rest"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-past-the-named-bytes".edit]]
+file = "std/lowerings/stablehlo/src/checked/bytes/row_rest.rs"
+fn = "table_rest"
+replace = 'many > end - from'
+with = 'many > u64::MAX - from'

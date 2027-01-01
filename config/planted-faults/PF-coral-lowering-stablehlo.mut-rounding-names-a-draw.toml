@@ -1,0 +1,8 @@
+# Control: the operator that draws a token counts as one that rounds in groups. Verus refuses that a draw has no such operand.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-names-a-draw"]
+site = "std/lowerings/stablehlo/src/proofs/cases/rounding.rs::each_rounds_its_first_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-names-a-draw".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "rounded_operand"
+replace = '    if id == "coral/quant-mx"@ {'
+with = '    if id == "coral/quant-mx"@ || id == "coral/sample"@ {'

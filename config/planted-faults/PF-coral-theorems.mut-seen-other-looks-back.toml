@@ -2,7 +2,7 @@
 [planted_features.expect."PF-coral-theorems.mut-seen-other-looks-back"]
 site = "core/theorems/src/execution/run/read_back/unit.rs::lemma_other_node_reads"
 [[planted_features.expect."PF-coral-theorems.mut-seen-other-looks-back".edit]]
-file = "core/theorems/src/execution/run/read_back.rs"
+file = "core/spec/src/serving/seen/joins.rs"
 fn = "join_placed"
 replace = '''&& (is_feed(
             a,

@@ -42,7 +42,7 @@ file whose count drops prints `stop-list: (<kind>) <file>: <base> -> <head>` (a 
              ensures is a call of a closed spec fn of its file compared by `==` or `<==>` (a renamed pass-through),
              that no base .rs file names; in core/, std/, engines/ and cli/. Callers use the spec fn's own lemmas.
   (g) global a `static NAME: Mutex/RwLock/Atomic*` in core/, std/, engines/ and cli/, less BINDINGS (the other global
-             forms are config/lint-rules/no-global-state.toml's).
+             forms are config/lint-rules/no-global-state.toml's) and the ones that NUMBERS names, each by its file and name.
   (h) intlemma a proof fn whose parameters are all integers and whose requires/ensures use `*`, `/` or `%`, in core/,
              runtime/, engines/ and cli/, outside core's math base (MATH: support/math/): state the fact once there and call
              it. A method is none: it says something of its `self`.
@@ -396,6 +396,11 @@ LEMMA_DEF = re.compile(r"^lemma_\w+_def$")
 GLOBAL_TYPE = re.compile(r"^(?:Mutex|RwLock|Atomic\w+)$")
 # What binds a vendor's C library, whose calls have its many parameters. The simulated CPU device (tests/simulated-driver) is not among them.
 BINDINGS: tuple[str, ...] = ("support/real-axioms/", "support/sha256/", "std/drivers/cuda/", "std/drivers/ffi/", "std/drivers/hip/")
+# A counter that numbers what has to be the only one in the process, and that nobody else reads: (file, name) -> why. The Core lead signs each.
+NUMBERS: dict[tuple[str, str], str] = {
+    ("std/drivers/pjrt/src/library.rs", "NEXT"): "numbers what has to be the only one in the process; read by nobody else",
+    ("std/backends/compiled/src/seam/life.rs", "NEXT_HANDLE"): "numbers what has to be the only one in the process; read by nobody else; no proof rests on two of them being different",
+}
 # kind -> (roots, excluded prefixes); a path is in scope when it starts with a root and with no excluded prefix.
 SCOPES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "arity": (("core/", "tests/block-diffusion-plugins/", "tests/simulated-backend/", "tests/simulated-driver/", "std/", "engines/", "cli/", "support/", "graph/", "plan/", "runtime/", "server/"), BINDINGS),
@@ -715,7 +720,7 @@ def sites(kind: str, path: str, text: str | None) -> list[tuple[int, str, str]]:
                 ty.append(toks[m])
                 m += 1
             idents = [t for t in ty if re.match(r"[A-Za-z_]", t)]
-            if idents and GLOBAL_TYPE.match(idents[-1]):
+            if idents and GLOBAL_TYPE.match(idents[-1]) and (path, toks[j]) not in NUMBERS:
                 out.append((lines[i], toks[j], f"`static {toks[j]}: {idents[-1]}`"))
     elif kind == "family":
         out += family_sites(path, text, toks, lines, skip, fns)

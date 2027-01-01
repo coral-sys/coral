@@ -1,0 +1,22 @@
+# Control: A backend writes a launch down that the driver did not make: the driver refused it.
+[planted_features.expect."PF-coral-compiled-backends.mut-writes-what-never-ran"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::launch"
+[[planted_features.expect."PF-coral-compiled-backends.mut-writes-what-never-ran".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = '''
+            Err(_) => None,
+'''
+with = '''
+            Err(_) => {
+                let ghost note = LaunchNote {
+                    program: 0,
+                    call: calls.len() as int,
+                    takes: seq![took],
+                    gives: seq![took],
+                };
+                let ghost e = StoryEntry { sent: sent@, note: EntryNote::Launch(note) };
+                let _ = self.story.note_launch(at, 0, Ghost(e), no_waits(), true);
+                None
+            },
+'''

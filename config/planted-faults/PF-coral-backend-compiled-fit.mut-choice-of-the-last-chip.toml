@@ -1,0 +1,8 @@
+# Control: the experts of a row may be chosen from what the last chip has, and not chip 0.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-choice-of-the-last-chip"]
+site = "std/backends/compiled-fit/src/chips.rs::is_chosen_for_all"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-choice-of-the-last-chip".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_chosen_for_all"
+replace = 'if !is_operand_on(w, l, c, ports, made, &args[j], 0) {'
+with = 'if !is_operand_on(w, l, c, ports, made, &args[j], w.mesh - 1) {'

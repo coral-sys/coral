@@ -1,0 +1,8 @@
+# Control: A buffer that a fact speaks of is not marked.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark"
+replace = 'if b < marks.len() as u64 {'
+with = 'if false && b < marks.len() as u64 {'

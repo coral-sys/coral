@@ -87,7 +87,7 @@ pub(crate) fn operand(all: &Vec<OperandData>, n: u64) -> (r: Option<OperandData>
     }
 }
 
-/// Every operand that goes on from an item before names a node of the contract.
+/// Every operand that takes a value of another item names a node of the contract.
 // verus-lint: allow(no-new-open-spec): what a word means, which a reader of a contract reads
 pub(crate) open spec fn carries_end(c: ContractData) -> bool {
     forall|i: int, k: int|
@@ -97,13 +97,22 @@ pub(crate) open spec fn carries_end(c: ContractData) -> bool {
         )
 }
 
-/// A carried operand names a node below `n`.
+/// A carried or an extended operand names a node below `n`.
 // verus-lint: allow(no-new-open-spec): what a word means, which a reader of a contract reads
 pub(crate) open spec fn carried_below(o: OperandData, n: nat) -> bool {
-    o matches OperandData::Carry { body, .. } ==> body < n
+    match o {
+        OperandData::Carry { body, .. } => body < n,
+        OperandData::Extended { body, .. } => body < n,
+        OperandData::Input(_) | OperandData::Body(_) => true,
+    }
 }
 
-/// Why a carried value has no node to go on from.
+/// Why an extended operand has no node to take its further members from.
+#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
+pub(crate) const EXTENDS_BY_NONE: &'static str =
+    "an operand goes on after its port with a node that is not there";
+
+/// Why a carried or an extended operand has no node to take a value from.
 pub(crate) fn refuses(c: &ContractData) -> (r: Option<WhyNot>)
     ensures
         r is None ==> carries_end(*c),
@@ -132,9 +141,17 @@ pub(crate) fn refuses(c: &ContractData) -> (r: Option<WhyNot>)
                     );
                 }
             }
+            if let OperandData::Extended { body, .. } = &c.body[i].args[k] {
+                if *body >= c.body.len() as u64 {
+                    return Some(EXTENDS_BY_NONE);
+                }
+            }
         }
     }
     None
 }
 
 } // verus!
+#[cfg(test)]
+#[path = "carry_tests.rs"]
+mod tests;

@@ -6,7 +6,7 @@ use crate::web::DecodeRule;
 /// compile.
 #[derive(Clone, Copy)]
 pub struct BootConfig {
-    /// How many GPUs it serves on, and how. A model that is served on another number too has an
+    /// How many devices it serves on, and how. A model that is served on another number too has an
     /// application for each.
     pub world: WorldConfig,
     /// The decode rules that the target serves. The opened deployment must hold exactly one of them
@@ -18,11 +18,17 @@ pub struct BootConfig {
     pub step_limit_secs: u32,
 }
 
-/// **How many GPUs a target serves on, and how.**
+/// **How many devices a target serves on, in how many parts, and how.**
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorldConfig {
-    /// The number of GPUs.
-    pub gpus: usize,
+    /// The number of devices that a start opens: as many as `--gpus` names.
+    pub devices: usize,
+    /// The number of ranks: the parts that the plans are cut into. Each rank has its part of what
+    /// the model's lines cut, and its own copy of the rest. A whole multiple of `devices`, with as
+    /// many on each and neighbours together: 8 ranks on 2 devices are 4 on the first and 4 on the
+    /// second. As many as devices where each device is one part, as on GPUs. The model's kernels
+    /// and step sizes are those for this many ranks.
+    pub ranks: usize,
     /// The most pages that the pool may have for each GPU: what a card's memory has room for beside
     /// its part of the model's weights. With several GPUs each one holds a part of every page.
     /// `None`: the start itself counts how many fit ([`Sizing`](crate::Sizing)), and `--pages` may
@@ -100,6 +106,16 @@ impl OwnHostCache {
 }
 
 impl WorldConfig {
+    /// The device of each rank, in rank order, by its row in the device table, of which the first
+    /// is `first`.
+    pub(crate) fn device_of_each_rank(&self, first: u64) -> Vec<u64> {
+        let on_each = self.ranks / self.devices.max(1);
+        (first..)
+            .take(self.devices)
+            .flat_map(|device| std::iter::repeat_n(device, on_each))
+            .collect()
+    }
+
     /// The target's own number of the window's pages for requests that share a beginning, in a
     /// start that has a host cache (`offloads`) or none.
     pub(crate) fn window_kept_pages(&self, offloads: bool) -> Option<u32> {
@@ -114,6 +130,7 @@ pub(crate) const MOST_IN_FLIGHT: u32 = 8;
 impl BootConfig {
     /// Whether a target on `card` can run with this:
     /// - no 0 in `world`, except in `window_kept_pages`, and a valid [`OwnHostCache`]
+    /// - as many ranks on each device, and no more than the card takes ([`Card::most_ranks`])
     /// - at most 8 batches in flight, and on several GPUs no more than the card allows
     /// - at least one rule, and no id twice
     /// - a step's limit of 1 to 600 seconds
@@ -132,7 +149,8 @@ impl BootConfig {
             return false;
         }
         let WorldConfig {
-            gpus,
+            devices,
+            ranks,
             max_pages,
             page_rows,
             max_in_flight_batches,
@@ -142,7 +160,10 @@ impl BootConfig {
             prompt_ends_offloaded: _,
             tokens_per_host_state,
         } = self.world;
-        if gpus == 0
+        if devices == 0
+            || ranks == 0
+            || !ranks.is_multiple_of(devices)
+            || ranks / devices > card.most_ranks
             || matches!(max_pages, Some(0))
             || page_rows == 0
             || max_in_flight_batches == 0
@@ -150,7 +171,7 @@ impl BootConfig {
             || matches!(tokens_per_host_state, Some(0))
             || !host_cache_pages.right()
             || max_in_flight_batches > MOST_IN_FLIGHT
-            || (gpus > 1 && max_in_flight_batches > several)
+            || (devices > 1 && max_in_flight_batches > several)
         {
             return false;
         }

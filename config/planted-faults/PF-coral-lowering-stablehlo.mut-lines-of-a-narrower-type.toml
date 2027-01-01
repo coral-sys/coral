@@ -1,0 +1,8 @@
+# Control: The integers of a pool are read as the bits of a type of another width. Verus refuses reads_as.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-a-narrower-type"]
+site = "std/lowerings/stablehlo/src/checked/kept_lines.rs::reads_as"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-a-narrower-type".edit]]
+file = "std/lowerings/stablehlo/src/checked/kept_lines.rs"
+fn = "reads_as"
+replace = 'integer && is_float(of) && bytes(of) == bytes(kept)'
+with = 'integer && is_float(of)'

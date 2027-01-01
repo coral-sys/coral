@@ -70,7 +70,7 @@ pub fn run(
 }
 
 /// The operators, by their numbers.
-const IDS: [&str; 19] = [
+const IDS: [&str; 21] = [
     "coral/hyper-weights",
     "coral/hyper-last",
     "coral/hyper-in",
@@ -90,4 +90,6 @@ const IDS: [&str; 19] = [
     "coral/routed-choice",
     "coral/add",
     "coral/choice-of-parts",
+    "coral/concat",
+    "coral/choice-by-scores",
 ];

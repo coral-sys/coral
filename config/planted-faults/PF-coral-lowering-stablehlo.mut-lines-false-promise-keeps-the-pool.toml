@@ -1,0 +1,8 @@
+# Control: Where a store promises falsely that all places differ, the module says that the pool is as it was. Verus refuses lemma_put_rows_all_differ_follows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-false-promise-keeps-the-pool"]
+site = "std/lowerings/stablehlo/src/proofs/text/follows_runs.rs::lemma_put_rows_all_differ_follows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-false-promise-keeps-the-pool".edit]]
+file = "std/lowerings/stablehlo/src/meaning/ops.rs"
+fn = "put_rows_all_differ"
+replace = 'HloNum::Unknown'
+with = '(x.at)(c, i)'

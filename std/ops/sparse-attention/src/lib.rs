@@ -11,6 +11,7 @@
 //! | `coral/lookup-back` | rows, width, back | a position; a table |
 //! | `coral/hadamard` | rows, width, format | rows |
 //! | `coral/attend-blocks` | heads, width, turned, group, window, block, chosen, format | queries; sinks; rows, one a step, in three parts; entries, one a closed block, in three; their choice |
+//! | `coral/attend-taken-blocks` | heads, width, turned, group, window, block, words, format | those of `coral/attend-blocks`; a truth an entry in place of their choice |
 //! | `coral/attend-block` | heads, width, turned, group, window, each, format | queries; sinks; rows, one a step, in three parts |
 //! | `coral/unrotate-pairs` | heads, dim, format | rows; cosines; sines |
 //! | `coral/grouped-matmul` | groups, out, in, format | a row; weight |
@@ -26,3 +27,4 @@
 
 pub mod attend;
 pub mod entry;
+pub mod taken;

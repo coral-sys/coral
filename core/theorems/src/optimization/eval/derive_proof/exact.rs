@@ -152,7 +152,7 @@ pub proof fn lemma_turn_alone(grouped: bool, d: StepGraph, s: StepId)
 }
 
 /// A step of the group of `u` after `u` stands where `u` does.
-proof fn lemma_turn_in_group(d: StepGraph, u: StepId, s: StepId)
+pub(crate) proof fn lemma_turn_in_group(d: StepGraph, u: StepId, s: StepId)
     requires
         u.0 < d.steps.len() && group_whole(d, u),
         u.0 <= s.0 <= d.steps[u.0 as int].last.0,

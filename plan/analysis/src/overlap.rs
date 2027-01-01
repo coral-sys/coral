@@ -381,6 +381,23 @@ pub fn refs_of(xs: &Vec<AssertData>) -> (r: Vec<&AssertData>)
     r
 }
 
+/// `meet_only`, soundly, and beside the answer whether the question was given up: then it says
+/// nothing of the two accesses.
+pub(crate) fn check_meet_only_or_give_up(
+    ps: &Vec<Ivl>,
+    pre: &Vec<&AssertData>,
+    a: AccessRef<'_>,
+    b: AccessRef<'_>,
+    w: MeetingRef<'_>,
+    steps: &mut u64,
+) -> (r: ask::Answer)
+    ensures
+        r.yes ==> meet_only(ps@, listed(pre@), a.den(), b.den(), w.den()),
+{
+    *steps = steps.saturating_add(1);
+    ask::answer(ps, pre, (&a, &b), &w)
+}
+
 /// `meet_only`, soundly.
 pub fn check_meet_only(
     ps: &Vec<Ivl>,
@@ -393,8 +410,7 @@ pub fn check_meet_only(
     ensures
         r ==> meet_only(ps@, listed(pre@), a.den(), b.den(), w.den()),
 {
-    *steps = steps.saturating_add(1);
-    ask::answer(ps, pre, (&a, &b), &w)
+    check_meet_only_or_give_up(ps, pre, a, b, w, steps).yes
 }
 
 } // verus!

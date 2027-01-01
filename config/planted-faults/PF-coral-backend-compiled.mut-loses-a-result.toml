@@ -1,0 +1,12 @@
+# Control: A result that goes into a value is put aside, and the value keeps what it had.
+[planted_features.expect."PF-coral-backend-compiled.mut-loses-a-result"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::place"
+[[planted_features.expect."PF-coral-backend-compiled.mut-loses-a-result".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "place"
+replace = '''
+                match self.swap(value, Contents::Device { array, arrival })? {
+'''
+with = '''
+                match Some(Contents::Device { array, arrival }).ok_or(other_results())? {
+'''

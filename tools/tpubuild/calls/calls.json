@@ -1,0 +1,44 @@
+{
+ "format": "coral-tpu-calls/1",
+ "calls": [
+  {
+   "role": "scaled_sum",
+   "name": "scaled_sum_128x256_f32_v5e",
+   "generation": "v5e",
+   "file": "scaled_sum_128x256_f32_v5e.mlir",
+   "sha256": "ecdba102b6bc5bfe69ae56ad8391999aa4f8a683ed8bf3b29be944518b7ab195",
+   "inputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      128,
+      256
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      128,
+      256
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      128,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "factor": [
+     2,
+     1
+    ]
+   },
+   "returned": []
+  }
+ ]
+}

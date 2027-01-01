@@ -9,7 +9,7 @@ only if the pull request's body has, for each vendor of that page, a line of its
 `<witness>` is an entry of release/hardware-witnesses.toml whose record is of `driver_probe` (tests/hardware/simt-capture), passed, on that build, at a commit
 whose page has every sentence that is added: so the run is of the code that the new sentence is about. The build is what the program's line `driver:` says: for NVIDIA
 the version, which must be the one that a server opens (std/devices/h100/served-driver.toml, held to the pins by a test there); for AMD the
-SHA-256 of the list of pinned ROCm files (`runtime_files` of release/replays/mi210/vendor.toml), twelve or more of its digits.
+SHA-256 of the list of pinned ROCm files (`runtime_files` of release/replays/mi210/runtime-files.toml), twelve or more of its digits.
 
 A new wording that trusts the driver with nothing more says so instead:
 
@@ -41,7 +41,7 @@ PAGES = {"std/drivers/cuda": ("cuda",), "std/drivers/hip": ("hip",), "std/driver
 WITNESSES = "release/hardware-witnesses.toml"
 RECORDS = "release/witness-runs"
 NVIDIA_DRIVER = "std/devices/h100/served-driver.toml"
-AMD_CARD = "release/replays/mi210/vendor.toml"
+AMD_FILES = "release/replays/mi210/runtime-files.toml"
 LINE = re.compile(r"^[\s`>*-]*driver-run:\s*(?P<build>[^,]+?)\s*,\s*(?P<rest>.*?)[\s`]*$", re.M | re.I)
 FORM = "driver-run: <the driver's build>, <witness>"
 
@@ -93,7 +93,7 @@ def unfit(ws: Path, head: str, build: str, name: str, page: str, new: list[str])
         if not re.search(rf"(?<![\w.]){re.escape(build)}(?![\w.])", said):
             return vendor, f"`{name}` ran on another driver: `{said}`"
     else:
-        files = tomllib.loads(trust_sign.show(ws, head, AMD_CARD) or "").get("runtime_files", "")
+        files = tomllib.loads(trust_sign.show(ws, head, AMD_FILES) or "").get("runtime_files", "")
         pinned = hashlib.sha256((trust_sign.show(ws, head, files) or "").encode()).hexdigest()
         if not re.fullmatch(r"[0-9a-f]{12,64}", build) or not pinned.startswith(build):
             return vendor, f"no server opens ROCm files `{build}` ({files}: {pinned[:12]})"

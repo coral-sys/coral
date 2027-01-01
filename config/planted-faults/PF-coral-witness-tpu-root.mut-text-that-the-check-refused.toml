@@ -1,0 +1,8 @@
+# Control: a program runs whose text the check did not take. Nothing is known of such a text, and Verus refuses v6e_session_by_its_texts.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-text-that-the-check-refused"]
+site = "tests/witness/tpu-root/src/texts.rs::v6e_session_by_its_texts"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-text-that-the-check-refused".edit]]
+file = "tests/witness/tpu-root/src/texts.rs"
+fn = "v6e_session_by_its_texts"
+replace = 'texts_checked(c@.plan, programs_of(*s), texts_of(*s), modules@)'
+with = 'true'

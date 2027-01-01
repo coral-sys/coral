@@ -1,0 +1,8 @@
+# Control: the seats of a request begin where those of the one before it began.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-seat-fronts-stand-still"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::write_step_words"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-seat-fronts-stand-still".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "write_step_words"
+replace = 'front = next_fronts(w, front, first, count);'
+with = ''

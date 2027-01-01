@@ -1,0 +1,8 @@
+# Control: Nobody asks whether the contract writes all of a new result.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-new-result-unasked"]
+site = "std/backends/compiled-fit/src/bytes.rs::check_bytes"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-new-result-unasked".edit]]
+file = "std/backends/compiled-fit/src/bytes.rs"
+fn = "check_bytes"
+replace = 'if !check_new_written(f, e, w, &given) {'
+with = 'if false && !check_new_written(f, e, w, &given) {'

@@ -1,0 +1,8 @@
+# Control: an expert far below 0 is left as it is, so that less a chip's first expert it runs out of the i32. By numbers nobody sees it: the wrap falls on nobody. Verus refuses in_order.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-far-below-0"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::in_order"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-far-below-0".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "in_order"
+replace = 'BinaryOperation::Maximum, named, -1)'
+with = 'BinaryOperation::Maximum, named, i32::MIN as i64)'

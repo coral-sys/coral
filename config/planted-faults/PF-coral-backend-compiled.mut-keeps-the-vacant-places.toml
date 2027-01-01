@@ -1,0 +1,11 @@
+# Control: The values are given up, and the places that were free stay on the list of places without a value.
+[planted_features.expect."PF-coral-backend-compiled.mut-keeps-the-vacant-places"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::all_arrays"
+[[planted_features.expect."PF-coral-backend-compiled.mut-keeps-the-vacant-places".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "all_arrays"
+replace = '''
+        self.vacant = Vec::new();
+'''
+with = '''
+'''

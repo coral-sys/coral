@@ -8,7 +8,7 @@ repository.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Coral's trusted real functions: the exponential, sine, cosine and pi that operator meanings name, uninterpreted, with the three facts assumed of them."
+description = "Coral's trusted real functions: the exponential, sine, cosine and pi that operator meanings name, uninterpreted, with the six facts assumed of them."
 
 [lib]
 name = "coral_real_axioms"
@@ -17,6 +17,11 @@ path = "src/lib.rs"
 # A trusted leaf crate: it depends on vstd alone.
 [dependencies]
 vstd.workspace = true
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
 
 [package.metadata.verus]
 verify = true

@@ -1,0 +1,8 @@
+# Control: each chip opens the shared expert by its own score. Verus refuses gate_for_all.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-gate-of-each-chip"]
+site = "std/lowerings/stablehlo/src/emit/experts/fused.rs::gate_for_all"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-gate-of-each-chip".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/fused.rs"
+fn = "gate_for_all"
+replace = 'let value = bits_of_the_first_chip(b, own)?;'
+with = 'let value = own;'

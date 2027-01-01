@@ -1,0 +1,8 @@
+# Control: No kept buffer counts as one memory in both plans.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-common-buffer-unlisted"]
+site = "std/backends/compiled-fit/src/two_plans.rs::find_common"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-common-buffer-unlisted".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "find_common"
+replace = 'if marks[b] && same_buffer_x(d, q, p, b as u64) {'
+with = 'if false && marks[b] && same_buffer_x(d, q, p, b as u64) {'

@@ -112,6 +112,19 @@ pub proof fn lemma_over_pos(a: real, b: real)
     ;
 }
 
+/// A number over `b` is the number times `1 / b`.
+pub proof fn lemma_over_as_product(a: real, b: real)
+    requires
+        b != 0real,
+    ensures
+        a / b == (1real / b) * a,
+{
+    assert(a / b == (1real / b) * a) by (nonlinear_arith)
+        requires
+            b != 0real,
+    ;
+}
+
 /// **A negative number has no square root.**
 pub proof fn lemma_root_negative(x: real)
     requires

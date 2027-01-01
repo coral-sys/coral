@@ -1,0 +1,15 @@
+# Control: The end of a step or a read-back lets the host's bytes of the oldest copy go, whose own end nobody saw.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-steps-end-is-a-copys-end"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::over_to"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-steps-end-is-a-copys-end".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "over_to"
+replace = '''
+            let arrays = held.first_over();
+'''
+with = '''
+            let arrays = held.first_over();
+            if held.first_copy().is_some() {
+                held.copy_over();
+            }
+'''

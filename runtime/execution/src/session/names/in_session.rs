@@ -474,6 +474,11 @@ proof fn lemma_named_as_batched_requests(
         lemma_no_values_named(frame_names(b.den(), StepId(0)));
         let n = frame_names(b.den(), StepId(0));
         lemma_names_over(as_token_record(kind), n, None, Seq::<StepId>::empty());
+        lemma_runs_no_step(b);
+        let steps = batched_requests_of_kind(kind).steps();
+        assert(steps.len() == 0 && older_apart(as_token_record(kind), steps)) by {
+            reveal(none_earlier);
+        }
     }
 }
 

@@ -1,0 +1,22 @@
+[package]
+name = "coral-kernel-tpu"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral TPU kernel plugin: the kernel entries of a mesh of TPU chips, each entry's contract, and the catalog that a plan builder asks."
+
+[lib]
+name = "coral_kernel_tpu"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../contract-forms", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../contract-parts", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+# Control: a manifest that names the target's kind of chip and another one too is taken; check_made_for must not verify.
+[planted_features.expect."PF-coral-device-tpu.mut-kind-of-two"]
+site = "std/devices/tpu/src/line.rs::check_made_for"
+[[planted_features.expect."PF-coral-device-tpu.mut-kind-of-two".edit]]
+file = "std/devices/tpu/src/line.rs"
+fn = "check_made_for"
+replace = '''
+            if !check_stands(manifest, at, l.as_slice()) {
+                return false;
+            }
+            said = true;
+'''
+with = '''
+            if check_stands(manifest, at, l.as_slice()) {
+                said = true;
+            }
+'''

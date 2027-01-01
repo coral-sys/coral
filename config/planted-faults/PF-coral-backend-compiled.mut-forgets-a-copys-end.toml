@@ -1,0 +1,11 @@
+# Control: Nobody writes down that a copy to a chip is on its way.
+[planted_features.expect."PF-coral-backend-compiled.mut-forgets-a-copys-end"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::arrived"
+[[planted_features.expect."PF-coral-backend-compiled.mut-forgets-a-copys-end".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "arrived"
+replace = '''
+        self.copies.push_back(CopyBegun { event: comes, brings, host: sent });
+'''
+with = '''
+'''

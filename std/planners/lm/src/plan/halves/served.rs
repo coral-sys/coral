@@ -3,6 +3,7 @@
 use coral_plan_schema::data::StageWire;
 use coral_plan_schema::ids::NodeIxWire;
 use coral_plan_schema::kernel::{KernelCatalogWire, BatchBucketWire};
+use coral_plan_schema::select::SelectError;
 use coral_plan_schema::token_step::{STAGE_VALUE, TokenModel};
 use std::collections::BTreeSet;
 use super::{
@@ -83,6 +84,32 @@ pub fn plans_on_gpus_with_steps_kept(
     )
 }
 
+/// Every step of the plans of [`plans_on_gpus`] that no kernel of `catalog` covers, with its class,
+/// in the order of the walk and not only the first. None: each step has a kernel.
+pub fn uncovered(
+    m: &TokenModel,
+    on: &Parallelism<'_>,
+    catalog: &KernelCatalogWire,
+    at: &Placement,
+) -> Result<Vec<(BatchBucketWire, SelectError)>, BuildError> {
+    on.serve(at)?;
+    laid_out(
+        m,
+        on,
+        at,
+        &BTreeSet::new(),
+        |whole| target(m, catalog, at, StepsKept::ONE_STEP, None, whole),
+        |layout, t| {
+            let of = |(class, size): (usize, &BatchBucketWire)| {
+                let said = survey(&layout, catalog, t, class).into_iter();
+                said.filter_map(|(_, said)| Some((*size, said.err()?)))
+                    .collect::<Vec<_>>()
+            };
+            Ok(t.classes.iter().enumerate().flat_map(of).collect())
+        },
+    )
+}
+
 /// [`plans_on_gpus_with_steps_kept`] on one GPU, for a model whose checkpoint has a network beside
 /// it. After those plans comes a draft plan for each class of the catalog's list for which `g` asks
 /// for one; it runs after a plan invocation of that class. Its kernels compute the operators of
@@ -149,6 +176,7 @@ pub fn plans_on_gpus_with_aux_inputs(
     let mut layout = split
         .and_then(|s| s.layout(m, &graph, &layer_of))
         .map_err(BuildError::NoSplit)?;
+    layout.whole_arrays = on.whole_arrays;
     // A node of no stage is one that no step computes.
     let (steps, making): (Vec<_>, Vec<_>) = std::mem::take(&mut layout.steps)
         .into_iter()

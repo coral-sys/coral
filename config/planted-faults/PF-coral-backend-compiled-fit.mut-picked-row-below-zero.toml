@@ -1,0 +1,8 @@
+# Control: A guard that keeps the picked row from 0 on is not asked for.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-picked-row-below-zero"]
+site = "std/backends/compiled-fit/src/named.rs::find_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-picked-row-below-zero".edit]]
+file = "std/backends/compiled-fit/src/named.rs"
+fn = "find_held"
+replace = '    if low {'
+with = '    if true {'

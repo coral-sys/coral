@@ -1,0 +1,8 @@
+# Control: a gather is said to take a number that names no row as it is, not to the nearest row. Verus refuses lemma_rows_are_nearest.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-past-the-array"]
+site = "std/lowerings/stablehlo/src/checked/traced.rs::lemma_rows_are_nearest"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-past-the-array".edit]]
+file = "std/lowerings/stablehlo/src/checked/origin.rs"
+fn = "is_nearest_picked"
+replace = '''of.place(i.update(0, clamped(n, of.shape@[0] as int))),'''
+with = '''of.place(i.update(0, n)),'''

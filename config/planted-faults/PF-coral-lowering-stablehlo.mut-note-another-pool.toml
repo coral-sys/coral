@@ -1,0 +1,8 @@
+# Control: The attention notes another array as the pool that it read. Verus refuses attend_noted.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-note-another-pool"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::attend_noted"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-note-another-pool".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "attend_noted"
+replace = 'pool: over.pool,'
+with = 'pool: over.pages,'

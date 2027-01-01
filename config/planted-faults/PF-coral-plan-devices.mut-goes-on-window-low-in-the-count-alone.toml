@@ -1,0 +1,8 @@
+# Control: the count of a read leaves out what lies before the window, and its places do not. Verus refuses the lemma that says what the form is, term by term.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-low-in-the-count-alone"]
+site = "plan/devices/src/declared/goes_on_read.rs::lemma_read_terms"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-low-in-the-count-alone".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "reads_rows"
+replace = '''and_low(and_dim(and_dim(and_dim(number(0), 1, 1), -x.each, 4), -1, 5), x, 1),'''
+with = '''and_dim(and_dim(and_dim(number(0), 1, 1), -x.each, 4), -1, 5),'''

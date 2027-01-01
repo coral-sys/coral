@@ -1,0 +1,8 @@
+# Control: Only the first plan is held to one array for all its units.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-one-array-in-the-first-plan"]
+site = "std/backends/compiled-fit/src/plans.rs::check_plans"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-one-array-in-the-first-plan".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_plans"
+replace = 'check_one_array(d, q, ps)'
+with = 'check_one_array(d, 0, ps)'

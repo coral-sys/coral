@@ -1,5 +1,6 @@
 # Which test of main starts the server of each target that `coral serve` lists, and asks it: on the fake GPU, by the shared boot, over HTTP. A line each:
 # target, number of GPUs, the file under tests/ and the test's name in it. A case that several programs run stands in support/: that one is run by fake_serve_mi210_text_drafts.rs on one GPU and by fake_serve_mi210_two_llama_text_drafts.rs on two. Where there is none yet: target, GPUs, `owed`, who owes it and the last day of it.
+# **The test of `tpu-v6e` is marked `#[ignore]`**, since it wants 20 GB of memory and four minutes: `cargo test` leaves it out, no job of the public repository runs it, and no check sees that. By hand: `cargo test -p coral-tpu-sim --test served_llama -- --ignored`.
 # cli/tests/served_by_a_test.rs holds it against the list. A row may be owed before its target is listed.
 mi210	1	support/text_draft_cases.rs	as_many_drafts_as_are_worth_it
 mi210	2	fake_serve_mi210_two.rs	llama_is_served_on_two_mi210s
@@ -12,4 +13,6 @@ h100-deepseek-v2	1	fake_serve_h100_deepseek.rs	chats_go_on_and_the_cards_own_tab
 h100-qwen36-fp8	1	fake_serve_h100_fp8.rs	requests_take_every_size_of_a_step
 h100-qwen36-fp8-mtp	1	fake_serve_h100_fp8_speculative.rs	some_draft_tokens_stay_and_some_go_back
 h100-deepseek-v2-drafter	1	support/trained_head_cases.rs	a_right_heads_draft_tokens_are_all_accepted
+tpu	1	../../tpu-sim/tests/served_llama.rs	llama_is_served_on_eight_v5e_chips
+tpu-v6e	1	../../tpu-sim/tests/served_llama.rs	llama_is_served_on_eight_v6e_chips
 h100-deepseek4-drafts	4	fake_serve_h100_deepseek4_drafts/main.rs	chats_come_back_with_every_fifth_draft_token_wrong

@@ -1,0 +1,8 @@
+# Control: The same of a result.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-beyond-the-mesh"]
+site = "std/backends/compiled-fit/src/chips.rs::check_chips"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-beyond-the-mesh".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "check_chips"
+replace = 'if !is_in_mesh(w.gives[r].array.place, w.mesh) {'
+with = 'if false && !is_in_mesh(w.gives[r].array.place, w.mesh) {'

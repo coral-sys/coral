@@ -248,7 +248,7 @@ proof fn lemma_gives(
     requires
         x.right() && x.g == m0 && x.near == gpus(d.devices) && x.k == contract_of(d, q, u),
         gpus_hold(d, m0, g) && gpus_hold(d, m, g) && next(x.after(m)),
-        x.k.events.len() == 1 && x.k.events.last().launches.len() <= 1,
+        x.k.events.len() == 1 && x.k.events.last().launches.len() <= 1 && stores_own(x.k),
     ensures
         can_give(x.sem, d, q, u, x.args, m, next),
 {

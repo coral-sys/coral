@@ -1,0 +1,8 @@
+# Control: the backend holds a value of one chip to lie on the next one. Verus refuses lemma_is_array.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-result-on-another-chip"]
+site = "std/backends/compiled-texts/src/program.rs::lemma_is_array"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-result-on-another-chip".edit]]
+file = "std/backends/compiled-fit/src/data.rs"
+fn = "chips_of"
+replace = 'iset![chip as int]'
+with = 'iset![chip as int + 1]'

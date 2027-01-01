@@ -1,0 +1,8 @@
+# Control: codes or scales may begin behind other numbers of their array. Verus refuses whole_array.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-behind-other-numbers"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::whole_array"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-behind-other-numbers".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "whole_array"
+replace = 'at.origin != 0 || '
+with = ''

@@ -183,9 +183,15 @@ fn the_plainest_policy_serves_by_arrival() {
         !ByArrival.reorders(&now)
             && !ByArrival.answers_alone(&now)
             && ByArrival.rides_along(&now) == 0
-            && ByArrival.most_beside_answers().is_none()
+            && ByArrival.most_beside_answers(1).is_none()
     );
     let before = [(299, false), (300, false), (0, true)]
         .map(|(s, r)| ByArrival.goes_before_all(&prompt(1, 5, s, r), &now));
     assert_eq!(before, [false, true, true]);
+}
+
+/// A target that names no number of pages keeps the one that all had.
+#[test]
+fn a_request_takes_eight_pages_at_once_where_nobody_says_otherwise() {
+    assert_eq!(ByArrival.pages_at_once(), 8);
 }

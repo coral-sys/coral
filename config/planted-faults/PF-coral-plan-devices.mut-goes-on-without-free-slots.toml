@@ -1,0 +1,12 @@
+# Control: a store need not ask that its slots are free of the rows from before the step. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-without-free-slots"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-without-free-slots".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "store_asks"
+replace = '''
+    &&& asked(a, slots_free(x, slots))
+'''
+with = '''
+    &&& true
+'''

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import re
 
-from lint_harness import ENGINE, PLUGIN, STATE, Base, crate_path, pristine_all, rule_of
+from collections import Counter
+
+from lint_harness import ENGINE, PLUGIN, STATE, Base, Tree, beyond, crate_path, pristine, pristine_all, rule_of
 
 SERVER = crate_path("coral-server-command", "src/lib.rs")
 
@@ -33,6 +36,16 @@ def ceilings(rules: dict[str, str], there) -> tuple[dict[str, tuple[str, int]], 
     out = tomllib.loads(rules["size-hard"])["ast"]["rules"]["size-hard"].get("exclude", [])
     return held, wrong + [f"size-hard leaves out {f}, which has no ceiling of its own" for f in out if f not in {f for f, _ in held.values()}] + [
         f"{n}: size-hard does not leave out {f}" for n, (f, _) in held.items() if f not in out]
+
+
+def too_long(tree: Tree) -> list[str]:
+    return [e for e in tree.vla(sizes=True, rules=("crate_hygiene",)) if rule_of(e).startswith("size-hard")]
+
+
+@functools.cache
+def too_long_in_the_tree() -> Counter[str]:
+    """What size-hard says with nothing planted: a file that is over the cap is the tree's, and class Clean names it."""
+    return Counter(too_long(Tree(pristine(), copy=False)))
 
 
 class Hygiene(Base):
@@ -91,7 +104,7 @@ class Hygiene(Base):
             have = len(text.splitlines())
             self.assertTrue(text.endswith("\n") and have <= ceiling, f"{path}: {have} lines, ceiling {ceiling}")
             self.t.append(path, "// planted line\n" * (ceiling - have))
-        found = lambda: sorted(e for e in self.t.vla(sizes=True, rules=("crate_hygiene",)) if rule_of(e).startswith("size-hard"))
+        found = lambda: sorted(beyond(too_long(self.t), too_long_in_the_tree))
         self.assertEqual(found(), [])
         for path, _ in held.values():
             self.t.append(path, "// planted line\n")
@@ -226,7 +239,7 @@ class Hygiene(Base):
 
     def test_no_print_in_the_ffi_crates_and_the_simt_backend(self):
         # `eprintln!` panics on a closed stderr, in a drop too; `coral_driver_ffi::report` does not.
-        for crate in self.cases(("coral-driver-ffi", "coral-driver-hip", "coral-backend-gpu")):
+        for crate in self.cases(("coral-driver-ffi", "coral-driver-hip", "coral-backend-gpu", "coral-driver-pjrt", "coral-backend-compiled", "coral-backend-pjrt")):
             with self.subTest(crate=crate):
                 self.t.append(crate_path(crate, "src/lib.rs"), "fn planted_say() { eprintln!(\"step\"); }\n")
                 self.only_vla("no-print", "`eprintln!` in library code")

@@ -1,6 +1,7 @@
 //! The partition law: it accepts one partition of the graph's partition table if it is one of the
 //! splits that this crate proves, or refuses it with a fixed phrase.
 use crate::partition::attention::*;
+use crate::partition::attention_one_key::*;
 use crate::partition::attention_rows::*;
 use crate::partition::by_rows::*;
 use crate::partition::columns::*;
@@ -822,6 +823,19 @@ impl<H> Partition<H> where
     {
         if !matches!(u.axis, AxisData::Output) {
             return Err(PartitionRefusal::UnknownSplit);
+        }
+        if cuts_one_key(x, u) {
+            let y = check_one_key::<F>(x, u, divisor)?;
+            proof {
+                if ids_distinct::<O>() {
+                    lemma_one_key_split::<O, F, I, PlaceIn<H, Slice>, PlaceIn<H, Concat>>(
+                        *x,
+                        *u,
+                        y,
+                    );
+                }
+            }
+            return Ok(());
         }
         let y = check_attended::<F>(x, u, divisor)?;
         proof {

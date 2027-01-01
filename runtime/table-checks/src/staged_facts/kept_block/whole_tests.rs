@@ -55,7 +55,7 @@ fn writer(n: usize, kind: WordKindData, items: usize) -> PlanBlockWriter {
         feed_plan: None,
         aux_inputs_plan: None,
         groups_plan: vec![],
-        lens_before_plan: vec![],
+        numbers_plan: vec![],
         states_plan: vec![],
         beside_plan: vec![],
         runs_plan: RunsWritePlan {

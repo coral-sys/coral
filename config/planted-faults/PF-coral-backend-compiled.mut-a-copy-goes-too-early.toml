@@ -1,0 +1,17 @@
+# Control: The chips' array takes the place of the host's copy before it has come.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-copy-goes-too-early"]
+site = "std/backends/compiled/src/seam/memory/settle.rs::RangeContents::let_one_go"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-copy-goes-too-early".edit]]
+file = "std/backends/compiled/src/seam/memory/settle.rs"
+fn = "let_one_go"
+replace = '''
+        if !self.all_came(owner, leaving.copy, at)? {
+            self.leaving.push(leaving);
+            proof {
+                reveal(RangeContents::wf);
+            }
+            return Ok(());
+        }
+'''
+with = '''
+'''

@@ -1,0 +1,8 @@
+# Control: The node's rows go by another list than the store's, so a row of the store is another item's. Verus refuses find_listed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-by-another-list"]
+site = "std/lowerings/stablehlo/src/checked/listed_brought.rs::find_listed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-by-another-list".edit]]
+file = "std/lowerings/stablehlo/src/checked/listed_brought.rs"
+fn = "find_listed"
+replace = 'if s.which.0 != which.0 {'
+with = 'if false {'

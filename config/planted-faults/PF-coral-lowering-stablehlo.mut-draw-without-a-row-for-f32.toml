@@ -1,0 +1,8 @@
+# Control: a text that draws is taken where the table of codecs has no row for f32. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-without-a-row-for-f32"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-without-a-row-for-f32".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = '!has_f32_row(codecs.as_slice())'
+with = 'false'

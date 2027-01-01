@@ -1,0 +1,8 @@
+# Control: A row with a negative slot, which is to be stored nowhere, is written at place 0 of the pool. Verus refuses keep.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-negative-slot-written"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::keep"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-negative-slot-written".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'b.constant(Number::Int(-1), b.element(slots), &[rows])?'
+with = 'b.constant(Number::Int(0), b.element(slots), &[rows])?'

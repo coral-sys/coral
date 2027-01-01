@@ -177,6 +177,29 @@ fn where_the_store_holds_all_nobody_gives_way() {
     assert_eq!((x.longest, scheduler.went.preemptions), (0, 0), "{x:?}");
 }
 
+/// **Who takes its pages one by one leaves room for the others.** The four need 212 pages when the
+/// first of them ends, of 214, and nobody is preempted. With eight at once the first two take what
+/// they have no use for yet, the two others lack a page, and the last gives way.
+#[test]
+fn pages_taken_one_by_one_hold_requests_that_eight_at_once_do_not() {
+    let gave_way = |at_once| {
+        let mut h = Made {
+            longest: 480,
+            anew: Some(true),
+            ..Made::new(214)
+        };
+        let mut scheduler = h.scheduler();
+        scheduler.knobs.pages_at_once = at_once;
+        let _stood = served_whole(&mut h, &mut scheduler, &four());
+        scheduler.went.preemptions
+    };
+    let (one, eight) = (gave_way(1), gave_way(8));
+    assert!(
+        one == 0 && eight > 0,
+        "one by one {one}, eight at once {eight}"
+    );
+}
+
 /// **That some requests cannot be preempted costs none its answer.** Four chats lack a page in the
 /// same step, so nothing runs. The two youngest cannot be preempted, and the third is. The
 /// iterations that this takes must not end the first one for having waited.

@@ -8,6 +8,7 @@
 )]
 use coral_plan_ir::data::*;
 use coral_graph_rewrites::derived::{derive_expansions, NodesData};
+use coral_graph_rewrites::places::Places;
 use coral_plan_dataflow::own_name::link_at_unit_x;
 use coral_plan_dataflow::own_name_end::{link_at_end_x, link_own_x};
 use coral_plan_units::paged_read::TableAt;
@@ -143,10 +144,13 @@ fn a_window_that_does_not_start_at_the_own_step_is_refused() {
     let at = attention(&d).swap_remove(0);
     let unit = &d.plans[at.0].units[at.1];
     for n in &unit.binding.body_nodes {
-        let row = ns.expansions[n.base.0 as usize].subs[n.sub as usize]
-            .as_mut()
-            .expect("a node");
+        let subs = &mut ns.expansions[n.base.0 as usize].subs;
+        let mut all: Vec<_> = (0..subs.len())
+            .map(|i| subs.get(i).expect("a place").clone())
+            .collect();
+        let row = all[n.sub as usize].as_mut().expect("a node");
         row.inputs.iter_mut().for_each(|i| i.lo += 1);
+        *subs = Places::of(all, None);
     }
     assert!(!accepts(&d, &ns, &at));
 }

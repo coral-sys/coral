@@ -13,6 +13,8 @@ NAMES = crate_path("coral-plan-schema", "src/normal/names.rs")
 HANDED = crate_path("coral-plan-kernel-declarations", "src/turned.rs")
 ROW = crate_path("coral-plan-contract-builders", "src/variant.rs")
 CARD = crate_path("coral-kernel-h100", "src/declared.rs")
+MESH = crate_path("coral-kernel-tpu", "src/declared.rs")
+MESH_HANDED = crate_path("coral-kernel-tpu-declarations", "src/lib.rs")
 
 
 class DeclarationAsksNoProposer(Base):
@@ -38,6 +40,8 @@ class DeclarationAsksNoProposer(Base):
             (DECLARED, "use crate::contract_form::digested as planted;"),
             (PART, "use crate::need::joins_its_parts as planted;"),
             (CARD, "use coral_kernel_contract_parts::need::joins_its_parts as planted;"),
+            (MESH, "use coral_plan_schema::plan_numbers as planted;"),
+            (MESH_HANDED, "use coral_plan_schema::contract_entry::EntryOrigin as Planted;"),
         )):
             with self.subTest(file=file, code=code):
                 self.t.append(file, f"\n{code}\n")

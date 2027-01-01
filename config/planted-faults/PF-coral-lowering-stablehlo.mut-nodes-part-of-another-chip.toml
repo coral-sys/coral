@@ -1,0 +1,8 @@
+# Control: a join takes a part from any chip of the mesh, in any order. Verus refuses that operand p is chip p's.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-part-of-another-chip"]
+site = "std/lowerings/stablehlo/src/checked/joined.rs::check_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-part-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/joined.rs"
+fn = "check_parts"
+replace = 'if own.chip != p as u64 || '
+with = 'if own.chip >= x.f.module().chips || '

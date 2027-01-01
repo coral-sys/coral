@@ -1,0 +1,8 @@
+# Control: the list may be made of other experts than the row's. Verus refuses lemma_choices_given.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-over-other-choices"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs::lemma_choices_given"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-over-other-choices".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs"
+fn = "hands_over"
+replace = 'are_near(self.ids.1, self.ids.0) && '
+with = ''

@@ -1,0 +1,16 @@
+# Control: A read-back that the library may have begun is told as refused, with nothing changed.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-read-that-may-run-is-refused"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::read"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-read-that-may-run-is-refused".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "read"
+replace = '''
+                Err(not_copied(WatchedCall::Read, array, why))
+'''
+with = '''
+                let why = match why {
+                    CopyNotDone::Refused(why) => why,
+                    CopyNotDone::Uncertain(why) => why,
+                };
+                Err(refused(WatchedCall::Read, Some(array), why))
+'''

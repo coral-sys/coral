@@ -1,0 +1,9 @@
+# Control: a list of formats need not show how it reads a number made of an element. Verus refuses lemma_reads_codecs.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-made-rows-unshown"]
+site = "std/lowerings/stablehlo/src/proofs/table_reads.rs::lemma_reads_codecs"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-made-rows-unshown".edit]]
+file = "std/lowerings/stablehlo/src/proofs/table_reads.rs"
+fn = "lemma_reads_codecs"
+replace = '''        reads_made_rows(cx, codecs, kernels),
+'''
+with = ''

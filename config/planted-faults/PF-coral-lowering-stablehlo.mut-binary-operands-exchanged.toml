@@ -1,0 +1,8 @@
+# Control: the builder writes the two operands of an operation in the other order. Verus refuses binary.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-binary-operands-exchanged"]
+site = "std/lowerings/stablehlo/src/builder/elementwise.rs::binary"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-binary-operands-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/builder/elementwise.rs"
+fn = "binary"
+replace = 'let r = self.push(Operation::Binary(op), vec![a, b], element, shape);'
+with = 'let r = self.push(Operation::Binary(op), vec![b, a], element, shape);'

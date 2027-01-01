@@ -1,0 +1,8 @@
+# Control: the text has one argument fewer than the plan's arrays on a chip. Verus refuses border.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-argument-left-out"]
+site = "std/lowerings/stablehlo/src/layout.rs::border"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-argument-left-out".edit]]
+file = "std/lowerings/stablehlo/src/layout.rs"
+fn = "border"
+replace = 'Ok(Border { inputs, outputs, in_place })'
+with = '{ let mut inputs = inputs; let _ = inputs.pop(); Ok(Border { inputs, outputs, in_place }) }'

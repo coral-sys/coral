@@ -1,0 +1,18 @@
+# Control: the marks of one device id in two sessions are taken for one handle's (`DeviceMark::lemma_same` asks that the
+# sessions are one).
+[planted_features.expect."PF-coral-runtime-submission.mut-mark-of-another-session"]
+site = "runtime/submission/src/mark.rs::control_other_session"
+[[planted_features.expect."PF-coral-runtime-submission.mut-mark-of-another-session".edit]]
+file = "runtime/submission/src/mark.rs"
+after = "witness_two_sessions"
+with = '''
+/// `mut-mark-of-another-session`: two marks of one device id. Of one session they say the same; of two that is refused.
+proof fn control_other_session(tracked a: &DeviceMark, tracked b: &DeviceMark, tracked c: &DeviceMark)
+    requires
+        a.dev() == b.dev() && a.dev() == c.dev(),
+        a.sid() == c.sid(),
+{
+    a.lemma_same(c);
+    a.lemma_same(b);
+}
+'''

@@ -1,0 +1,12 @@
+# Control: the guard that ends a port of blocks lets the last, open one through (expected refusal: find_member_block).
+[planted_features.expect."PF-coral-plan-units.mut-counts-before-open-block"]
+site = "plan/units/src/before_record.rs::find_member_block"
+[[planted_features.expect."PF-coral-plan-units.mut-counts-before-open-block".edit]]
+file = "plan/units/src/before_record.rs"
+fn = "find_member_block"
+replace = '''
+!linear_eq(&end.linear, &one_dim(c, c, 1))
+'''
+with = '''
+!linear_eq(&end.linear, &one_dim(-1, c, 1))
+'''

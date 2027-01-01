@@ -314,6 +314,87 @@ pub(super) fn slid_facts(p: &Pages, window: u64, live: ParamIxWire) -> Vec<Asser
     ]
 }
 
+/// **What the host's column `had` says of a window**: how many of the positions that row `t` reads
+/// were kept before the step. In the words by which the merge of units knows the column, which are
+/// compared whole: `had_counted`, `no_fewer` and `no_more` of
+/// `plan/devices/src/declared/goes_on.rs`.
+pub(super) fn had_facts(p: &Pages, live: ParamIxWire, had: BufferIxWire) -> [AssertWire; 3] {
+    let of = |table, more, d| i32_at(table, linear(more, vec![(1, d)]));
+    let zero = || linear(0, vec![]);
+    let had_of_row = || of(had, 0, ROW);
+    // Over a live row, coordinate 0, and its request, coordinate 1.
+    let of_rows = |more: Vec<AffineWire>, sign: i64, first: bool| {
+        let mut words = vec![
+            (sign, of(WHOLE, 0, POSITION)),
+            (-sign, of(STARTS, 1, POSITION)),
+            (sign, of(STARTS, 0, POSITION)),
+            (-sign, low_of_row()),
+        ];
+        words.insert(if first { 0 } else { words.len() }, (-sign, had_of_row()));
+        let mut guards = vec![
+            affine(
+                linear(0, vec![(1, ROW)]),
+                vec![(-1, of(STARTS, 0, POSITION))],
+            ),
+            affine(
+                linear(-1, vec![(-1, ROW)]),
+                vec![(1, of(STARTS, 1, POSITION))],
+            ),
+        ];
+        guards.extend(more);
+        AssertWire::AllHold {
+            rank: 2,
+            bounds: vec![of_param(0, 1, p.live_rows), of_param(0, 1, live)],
+            guards,
+            conclusion: affine(zero(), words),
+        }
+    };
+    let some = affine(linear(-1, vec![]), vec![(1, had_of_row())]);
+    [
+        each(
+            linear(p.rows as i64, vec![]),
+            affine(zero(), vec![(1, had_of_row())]),
+        ),
+        of_rows(vec![], -1, true),
+        of_rows(vec![some], 1, false),
+    ]
+}
+
+/// **What the host's column `before` says of blocks of `block` positions**: how many of a request's
+/// blocks were closed before the step, by the table `lens` of its length. In the words by which the
+/// merge of units knows the column.
+pub(super) fn before_facts(
+    live: ParamIxWire,
+    lens: BufferIxWire,
+    before: BufferIxWire,
+    block: u64,
+) -> [AssertWire; 3] {
+    let k = block as i64;
+    let of = |table, more| i32_at(table, linear(more, vec![(1, ROW)]));
+    let old = |sign: i64| {
+        [
+            (sign, of(lens, 0)),
+            (-sign, of(STARTS, 1)),
+            (sign, of(STARTS, 0)),
+        ]
+    };
+    let says = |constant, words| {
+        each(
+            of_param(0, 1, live),
+            affine(linear(constant, vec![]), words),
+        )
+    };
+    let mut above = vec![(k, of(before, 0))];
+    above.extend(old(-1));
+    let mut below = Vec::from(old(1));
+    below.push((-k, of(before, 0)));
+    [
+        says(0, vec![(1, of(before, 0))]),
+        says(k - 1, above),
+        says(0, below),
+    ]
+}
+
 /// What a contract of attention over pages is made for.
 pub(crate) struct Attention<'a> {
     /// The inputs the graph names before the two kept ones: rows of queries, and a weight if the op

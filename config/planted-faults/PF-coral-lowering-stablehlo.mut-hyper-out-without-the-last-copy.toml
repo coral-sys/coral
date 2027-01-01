@@ -1,0 +1,8 @@
+# Control: The last old copy adds nothing. Verus refuses old_copies.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-out-without-the-last-copy"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::old_copies"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-out-without-the-last-copy".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "old_copies"
+replace = 'while j < copies'
+with = 'while j < copies - 1'

@@ -1,0 +1,8 @@
+# Control: the byte of a scale names a smaller one: halved once too often where it need not be. Verus refuses powers.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-scale-one-too-small"]
+site = "std/lowerings/stablehlo/src/emit/coded_rows.rs::powers"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-scale-one-too-small".edit]]
+file = "std/lowerings/stablehlo/src/emit/coded_rows.rs"
+fn = "powers"
+replace = 'let far = b.compare(Order::Gt, now, bound)?;'
+with = 'let far = b.compare(Order::Ge, now, bound)?;'

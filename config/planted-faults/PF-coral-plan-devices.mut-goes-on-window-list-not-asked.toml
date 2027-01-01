@@ -1,0 +1,12 @@
+# Control: it is not asked that a request lists all its positions from the first page on that it keeps. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-list-not-asked"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-list-not-asked".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slid_asks"
+replace = '''
+        &&& still_asked(a, k, all_listed(x, s))
+'''
+with = '''
+        &&& true
+'''

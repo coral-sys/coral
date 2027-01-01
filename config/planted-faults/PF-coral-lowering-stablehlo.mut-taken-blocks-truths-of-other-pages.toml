@@ -1,0 +1,8 @@
+# Control: a row may have truths of fewer pages than its request lists. Verus refuses the words.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-truths-of-other-pages"]
+site = "std/lowerings/stablehlo/src/emit/blocks/window.rs::words_fit"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-truths-of-other-pages".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/window.rs"
+fn = "words_fit"
+replace = 'words[6] != 0 && words[6] == s.listed,'
+with = 'words[6] != 0,'

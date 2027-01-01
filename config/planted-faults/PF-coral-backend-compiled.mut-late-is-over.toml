@@ -1,0 +1,12 @@
+# Control: A wait that ran out of time is told as the end of the work.
+[planted_features.expect."PF-coral-backend-compiled.mut-late-is-over"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::event_over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-late-is-over".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "event_over"
+replace = '''
+                    Ok(Waited::Late) => Ok(Ok(false)),
+'''
+with = '''
+                    Ok(Waited::Late) => Ok(Ok(true)),
+'''

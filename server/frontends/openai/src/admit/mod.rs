@@ -1113,8 +1113,8 @@ pub(crate) mod tests {
 
     /// **A key the request leaves out takes the model's default; a key it sends wins.** With Llama
     /// 3.1's defaults (temperature 0.6, top_p 0.9): none sent gives both; `null` is left out; an
-    /// explicit temperature 1 and top_p 1 win; temperature 0 is greedy. Control: without a
-    /// `generation_config.json`, vLLM's fixed defaults (1, 1).
+    /// explicit temperature 1 and top_p 1 win; temperature 0 is greedy, and so is a tiny one.
+    /// Control: without a `generation_config.json`, vLLM's fixed defaults (1, 1).
     #[test]
     fn a_key_the_request_leaves_out_takes_the_models_default() {
         let files = TextFiles {
@@ -1139,6 +1139,11 @@ pub(crate) mod tests {
             (one, one)
         );
         assert_eq!(bits(r#"{"prompt":[1],"temperature":0}"#), (0, one));
+        // Greedy, not refused, down to numbers far below the smallest that the token rule takes.
+        for tiny in ["1e-6", "1e-39", "1e-45"] {
+            let body = format!(r#"{{"prompt":[1],"temperature":{tiny}}}"#);
+            assert_eq!(bits(&body), (0, one), "{tiny}");
+        }
         let r = admit(&served(false), r#"{"prompt":[1]}"#).expect("admits");
         let w = words(&r, "sampling").expect("sampling");
         assert_eq!((w[0], w[2]), (one, one));

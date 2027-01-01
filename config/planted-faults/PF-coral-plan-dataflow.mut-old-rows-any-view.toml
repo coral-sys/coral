@@ -1,0 +1,8 @@
+# Control: the port may have any guards, so it may show rows that the step itself stores; check_old_rows_read must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-old-rows-any-view"]
+site = "plan/dataflow/src/values_in_window/old_rows.rs::check_old_rows_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-old-rows-any-view".edit]]
+file = "plan/dataflow/src/values_in_window/old_rows.rs"
+fn = "check_old_rows_read"
+replace = 'if !(view_eq(v, &old_rows_view_data(&kv, &ws, window)) && check_window_names('
+with = 'if !(check_window_names('

@@ -90,3 +90,34 @@ fn the_wire_form_of_a_full_and_of_an_empty_set() {
         })
     );
 }
+
+/// **A request is greedy if its temperature is the number 0**, whatever else it asks for. One with
+/// another temperature is not, also with top-k 1, nor one that names no settings.
+#[test]
+fn greedy_is_a_temperature_of_zero() {
+    let of = |temperature: f32, top_k: u32| {
+        let sampling = Settings {
+            temperature_bits: temperature.to_bits(),
+            top_k,
+            top_p_bits: 1.0_f32.to_bits(),
+            min_p_bits: 0,
+            seed: Some(7),
+        };
+        let made = asked(Some(7), sampling, vec![]).expect("it fits");
+        is_greedy(&RequestWire {
+            inputs: vec![],
+            params: made.params,
+            rule: 0,
+            label: 0,
+        })
+    };
+    assert!(of(0.0, 0) && of(0.0, 40));
+    assert!(!of(0.5, 0) && !of(f32::MIN_POSITIVE, 0) && !of(1.0, 1));
+    let none = RequestWire {
+        inputs: vec![],
+        params: vec![],
+        rule: 0,
+        label: 0,
+    };
+    assert!(!is_greedy(&none));
+}

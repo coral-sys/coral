@@ -1,0 +1,8 @@
+# Control: GPU 1's unit computes GPU 0's join and not its own; lemma_two_gpus must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-unit-of-the-other-gpu"]
+site = "core/theorems/src/execution/run/read_back/two_gpus.rs::lemma_two_gpus"
+[[planted_features.expect."PF-coral-theorems.mut-seen-unit-of-the-other-gpu".edit]]
+file = "core/theorems/src/execution/run/read_back/two_gpus.rs"
+fn = "step_unit"
+replace = '''seq![node(2, g), node(3, g)]'''
+with = '''seq![node(2, 0), node(3, g)]'''

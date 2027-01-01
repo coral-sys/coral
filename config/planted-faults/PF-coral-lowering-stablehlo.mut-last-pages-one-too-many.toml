@@ -1,0 +1,8 @@
+# Control: A row of a group sees one position more than its window, the one before the oldest. Verus refuses lemma_reads_in_pages.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-pages-one-too-many"]
+site = "std/lowerings/stablehlo/src/proofs/last_pages.rs::lemma_reads_in_pages"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-pages-one-too-many".edit]]
+file = "std/lowerings/stablehlo/src/proofs/last_pages.rs"
+fn = "finds_group"
+replace = 'at->Int_0 - z.window < j'
+with = 'at->Int_0 - z.window <= j'

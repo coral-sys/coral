@@ -29,7 +29,8 @@
 # Controls: tools/lint_tests/test_type_invariant_construction.py.
 [ast.rules.type-invariant-construction]
 kind = "type_invariant_construction"
-exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+# std/drivers/pjrt, the binding of the PJRT library, is trusted as the drivers of the GPUs are. One place in it builds such a value: `Pjrt::open`, the only way to a `Pjrt`, whose `client` is private (assumption `std/drivers/pjrt`, `pjrt-library-calls`).
+exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/drivers/pjrt/**"]
 guarded_fields = true
 # The ratchet: the list only shrinks. Each entry is a debt in a function that is trusted already and named in its trust
 # assumption; the comment says which one and what takes the entry away.

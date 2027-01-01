@@ -1,0 +1,8 @@
+# Control: the last members of a port from before the step are asked of what goes on from it without the token's own position, one less (expected refusal: up_to_token_data).
+[planted_features.expect."PF-coral-plan-units.mut-last-members-of-the-cut-port"]
+site = "plan/units/src/before_record.rs::up_to_token_data"
+[[planted_features.expect."PF-coral-plan-units.mut-last-members-of-the-cut-port".edit]]
+file = "plan/units/src/before_record.rs"
+fn = "up_to_token_data"
+replace = '''constant: 1,'''
+with = '''constant: 0,'''

@@ -972,10 +972,8 @@ spec fn engine_ready<P: PageReusePolicy, O: OpList, R: StepRule<O>, W>(
     &&& h.steps().step_graph().steps == seq![load_step(g)] && h.steps().requests().reqs == Map::<
         ReqId,
         ReqLine,
-    >::empty() && h.steps().next_req() == 0 && h.steps().step_in_unit() == Map::<
-        (nat, nat),
-        StepId,
-    >::empty()
+    >::empty() && h.steps().learned() == Set::<StepId>::empty() && h.steps().next_req() == 0
+        && h.steps().step_in_unit() == Map::<(nat, nat), StepId>::empty()
     &&& h.outputs().table().dom() == Set::<u64>::empty() && h.outputs().client_by_later_run()
         == Map::<u64, u64>::empty() && h.taken().len() == 0 && h.pages().stores().names_none()
     &&& forall|w: Served|

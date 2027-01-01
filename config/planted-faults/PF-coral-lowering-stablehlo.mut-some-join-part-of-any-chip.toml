@@ -1,0 +1,8 @@
+# Control: a join for some items takes a part wherever the walk puts it, so two chips' parts may be exchanged. Verus refuses check_join_node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-part-of-any-chip"]
+site = "std/lowerings/stablehlo/src/checked/for_some/joined.rs::check_join_node"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-part-of-any-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/joined.rs"
+fn = "check_join_node"
+replace = 'own.chip != p as u64 || '
+with = ''

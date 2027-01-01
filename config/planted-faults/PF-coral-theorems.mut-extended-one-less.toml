@@ -1,0 +1,8 @@
+# Control: an extended operand may have fewer members than the window, without the row's own (lemma_right_of_exact, by which lemma_control_one_less goes).
+[planted_features.expect."PF-coral-theorems.mut-extended-one-less"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_right_of_exact"
+[[planted_features.expect."PF-coral-theorems.mut-extended-one-less".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = '0 <= had <= n == ws.len()'
+with = '0 <= had <= n'

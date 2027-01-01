@@ -4,28 +4,19 @@
 use std::collections::BTreeSet;
 
 const FEATURE: &str = "unverified-test-build";
-/// The crates between the binary and a session.
-const CRATES: [&str; 15] = [
+/// Those of a build without which it is no build of the server: the binary, the boot, and an
+/// application of each kind of card.
+const BUILT: [&str; 5] = [
     "coral-cli",
-    "coral-server-command",
     "coral-server-startup",
-    "coral-server-device-mi210",
-    "coral-server-device-h100",
     "coral-llama31-mi210",
-    "coral-gemma3-mi210",
     "coral-llama31-h100",
-    "coral-qwen36-h100",
-    "coral-deepseek2-h100",
-    "coral-shared-mi210",
-    "coral-gemma3-mi210-session",
-    "coral-shared-h100",
-    "coral-qwen36-h100-fp8",
-    "coral-qwen36-h100-fp8-session",
+    "coral-llama31-tpu",
 ];
 
-/// Those of [`CRATES`] that have the feature in what `cargo build <more>` builds of this workspace,
-/// as cargo itself chooses.
-fn made_for_tests(more: &[&str]) -> Result<BTreeSet<&'static str>, std::io::Error> {
+/// **Every crate that has the feature** in what `cargo build <more>` builds of this workspace, as
+/// cargo itself chooses. All that it builds are asked, so a new application is in no list here.
+fn made_for_tests(more: &[&str]) -> Result<BTreeSet<String>, std::io::Error> {
     let tree = std::process::Command::new(env!("CARGO"))
         .args([
             "tree",
@@ -47,25 +38,26 @@ fn made_for_tests(more: &[&str]) -> Result<BTreeSet<&'static str>, std::io::Erro
         String::from_utf8_lossy(&tree.stderr)
     );
     let said = String::from_utf8_lossy(&tree.stdout);
-    let of = |name: &str| {
-        let builds: Vec<&str> = said
-            .lines()
-            .filter(|l| l.starts_with(&format!("{name} v")))
-            .collect();
-        assert!(!builds.is_empty(), "it builds {name}: {said}");
-        let has = |l: &&str| {
-            l.split('|')
-                .nth(1)
-                .is_some_and(|on| on.split(',').any(|f| f == FEATURE))
+    let (mut with, mut without) = (BTreeSet::new(), BTreeSet::new());
+    for line in said.lines().filter(|l| !l.is_empty()) {
+        let of = line.split(' ').next().zip(line.split('|').nth(1));
+        let (name, on) = of.ok_or_else(|| {
+            std::io::Error::other(format!("not a crate and its features: {line}"))
+        })?;
+        let of = if on.split(',').any(|f| f == FEATURE) {
+            &mut with
+        } else {
+            &mut without
         };
-        let on = builds.iter().filter(|l| has(l)).count();
-        assert!(
-            on == 0 || on == builds.len(),
-            "one build of {name} for all: {said}"
-        );
-        on > 0
-    };
-    Ok(CRATES.into_iter().filter(|name| of(name)).collect())
+        of.insert(name.to_string());
+    }
+    for name in BUILT {
+        let builds = with.contains(name) || without.contains(name);
+        assert!(builds, "it builds {name}: {said}");
+    }
+    let both: Vec<&String> = with.intersection(&without).collect();
+    assert!(both.is_empty(), "one build of {both:?} for all: {said}");
+    Ok(with)
 }
 
 /// **A plain build has it in no crate**, by itself and beside every other crate. The binary's own
@@ -76,15 +68,15 @@ fn the_binarys_feature_changes_the_server_alone() -> Result<(), std::io::Error> 
     let none = BTreeSet::new();
     assert_eq!(made_for_tests(&["-p", "coral-cli"])?, none);
     assert_eq!(made_for_tests(&["--workspace"])?, none);
-    let on = BTreeSet::from(["coral-cli", "coral-server-command"]);
+    let on = ["coral-cli", "coral-server-command"].map(str::to_string);
     assert_eq!(
         made_for_tests(&["-p", "coral-cli", "--features", FEATURE])?,
-        on
+        BTreeSet::from(on)
     );
     let server = format!("coral-server-command/{FEATURE}");
     assert_eq!(
         made_for_tests(&["-p", "coral-cli", "--features", &server])?,
-        BTreeSet::from(["coral-server-command"])
+        BTreeSet::from(["coral-server-command".to_string()])
     );
     Ok(())
 }

@@ -1,0 +1,8 @@
+# Control: a body node may take an extended operand from itself or from a node after it (lemma_control_circle).
+[planted_features.expect."PF-coral-theorems.mut-extended-circle"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_circle"
+[[planted_features.expect."PF-coral-theorems.mut-extended-circle".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = 'body < bi && body < k.body.len()'
+with = 'body < k.body.len()'

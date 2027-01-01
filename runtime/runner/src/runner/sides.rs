@@ -540,6 +540,29 @@ impl<B: Backend> Sides<B> {
             =~= self.devices()[d].view().log);
     }
 
+    /// Every handle and every host's side is well formed, and a usable handle has nothing in
+    /// flight.
+    pub proof fn lemma_handles_well_formed(&self)
+        requires
+            self.inv(),
+        ensures
+            forall|d: int|
+                0 <= d < self.devices().len() ==> (#[trigger] self.devices()[d]).wf() && (
+                self.devices()[d].view().usable ==> self.devices()[d].view().maybe_in_flight.len()
+                    == 0),
+            forall|j: int| 0 <= j < self.hosts().len() ==> (#[trigger] self.hosts()[j]).wf(),
+    {
+        assert forall|d: int| 0 <= d < self.devices().len() implies (
+        #[trigger] self.devices()[d]).wf() && (self.devices()[d].view().usable
+            ==> self.devices()[d].view().maybe_in_flight.len() == 0) by {
+            assert(self.dev_ok(self.devs@[d]));
+        }
+        assert forall|j: int| 0 <= j < self.hosts().len() implies (
+        #[trigger] self.hosts()[j]).wf() by {
+            assert(self.hosts@[j].wf());
+        }
+    }
+
     /// While the session is live every handle is usable.
     pub proof fn lemma_live_usable(&self)
         requires

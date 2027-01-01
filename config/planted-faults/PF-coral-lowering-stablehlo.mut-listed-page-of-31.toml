@@ -1,0 +1,8 @@
+# Control: a page is said to have no more than 31 true ones, one fewer than it has: the bound by which the counts are exact in bf16. Verus refuses lemma_small.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-page-of-31"]
+site = "std/lowerings/stablehlo/src/proofs/places_by_counts.rs::lemma_small"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-page-of-31".edit]]
+file = "std/lowerings/stablehlo/src/proofs/places_by_counts.rs"
+fn = "is_small"
+replace = '-32real <= a <= 32real'
+with = '-31real <= a <= 31real'

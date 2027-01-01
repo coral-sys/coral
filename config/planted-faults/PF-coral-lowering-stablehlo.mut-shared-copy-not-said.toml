@@ -1,0 +1,8 @@
+# Control: a weight of another chip passes for a copy though the contract does not say so. Verus refuses the check.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-copy-not-said"]
+site = "std/lowerings/stablehlo/src/checked/shared_out.rs::says_copy"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-copy-not-said".edit]]
+file = "std/lowerings/stablehlo/src/checked/shared_out.rs"
+fn = "says_copy"
+replace = '    p as u64 == q || match ports[p].mirror {'
+with = '    true || match ports[p].mirror {'

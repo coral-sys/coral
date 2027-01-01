@@ -71,6 +71,7 @@ mod tests {
             longest: None,
             max_request_tokens: None,
             reads: WindowReads::AllSteps,
+            chips: None,
             floats: false,
         };
         let models: [(&dyn ModelSpec, &str); 8] = [

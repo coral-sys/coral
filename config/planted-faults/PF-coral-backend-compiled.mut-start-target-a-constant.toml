@@ -1,0 +1,8 @@
+# Control: The device reports a constant for its target, whatever its chips are.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-target-a-constant"]
+site = "std/backends/compiled/src/seam/life.rs::CompiledOpener::target"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-target-a-constant".edit]]
+file = "std/backends/compiled/src/seam/life.rs"
+fn = "CompiledOpener::target"
+replace = 'self.driver.target()'
+with = '"tpu:v5e".to_owned()'

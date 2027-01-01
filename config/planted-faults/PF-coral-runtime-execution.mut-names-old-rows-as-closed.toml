@@ -1,0 +1,8 @@
+# Control: a read of the blocks closed at the token may be a port that has those from before the record alone, before_k[r] where closed_k[t] belongs (expected refusal: lemma_chain_exact).
+[planted_features.expect."PF-coral-runtime-execution.mut-names-old-rows-as-closed"]
+site = "runtime/execution/src/session/names/windows/exact.rs::lemma_chain_exact"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-old-rows-as-closed".edit]]
+file = "runtime/execution/src/session/names/windows/exact.rs"
+fn = "lemma_chain_exact"
+replace = '!counts_before('
+with = 'counts_before('

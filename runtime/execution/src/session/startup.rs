@@ -92,9 +92,13 @@ use std::sync::Arc;
 use vstd::prelude::*;
 
 pub mod counts;
+pub mod fed_token;
 pub mod step_facts;
 
 use counts::{CountRefused, PlanCounts};
+use fed_token::{check_fed_token, FedOutputRefused};
+#[cfg(verus_keep_ghost)]
+use fed_token::fed_token_ok;
 pub use refusal::VerifiedStartupError;
 use step_facts::StepFacts;
 
@@ -106,8 +110,10 @@ mod refusal {
         reason = "Verus generates undocumented accessors for variants that carry data"
     )]
     use super::{
-        CountRefused, EdgeRefused, GroupInput, OpenRefusal, PlanRefused, RuleRefusal, SourceNotHeld,
+        CountRefused, EdgeRefused, FedOutputRefused, GroupInput, OpenRefusal, PlanRefused,
+        RuleRefusal, SourceNotHeld,
     };
+    use coral_plan_ir::word_join::JoinRefusal;
     use vstd::prelude::*;
 
     verus! {
@@ -127,6 +133,12 @@ pub enum VerifiedStartupError {
     /// A node reads over a window something that an earlier step may not hold
     /// (`check_windows_held`).
     Windows(SourceNotHeld),
+    /// A plan takes in a token on the device, and the token reaches a value by another way than the
+    /// node that takes it in (`check_join_apart`).
+    Join(JoinRefusal),
+    /// A plan computes the token of a later step and does not promise that it leaves one number for
+    /// it, in one place (`check_fed_outputs_promised`).
+    FedOutput(FedOutputRefused),
     /// The key of a port stands for another edge than the rule's (`check_edges`).
     Edges(EdgeRefused),
     /// The checkpoint, the length of a client leaf, or a plan was refused (`open_plans`).
@@ -152,6 +164,8 @@ impl core::fmt::Display for VerifiedStartupError {
                 VerifiedStartupError::Group(x) => write!(f, "{x:?}"),
                 VerifiedStartupError::Format(_) => write!(f, "{self:?}"),
                 VerifiedStartupError::Windows(x) => write!(f, "{x:?}"),
+                VerifiedStartupError::Join(x) => write!(f, "{x:?}"),
+                VerifiedStartupError::FedOutput(x) => write!(f, "{x:?}"),
                 VerifiedStartupError::Edges(x) => write!(f, "{x:?}"),
                 VerifiedStartupError::Plans(x) => write!(f, "{x:?}"),
                 VerifiedStartupError::Stages(x) => write!(f, "{x:?}"),
@@ -347,6 +361,7 @@ impl<
         &&& windows_held(optimized_graph(self.deployment.d()), self.links@) && (groups_said(
             self.links@,
         ) || no_group_read(self.deployment.d().reference_graph)) && all_meant(self.links@)
+        &&& fed_token_ok(self.deployment.pe().codecs, self.deployment.d(), self.links@)
         &&& edges_fit(
             self.deployment.d(),
             self.deployment.keys().parts,
@@ -397,9 +412,9 @@ impl<
     }
 
     /// **Opens `deployment`** with host kernel `kernel` on the checkpoint and row form `s`: its
-    /// rule from its decode table, then, with that rule's links, the windows, the edges of the
-    /// keys, the plans and their stages. `hands` open the plans (`open_plans`). `Err` names the
-    /// check that refused.
+    /// rule from its decode table, then, with that rule's links, the windows, the token that a step
+    /// takes on the device, the edges of the keys, the plans and their stages. `hands` open the
+    /// plans (`open_plans`). `Err` names the check that refused.
     pub fn open_by<I, J: 'a, H: CheckExecutor<'a>>(
         deployment: VerifiedDeployment<'a, L>,
         kernel: K,
@@ -434,6 +449,7 @@ impl<
         if let Err(e) = check_windows_held(d, &links, &mut 0) {
             return Err(VerifiedStartupError::Windows(e));
         }
+        check_fed_token::<L, R, I>(&deployment, &links, Ghost(rule), rule_index)?;
         if let Err(e) = check_edges(d, &deployment.key_forms().parts, &links, s.load_plan) {
             return Err(VerifiedStartupError::Edges(e));
         }
@@ -628,6 +644,7 @@ impl<
     /// against the deployment (`rule_checked`). If a record may add several steps of the rule to a
     /// request, the host feeds each (`width_opens`), and the rule's output stages are its own
     /// (`stages_apart`). What a window reads at an earlier step, that step holds (`windows_held`).
+    /// Under a rule with a feed edge the plans keep the token apart (`fed_token_ok`).
     /// The keys of the plans stand for the rule's edges (`edges_fit`). The plans opened with that
     /// rule's own links (`plans_opened`), and the stages of each plan serve what its records name
     /// (`plans_serve`). What the session keeps of them follows (`opened_ok`).
@@ -665,6 +682,13 @@ impl<
             width_opens(self.step_rule().width(), R::links(self.step_rule().words()))
                 && stages_apart(R::links(self.step_rule().words())),
             windows_held(optimized_graph(self.served().d()), R::links(self.step_rule().words())),
+            // A step that takes its token on the device takes the one that the host reads, and no
+            // other value sees where it came from.
+            fed_token_ok(
+                self.served().pe().codecs,
+                self.served().d(),
+                R::links(self.step_rule().words()),
+            ),
             edges_fit(
                 self.served().d(),
                 self.served().keys().parts,

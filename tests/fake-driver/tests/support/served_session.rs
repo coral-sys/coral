@@ -321,6 +321,7 @@ pub fn open_at(small: &'static Small, config: OpenConfig, how: &Settings, depth:
             StoreConfigWire {
                 units: s.units,
                 reserved_pages: s.reserved_pages,
+                parts: 1,
                 cells_per_unit: s.cells,
                 table: Some(TableConfigWire {
                     requests: TABLE_ROWS as u64,

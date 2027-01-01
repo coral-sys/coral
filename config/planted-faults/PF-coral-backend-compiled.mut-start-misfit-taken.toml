@@ -1,0 +1,12 @@
+# Control: A program whose values cannot lie on the chips is taken.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-misfit-taken"]
+site = "std/backends/compiled/src/seam/programs.rs::checked"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-misfit-taken".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "checked"
+replace = '''
+if let Some(why) = misfit(wire) {
+        return Err(ProgramWhy::Array(why));
+    }
+'''
+with = ''

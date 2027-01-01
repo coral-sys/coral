@@ -21,6 +21,10 @@ pub const PREV: &str = "prev";
 /// The role of that buffer in every plan, in addition to the value that it holds.
 pub const LAST_PICKS: &str = "last_picks";
 
+/// How the roles begin of the arrays that the other chips of a device have where one of them has
+/// the kept outputs. Each is written, no value is said of it, and no value depends on it.
+const BESIDE: &str = "beside";
+
 /// The key group of a kept output, whose index is the entry. The steps of the execution itself have
 /// group -2.
 const KEPT: i64 = -4;
@@ -68,6 +72,13 @@ impl Feed {
             gathered,
             ..Feed::none()
         }
+    }
+
+    /// Whether `name` is the role of a chip's array beside the kept outputs: [`BESIDE`] and the
+    /// chip's number.
+    pub(super) fn is_beside(&self, name: &str) -> bool {
+        let chip = name.strip_prefix(BESIDE).map(str::parse::<u64>);
+        !self.nodes.is_empty() && chip.is_some_and(|n| n.is_ok_and(|n| n > 0))
     }
 
     fn holds(&self, t: &TargetWire) -> bool {
@@ -173,6 +184,15 @@ impl Feed {
             Home::Gathered(n) if self.gathered && self.nodes.contains(n) => Some((*r, h, 0, *b)),
             _ => None,
         });
+        // On a device of several chips, one of which has the picks, each other chip has an array of
+        // that size in the same argument. It goes from step to step as theirs does, and nobody
+        // reads it.
+        let beside = homes.iter().filter_map(|(r, h, b)| match h {
+            Home::Shared(name) if self.is_beside(name) => {
+                Some((*r, vec![(h.clone(), 0)], frame.bytes(*b).unwrap_or(0)))
+            }
+            _ => None,
+        });
         kept.map(|(r, h, at, b)| {
             (
                 r,
@@ -180,6 +200,7 @@ impl Feed {
                 frame.bytes(b).unwrap_or(0),
             )
         })
+        .chain(beside)
         .collect()
     }
 }

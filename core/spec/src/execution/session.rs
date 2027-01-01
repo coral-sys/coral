@@ -82,11 +82,13 @@ pub ghost struct PinnedStartup {
     /// What its operators and number formats mean.
     pub sem: Sem,
     /// The contracts, as each plan runs them, that the target's own declarations of its kernels
-    /// give, and the copies of the checked form. For a real server nobody chooses it: verified
-    /// startup builds each declared contract itself and holds the whole of the plan's against it.
-    /// Like every field here it is what the claim is said of, and not what it shows: with every
-    /// pair in it the line `contracts_declared` would say nothing, and with none no kernel could
-    /// run.
+    /// give, the contracts of merged units, and the copies of the checked form. For a real server
+    /// nobody chooses it: verified startup builds each declared contract itself and holds the whole
+    /// of the plan's against it. That of a merged unit it computes from the declared contracts of
+    /// its parts, and that the unit's one program does what they do one after the other, wired so,
+    /// is the target's word too. Like every field here it is what the claim is said of, and not
+    /// what it shows: with every pair in it the line `contracts_declared` would say nothing, and
+    /// with none no kernel could run.
     pub declared: ISet<(nat, ContractId)>,
     /// By contract, as each plan runs it, the ports whose cells place other items: what the
     /// declaration of its kernel names, and none for most.

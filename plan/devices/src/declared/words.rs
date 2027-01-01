@@ -202,6 +202,8 @@ impl NoWord for OperandData {
     closed spec fn no_word(&self, b: u64) -> bool {
         match self {
             OperandData::Carry { init: _, body: _, cont } => cont.no_word(b),
+            OperandData::Extended { init: _, body: _, count, own } => count.no_word(b)
+                && own.last.no_word(b),
             OperandData::Input(_) => true,
             OperandData::Body(_) => true,
         }
@@ -210,6 +212,8 @@ impl NoWord for OperandData {
     fn check_no_word(&self, b: u64) -> (r: bool) {
         match self {
             OperandData::Carry { init: _, body: _, cont } => cont.check_no_word(b),
+            OperandData::Extended { init: _, body: _, count, own } => count.check_no_word(b)
+                && own.last.check_no_word(b),
             OperandData::Input(_) => true,
             OperandData::Body(_) => true,
         }

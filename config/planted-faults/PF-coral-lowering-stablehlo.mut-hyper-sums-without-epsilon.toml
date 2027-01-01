@@ -1,0 +1,8 @@
+# Control: No epsilon is added to the sums. Verus refuses over_sums.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-sums-without-epsilon"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::over_sums"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-sums-without-epsilon".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "over_sums"
+replace = 'let sums = b.binary(BinaryOperation::Add, sums, epsilon)?;'
+with = 'let _ = epsilon;'

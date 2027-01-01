@@ -1,0 +1,8 @@
+# Control: the heads are taken times the sines, and their halves changed over times the cosines. Verus refuses rotate.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rotate-sine-for-cosine"]
+site = "std/lowerings/stablehlo/src/emit/dense/rotate.rs::rotate"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rotate-sine-for-cosine".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/rotate.rs"
+fn = "rotate"
+replace = 'let first = by_angles(b, in_heads, inputs[1], &shape, (rows, places, angles))?;'
+with = 'let first = by_angles(b, in_heads, inputs[2], &shape, (rows, places, angles))?;'

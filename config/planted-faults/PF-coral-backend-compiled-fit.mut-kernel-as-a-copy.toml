@@ -1,0 +1,8 @@
+# Control: A launch of another rank than the first counts as one without a program.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kernel-as-a-copy"]
+site = "std/backends/compiled-fit/src/plans.rs::is_running_program"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kernel-as-a-copy".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "is_running_program"
+replace = 'l.peer.is_none() && !on_host'
+with = 'l.peer.is_none() && !on_host && l.rank == 0'

@@ -1,0 +1,8 @@
+# Control: A copy on a mesh may lie at another place of its buffer than its port.
+[planted_features.expect."PF-coral-plan-contract-builders.mut-copy-at-another-place"]
+site = "plan/contract-builders/src/mirrors.rs::check_in_other_buffers"
+[[planted_features.expect."PF-coral-plan-contract-builders.mut-copy-at-another-place".edit]]
+file = "plan/contract-builders/src/mirrors.rs"
+fn = "check_in_other_buffers"
+replace = '|| !affine_eq(&a.offset, &b.offset) {'
+with = '{'

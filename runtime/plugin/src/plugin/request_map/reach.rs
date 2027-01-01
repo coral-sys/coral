@@ -58,8 +58,8 @@ use coral_spec::execution::plan_verifier::optimized_graph;
 use coral_spec::model::eval::Tensor;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::{
-    ancestor, step_graph_pads_ok, depth, group_end, holds_group, input_ids, instantiated, is_pad,
-    kind_of, looks_back, parent, chain_steps, step_pads_ok, window_steps,
+    ancestor, depth, group_end, holds_group, input_ids, instantiated, is_pad, kind_of, looks_back,
+    parent, chain_steps, window_steps,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::optimization::rewrite::Pick;
@@ -80,6 +80,8 @@ use vstd::prelude::*;
 
 mod controls;
 pub mod kept;
+#[cfg(verus_keep_ghost)]
+use kept::{lemma_pad_parent, pads_alone};
 
 verus! {
 
@@ -148,7 +150,7 @@ pub proof fn lemma_member(d: StepGraph, s: StepId, win: DepWindow, j: int) -> (k
 /// Walking back from a padding step reaches only padding steps.
 proof fn lemma_pad_back(g: OperatorGraph, d: StepGraph, s: StepId, e: EdgeId, k: nat)
     requires
-        step_graph_pads_ok(g, d),
+        pads_alone(g, d),
         is_pad(g, d, s),
     ensures
         ancestor(d, s, e, k) matches Some(p) ==> is_pad(g, d, p),
@@ -158,7 +160,7 @@ proof fn lemma_pad_back(g: OperatorGraph, d: StepGraph, s: StepId, e: EdgeId, k:
     if k > 0 {
         lemma_pad_back(g, d, s, e, (k - 1) as nat);
         if let Some(t) = ancestor(d, s, e, (k - 1) as nat) {
-            assert(step_pads_ok(g, d, t, e));
+            lemma_pad_parent(g, d, t, e);
         }
     }
 }
@@ -289,7 +291,7 @@ pub(super) proof fn lemma_aux_input_leaf(w: Served, l: LinksV, q: ReqInput, v: V
 proof fn lemma_back(w: Served, l: LinksV, qid: ReqId, s: StepId, e: EdgeId, k: nat)
     requires
         request_map_ok(w, l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(qid),
         w.m[qid].own.contains(s) || chain_of(w.r, l, w.m[qid]).contains(s),
         e != l.load_edge,
@@ -312,7 +314,7 @@ proof fn lemma_back(w: Served, l: LinksV, qid: ReqId, s: StepId, e: EdgeId, k: n
         lemma_back(w, l, qid, s, e, k1);
         if let Some(t) = ancestor(w.r.step_graph, s, e, k1) {
             if is_pad(optimized_graph(w.d), w.r.step_graph, t) {
-                assert(step_pads_ok(optimized_graph(w.d), w.r.step_graph, t, e));
+                lemma_pad_parent(optimized_graph(w.d), w.r.step_graph, t, e);
             } else if holds_aux_input(w, l, w.m[qid].input, t) {
                 lemma_aux_input_ends(w, l, w.m[qid].input, t, e);
             } else {
@@ -453,7 +455,7 @@ proof fn lemma_group_stays(w: Served, l: LinksV, qid: ReqId, s: StepId)
 proof fn lemma_land(w: Served, l: LinksV, qid: ReqId, s: StepId, e: EdgeId, k: nat)
     requires
         request_map_ok(w, l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(qid),
         w.m[qid].own.contains(s) || chain_of(w.r, l, w.m[qid]).contains(s),
         k >= 1,
@@ -573,7 +575,7 @@ pub proof fn lemma_inputs_of_request(
         request_map_ok(w, l),
         links_ok(optimized_graph(w.d), l),
         local_ok(optimized_graph(w.d), l, t),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(qid),
         q_value(w, l, t, w.m[qid], v),
         instantiated(optimized_graph(w.d), w.r.step_graph, v),
@@ -875,7 +877,7 @@ proof fn lemma_path_of_request(
         request_map_ok(w, l),
         links_ok(optimized_graph(w.d), l),
         local_ok(optimized_graph(w.d), l, t),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(qid),
         read_path(optimized_graph(w.d), w.r.step_graph, p),
         q_value(w, l, t, w.m[qid], p[0]),
@@ -913,7 +915,7 @@ pub proof fn lemma_request_dependencies_and_leaves_valid(
         request_map_ok(w, l),
         leaves_ok(w, l, place, request),
         links_ok(optimized_graph(w.d), l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
     ensures
         request_dependencies_and_leaves_valid(w, l, place, request),
 {
@@ -954,7 +956,7 @@ pub proof fn lemma_request_dependencies_and_leaves_valid_on_path(
         leaves_ok(w, l, place, request),
         links_ok(optimized_graph(w.d), l),
         local_ok(optimized_graph(w.d), l, t),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(qid),
         read_path(optimized_graph(w.d), w.r.step_graph, p),
         w.m[qid].own.contains(p[0].step),

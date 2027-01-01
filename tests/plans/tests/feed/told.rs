@@ -2,14 +2,15 @@
 //! (`check_fed_outputs_promised`): the unit that computes it promises a number for it and stores it
 //! once, and nothing that computes copies it. Llama's plans on one MI210 meet it, as its sampler
 //! promises a range for each token; each of the four ways to miss it is refused by its name. The
-//! CPU's stand-in for the sampler promises nothing, so the tiny model's plans are refused as they
-//! are.
+//! tiny model's plans meet it too: the CPU's stand-in for the sampler promises the same, and is
+//! refused once it does not.
 #![allow(
     clippy::result_large_err,
     reason = "the tests compare whole refusals, as the check returns them"
 )]
 use super::{cpu, cut, feed_ports, mi210, tiny, verified, DeviceSetup, CLASSES, SLOTS};
 use coral_test_plans::libraries::LmLibrary;
+use coral_test_plans::tiny::paged::state_ranges;
 use coral_graph_ir::data::NodeIdData;
 use coral_plan_ir::data::{DeploymentData, OperandData};
 use coral_graph_ir::ids::NodeIx;
@@ -76,7 +77,7 @@ fn fed(d: &DeploymentData) -> Result<([NodeIdData; 1], OutputAt), String> {
 }
 
 #[test]
-fn a_sampler_that_promises_nothing_is_refused() -> Result<(), String> {
+fn the_stand_in_is_refused_once_it_promises_nothing() -> Result<(), String> {
     let on = DeviceSetup {
         kernels: cpu::catalog(),
         kind: (cpu::TARGET, cpu::TARGET),
@@ -85,8 +86,15 @@ fn a_sampler_that_promises_nothing_is_refused() -> Result<(), String> {
         slots: SLOTS,
         kept: SLOTS * 8,
     };
-    let (_, d, _) = verified(&tiny()?, &on)?;
+    let (_, mut d, _) = verified(&tiny()?, &on)?;
     let (n, at) = fed(&d)?;
+    // A promise is for as many rows as the launch says that it has, and the stand-in's contract
+    // leaves that to its declaration.
+    assert_eq!(check(&d, &n), refused(CAUSE_FED_UNPROMISED, at));
+    state_ranges(&mut d);
+    assert_eq!(check(&d, &n), Ok(()));
+    let k = d.plans[at.0].units[at.1].contract.0 as usize;
+    d.contracts[k].events[0].int_post.clear();
     assert_eq!(check(&d, &n), refused(CAUSE_FED_UNPROMISED, at));
     Ok(())
 }

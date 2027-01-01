@@ -1,0 +1,8 @@
+# Control: nobody asks whether a read is at the place where its named source is stored: a false copy of a weight passes with the hint of the true one.
+[planted_features.expect."PF-coral-plan-dataflow.mut-piece-read-elsewhere"]
+site = "plan/dataflow/src/reach_reindex.rs::check_reindex"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-piece-read-elsewhere".edit]]
+file = "plan/dataflow/src/reach_reindex.rs"
+fn = "check_reindex"
+replace = 'if !check_same_cells_by_frame(&va.cells, &vb.cells, &rx.sig, ra, rb, np, f) {'
+with = 'if false && !check_same_cells_by_frame(&va.cells, &vb.cells, &rx.sig, ra, rb, np, f) {'

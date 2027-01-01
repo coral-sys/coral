@@ -1,0 +1,8 @@
+# Control: a port that names a fed output is no side of the join; lemma_apart_source must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-fed-port-is-no-word"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_apart_source"
+[[planted_features.expect."PF-coral-theorems.mut-seen-fed-port-is-no-word".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "is_word_port"
+replace = '''b.inputs[p as int].node == a.leaf || is_source(a, b.inputs[p as int].node)'''
+with = '''b.inputs[p as int].node == a.leaf'''

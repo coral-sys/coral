@@ -47,7 +47,9 @@ use coral_spec::execution::run::host_static::host_units_launch_once;
 use super::super::built_of::traced::lemma_session_traced;
 use coral_spec::execution::session::PinnedFiles;
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::session::{read_run, rule_run, runs_after};
+use coral_spec::serving::session::{read_run, rule_run, runs_after, seen_read, word_place};
+#[cfg(verus_keep_ghost)]
+use coral_theorems::serving::seen_rule::lemma_seen_taint;
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::release_claim;
 #[cfg(verus_keep_ghost)]
@@ -720,7 +722,7 @@ pub proof fn lemma_covered_words<
         ({
             let t = s.trace(pins);
             &&& explains(
-                evaluation_context_of(t.opened.sem, t.opened.d, read_run(t, w).r),
+                evaluation_context_of(t.opened.sem, t.opened.d, seen_read(t, w).r),
                 ISet::<ValueId>::empty(),
                 env,
             )
@@ -739,6 +741,8 @@ pub proof fn lemma_covered_words<
         }),
 {
     lemma_covered_is_traced(s, pins, w);
+    let t = s.trace(pins);
+    lemma_seen_taint(t.opened.sem, t.opened.d, read_run(t, w).r, word_place(t.opened));
     lemma_release_client_output_values_ok(s.trace(pins), w)
 }
 

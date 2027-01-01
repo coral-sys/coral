@@ -1,0 +1,12 @@
+# Control: The bytes for a chip go to the first one, and the driver says that they lie where they were asked for.
+[planted_features.expect."PF-coral-backend-pjrt.mut-sends-to-the-first-chip"]
+site = "std/backends/pjrt/src/objects/driver.rs::TpuDriver::to_device"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-sends-to-the-first-chip".edit]]
+file = "std/backends/pjrt/src/objects/driver.rs"
+fn = "to_device"
+replace = '''
+let r = open.send(chip, bytes, of);
+'''
+with = '''
+let r = open.send(0, bytes, of);
+'''

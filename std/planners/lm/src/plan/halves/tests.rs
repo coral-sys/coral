@@ -405,6 +405,47 @@ fn each_card_makes_the_choice_that_names_it() {
     assert_eq!(why, Some(said));
 }
 
+/// A row that puts together several values of one GPU is made by that GPU, which reads its own
+/// values and no copy. Of values of two GPUs all make the row together, and so they do of a single
+/// value.
+#[test]
+fn values_of_one_card_are_joined_on_that_card() {
+    const PART: &str = "t/part-scores";
+    const LINES: [DeviceOpSplit; 2] = [
+        DeviceOpSplit::unsplit(ops::ADD),
+        DeviceOpSplit::on_card(PART, 1),
+    ];
+    let said = |owners: &[u64]| {
+        let (mut g, x, _) = small();
+        let parts: Vec<_> = (owners.iter().copied().zip(0..))
+            .map(|(card, k)| (add(&mut g, PART, &[8, card, k], &[(x, NOW)]), NOW))
+            .collect();
+        let row = add(&mut g, ops::ADD, &[8, owners.len() as u64, 0], &parts);
+        let steps = split(&mut g, &LINES, 2).expect("a split").steps(&g);
+        let steps = steps.expect("steps");
+        let mut of = steps.iter().filter(|s| s.item == Item::Compute(row));
+        let (made, more) = (of.next().expect("made"), of.next());
+        let own = parts.iter().map(|(p, _)| Src::Node(*p, 0));
+        assert!(more.is_none() && made.inputs == own.collect::<Vec<_>>());
+        (made.rank, made.joint)
+    };
+    assert_eq!(
+        [&[1, 1][..], &[0, 0], &[0, 1], &[1, 1, 0], &[1]].map(said),
+        [(1, false), (0, false), (0, true), (0, true), (0, true)]
+    );
+    // Two values of one GPU beside one that every GPU has a copy of.
+    let (mut g, x, _) = small();
+    let of_one = [0, 1].map(|k| (add(&mut g, PART, &[8, 1, k], &[(x, NOW)]), NOW));
+    let all = add(&mut g, ops::ADD, &[8, 1, 0], &[(x, NOW)]);
+    let inputs = [of_one[0], of_one[1], (all, NOW)];
+    let row = add(&mut g, ops::ADD, &[8, 3, 0], &inputs);
+    let why = format!(
+        "node {} (coral/add): it reads choices of single cards and another value",
+        row.0
+    );
+    assert_eq!(split(&mut g, &LINES, 2).err(), Some(why));
+}
+
 /// A gate with one input halved and the other not is refused, since a GPU would multiply parts that
 /// do not match.
 #[test]
@@ -682,7 +723,6 @@ fn another_number_of_cards_is_refused_by_name() {
         }],
         ..Default::default()
     };
-    let shares = BuildError::NoSplit("a page row of 65 bytes has no 2 equal shares".to_string());
     assert_eq!(
         plans_on_gpus(
             &odd,
@@ -691,7 +731,10 @@ fn another_number_of_cards_is_refused_by_name() {
             &on(vec![1, 2])
         )
         .err(),
-        Some(shares)
+        // The split's own refusal, and not that of a row that it says nothing of.
+        split(&mut m.graph.clone(), &HALVES, 2)
+            .err()
+            .map(BuildError::NoSplit)
     );
     let one_key_head = split(&mut m.graph.clone(), &HALVES, 2)
         .err()
@@ -960,8 +1003,9 @@ const ROW: [DeviceOpSplit; 4] = [
         &[0, 1, 2],
         &[0],
         Some(RowSections {
-            input: 1,
-            width_words: &[[0, 1], [0, 1], [0, 2]],
+            inputs: &[1],
+            width_words: &[&[0, 1], &[0, 1], &[0, 2]],
+            more_word: None,
         }),
     ),
     DeviceOpSplit::sections(SHIFT, &[0, 1], &[0], None),
@@ -1883,4 +1927,224 @@ fn a_product_beside_the_experts_is_cut_by_its_columns() {
         split(&mut g, &BOTH, 4).err(),
         Some(format!("node {} ({EXPERTS}): {why}", n.0))
     );
+}
+
+/// **Ranks that share one device**: the first rank makes the choice and the weights that a line
+/// gives it, and every rank gets both. The product that they read is cut and joined, and a node
+/// that is named each rank computes whole and keeps whole. Control: without the word the first rank
+/// makes the product and the weights, whole, and the kept value is cut.
+#[test]
+fn ranks_on_one_device_get_what_the_first_one_chooses() {
+    const WEIGHTS: &str = "t/weights";
+    const READS: &str = "t/reads";
+    const LINES: [DeviceOpSplit; 3] = [
+        DeviceOpSplit::dense(READS, &[0, 1], &[0]),
+        DeviceOpSplit::first(WEIGHTS),
+        DeviceOpSplit::dense(ops::ROTATE, &[0], &[1]),
+    ];
+    let (mut g, x, [a, b, _]) = small();
+    let scores = add(&mut g, ops::MATMUL, &SQUARE, &[(x, NOW), (a, NOW)]);
+    let op_ix = g.op_index("t/choice", &[], Kind::Discrete).expect("row");
+    let choice = g.node(op_ix, &[(scores, NOW)], 8).expect("node");
+    let weights = add(&mut g, WEIGHTS, &[], &[(scores, NOW), (choice, NOW)]);
+    let kept = add(&mut g, ops::MATMUL, &SQUARE, &[(x, NOW), (b, NOW)]);
+    let other = add(&mut g, ops::MATMUL, &SQUARE, &[(x, NOW), (a, NOW)]);
+    let turned = [kept, other].map(|n| add(&mut g, ops::ROTATE, &[1, 2, 4], &[(n, NOW)]));
+    let read = [
+        (turned[0], Reach::Prefix),
+        (turned[1], Reach::Prefix),
+        (weights, NOW),
+        (choice, NOW),
+    ];
+    let sum = add(&mut g, READS, &[8], &read);
+
+    let whole = BTreeSet::from([kept, other, turned[0], turned[1]]);
+    let mut own = g.clone();
+    let s = split_nodes(
+        &mut own,
+        &LINES,
+        2,
+        Which::OnOneDevice {
+            whole: &whole,
+            placed: &[],
+            once: false,
+        },
+        &[],
+    )
+    .expect("a split");
+    assert_eq!(
+        (&s.first[..], &s.handed[..]),
+        (&[choice, weights][..], &[weights][..])
+    );
+    assert_eq!(s.whole, turned);
+    let cut: Vec<_> = s.nodes.iter().map(|n| n.0).collect();
+    assert_eq!(cut, [scores]);
+    let steps = s.steps(&own).expect("steps");
+    let ranks = |item: Item| -> Vec<(u64, bool)> {
+        let of = steps.iter().filter(|s| s.item == item);
+        of.map(|s| (s.rank, s.joint)).collect()
+    };
+    assert_eq!(
+        ranks(Item::Compute(scores)),
+        [(0, false), (1, false), (0, true)]
+    );
+    assert_eq!(ranks(Item::Compute(choice)), [(0, false)]);
+    assert_eq!(ranks(Item::Compute(weights)), [(0, false)]);
+    // No step gives them out: the program that makes them stores them on every rank.
+    assert!(steps.iter().all(|s| !matches!(s.item, Item::Gather(_))));
+    // What is kept is stored in one stretch behind the last of it, on each rank.
+    let of_first: Vec<Item> = steps
+        .iter()
+        .filter(|s| s.rank == 0 && !s.joint)
+        .map(|s| s.item)
+        .collect();
+    let end = of_first
+        .iter()
+        .position(|i| *i == Item::Compute(turned[1]))
+        .expect("it is made");
+    assert_eq!(
+        of_first[end + 1..],
+        [
+            Item::Store(turned[0]),
+            Item::Store(turned[1]),
+            Item::Compute(sum)
+        ]
+    );
+
+    let s = split(&mut g, &LINES, 2).expect("a split");
+    assert_eq!(s.first, [scores, choice, weights]);
+    assert_eq!(s.whole, []);
+    assert!(turned.iter().all(|n| s.by_output(*n)));
+}
+
+/// **A node that one rank computes for all, and copies on the ranks where something reads them.**
+/// Two values that each rank would keep whole are read by one placed node each; what those make is
+/// put together on every rank. So each value, its store and what it is made of come to one rank,
+/// and the row is one step of all. A value that a node of all ranks reads as well is on all.
+/// Refused: a rank that is not there, a node given twice, and one that is also named whole.
+#[test]
+fn a_named_value_is_on_the_ranks_that_read_it() {
+    const JOINS: &str = "t/joins";
+    let made = |also: bool| {
+        let (mut g, x, [a, b, _]) = small();
+        let of = [a, b].map(|w| add(&mut g, ops::MATMUL, &SQUARE, &[(x, NOW), (w, NOW)]));
+        let kept = of.map(|n| add(&mut g, ops::ROTATE, &[1, 2, 4], &[(n, NOW)]));
+        let own = kept.map(|n| add(&mut g, "t/attends", &[8], &[(n, Reach::Prefix)]));
+        let row = add(&mut g, JOINS, &[8], &[(own[0], NOW), (own[1], NOW)]);
+        let mut reads = vec![(row, NOW)];
+        reads.extend(also.then_some((kept[0], NOW)));
+        let last = add(&mut g, "t/reads", &[8], &reads);
+        (g, of, kept, own, row, last)
+    };
+    let (g, of, kept, own, row, last) = made(false);
+    let whole = BTreeSet::from([of[0], of[1], kept[0], kept[1], row, last]);
+    let placed = [(own[0], 0), (own[1], 1)];
+    let split = |g: &ModelGraph, whole: &BTreeSet<_>, placed: &[(NodeIxWire, u64)]| {
+        let mut own = g.clone();
+        let which = Which::OnOneDevice {
+            whole,
+            placed,
+            once: false,
+        };
+        split_nodes(&mut own, &[], 2, which, &[]).map(|s| (s, own))
+    };
+    let (s, graph) = split(&g, &whole, &placed).expect("a split");
+    let steps = s.steps(&graph).expect("steps");
+    let ranks = |steps: &[WalkStep], item: Item| -> Vec<(u64, bool)> {
+        let of = steps.iter().filter(|s| s.item == item);
+        of.map(|s| (s.rank, s.joint)).collect()
+    };
+    for r in 0..2 {
+        let alone = [(r as u64, false)];
+        for item in [
+            Item::Compute(of[r]),
+            Item::Compute(kept[r]),
+            Item::Store(kept[r]),
+            Item::Compute(own[r]),
+        ] {
+            assert_eq!(ranks(&steps, item), alone, "{item:?}");
+        }
+    }
+    assert_eq!(ranks(&steps, Item::Compute(row)), [(0, true)]);
+    assert_eq!(ranks(&steps, Item::Compute(last)), [(0, false), (1, false)]);
+
+    // Read by a node of all ranks too, the first value is on both, and so is what it is made of.
+    let (g, of, kept, own, row, last) = made(true);
+    let whole = BTreeSet::from([of[0], of[1], kept[0], kept[1], row, last]);
+    let placed = [(own[0], 0), (own[1], 1)];
+    let (s, graph) = split(&g, &whole, &placed).expect("a split");
+    let steps = s.steps(&graph).expect("steps");
+    let both = [(0, false), (1, false)];
+    for item in [Item::Compute(of[0]), Item::Store(kept[0])] {
+        assert_eq!(ranks(&steps, item), both, "{item:?}");
+    }
+    assert_eq!(ranks(&steps, Item::Store(kept[1])), [(1, false)]);
+
+    let refused = |whole: &BTreeSet<_>, placed: &[(NodeIxWire, u64)]| {
+        let said = split(&g, whole, placed).err().expect("a refusal");
+        assert!(said.contains("it can be one rank's alone, once"), "{said}");
+    };
+    refused(&whole, &[(own[0], 2)]);
+    refused(&whole, &[(own[0], 0), (own[0], 1)]);
+    refused(&BTreeSet::from([own[0]]), &[(own[0], 0)]);
+}
+
+/// **What is not cut is made once**, where the plan says so: by the first rank's steps, as one
+/// value that all ranks get, and what later steps read of it is kept once. What a line cuts stays
+/// cut. Control: without the word each rank has a copy of the same nodes.
+#[test]
+fn ranks_on_one_device_make_once_what_is_not_cut() {
+    const READS: &str = "t/reads";
+    const LINES: [DeviceOpSplit; 2] = [
+        DeviceOpSplit::unsplit(READS),
+        DeviceOpSplit::dense(ops::ROTATE, &[0], &[1]),
+    ];
+    let (mut g, x, [a, b, c]) = small();
+    let made = add(&mut g, ops::MATMUL, &SQUARE, &[(x, NOW), (a, NOW)]);
+    let kept = add(&mut g, ops::ROTATE, &[1, 2, 4], &[(made, NOW)]);
+    let reads = add(&mut g, READS, &[8], &[(kept, Reach::Prefix)]);
+    let cut = add(&mut g, ops::MATMUL, &SQUARE, &[(reads, NOW), (b, NOW)]);
+    let last = add(&mut g, ops::ROTATE, &[1, 2, 4], &[(cut, NOW)]);
+    // A product with whole readers alone is whole only by the list.
+    let joined = add(&mut g, ops::MATMUL, &SQUARE, &[(reads, NOW), (c, NOW)]);
+    add(&mut g, READS, &[8], &[(joined, NOW)]);
+    let whole = BTreeSet::from([made, kept]);
+    let split = |once: bool| {
+        let mut own = g.clone();
+        let which = Which::OnOneDevice {
+            whole: &whole,
+            placed: &[],
+            once,
+        };
+        let s = split_nodes(&mut own, &LINES, 2, which, &[]).expect("a split");
+        let steps = s.steps(&own).expect("steps");
+        (s, steps)
+    };
+    let ranks = |steps: &[WalkStep], item: Item| -> Vec<(u64, PartNeedWire)> {
+        let of = steps.iter().filter(|s| s.item == item && !s.joint);
+        of.map(|s| (s.rank, s.part)).collect()
+    };
+    let (s, steps) = split(true);
+    assert_eq!(
+        s.nodes.iter().map(|n| n.0).collect::<Vec<_>>(),
+        [cut, last, joined]
+    );
+    assert_eq!(ranks(&steps, Item::Compute(joined)).len(), 2);
+    assert!([made, kept, reads].iter().all(|n| s.handed.contains(n)));
+    assert_eq!(s.whole, [kept]);
+    for item in [
+        Item::Compute(made),
+        Item::Compute(kept),
+        Item::Store(kept),
+        Item::Compute(reads),
+    ] {
+        assert_eq!(ranks(&steps, item), [(0, PartNeedWire::Whole)], "{item:?}");
+    }
+    assert_eq!(ranks(&steps, Item::Compute(cut)).len(), 2);
+    // Each part reads the one value, and no copy of a rank.
+    let of_copies = |s: &WalkStep| s.inputs.iter().any(|x| matches!(x, Src::Copy(..)));
+    assert!(!steps.iter().any(of_copies));
+    let (_, copied) = split(false);
+    assert_eq!(ranks(&copied, Item::Store(kept)).len(), 2);
+    assert!(copied.iter().any(of_copies));
 }

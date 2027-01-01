@@ -1,0 +1,8 @@
+# Control: A list may name the page behind the last one of the store. Verus refuses lemma_page_there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-page-outside"]
+site = "std/lowerings/stablehlo/src/proofs/search_index.rs::lemma_page_there"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-page-outside".edit]]
+file = "std/lowerings/stablehlo/src/proofs/entries_shown.rs"
+fn = "names_page"
+replace = 'n) < self.pages'
+with = 'n) <= self.pages'

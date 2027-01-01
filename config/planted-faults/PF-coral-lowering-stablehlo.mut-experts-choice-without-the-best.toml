@@ -1,0 +1,8 @@
+# Control: the second to the last of the best experts are taken, and one behind them. Verus refuses largest.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-choice-without-the-best"]
+site = "std/lowerings/stablehlo/src/emit/experts/choice.rs::largest"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-choice-without-the-best".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/choice.rs"
+fn = "largest"
+replace = 'let made = b.slice(all, 1, 0, chosen)?;'
+with = 'let made = b.slice(all, 1, 1, chosen + 1)?;'

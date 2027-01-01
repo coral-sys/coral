@@ -117,6 +117,8 @@ exclude = [
   "std/rewrites/quant/**",               # coral-op-dense's `single`
   "std/rewrites/dense/**",            # coral-op-dense's `single`
   "std/ops/dense/**",                # its own: every input is one tensor
+  "std/lowerings/stablehlo/**",  # a field and a local name, no call
+  "std/kernels/tpu/**",  # a field and a local name, no call
   "tools/cli/**",                    # a local name
 ]
 constructors = [{ name = "single", function = "single" }]
@@ -154,6 +156,11 @@ exclude = [
   "runtime/session/**",
 ]
 constructors = [{ name = "EngineHandle::chain_stores_ref", function = "chain_stores_ref" }]
+
+# What the session's type invariant says is handed out by running code, since no proof function can ask for it. The theorem of a claim alone asks, and the two sessions that hold it behind a guard pass its answer on: no server calls it, and no other crate has a use for it.
+[ast.rules.held-session-invariant]
+kind = "restricted_constructors"
+constructors = [{ name = "CheckedExecution::known_by_invariant", function = "known_by_invariant", home = ["runtime/session/src/execution_state/by_invariant.rs"], allow = ["std/backends/compiled-skeleton/src/claim.rs", "runtime/serving/src/running.rs", "runtime/root-session/src/lib.rs", "tests/witness/tpu-root/src/story.rs", "tests/witness/tpu-root/src/texts.rs"] }]
 
 # The session's end of the queue is made once, by `pair`, which hands out both ends together. So no function gives a `SubmissionReceiver` out in another form, in
 # coral-runtime-execution and in every other crate. The field of a `SubmissionReceiver` is private to its module (session/control/intake.rs), so another module cannot write one

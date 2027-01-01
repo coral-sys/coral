@@ -29,6 +29,11 @@ class SubmitRecords(Base):
                 self.t.append(ENGINE, f"fn x(s: DeviceRegistration) {{ let _ = {call}; }}\n")
                 self.only_vla("submit-records-opens", "DeviceRegistration::into_records")
 
+    def test_marked_records_taken_outside_an_opener(self):
+        # Negative control: the same records with the mark of a handle are the opener's to take too.
+        self.t.append(ENGINE, "fn x(s: DeviceRegistration) { let _ = s.into_marked_records(Ghost(0)); }\n")
+        self.only_vla("submit-records-opens", "DeviceRegistration::into_marked_records")
+
     def test_a_session_started_outside_the_one_startup(self):
         # Negative control: a second place that starts a session could take a row of the same device again.
         self.t.append(ENGINE, "fn x() { let _ = SessionAuthority::open(); }\n")

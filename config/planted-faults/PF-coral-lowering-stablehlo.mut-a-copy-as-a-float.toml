@@ -1,0 +1,8 @@
+# Control: an element that travels as a float counts as known to the bit. Verus refuses lemma_bits_arrive.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-copy-as-a-float"]
+site = "std/lowerings/stablehlo/src/proofs/bytes.rs::lemma_bits_arrive"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-copy-as-a-float".edit]]
+file = "std/lowerings/stablehlo/src/proofs/bytes.rs"
+fn = "makes_bits"
+replace = '&&& !float_format(e) && !(e is Bool) &&'
+with = '&&& !(e is Bool) &&'

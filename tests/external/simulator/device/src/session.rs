@@ -33,7 +33,7 @@ use coral_runtime_plugin::plugin::fill::FillSlot;
 use coral_runtime_plugin::plugin::host::{HostCall, HostRead, HostSide};
 use coral_runtime_plugin::plugin::host_sources::{HostAddresses, LiveHostSlice};
 use coral_runtime_plugin::plugin::joined::SealedCommunicators;
-use coral_runtime_plugin::plugin::open::{AtDevice, DevicesRefused, OpenedDevices};
+use coral_runtime_plugin::plugin::open::{AtDevice, DeviceInitError, DevicesRefused, OpenedDevices};
 use coral_spec::execution::memory::Args;
 use coral_runtime_plugin::plugin::eager::{EagerBackend, EagerOpener, OpensEager};
 use external_simulator_client::tokens::nothing_seen;
@@ -126,7 +126,7 @@ fn graph() -> GraphData {
 }
 
 /// One host and `devices` devices of target `target`, in one node.
-fn table(target: &str, devices: usize) -> DeploymentData {
+pub fn table(target: &str, devices: usize) -> DeploymentData {
     let host = DeviceData {
         node: 0,
         kind: DeviceKindData::Host,
@@ -166,11 +166,11 @@ fn table(target: &str, devices: usize) -> DeploymentData {
     clippy::expect_used,
     reason = "a table that Coral's verifier refuses is a fault of this file"
 )]
-pub fn open_with<O>(
+pub fn open_or_say<O>(
     target: &str,
     devices: usize,
     openers: Vec<(usize, O)>,
-) -> Result<OpenedDevices<EagerBackend<O::D>>, DevicesRefused>
+) -> Result<OpenedDevices<EagerBackend<O::D>>, DeviceInitError>
 where
     O: OpensEager + Send + 'static,
     O::D: Send + 'static,
@@ -193,7 +193,23 @@ where
         home: HOST,
         opener: EagerOpener { opener },
     };
-    OpenedDevices::open(&v, openers.into_iter().map(at).collect()).map_err(|e| e.why)
+    OpenedDevices::open(&v, openers.into_iter().map(at).collect())
+}
+
+/// [`open_or_say`], with the first cause alone.
+///
+/// # Errors
+/// The refusal of Coral's start.
+pub fn open_with<O>(
+    target: &str,
+    devices: usize,
+    openers: Vec<(usize, O)>,
+) -> Result<OpenedDevices<EagerBackend<O::D>>, DevicesRefused>
+where
+    O: OpensEager + Send + 'static,
+    O::D: Send + 'static,
+{
+    open_or_say(target, devices, openers).map_err(|e| e.why)
 }
 
 /// [`open_with`] for the devices `open` of `machine`.

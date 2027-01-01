@@ -3,6 +3,7 @@
 //! asserting its cause: a derived graph past G2_NODE_CAP, uses out of order, and the replicated
 //! expansion of a kept node. (Partitions, slices and laws: `tests/derive_parts.rs`.)
 use coral_graph_ir::data::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::*;
 use coral_graph_ir::ids::*;
 use coral_graph_ir::refusal::*;
@@ -87,16 +88,16 @@ fn replicate(copies: u64) -> Vec<RewriteData> {
 fn replicated_add_gives_copies_and_rewired_readers() {
     let (ns, t) = derive_expansions(&graph(), &replicate(2), &mut 0).expect("accepted");
     assert_eq!(ns.expansions[1].subs.len(), 3);
-    assert!(ns.expansions[1].subs.iter().all(|x| x.is_some()));
+    assert!(whole(&ns.expansions[1].subs).iter().all(|x| x.is_some()));
     // The norm reads copy 1 (sub 1), relu copy 2 (sub 2).
     assert_eq!(
-        ns.expansions[2].subs[0].as_ref().unwrap().inputs[0]
+        whole(&ns.expansions[2].subs)[0].as_ref().unwrap().inputs[0]
             .source
             .sub,
         1
     );
     assert_eq!(
-        ns.expansions[3].subs[0].as_ref().unwrap().inputs[0]
+        whole(&ns.expansions[3].subs)[0].as_ref().unwrap().inputs[0]
             .source
             .sub,
         2
@@ -104,7 +105,7 @@ fn replicated_add_gives_copies_and_rewired_readers() {
     assert!(t
         .expansion_lens
         .iter()
-        .all(|r| r.subs.iter().all(|&l| l == 4)));
+        .all(|r| whole(&r.subs).iter().all(|&l| l == 4)));
 }
 
 /// The refusal of a derived graph past `G2_NODE_CAP` at node `node`, reaching `size` nodes.
@@ -186,7 +187,7 @@ fn an_unread_stored_copy_passes() {
         Ok((ns, _)) => {
             assert_eq!(ns.expansions[1].subs.len(), 3);
             assert_eq!(
-                ns.expansions[2].subs[0]
+                whole(&ns.expansions[2].subs)[0]
                     .as_ref()
                     .map(|x| x.inputs[0].source.sub),
                 Some(1)
@@ -218,7 +219,7 @@ fn a_two_rank_shared_sum_passes() {
         Ok((ns, _)) => {
             assert_eq!(ns.expansions[1].subs.len(), 5);
             assert_eq!(
-                ns.expansions[3].subs[0]
+                whole(&ns.expansions[3].subs)[0]
                     .as_ref()
                     .map(|x| x.inputs[0].source.sub),
                 Some(3)
@@ -533,4 +534,9 @@ fn llama_32_layers_step_count() {
             steps / layers
         );
     }
+}
+
+/// Every place of a table's row, those where nothing is kept too.
+fn whole<T: Clone>(row: &Places<T>) -> Vec<T> {
+    (0..row.len()).filter_map(|i| row.get(i).cloned()).collect()
 }

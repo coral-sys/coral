@@ -28,6 +28,8 @@ use vstd::set_lib::{
     lemma_int_range, lemma_len_subset, lemma_map_size, lemma_subset_equality, set_int_range,
 };
 
+pub mod counted;
+pub mod dealt;
 pub mod examples;
 
 verus! {
@@ -213,7 +215,7 @@ pub open spec fn choice_among_parts(part_results: Seq<Seq<Tensor>>, k: nat) -> T
 }
 
 /// A filter of the numbers below `n` keeps exactly those that it admits, in rising order.
-proof fn lemma_filtered(n: nat, admits: spec_fn(int) -> bool)
+pub(crate) proof fn lemma_filtered(n: nat, admits: spec_fn(int) -> bool)
     ensures
         ({
             let left = Seq::new(n, |c: int| c).filter(admits);
@@ -418,7 +420,7 @@ proof fn lemma_how_many_taken(t: Tensor, stands: spec_fn(int) -> bool, k: nat)
 /// **The taken cells are a best choice.** No two admitted cells have the same rank, so the ranks
 /// are the numbers below the count of the admitted cells, and the cells with a rank below `k` are
 /// taken. A cell with a higher score has a lower rank.
-proof fn lemma_taken_cells(t: Tensor, stands: spec_fn(int) -> bool, k: nat)
+pub(crate) proof fn lemma_taken_cells(t: Tensor, stands: spec_fn(int) -> bool, k: nat)
     ensures
         best_among(t, stands, k, taken_cells(t, stands, k)),
 {

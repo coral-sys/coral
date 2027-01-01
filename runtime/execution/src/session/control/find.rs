@@ -223,6 +223,7 @@ pub(super) mod tests {
         let shape = || StoreShape {
             units: pages,
             reserved_pages: 0,
+            parts: 1,
             rows: 1,
             width: 1,
             cells,

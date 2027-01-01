@@ -1,0 +1,8 @@
+# Control: The check does not ask that the store was given the bits of the node which the contract names. Verus refuses check_half.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-another-nodes-rows"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_half"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-another-nodes-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_half"
+replace = 'if from.0 != new.0 || !same_element('
+with = 'if !same_element('

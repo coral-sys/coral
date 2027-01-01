@@ -402,7 +402,7 @@ pub(super) fn readback_contract(
     // The peer is the row of the reading host, where the output goes.
     let by = Copier {
         device: t.device(0),
-        peer: Some(t.ranks.len() as u64 + 1),
+        peer: Some(t.reading_host()),
         digest: &t.copy_digest,
     };
     let launch = copy_launch(

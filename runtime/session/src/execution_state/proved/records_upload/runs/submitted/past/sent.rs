@@ -21,9 +21,7 @@ use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_open::{UploadChain, places_opened};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::table_of::{
-    blocks_on, facts_on_table, rows_apart, stores_on,
-};
+use coral_runtime_table_checks::staged_facts::table_of::{blocks_on, fact_over, rows_apart, stores_on};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::between::lemma_grew_facts;
 #[cfg(verus_keep_ghost)]
@@ -127,8 +125,8 @@ pub(super) proof fn lemma_table_on_past<B: Backend, K: HostKernel<B>>(
     lemma_words_carried(h, m, st.args, b, words);
 }
 
-/// The slot table that one cache fact of a writer's event names is the checked one. `it`: the
-/// fact's buffers and the tables that it reads.
+/// The slot table that one cache fact of a writer's event over the store's table names is the
+/// checked one. `it`: the fact's buffers and the tables that it reads.
 pub(super) proof fn lemma_slot_on_past<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
     d: Deployment,
@@ -145,10 +143,6 @@ pub(super) proof fn lemma_slot_on_past<B: Backend, K: HostKernel<B>>(
         ({
             let o = r.trace.ops[u.i];
             let st = r.invocations[o.step as int];
-            &&& facts_on_table(
-                contract_at(x.raw, x.plan, o.unit as int).events@[o.local as int].int_pre@,
-                x.tables[e],
-            )
             &&& st.plan < d.plans.len() && args_ok(d, st.plan, st.args) && plan_event(
                 d,
                 st.plan,
@@ -158,6 +152,10 @@ pub(super) proof fn lemma_slot_on_past<B: Backend, K: HostKernel<B>>(
             &&& 0 <= i < contract_of(d, st.plan, o.unit as int).events[o.local as int].int_pre.len()
             &&& names_slots(
                 contract_of(d, st.plan, o.unit as int).events[o.local as int].int_pre[i],
+            )
+            &&& fact_over(
+                contract_of(d, st.plan, o.unit as int).events[o.local as int].int_pre[i],
+                x.tables[e],
             )
         }),
     ensures
@@ -195,7 +193,7 @@ pub(super) proof fn lemma_slot_on_past<B: Backend, K: HostKernel<B>>(
     let (ids, c, e2) = lemma_fact_chain(raw, q, x.uploads_and_places.1, (v, j, i));
     lemma_fact_den(raw, q, (v, j, i));
     assert(is_table(x.tables[e], ids.block)) by {
-        reveal(facts_on_table);
+        reveal(fact_over);
         assert(contract_at(raw, q, v).events@[j].int_pre@[i].den() == kv_fact(ids));
     }
     assert(e2 == e) by {

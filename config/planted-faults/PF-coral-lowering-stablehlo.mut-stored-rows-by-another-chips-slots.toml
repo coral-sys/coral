@@ -1,0 +1,8 @@
+# Control: The store of rows goes by the slots that chip 0 has, whichever chip has the pool. Verus refuses find_slots.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-by-another-chips-slots"]
+site = "std/lowerings/stablehlo/src/checked/rows_found.rs::find_slots"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-by-another-chips-slots".edit]]
+file = "std/lowerings/stablehlo/src/checked/rows_found.rs"
+fn = "find_slots"
+replace = 'left.chip, what.slots, what.rows)?'
+with = '0, what.slots, what.rows)?'

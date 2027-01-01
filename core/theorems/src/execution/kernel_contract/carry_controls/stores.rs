@@ -13,7 +13,7 @@ use crate::execution::kernel_contract::carry_controls::*;
 verus! {
 
 /// The three new states lie in three bytes, no two in one.
-proof fn lemma_stored_apart(m: Mem)
+pub(in crate::execution::kernel_contract) proof fn lemma_stored_apart(m: Mem)
     ensures
         view_injective(m, piece_args(), byte_at(4, 1)),
 {
@@ -46,7 +46,7 @@ proof fn lemma_stored_apart(m: Mem)
 }
 
 /// Their places evaluate.
-proof fn lemma_stored_defined(m: Mem)
+pub(in crate::execution::kernel_contract) proof fn lemma_stored_defined(m: Mem)
     ensures
         view_defined(m, piece_args(), byte_at(4, 1)),
 {

@@ -266,8 +266,8 @@ pub open spec fn decisions_match(
 }
 
 /// Body node `c` is body node `b`, or one of its operands is an earlier node that rests on `b`. A
-/// node that goes on from the item before (`Operand::Carry`) counts as resting on every node, for
-/// what it takes over is not followed.
+/// node that takes a value of another item (`Operand::Carry`, `Operand::Extended`) counts as
+/// resting on every node, for what it takes over is not followed.
 #[verifier::opaque]
 pub open spec fn rests_on(k: KernelContract, c: int, b: int) -> bool
     decreases c,
@@ -275,7 +275,7 @@ pub open spec fn rests_on(k: KernelContract, c: int, b: int) -> bool
     0 <= c < k.body.len() && (c == b || exists|a: int|
         0 <= a < k.body[c].args.len() && match #[trigger] k.body[c].args[a] {
             Operand::Body(e) => e < c && rests_on(k, e as int, b),
-            Operand::Carry { .. } => true,
+            Operand::Carry { .. } | Operand::Extended { .. } => true,
             Operand::Input(_) => false,
         })
 }

@@ -1,0 +1,8 @@
+# Control: A unit whose program does not fit is passed over.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-refusal-ignored"]
+site = "std/backends/compiled-fit/src/plans.rs::check_plans"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-refusal-ignored".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_plans"
+replace = 'Err(why) => return Err(ProgramMisfitAt { plan: q, unit: u, why }),'
+with = 'Err(_) => {},'

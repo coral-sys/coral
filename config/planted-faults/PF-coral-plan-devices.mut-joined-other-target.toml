@@ -1,0 +1,12 @@
+# Control: a merged unit may run on another target's device. check_join must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-other-target"]
+site = "plan/devices/src/declared.rs::check_join"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-other-target".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_join"
+replace = '''
+    if !check_on_target::<K>(&d.devices, k) {
+'''
+with = '''
+    if false {
+'''

@@ -1,0 +1,8 @@
+# Control: The words of a read are left out.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-read-unasked"]
+site = "std/backends/compiled-fit/src/formats.rs::check_reads"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-read-unasked".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "check_reads"
+replace = 'if !check_view_words(f, at, own, &x, &mut steps) {'
+with = 'if false && !check_view_words(f, at, own, &x, &mut steps) {'

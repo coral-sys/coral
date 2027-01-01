@@ -1,0 +1,13 @@
+# Control: The library gives an error for a copy to a chip, which may have begun, and the driver says that it refused by itself and that nothing began.
+[planted_features.expect."PF-coral-backend-pjrt.mut-calls-a-failed-sending-refused"]
+site = "std/backends/pjrt/src/objects/device.rs::OpenDevice::send"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-calls-a-failed-sending-refused".edit]]
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "send"
+replace = '''
+                let _mark = self.note(Ghost(CallMade::MayHaveRun), Ghost(1), Ghost(before));
+                return Err(CopyNotDone::Uncertain(said("bringing bytes to a chip", e)));
+'''
+with = '''
+                return Err(CopyNotDone::Refused(said("bringing bytes to a chip", e)));
+'''

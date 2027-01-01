@@ -1,0 +1,8 @@
+# Control: Any manifest that is long enough joins any text with any compiled file.
+[planted_features.expect."PF-coral-device-tpu.mut-line-unread"]
+site = "std/devices/tpu/src/line.rs::check_joins"
+[[planted_features.expect."PF-coral-device-tpu.mut-line-unread".edit]]
+file = "std/devices/tpu/src/line.rs"
+fn = "check_joins"
+replace = 'l.len() <= manifest.len() && same_bytes(slice_subrange(manifest, 0, l.len()), l.as_slice())'
+with = 'l.len() <= manifest.len()'

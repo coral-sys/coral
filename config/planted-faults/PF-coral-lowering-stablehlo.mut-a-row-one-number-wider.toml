@@ -1,0 +1,8 @@
+# Control: The rows that index words name are taken for one number shorter than the view's step. Verus refuses picked_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-row-one-number-wider"]
+site = "std/lowerings/stablehlo/src/compose/dense/picked.rs::picked_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-row-one-number-wider".edit]]
+file = "std/lowerings/stablehlo/src/compose/dense/picked.rs"
+fn = "picked_by"
+replace = 'let columns = Columns { width, row: 0, first, count };'
+with = 'let columns = Columns { width: (width - 1) as u64, row: 0, first, count };'

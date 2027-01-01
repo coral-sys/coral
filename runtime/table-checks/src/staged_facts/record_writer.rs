@@ -26,7 +26,7 @@ use super::record_check::{InboxPart, InvocationPlaces, StoreCells};
 use super::record_aux_inputs::AuxiliaryInputTables;
 use super::record_feed::FeedAt;
 use super::record_group_lists::GroupsListPlan;
-use super::record_lens_before::LensBeforePlan;
+use super::record_numbers::NumbersPlan;
 use super::record_picks::PicksAt;
 use super::record_reads::{check_reads, extreme};
 use super::record_window::WindowWritePlan;
@@ -341,10 +341,10 @@ pub struct PlanBlockWriter {
     /// `for_plan` says nothing of them: the plan's facts say what is in them, and are checked on
     /// each finished block.
     pub groups_plan: Vec<GroupsListPlan>,
-    /// How long each request was before the record, for a plan that counts by it what it leaves in
-    /// the pages (`record_lens_before`). As with the groups, the plan's facts say what is in it,
+    /// The tables that go by the numbers of the batch alone (`record_numbers`): closed blocks, and
+    /// the rows that a step picks out. As with the groups, the plan's facts say what is in them,
     /// and are checked on each finished block.
-    pub lens_before_plan: Vec<LensBeforePlan>,
+    pub numbers_plan: Vec<NumbersPlan>,
     /// Each word that takes a constant. No other writer fills a byte of such a word.
     pub consts_plan: Vec<ConstWriteSpec>,
 }
@@ -1306,7 +1306,7 @@ pub fn open_tables_writer(
             )?,
             windows_plan: Vec::new(),
             groups_plan: Vec::new(),
-            lens_before_plan: Vec::new(),
+            numbers_plan: Vec::new(),
             runs_plan: RunsWritePlan { lists: Vec::new(), tables: Vec::new() },
             beside_plan: Vec::new(),
             consts_plan: Vec::new(),
@@ -1315,9 +1315,9 @@ pub fn open_tables_writer(
 }
 
 /// **The writer `w` with all that the plan's reads name beside its tables**: the words of a window,
-/// the groups, the older lengths, the lists of blocks, the lists that divide the requests, and the
-/// constants. `beside` has the columns that a plugin's writer fills. Refused by name: a plan that
-/// reads a word of an inbox that no writer fills, or whose reads cannot be placed.
+/// the groups, the numbers of the batch, the lists of blocks, the lists that divide the requests,
+/// and the constants. `beside` has the columns that a plugin's writer fills. Refused by name: a
+/// plan that reads a word of an inbox that no writer fills, or whose reads cannot be placed.
 pub fn with_reads(
     d: &DeploymentData,
     q: usize,
@@ -1337,7 +1337,7 @@ pub fn with_reads(
     let found = check_reads(d, q, places, &w, beside)?;
     w.windows_plan = found.windows;
     w.groups_plan = found.groups;
-    w.lens_before_plan = found.lens_before;
+    w.numbers_plan = found.numbers;
     w.runs_plan = found.runs;
     w.beside_plan = found.beside;
     w.consts_plan = found.consts;

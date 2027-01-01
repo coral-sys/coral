@@ -1,0 +1,12 @@
+# Control: Of the arguments only the first is dealt to the chips, and that is said to be all.
+[planted_features.expect."PF-coral-backend-compiled.mut-deals-the-arguments-of-one"]
+site = "std/backends/compiled/src/seam/memory/launch/request.rs::RangeContents::takes_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-deals-the-arguments-of-one".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/request.rs"
+fn = "takes_of"
+replace = '''
+        while i < sources.len()
+'''
+with = '''
+        while i < sources.len() && i < 1
+'''

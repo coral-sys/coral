@@ -1,0 +1,8 @@
+# Control: a kept row is told for one of no number only where every power byte says so. Verus refuses is_sick.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-none-only-if-all-are"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::is_sick"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-none-only-if-all-are".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "is_sick"
+replace = 'b.reduce(Fold::Maximum, is_none, &[1])?'
+with = 'b.reduce(Fold::Minimum, is_none, &[1])?'

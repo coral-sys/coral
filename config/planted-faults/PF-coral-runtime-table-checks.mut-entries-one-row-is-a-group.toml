@@ -1,0 +1,8 @@
+# Control: a small request has a group too, and stands in both lists.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-one-row-is-a-group"]
+site = "runtime/table-checks/src/staged_facts/kept_block/entries.rs::count_entries"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-one-row-is-a-group".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/entries.rs"
+fn = "count_entries"
+replace = 'EntryList::Groups(k, small) => if count > small as usize {'
+with = 'EntryList::Groups(k, _) => if count > 0 {'

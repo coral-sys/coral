@@ -1,0 +1,8 @@
+# Control: a join for some items takes parts that go by another list than it does. Verus refuses check_joined_one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-of-another-lists-rows"]
+site = "std/lowerings/stablehlo/src/checked/for_some/joined.rs::check_joined_one"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-of-another-lists-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/joined.rs"
+fn = "check_joined_one"
+replace = 't.which.0 != s.which.0 || '
+with = ''

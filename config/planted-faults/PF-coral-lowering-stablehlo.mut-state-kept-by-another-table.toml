@@ -1,0 +1,8 @@
+# Control: the kept inputs may be taken out by another table than the call's. Verus refuses find_kept.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-kept-by-another-table"]
+site = "std/lowerings/stablehlo/src/checked/carried.rs::find_kept"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-kept-by-another-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried.rs"
+fn = "find_kept"
+replace = 'if requests != s.requests || from.0 != s.operands.from.0 {'
+with = 'if requests != s.requests {'

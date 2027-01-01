@@ -625,6 +625,8 @@ fn the_tiny_model_builds_on_two_devices() {
     let p = build(
         PlanLayout {
             own_rows: coral_planner_lm::plan::OwnRows::default(),
+            whole_arrays: false,
+            order: vec![],
             graph: &g,
             reference_graph: g1,
             policy,

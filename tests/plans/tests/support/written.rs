@@ -10,11 +10,13 @@ use coral_runtime_table_checks::served_list::{cells_of_stores, named_of, tables_
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_table_checks::staged_facts::kept_block::kept::BlockColumns;
 use coral_runtime_table_checks::staged_facts::FactCause;
-use coral_runtime_table_checks::staged_facts::opened::open_plan;
+use coral_runtime_table_checks::staged_facts::kept_block::step::{BlockBuilder, BlockBuilderFault};
+use coral_runtime_table_checks::staged_facts::opened::{open_plan, OpenedPlan};
 use coral_runtime_table_checks::staged_facts::record_check::InvocationPlaces;
 use coral_runtime_table_checks::staged_facts::record_leaves::leaf_places;
 use coral_runtime_table_checks::staged_facts::record_open_stores::open_stores;
-use coral_runtime_table_checks::staged_facts::record_params::InvocationParams;
+use coral_runtime_table_checks::staged_facts::record_params::{InvocationParams, ParamNames};
+use coral_runtime_table_checks::staged_facts::record_states::CellBuffers;
 use coral_runtime_table_checks::staged_facts::record_uploads::{
     open_uploads, BlockUpload, BlockUploads, UploadFault,
 };
@@ -32,6 +34,7 @@ use coral_graph_ir::list;
 use coral_plan_ir::plugin::codec::CodecList;
 use coral_plan_ir::plugin::library::formats;
 use coral_graph_rewrites::derived::derive_expansions;
+use coral_plan_units::key_forms::KeyParts;
 use coral_plan_units::key_plans::check_key_forms;
 use coral_plan_dataflow::stores::KeepsStores;
 use coral_test_plans::read::{ReadPlan, ReadPlans};
@@ -46,6 +49,32 @@ pub type Codecs = list![Bf16, F32, I32, I64, U32];
 pub fn serving(p: &ReadPlans) -> Vec<usize> {
     let served = |(i, o): (usize, &ReadPlan)| matches!(o.role, PlanRole::Serving(_)).then_some(i);
     p.plans.iter().enumerate().filter_map(served).collect()
+}
+
+/// What a server finds of the whole deployment once, before it opens the plans one by one. Over the
+/// 40 plans of Gemma 3 27B with pictures it is dear, so who asks many plans makes it once.
+pub struct OfAllPlans {
+    keys: KeyParts,
+    cells: CellBuffers,
+    buffer_part: Option<u64>,
+}
+
+/// [`OfAllPlans`] of `d`, for a server with library `L`.
+///
+/// # Errors
+/// What refused the deployment.
+pub fn of_all_plans<L: SessionLibrary>(d: &DeploymentData) -> Result<OfAllPlans, String> {
+    let text = |e: &dyn Debug| format!("the deployment: {e:?}");
+    let (names, t) =
+        derive_expansions(&d.reference_graph, &d.cert, &mut 0).map_err(|e| text(&e))?;
+    let keys = check_key_forms(d, &names, &t, &mut 0)
+        .map_err(|e| text(&e))?
+        .parts;
+    Ok(OfAllPlans {
+        cells: cells_of_stores::<<L as SessionLibrary>::Kinds>(d, &keys),
+        buffer_part: buffer_part_param_of(d).map_err(|e| text(&e))?,
+        keys,
+    })
 }
 
 /// In how many of the library's own stores plan `q` keeps states, as verified startup counts them.
@@ -100,7 +129,7 @@ pub fn asked_by<L: SessionLibrary, C: CodecList>(
     d: &DeploymentData,
     q: usize,
 ) -> Result<usize, String> {
-    let (.., r) = theorem_by::<L, C>(d, q)?;
+    let (.., r) = theorem_by::<L, C>(d, q, &of_all_plans::<L>(d)?)?;
     r.map(|(w, _)| w.asked.len()).map_err(|e| told(d, q, &e))
 }
 
@@ -124,16 +153,22 @@ pub fn placed_by<L: SessionLibrary, C: CodecList>(
     d: &DeploymentData,
     q: usize,
 ) -> Result<Placed, String> {
-    let (places, params, writer, r) = theorem_by::<L, C>(d, q)?;
-    let r = r.and_then(|(w, units)| match w.asked.first() {
+    let (places, params, writer, r) = theorem_by::<L, C>(d, q, &of_all_plans::<L>(d)?)?;
+    Ok((places, params, writer, r.and_then(by_laws_alone)))
+}
+
+/// The theorem, if it leaves no fact to be worked out on every block; else the first such fact.
+pub fn by_laws_alone(
+    (w, units): (PlanBlockProof, Vec<usize>),
+) -> Result<PlanBlockProof, BlockProofFault> {
+    match w.asked.first() {
         Some(&(x, fact)) => Err(BlockProofFault::Upload(UploadFault {
             unit: units[x],
             fact,
             cause: FactCause::NotProved,
         })),
         None => Ok(w),
-    });
-    Ok((places, params, writer, r))
+    }
 }
 
 /// A plan as a server opens it: its writer, its uploads, its parameters, and what verified startup
@@ -142,6 +177,7 @@ pub struct Whole {
     pub writer: PlanBlockWriter,
     pub list: Vec<BlockUpload>,
     pub params: InvocationParams,
+    pub places: InvocationPlaces,
     pub plan: Result<PlanBlockProof, BlockProofFault>,
 }
 
@@ -153,54 +189,99 @@ pub fn opened_whole<L: SessionLibrary, C: CodecList>(
     d: &DeploymentData,
     q: usize,
 ) -> Result<Whole, String> {
-    let (places, params, writer, r) = theorem_by::<L, C>(d, q)?;
+    let (places, params, writer, r) = theorem_by::<L, C>(d, q, &of_all_plans::<L>(d)?)?;
     let list = open_uploads(d, q, &places, &mut CopyChains::of_plan(d, q), &mut 0)
         .map_err(|e| format!("plan {q}: {e:?}"))?;
     Ok(Whole {
         writer,
         list,
         params,
+        places,
         plan: r.map(|(w, _)| w),
     })
 }
 
-/// Plan `q`'s writer's theorem as a server asks for it, and the unit of each upload.
-fn theorem_by<L: SessionLibrary, C: CodecList>(
+/// What verified startup has of a plan when it asks for its writer.
+struct AtWriter<'a> {
+    places: &'a InvocationPlaces,
+    facts: &'a OpenedPlan,
+    entry: &'a [AssertData],
+    names: (&'a ParamNames, usize, &'a [NodeIx]),
+    leaves: &'a [(u64, usize)],
+    uploads: &'a BlockUploads<'a>,
+}
+
+/// Plan `q`'s writer and its uploads, and what `ask` says of them as a server asks it.
+fn at_writer<C: CodecList, R>(
     d: &DeploymentData,
     q: usize,
-) -> Result<Asked, String> {
+    (places, params): (&InvocationPlaces, &InvocationParams),
+    ask: impl FnOnce(&mut PlanBlockWriter, &AtWriter<'_>) -> R,
+) -> Result<(PlanBlockWriter, Vec<BlockUpload>, R), String> {
     let text = |e: &dyn Debug| format!("plan {q}: {e:?}");
-    let plan = &d.plans[q];
-    let (places, params) = places_by::<L>(d, q)?;
+    let entry = &d.plans[q].entry;
     let codecs = formats::<(), C>(d).ok_or("a codec without a format")?;
-    let facts = open_plan(
-        &plan.entry,
-        &d.reference_graph,
-        &codecs,
-        Ghost::assume_new(),
-    )
-    .map_err(|x| text(&x))?;
-    let writer = open_block_writer(d, q, &places, &facts).map_err(|e| text(&e))?;
-    let list = open_uploads(d, q, &places, &mut CopyChains::of_plan(d, q), &mut 0)
-        .map_err(|e| text(&e))?;
-    let uploads = BlockUploads {
-        contracts: &d.contracts,
-        list: &list,
-    };
+    let facts =
+        open_plan(entry, &d.reference_graph, &codecs, Ghost::assume_new()).map_err(|x| text(&x))?;
+    let mut writer = open_block_writer(d, q, places, &facts).map_err(|e| text(&e))?;
+    let list =
+        open_uploads(d, q, places, &mut CopyChains::of_plan(d, q), &mut 0).map_err(|e| text(&e))?;
     let tied = place_leaves(d);
-    let names = (&params.names, plan.frame.params.len(), tied.as_slice());
-    let r = open_written::<NoWriter>(
-        &writer,
-        &places,
-        &facts,
-        &plan.entry,
-        names,
-        &leaf_places(&plan.entry, &facts),
-        (&uploads, None),
+    let said = ask(
+        &mut writer,
+        &AtWriter {
+            places,
+            facts: &facts,
+            entry,
+            names: (&params.names, d.plans[q].frame.params.len(), &tied),
+            leaves: &leaf_places(entry, &facts),
+            uploads: &BlockUploads {
+                contracts: &d.contracts,
+                list: &list,
+            },
+        },
     );
+    Ok((writer, list, said))
+}
+
+/// Plan `q`'s writer's theorem as a server asks for it, and the unit of each upload. `all`:
+/// [`of_all_plans`] of `d`.
+///
+/// # Errors
+/// What refused the plan before the theorem was asked.
+pub fn theorem_by<L: SessionLibrary, C: CodecList>(
+    d: &DeploymentData,
+    q: usize,
+    all: &OfAllPlans,
+) -> Result<Asked, String> {
+    let (places, params) = places_by::<L>(d, q, all)?;
+    let (writer, list, r) = at_writer::<C, _>(d, q, (&places, &params), |w, x| {
+        let of = (x.uploads, None);
+        open_written::<NoWriter>(w, x.places, x.facts, x.entry, x.names, x.leaves, of)
+    })?;
     let units = list.iter().map(|x| x.unit).collect();
     let r = r.map(|w| (w, units));
     Ok((places, params, writer, r))
+}
+
+/// **Plan `q` opened for its blocks by the call that a start makes** (`BlockBuilder::open`), with
+/// its writer as `change` leaves it. `all`: [`of_all_plans`] of `d`.
+///
+/// # Errors
+/// What refused the plan before that call.
+pub fn side_with<L: SessionLibrary, C: CodecList>(
+    d: &DeploymentData,
+    q: usize,
+    all: &OfAllPlans,
+    change: impl FnOnce(&mut PlanBlockWriter),
+) -> Result<Result<BlockBuilder<NoWriter>, BlockBuilderFault>, String> {
+    let (places, params) = places_by::<L>(d, q, all)?;
+    let (.., side) = at_writer::<C, _>(d, q, (&places, &params), |w, x| {
+        change(w);
+        let of = (x.uploads, None);
+        BlockBuilder::open(w, x.places, x.facts, x.entry, x.names, x.leaves, of)
+    })?;
+    Ok(side)
 }
 
 /// The places of plan `q`, with the tables of its stores, and its parameters.
@@ -210,15 +291,14 @@ fn theorem_by<L: SessionLibrary, C: CodecList>(
 pub fn places_by<L: SessionLibrary>(
     d: &DeploymentData,
     q: usize,
+    OfAllPlans {
+        keys,
+        cells,
+        buffer_part,
+    }: &OfAllPlans,
 ) -> Result<(InvocationPlaces, InvocationParams), String> {
     let text = |e: &dyn Debug| format!("plan {q}: {e:?}");
     let plan = &d.plans[q];
-    let (names, t) =
-        derive_expansions(&d.reference_graph, &d.cert, &mut 0).map_err(|e| text(&e))?;
-    let keys = check_key_forms(d, &names, &t, &mut 0)
-        .map_err(|e| text(&e))?
-        .parts;
-    let cells = cells_of_stores::<<L as SessionLibrary>::Kinds>(d, &keys);
     let places = places_and_left::<<L as KeepsStores>::Stores>(
         d,
         q,
@@ -227,7 +307,7 @@ pub fn places_by<L: SessionLibrary>(
         &mut 0,
     )
     .map_err(|e| text(&e))?;
-    let named = named_of::<<L as SessionLibrary>::Kinds>(d, &keys, q, &cells);
+    let named = named_of::<<L as SessionLibrary>::Kinds>(d, keys, q, cells);
     let recurrent_states = named.tables.iter().flatten().count();
     if recurrent_states > 1 {
         return Err(format!(
@@ -244,10 +324,27 @@ pub fn places_by<L: SessionLibrary>(
         &mut 0,
     )
     .map_err(|e| text(&e))?;
-    let buffer_part = buffer_part_param_of(d).map_err(|e| text(&e))?;
-    let params = open_params(plan, &keys, &places, InvocationKind::Tokens, buffer_part)
+    let params = open_params(plan, keys, &places, InvocationKind::Tokens, *buffer_part)
         .map_err(|e| text(&e))?;
     Ok((places, params.ok_or("a plan without steps")?))
+}
+
+/// The writer of plan `q`, as a server finds it. `all`: [`of_all_plans`] of `d`.
+///
+/// # Errors
+/// What refused the plan before.
+pub fn writer_with<L: SessionLibrary, C: CodecList>(
+    d: &DeploymentData,
+    q: usize,
+    all: &OfAllPlans,
+) -> Result<PlanBlockWriter, String> {
+    let text = |e: &dyn Debug| format!("plan {q}: {e:?}");
+    let (places, _) = places_by::<L>(d, q, all)?;
+    let codecs = formats::<(), C>(d).ok_or("a codec without a format")?;
+    let entry = &d.plans[q].entry;
+    let facts =
+        open_plan(entry, &d.reference_graph, &codecs, Ghost::assume_new()).map_err(|x| text(&x))?;
+    open_block_writer(d, q, &places, &facts).map_err(|e| text(&e))
 }
 
 /// `l` in words: `d` is a coordinate, `p` a parameter.
@@ -331,8 +428,9 @@ pub fn without_columns_by<L: SessionLibrary, C: CodecList>(
     p: &ReadPlans,
 ) -> Result<Vec<String>, String> {
     let mut why = Vec::new();
+    let all = of_all_plans::<L>(&p.deployment)?;
     for q in serving(p) {
-        let writer = opened_by::<L, C>(&p.deployment, q)?.0;
+        let (_, _, writer, _) = theorem_by::<L, C>(&p.deployment, q, &all)?;
         why.extend(has_no_columns(&writer).map(|e| format!("plan {q}: {e}")));
     }
     Ok(why)
@@ -348,7 +446,7 @@ pub type Placed = (
 
 /// [`Placed`] as a server asks for it: with the theorem stand the units of the plan's uploads, by
 /// which `PlanBlockProof::asked` names a fact.
-type Asked = (
+pub type Asked = (
     InvocationPlaces,
     InvocationParams,
     PlanBlockWriter,
@@ -372,8 +470,10 @@ pub fn all(p: &ReadPlans) -> Result<Opened, String> {
 /// What refused a plan before that.
 pub fn all_by<L: SessionLibrary, C: CodecList>(p: &ReadPlans) -> Result<Opened, String> {
     let (mut shown, mut why) = (Vec::new(), Vec::new());
+    let all = of_all_plans::<L>(&p.deployment)?;
     for q in serving(p) {
-        match opened_by::<L, C>(&p.deployment, q)?.1 {
+        let (.., r) = theorem_by::<L, C>(&p.deployment, q, &all)?;
+        match r.and_then(by_laws_alone) {
             Ok(w) => shown.push((q, w)),
             Err(e) => why.push(format!("plan {q}: {}", told(&p.deployment, q, &e))),
         }

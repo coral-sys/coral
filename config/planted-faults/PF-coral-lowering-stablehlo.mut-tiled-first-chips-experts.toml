@@ -1,0 +1,8 @@
+# Control: every chip's words name the first chip's experts. Verus refuses words_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-first-chips-experts"]
+site = "std/lowerings/stablehlo/src/checked/rounded_experts.rs::words_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-first-chips-experts".edit]]
+file = "std/lowerings/stablehlo/src/checked/rounded_experts.rs"
+fn = "words_on"
+replace = 'let first = chip.checked_mul(words[10])?.checked_add(words[9])?;'
+with = 'let first = words[9];'

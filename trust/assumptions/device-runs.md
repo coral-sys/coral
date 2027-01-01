@@ -42,6 +42,19 @@ group. Unless the session began an abort, two things hold: no part of it ends be
 no part of that call reads or writes the call's bytes on that GPU. We found no text of the vendor that says either in words. The first has a
 reason: the result on each GPU needs bytes of every other GPU. What holds after an abort: assumption `simt-launch`.
 
+**A device that runs compiled programs** (a TPU behind the PJRT library, `std/backends/compiled`). The five rows are to be read of it so, and what each rests on is said in the premises of `std/drivers/pjrt`, each as promised, measured or not shown:
+- *Its calls* are the bringing of an array, the execution of a program on all chips of the mesh, and a read-back. The bringing of an array has no entry in the record: an upload is over for the record when the host holds its bytes, and a copy to a chip is work of the backend's own that changes no byte of the memory. The mesh is one device with one queue. It captures no graph and the plan gives it no collective: what the chips send each other
+  happens inside a program and is in no record.
+- *Its memory* is that of the session's ranges: each byte is that of the newest array laid over it (`mem_of` in `std/backends/compiled-model/src/laid.rs`), and zero where none was laid. This is how the record is to be read, and it is no belief about the library. Where an array lies on a chip is nobody's to say. So "memory changes only by the calls in the logs"
+  speaks of arrays that a program took for good, or gave, and of the host's own copies, and not of addresses.
+- *Order.* The record has the calls in the order in which they were made. A call starts when the arrays that it takes are there, so the chips may work on a read-back and on the next program at the same time, and two programs that share no array may overlap. The trace writes them one after another, in the order of the record. That gives the same bytes: a program gets the arrays as
+  the calls before it left them, and one that takes an array for good waits for the programs and the read-backs that still use it (`pjrt-order`: measured, and the library's header does not say it).
+- *An end* is told by the library's event of that call and chip, without an error (`pjrt-done`). That every chip has told it, and that it is given on only when every earlier call of the record has ended so, is checked and not believed (`TpuDriver::wait`, `DeviceStory::tell_end`).
+- *There is no abort.* An execution, a copy to a chip or a read-back whose call gives an error may have begun. From then on the handle is not used, no end is told and no byte is read (checked: `DeviceOwner::submit`, `DeviceOwner::send`, `DeviceOwner::read`, `DeviceStory::ask`). What was in flight then is not covered. A call that does not come back ends the process.
+- *Who makes the device:* the target's opener alone (`std/devices/tpu-vendor`), and rule `compiled-device-makers` holds that, as `simt-device-makers` does for the GPUs. The binding's own smoke test, which no server links, opens the library too. That the server is the only program on the chips is believed.
+- *Our own part* is checked: that each launch, upload and read-back is written down as what it was, and an end only behind the driver's word for it (`std/backends/compiled`).
+What was seen of it is said in those rows. None of the probes in the table above ran on such a device.
+
 **Limits.** What the early parts of a collective stored before its last part started is in no trace. A collective that fails while its
 event completes gives a `Done` for wrong bytes (assumption `observe-done`). That an ended half of a collective is left alone was seen only as the
 two GPUs happened to run: no probe held one GPU's half back until the other GPU had gone on. No captured all-gather was left half done.

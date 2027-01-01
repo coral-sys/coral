@@ -1,0 +1,8 @@
+# Control: Nobody asks what words a table has.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-table-words-unasked"]
+site = "std/backends/compiled-fit/src/formats.rs::check_formats"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-table-words-unasked".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "check_formats"
+replace = 'if !check_reads(f, at, &taken, e) {'
+with = 'if false && !check_reads(f, at, &taken, e) {'

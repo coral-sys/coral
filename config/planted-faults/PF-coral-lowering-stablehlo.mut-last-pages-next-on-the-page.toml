@@ -1,0 +1,8 @@
+# Control: Each place of a page that was fetched has the numbers of the place behind it. Verus refuses lemma_one_in_pages.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-pages-next-on-the-page"]
+site = "std/lowerings/stablehlo/src/proofs/last_pages.rs::lemma_one_in_pages"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-pages-next-on-the-page".edit]]
+file = "std/lowerings/stablehlo/src/proofs/last_pages.rs"
+fn = "takes_pages"
+replace = '+ k % z.lists.page'
+with = '+ (k + 1) % z.lists.page'

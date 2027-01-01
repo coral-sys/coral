@@ -1,0 +1,12 @@
+# Control: Two formats of as many bytes have one number, so an array of the one is taken for the other.
+[planted_features.expect."PF-coral-backend-compiled-driver.mut-gives-two-formats-one-number"]
+site = "std/backends/compiled-driver/src/arrays.rs::number_of"
+[[planted_features.expect."PF-coral-backend-compiled-driver.mut-gives-two-formats-one-number".edit]]
+file = "std/backends/compiled-driver/src/arrays.rs"
+fn = "number_of"
+replace = '''
+Element::F16 => 9,
+'''
+with = '''
+Element::F16 => 8,
+'''

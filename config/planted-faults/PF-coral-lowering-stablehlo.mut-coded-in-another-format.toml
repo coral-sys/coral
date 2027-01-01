@@ -1,0 +1,8 @@
+# Control: The codes are taken to read as the 8-bit floats by any codec that is of a format. Verus refuses find_bytes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-in-another-format"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::find_bytes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-in-another-format".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "find_bytes"
+replace = 'Some(Element::F8E4M3Fn)'
+with = 'Some(_)'

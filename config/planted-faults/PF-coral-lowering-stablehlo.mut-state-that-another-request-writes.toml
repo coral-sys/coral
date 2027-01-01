@@ -1,0 +1,8 @@
+# Control: the contract may let a request start from a unit that another one writes, where its number is the larger one. Verus refuses check_states.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-that-another-request-writes"]
+site = "std/lowerings/stablehlo/src/checked/carried/facts.rs::check_states"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-that-another-request-writes".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/facts.rs"
+fn = "check_states"
+replace = 'if !asks_apart(facts, &written, &up) || !asks_apart(facts, &written, &down) {'
+with = 'if !asks_apart(facts, &written, &up) {'

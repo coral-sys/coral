@@ -113,6 +113,69 @@ proof fn lemma_empty_history_output<S>(x: RuleShape, w: Served, q: ReqId)
     lemma_first_empty::<S>(q);
 }
 
+/// The first `n` steps of the last entry are the request's own, and each ran and gave its output.
+proof fn lemma_run_gave<S>(x: RuleShape, w: Served, h: Deliveries<S>, n: nat)
+    requires
+        h.len() > 0 && stream_ok(x, w, h) && steps_owned(w.m, h),
+        1 <= n <= h.last().commit.steps.len(),
+    ensures
+        ({
+            let (c, o) = (
+                h.last().commit.steps.take(n as int),
+                h.last().commit.outs.take(n as int),
+            );
+            &&& c.len() == n && o.len() == n
+            &&& forall|i: int|
+                0 <= i < c.len() ==> w.m[h.last().req].own.contains(#[trigger] c[i])
+                    && x.valid.contains(o[i]) && gave(w, x.links, c[i], o[i])
+        }),
+{
+    let (s, e) = (h.last(), h.len() - 1);
+    let (c, o) = (s.commit.steps.take(n as int), s.commit.outs.take(n as int));
+    assert(entry_ok(x, w, h, e) && link_ok(x, w, h, e));
+    assert forall|i: int| 0 <= i < c.len() implies w.m[s.req].own.contains(#[trigger] c[i])
+        && x.valid.contains(o[i]) && gave(w, x.links, c[i], o[i]) by {
+        lemma_step_gave(x, w, h, e, i);
+    }
+}
+
+/// Each of these steps but the first goes on from the one before it.
+proof fn lemma_run_goes_on<S>(x: RuleShape, w: Served, h: Deliveries<S>, n: nat)
+    requires
+        h.len() > 0 && stream_ok(x, w, h),
+        1 <= n <= h.last().commit.steps.len(),
+    ensures
+        ({
+            let (c, o) = (
+                h.last().commit.steps.take(n as int),
+                h.last().commit.outs.take(n as int),
+            );
+            forall|i: int|
+                0 < i < c.len() ==> coral_spec::serving::session::goes_on(
+                    w,
+                    x.links,
+                    #[trigger] c[i],
+                    c[i - 1],
+                    o[i - 1],
+                )
+        }),
+{
+    let s = h.last();
+    let (c, o) = (s.commit.steps.take(n as int), s.commit.outs.take(n as int));
+    assert(within_chain(x.links, w, s) && s.commit.steps.len() == s.commit.outs.len()) by {
+        assert(entry_ok(x, w, h, h.len() - 1));
+    }
+    assert forall|i: int| 0 < i < c.len() implies coral_spec::serving::session::goes_on(
+        w,
+        x.links,
+        #[trigger] c[i],
+        c[i - 1],
+        o[i - 1],
+    ) by {
+        lemma_goes_on(x, w, s.commit.steps[i], s.commit.steps[i - 1], s.commit.outs[i - 1]);
+    }
+}
+
 /// The first `n` steps of the last entry extend the request's chain before it: they are steps of
 /// its own that ran, each computed on the token before it.
 proof fn lemma_chain_grows<S>(
@@ -139,27 +202,13 @@ proof fn lemma_chain_grows<S>(
             outs + h.last().commit.outs.take(n as int),
         ),
 {
-    let (s, e) = (h.last(), h.len() - 1);
-    let (c1, o1) = (s.commit.steps.take(n as int), s.commit.outs.take(n as int));
-    assert(entry_ok(x, w, h, e) && link_ok(x, w, h, e));
+    let (c1, o1) = (h.last().commit.steps.take(n as int), h.last().commit.outs.take(n as int));
+    lemma_run_gave(x, w, h, n);
+    lemma_run_goes_on(x, w, h, n);
     assert(chain_ok(w, x.links, x.valid, q, c, outs)) by {
         reveal(on_chain::<()>);
     }
     lemma_starts_or_goes_on(x, w, h, q, c, outs);
-    assert forall|i: int| 0 <= i < c1.len() implies w.m[q].own.contains(#[trigger] c1[i])
-        && x.valid.contains(o1[i]) && gave(w, x.links, c1[i], o1[i]) by {
-        lemma_step_gave(x, w, h, e, i);
-    }
-    assert forall|i: int| 0 < i < c1.len() implies coral_spec::serving::session::goes_on(
-        w,
-        x.links,
-        #[trigger] c1[i],
-        c1[i - 1],
-        o1[i - 1],
-    ) by {
-        assert(within_chain(x.links, w, s));
-        lemma_goes_on(x, w, s.commit.steps[i], s.commit.steps[i - 1], s.commit.outs[i - 1]);
-    }
     if c.len() > 0 {
         lemma_goes_on(x, w, c1[0], c.last(), outs.last());
     }

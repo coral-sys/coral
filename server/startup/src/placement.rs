@@ -4,6 +4,7 @@
 //! what the load plan takes of host memory ([`load_takes`]).
 use crate::uses::{restored_bytes, value};
 use coral_plan_schema::data::{DeploymentWire, LinearWire, PlanWire};
+use coral_plan_schema::ids::BufferIxWire;
 use coral_plan_schema::model::{CheckpointTensorWire, WeightSourceWire};
 use coral_plan_schema::planned::{
     fact_buffers, BufferContent, PlanPurpose, PlanUse, PlanUses, PlannedBuffer,
@@ -72,6 +73,71 @@ pub struct LoadTakes {
     /// beside it ([`MultiGpu::opening_bytes`](crate::MultiGpu::opening_bytes)). 0 on one GPU, which
     /// opens none.
     pub opening: u64,
+    /// Where the card's driver takes each weight as a copy of its own: the bytes of [`load_held`],
+    /// which stand in place of `staged`, `largest_transient_slot_bytes` and `rings`. `None`: the
+    /// slots are pinned memory, and those three count.
+    pub held: Option<u64>,
+}
+
+/// **What a card's driver holds of a load in the host's memory**, where it takes each weight as a
+/// copy of its own and gives that back once the card has it
+/// ([`Card::load_holds`](crate::Card::load_holds)).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct LoadHolds {
+    /// The most bytes that the driver holds of longer copies on their way, each of them twice until
+    /// the card has it. Before one that would pass this the load waits, until nothing else is on
+    /// its way if it passes it alone.
+    pub on_the_way: u64,
+    /// A copy with fewer bytes stays for as long as the server runs.
+    pub keeps_below: u64,
+    /// The bytes that the server itself has beside the checkpoint's files and those copies.
+    pub server: u64,
+}
+
+impl LoadHolds {
+    /// The most bytes that the host has at once of the longer copies `long`: those on their way,
+    /// and those whose pieces come meanwhile. No copy is there more than twice.
+    fn most_on_the_way(&self, long: LongCopies) -> u64 {
+        let going = self.on_the_way.max(long.longest.saturating_mul(2));
+        let all = long.all.saturating_mul(2);
+        all.min(going.saturating_add(long.open))
+    }
+}
+
+/// The copies of a load that do not stay with the driver, in bytes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+struct LongCopies {
+    all: u64,
+    longest: u64,
+    /// The most that are begun and not whole at the same time, each counted whole. A plan that
+    /// brings one after another has the longest here; one that goes layer by layer through arrays
+    /// of all layers has them all.
+    open: u64,
+}
+
+impl LongCopies {
+    /// Of copies, each its bytes and the units that bring its first and its last piece.
+    fn of(copies: &[(u64, [usize; 2])]) -> LongCopies {
+        let mut ends: Vec<(usize, bool, u64)> = vec![];
+        for (bytes, [first, last]) in copies {
+            ends.extend([(*first, false, *bytes), (*last, true, *bytes)]);
+        }
+        // Of one unit, what begins there comes before what ends.
+        ends.sort_unstable();
+        let mut long = LongCopies::default();
+        let mut open = 0u64;
+        for (_, over, bytes) in ends {
+            if over {
+                open -= bytes;
+                continue;
+            }
+            open += bytes;
+            long.all += bytes;
+            long.longest = long.longest.max(bytes);
+            long.open = long.open.max(open);
+        }
+        long
+    }
 }
 
 /// The bytes of the ring that a GPU's one-copy slots go through
@@ -85,6 +151,21 @@ impl LoadTakes {
     /// The bytes that are pinned during the load, with the host cache, which stays pinned after it.
     pub(crate) fn pinned(&self) -> Option<u64> {
         self.staged.checked_add(self.rings)?.checked_add(self.kept)
+    }
+
+    /// The bytes that a load of `files` has at once where the card's driver says what it holds:
+    /// the files, the scales, what the driver and the server hold, and the host cache. `None`: the
+    /// driver says nothing. Refused: a sum over 64 bits.
+    pub fn at_once(&self, files: &[u64]) -> Result<Option<u64>, String> {
+        let Some(held) = self.held else {
+            return Ok(None);
+        };
+        [self.made, held, self.kept]
+            .iter()
+            .chain(files)
+            .try_fold(0u64, |sum, n| sum.checked_add(*n))
+            .map(Some)
+            .ok_or_else(|| "the load takes over 2^64 bytes of host memory".to_string())
     }
 }
 
@@ -173,7 +254,106 @@ pub fn load_takes(
         rings,
         kept,
         opening: 0,
+        // The caller knows the card, and sets this too.
+        held: None,
     })
+}
+
+/// **What the load plan of `d` takes of host memory where the card's driver holds it as `holds`
+/// says**, beside the checkpoint's files and the scales. An allocation of weights goes to the card
+/// whole, as one array, though its bytes may come in several upload slots. So this counts every
+/// slot shorter than `keeps_below`, which may stay; of the allocations that are not shorter those
+/// on their way ([`LoadHolds::on_the_way`]) and those that are begun and not whole, in the order in
+/// which the load plan brings them; whatever else of the plan's frame is on the host; and the
+/// server itself. The arguments are those of [`load_takes`]. Refused: plans without a load plan, a
+/// long allocation of weights of which it does not bring every byte, and a sum over 64 bits.
+pub fn load_held(
+    d: &DeploymentWire,
+    uses: &PlanUses,
+    sizing: &[i64],
+    gpus: &[u64],
+    holds: LoadHolds,
+) -> Result<u64, String> {
+    let load = uses.load_plan as usize;
+    let (plan, of_load) = d
+        .plans
+        .get(load)
+        .zip(uses.plans.get(load))
+        .ok_or("the plans have no load plan")?;
+    let frame = &plan.frame;
+    let bytes = |tiles: &[LinearWire]| tiles.iter().map(|t| value(t, sizing) as u64).sum::<u64>();
+    let host: u64 = frame
+        .allocs
+        .iter()
+        .filter(|a| !gpus.contains(&a.device))
+        .map(|a| bytes(&a.tiles))
+        .sum();
+    let of = |b: BufferIxWire| {
+        let buffer = &frame.buffers[b.0 as usize];
+        let tiles = &frame.allocs[buffer.alloc as usize].tiles;
+        bytes(&tiles[buffer.first as usize..(buffer.first + buffer.count) as usize])
+    };
+    let mut whole = 0;
+    // Of each long allocation of weights: the units that bring its first and its last piece, and
+    // the slots of all.
+    let mut long: BTreeMap<u64, (Option<[usize; 2]>, BTreeSet<BufferIxWire>)> = BTreeMap::new();
+    for b in &of_load.buffers {
+        match b.holds {
+            BufferContent::WholeWeight(_) => whole += of(b.buffer),
+            BufferContent::Weight => {
+                let alloc = frame.buffers[b.buffer.0 as usize].alloc;
+                if bytes(&frame.allocs[alloc as usize].tiles) >= holds.keeps_below {
+                    long.entry(alloc).or_default();
+                }
+            }
+            _ => {}
+        }
+    }
+    for (u, unit) in plan.units.iter().enumerate() {
+        for e in &d.contracts[unit.contract.0 as usize].events {
+            for b in e.writes.iter().flat_map(|v| &v.cells).map(|c| c.buffer) {
+                let alloc = frame.buffers[b.0 as usize].alloc;
+                if let Some((pieces, slots)) = long.get_mut(&alloc) {
+                    pieces.get_or_insert([u, u])[1] = u;
+                    slots.extend(e.reads.iter().flat_map(|v| &v.cells).map(|c| c.buffer));
+                }
+            }
+        }
+    }
+    let on_host = |b: &&BufferIxWire| {
+        let alloc = frame.buffers[b.0 as usize].alloc;
+        !gpus.contains(&frame.allocs[alloc as usize].device)
+    };
+    let (mut copies, mut slots) = (vec![], 0);
+    for (alloc, (pieces, its)) in &long {
+        let pieces = pieces.ok_or("the load plan brings nothing of a weight")?;
+        let all = bytes(&frame.allocs[*alloc as usize].tiles);
+        let brought = its.iter().filter(on_host).map(|b| of(*b)).sum::<u64>();
+        // The driver sends an array early once it has every byte of it.
+        if brought < all {
+            return Err(format!(
+                "the load brings {brought} of the {all} bytes of an array of weights, which would \
+                 stay on the host whole"
+            ));
+        }
+        copies.push((all, pieces));
+        // A short piece may stay: if a program takes it alone, the driver has it as a short copy.
+        // No start sees that, so it is counted twice, here and in its array.
+        let long = its.iter().filter(on_host).map(|b| of(*b));
+        slots += long.filter(|n| *n >= holds.keeps_below).sum::<u64>();
+    }
+    let stays = host
+        .checked_sub(whole)
+        .and_then(|others| others.checked_sub(slots))
+        .ok_or("the load plan's slots are longer than its memory on the host")?;
+    [
+        stays,
+        holds.most_on_the_way(LongCopies::of(&copies)),
+        holds.server,
+    ]
+    .iter()
+    .try_fold(0u64, |sum, n| sum.checked_add(*n))
+    .ok_or_else(|| "the load takes over 2^64 bytes of host memory".to_string())
 }
 
 /// The bytes in host memory of so many pages of each store and so many states, by the host buffers
@@ -216,7 +396,7 @@ const PAGES: &str = "pages.";
 /// that the plan says lies in it. So a plan with two layers swapped has them in different pieces
 /// than the other plans. An allocation without any buffer of the plan also goes by its number: it
 /// counts as a piece of its own, never as less memory.
-fn pieces_of(d: &DeploymentWire, uses: &PlanUses, plan: usize) -> Vec<String> {
+pub(crate) fn pieces_of(d: &DeploymentWire, uses: &PlanUses, plan: usize) -> Vec<String> {
     let frame = &d.plans[plan].frame;
     let used: BTreeSet<u64> = frame.buffers.iter().map(|b| b.alloc).collect();
     let mut held: BTreeMap<u64, &PlannedBuffer> = BTreeMap::new();
@@ -231,6 +411,23 @@ fn pieces_of(d: &DeploymentWire, uses: &PlanUses, plan: usize) -> Vec<String> {
         None => format!("unnamed.{alloc}"),
     };
     (0..frame.allocs.len() as u64).map(name).collect()
+}
+
+/// What the pieces are called that only one batch uses, and that all plans share.
+pub(crate) const BATCH_OWN: &str = "a batch's own";
+
+/// Of each plan, the allocations whose bytes a later batch reads. What they are called is gathered
+/// over all plans, once.
+pub(crate) fn lasting_allocations(d: &DeploymentWire, uses: &PlanUses) -> Vec<BTreeSet<u64>> {
+    let later = found_later(d, uses);
+    let of = |(plan, u): (&PlanWire, &PlanUse)| {
+        u.buffers
+            .iter()
+            .filter(|b| of_pool(b) || later.contains(b.name.as_str()))
+            .map(|b| plan.frame.buffers[b.buffer.0 as usize].alloc)
+            .collect()
+    };
+    d.plans.iter().zip(&uses.plans).map(of).collect()
 }
 
 /// Whether the bytes of a buffer outlive a batch and its place is compared between plans: a region
@@ -261,15 +458,9 @@ pub fn check_placement(
     limit: u64,
 ) -> Result<PlannedMemory, String> {
     let mut pieces: BTreeMap<String, u64> = BTreeMap::new();
-    let later = found_later(d, uses);
     let names: Vec<Vec<String>> = (0..d.plans.len()).map(|p| pieces_of(d, uses, p)).collect();
+    let lasting = lasting_allocations(d, uses);
     for (p, plan) in d.plans.iter().enumerate() {
-        let lasts: BTreeSet<u64> = uses.plans[p]
-            .buffers
-            .iter()
-            .filter(|b| of_pool(b) || later.contains(b.name.as_str()))
-            .map(|b| plan.frame.buffers[b.buffer.0 as usize].alloc)
-            .collect();
         // What only this batch uses. The largest such allocation of every plan shares one piece,
         // the next largest another, as in the engine.
         let mut own = vec![];
@@ -287,7 +478,7 @@ pub fn check_placement(
                 .map(|t| value(t, sizing) as u64)
                 .sum::<u64>()
                 .max(1);
-            if lasts.contains(&(a as u64)) {
+            if lasting[p].contains(&(a as u64)) {
                 let e = pieces.entry(names[p][a].clone()).or_insert(0);
                 *e = (*e).max(n);
             } else {
@@ -297,7 +488,7 @@ pub fn check_placement(
         own.sort_unstable_by_key(|n| std::cmp::Reverse(*n));
         for (k, n) in own.into_iter().enumerate() {
             let e = pieces
-                .entry(format!("a batch's own, number {k}"))
+                .entry(format!("{BATCH_OWN}, number {k}"))
                 .or_insert(0);
             *e = (*e).max(n);
         }
@@ -442,4 +633,45 @@ fn lasting_for_draft_plans(d: &DeploymentWire, uses: &PlanUses) -> Result<Option
         "kept for the draft plans: {} homes, the same buffer in every plan: {names:?}",
         names.len()
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LoadHolds, LongCopies};
+
+    const GIB: u64 = 1 << 30;
+
+    /// The driver holds 4 GiB on their way. One copy of up to half of that comes beside them; a
+    /// longer one is on its way alone, twice, while the bytes of the next one come. Copies that are
+    /// fewer than that are there twice at most.
+    #[test]
+    fn a_long_copy_is_held_twice_and_the_next_one_beside_it() {
+        let holds = LoadHolds {
+            on_the_way: 4 * GIB,
+            keeps_below: 4 << 20,
+            server: 0,
+        };
+        let most = |all: u64, longest: u64| {
+            let open = longest;
+            let long = LongCopies { all, longest, open };
+            holds.most_on_the_way(long) / GIB
+        };
+        assert_eq!(most(70 * GIB, GIB), 5);
+        assert_eq!(most(70 * GIB, 2 * GIB), 6);
+        assert_eq!(most(70 * GIB, 5 * GIB), 15);
+        assert_eq!(most(GIB, GIB), 2);
+    }
+
+    /// Three arrays of two pieces each. One after another only the longest is open; layer by layer
+    /// all of them are.
+    #[test]
+    fn arrays_that_wait_for_the_last_layer_are_all_open() {
+        let open = |pieces: [[usize; 2]; 3]| {
+            let long = LongCopies::of(&[(3, pieces[0]), (5, pieces[1]), (1, pieces[2])]);
+            assert_eq!((long.all, long.longest), (9, 5));
+            long.open
+        };
+        assert_eq!(open([[1, 3], [5, 7], [9, 11]]), 5);
+        assert_eq!(open([[1, 7], [3, 9], [5, 11]]), 9);
+    }
 }

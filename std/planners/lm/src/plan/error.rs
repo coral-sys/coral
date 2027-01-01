@@ -15,6 +15,12 @@ pub enum BuildError {
         /// The numbers of GPUs that the plans are for. Empty: any number except 0.
         serves: Vec<usize>,
     },
+    /// The devices of the ranks are not numbered from 1 on without a gap, as the rows of the device
+    /// table are.
+    DeviceRows {
+        /// The device of each rank.
+        ranks: Vec<u64>,
+    },
     /// The catalog has no list of step classes for this number of GPUs of this kind.
     NoClasses {
         /// The device kind.
@@ -427,7 +433,7 @@ pub enum BuildError {
     },
     /// A node reads what is kept in a region that its kernel is not told of. A kernel is told of
     /// the node's own region, which is that of the first kept value it reads, and of one region in
-    /// another store.
+    /// another store. The other arrays of a row, which the same nodes read, stand with its first.
     ReadsAnotherLayer {
         /// The node.
         node: u64,

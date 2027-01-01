@@ -1,0 +1,8 @@
+# Control: The promise speaks of a row whose request lists a place before the window that holds no number. Verus refuses the proof that each such place is known.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-places-before-unasked"]
+site = "std/lowerings/stablehlo/src/proofs/compose.rs::lemma_request_begun"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-places-before-unasked".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "rows_of_request_whole"
+replace = ' && numbers_before_first(sem.codecs, k, ev, j)'
+with = ''

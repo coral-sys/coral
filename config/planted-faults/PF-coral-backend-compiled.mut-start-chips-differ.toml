@@ -1,0 +1,8 @@
+# Control: A program that asks for other arrays on another chip is taken with those of chip 0.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-chips-differ"]
+site = "std/backends/compiled/src/seam/programs.rs::signature"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-chips-differ".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "signature"
+replace = 'if !same_signature(&here, &first) {'
+with = 'if false && !same_signature(&here, &first) {'

@@ -1,0 +1,8 @@
+# Control: The check asks the contract's facts about slots of the table of pages. Verus refuses check_reading.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-slots-of-another-table"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_reading"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-slots-of-another-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_reading"
+replace = 'slots: slots_at.at,'
+with = 'slots: table,'

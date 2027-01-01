@@ -6,6 +6,7 @@
 )]
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::*;
 use coral_graph_ir::ids::*;
 use coral_plan_ir::ids::*;
@@ -163,7 +164,7 @@ fn fan(m: u64) -> Case {
         pick: PickData::Each,
     };
     let node = |op, inputs| ExpansionNodes {
-        subs: vec![Some(NodeData { op, inputs })],
+        subs: Places::of(vec![Some(NodeData { op, inputs })], None),
     };
     let mut nodes = vec![node(0, vec![])];
     nodes.extend((0..m).map(|_| node(1, vec![input()])));
@@ -186,7 +187,7 @@ fn fan(m: u64) -> Case {
         lens: LensData {
             expansion_lens: (0..=m)
                 .map(|_| ExpansionLens {
-                    subs: vec![E as u64],
+                    subs: Places::of(vec![E as u64], 0),
                 })
                 .collect(),
         },
@@ -426,16 +427,19 @@ fn a_unit_that_breaks_a_rule_is_refused_with_its_cause() {
     let chain = |lo: u64, pick: PickData| {
         let mut c = fan(2);
         c.k.body[1].args = vec![OperandData::Body(0)];
-        c.nodes.expansions[2].subs[0] = Some(NodeData {
-            op: 1,
-            inputs: vec![InputData {
-                source: id(1),
-                edge: 0,
-                lo,
-                hi: Some(lo + 1),
-                pick,
-            }],
-        });
+        c.nodes.expansions[2].subs = Places::of(
+            vec![Some(NodeData {
+                op: 1,
+                inputs: vec![InputData {
+                    source: id(1),
+                    edge: 0,
+                    lo,
+                    hi: Some(lo + 1),
+                    pick,
+                }],
+            })],
+            None,
+        );
         c.run(&mut 0)
     };
     assert_eq!(chain(0, PickData::Each), Ok(()));
@@ -480,18 +484,21 @@ fn a_choice_that_no_output_stores_is_refused() {
         let mut c = fan(2);
         c.kinds.push(OpKindData::Discrete);
         c.k.body[0].op = 2;
-        c.nodes.expansions[1].subs[0].as_mut().expect("node 1").op = 2;
+        change(&mut c.nodes.expansions[1], |n| n.op = 2);
         c.k.body[1].args = vec![OperandData::Body(0)];
-        c.nodes.expansions[2].subs[0] = Some(NodeData {
-            op: 1,
-            inputs: vec![InputData {
-                source: id(1),
-                edge: 0,
-                lo: 0,
-                hi: Some(1),
-                pick: PickData::Each,
-            }],
-        });
+        c.nodes.expansions[2].subs = Places::of(
+            vec![Some(NodeData {
+                op: 1,
+                inputs: vec![InputData {
+                    source: id(1),
+                    edge: 0,
+                    lo: 0,
+                    hi: Some(1),
+                    pick: PickData::Each,
+                }],
+            })],
+            None,
+        );
         edit(&mut c);
         c.run(&mut 0)
     };
@@ -509,8 +516,9 @@ fn a_choice_that_no_output_stores_is_refused() {
     let unread = |c: &mut Case| {
         some(c);
         c.k.body[1].args = vec![OperandData::Input(0)];
-        c.nodes.expansions[2].subs[0] = c.nodes.expansions[1].subs[0].clone();
-        c.nodes.expansions[2].subs[0].as_mut().expect("node 2").op = 1;
+        let first = c.nodes.expansions[1].subs.get(0).expect("node 1").clone();
+        c.nodes.expansions[2].subs = Places::of(vec![first], None);
+        change(&mut c.nodes.expansions[2], |n| n.op = 1);
     };
     assert_eq!(chosen(&unread), failed(LIVE_NOT_FIRST, None, vec![0]));
     // The control: a computed value may stay inside.
@@ -568,7 +576,7 @@ fn a_length_that_is_not_the_graphs_is_refused() {
     );
     let empty = |c: &mut Case| {
         c.k.inputs[0].view.bounds[2] = lin(0, vec![]);
-        c.lens.expansion_lens[0].subs[0] = 0;
+        c.lens.expansion_lens[0].subs = Places::of(vec![0], 0);
     };
     assert_eq!(with(empty), failed(EMPTY_PORT, Some(0), vec![]));
     assert_eq!(
@@ -800,6 +808,19 @@ fn later_features_are_refused_by_name() {
         }
     };
     assert_eq!(with(before), failed(CARRY, None, vec![]));
+    // The items up to this one after the members of a port with no pin: nothing says what its
+    // request had before, whatever the count is.
+    for count in [0, 1, 2] {
+        let extended = |c: &mut Case| {
+            c.k.body[0].args[0] = OperandData::Extended {
+                init: 0,
+                body: 0,
+                count: aff(count, vec![(1, dim(0))]),
+                own: OwnItemsData::up_to_reader(),
+            }
+        };
+        assert_eq!(with(extended), failed(EXTENDED, None, vec![]));
+    }
     // Which items store an output is a guard of its view too.
     assert_eq!(
         with(|c| c.k.outputs[0].live.push(aff(0, vec![]))),
@@ -861,8 +882,12 @@ fn the_cost_of_a_unit_does_not_grow_with_the_model() {
     for extra in [0, 1_000, 100_000] {
         let mut c = fan(1);
         for _ in 0..extra {
-            c.nodes.expansions.push(ExpansionNodes { subs: vec![] });
-            c.lens.expansion_lens.push(ExpansionLens { subs: vec![] });
+            c.nodes.expansions.push(ExpansionNodes {
+                subs: Places::of(vec![], None),
+            });
+            c.lens.expansion_lens.push(ExpansionLens {
+                subs: Places::of(vec![], 0),
+            });
         }
         let mut steps = 0;
         assert_eq!(c.run(&mut steps), Ok(()));
@@ -1204,4 +1229,13 @@ fn two_values_of_a_page_share_no_byte() {
     assert_eq!(two_in_a_page(four(0, 16), four(60, 16)), touch());
     // Side by side in cached position 0, with two strides.
     assert_eq!(two_in_a_page(four(0, 32), four(16, 28)), touch());
+}
+
+/// Changes the one node of a base.
+fn change(base: &mut ExpansionNodes, edit: impl FnOnce(&mut NodeData)) {
+    if let Some(Some(node)) = base.subs.get(0) {
+        let mut node = node.clone();
+        edit(&mut node);
+        base.subs = Places::of(vec![Some(node)], None);
+    }
 }

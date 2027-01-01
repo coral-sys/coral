@@ -1,0 +1,40 @@
+[package]
+name = "coral-emitter-as-listed"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: the StableHLO lowering built once more, with the two kernels of DeepSeek-V4's experts on the list of believed kernels, to ask what else its check has against that model's programs. Outside the claim."
+
+# Its sources are a copy, whose own tests run where they stand.
+[lib]
+name = "coral_emitter_as_listed"
+path = "src/lib.rs"
+test = false
+doctest = false
+
+# Those of coral-lowering-stablehlo, each for the copy.
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-math = { path = "../../support/math", version = "0.1.0" }
+coral-op-dense = { path = "../../std/ops/dense", version = "0.1.0" }
+coral-op-hyper-connections = { path = "../../std/ops/hyper-connections", version = "0.1.0" }
+coral-op-quant = { path = "../../std/ops/quant", version = "0.1.0" }
+coral-op-shaped = { path = "../../std/ops/shaped", version = "0.1.0" }
+coral-op-sparse-attention = { path = "../../std/ops/sparse-attention", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-plan-program-head = { path = "../../plan/program-head", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+coral-real-axioms = { path = "../../support/real-axioms", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+coral-theorems = { path = "../../core/theorems", version = "0.1.0" }
+
+[package.metadata.coral]
+reads = ["../../std/lowerings/stablehlo"]
+
+[lints]
+workspace = true

@@ -1,0 +1,12 @@
+# Control: A new result is laid over the range of the first one.
+[planted_features.expect."PF-coral-backend-compiled.mut-lays-each-result-over-the-first-range"]
+site = "std/backends/compiled/src/seam/memory/settle/after.rs::RangeContents::lay_new"
+[[planted_features.expect."PF-coral-backend-compiled.mut-lays-each-result-over-the-first-range".edit]]
+file = "std/backends/compiled/src/seam/memory/settle/after.rs"
+fn = "lay_new"
+replace = '''
+self.lay(owner, results[i], Laid::Array(array))?;
+'''
+with = '''
+self.lay(owner, results[0], Laid::Array(array))?;
+'''

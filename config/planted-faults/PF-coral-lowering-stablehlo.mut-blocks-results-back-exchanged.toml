@@ -1,0 +1,8 @@
+# Control: The single rows' results are taken for those of the groups, and the other way round. Verus refuses in_groups.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-results-back-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::in_groups"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-results-back-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "in_groups"
+replace = 'groups::back(b, tables, of_groups, of_singles, many)?'
+with = 'groups::back(b, tables, of_singles, of_groups, many)?'

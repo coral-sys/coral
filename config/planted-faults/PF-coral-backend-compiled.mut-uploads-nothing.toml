@@ -1,0 +1,11 @@
+# Control: An upload into a copy changes no byte and says that it did.
+[planted_features.expect."PF-coral-backend-compiled.mut-uploads-nothing"]
+site = "std/backends/compiled/src/seam/memory/copies.rs::write_at"
+[[planted_features.expect."PF-coral-backend-compiled.mut-uploads-nothing".edit]]
+file = "std/backends/compiled/src/seam/memory/copies.rs"
+fn = "write_at"
+replace = '''
+    part.copy_from_slice(new);
+'''
+with = '''
+'''

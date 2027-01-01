@@ -1,0 +1,8 @@
+# Control: The words of the last item that an operand takes a value of are not asked for among those that the contract reads. check_args_cite must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-cites-extended-last"]
+site = "plan/devices/src/devices/cites.rs::check_args_cite"
+[[planted_features.expect."PF-coral-plan-devices.mut-cites-extended-last".edit]]
+file = "plan/devices/src/devices/cites.rs"
+fn = "check_args_cite"
+replace = '&own.last,'
+with = 'count,'

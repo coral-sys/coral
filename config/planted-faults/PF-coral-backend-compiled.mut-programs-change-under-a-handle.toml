@@ -1,0 +1,25 @@
+# Control: giving a slot back changes which programs the handle has, under the same number. The start judged the programs that the handle was opened with, so `same_handle` (the trait's promise of `free_slot`) must refuse it.
+[planted_features.expect."PF-coral-backend-compiled.mut-programs-change-under-a-handle"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledDevice::free_slot"
+[[planted_features.expect."PF-coral-backend-compiled.mut-programs-change-under-a-handle".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+after = "lemma_files"
+with = '''
+    /// `mut-programs-change-under-a-handle`: the first program goes behind the others.
+    pub(super) fn first_goes_last(&mut self) {
+        if self.list.len() > 0 {
+            let first = self.list.remove(0);
+            self.list.push(first);
+        }
+    }
+'''
+[[planted_features.expect."PF-coral-backend-compiled.mut-programs-change-under-a-handle".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "free_slot"
+replace = '''
+        self.slots.give_back(&s.range);
+'''
+with = '''
+        self.slots.give_back(&s.range);
+        self.programs.first_goes_last();
+'''

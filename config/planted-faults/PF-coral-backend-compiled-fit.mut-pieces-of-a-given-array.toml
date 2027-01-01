@@ -1,0 +1,8 @@
+# Control: What a program gave may be taken in pieces.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-pieces-of-a-given-array"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_agree"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-pieces-of-a-given-array".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_agree"
+replace = 'if same && !a.given && !b.given {'
+with = 'if same && !a.given {'

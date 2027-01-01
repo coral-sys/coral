@@ -1,0 +1,8 @@
+# Control: the bias is added to each score twice. Verus refuses ranking.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-bias-twice"]
+site = "std/lowerings/stablehlo/src/emit/experts/routed.rs::ranking"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-bias-twice".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/routed.rs"
+fn = "ranking"
+replace = 'let made = b.binary(BinaryOperation::Add, own, each)?;'
+with = 'let own = b.binary(BinaryOperation::Add, own, each)?; let made = b.binary(BinaryOperation::Add, own, each)?;'

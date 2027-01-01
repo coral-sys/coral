@@ -1,0 +1,14 @@
+# std/backends/compiled-records (coral-backend-compiled-records): the one place that writes the log of a device that runs compiled programs, and tells of an end there. It asks for the evidence that the records do not ask for.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/compiled-records"
+dir = "std/backends/compiled-records"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "runtime/plugin",
+  "runtime/submission",
+  "std/backends/compiled-model",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

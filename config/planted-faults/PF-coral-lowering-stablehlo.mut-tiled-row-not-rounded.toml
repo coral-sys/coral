@@ -1,0 +1,14 @@
+# Control: the kernel is handed the row as it is, and the note says that it was the rounded one. Verus refuses by_the_call.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-row-not-rounded"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiled.rs::by_the_call"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-row-not-rounded".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiled.rs"
+fn = "by_the_call"
+replace = '''
+        x.rounded,
+        list.order,
+'''
+with = '''
+        x.row,
+        list.order,
+'''

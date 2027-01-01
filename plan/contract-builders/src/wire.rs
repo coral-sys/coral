@@ -374,6 +374,15 @@ fn launch_with(m: LaunchData, own: Option<[u8; 32]>) -> (w: LaunchWire)
     w
 }
 
+fn own_items_back(m: OwnItemsData) -> (w: OwnItemsWire)
+    ensures
+        same_own_items(w, m),
+{
+    reveal(same_own_items);
+    let OwnItemsData { last, every } = m;
+    OwnItemsWire { last: affine_back(last), every }
+}
+
 fn operand_back(m: OperandData) -> (w: OperandWire)
     ensures
         same_operand(w, m),
@@ -386,6 +395,12 @@ fn operand_back(m: OperandData) -> (w: OperandWire)
             init,
             body,
             cont: affine_back(cont),
+        },
+        OperandData::Extended { init, body, count, own } => OperandWire::Extended {
+            init,
+            body,
+            count: affine_back(count),
+            own: own_items_back(own),
         },
     }
 }

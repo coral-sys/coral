@@ -38,6 +38,7 @@
     `2^-8` of the row's largest exact result. With a first weight of 1 the largest result in the
     example is 64, and the 0 is allowed. With a first weight of 0 it is not. Then
     the claim about values says nothing of the tokens computed from it, and nothing marks them.
+  - It is not shown for the targets `tpu` and `tpu-v6e`, whose chips turn the smallest 16-bit floats into 0.
   - *When it is not.* If no weight of the norm is above `2^16` in magnitude, this loss stays
     within the bound for a result stored in bf16, as both kernels store it. That is calculated by hand, neither proved nor tested. A result that is
     itself that small is stored with fewer digits, or as 0 below `2^-134`; the

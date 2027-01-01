@@ -170,7 +170,8 @@ use coral_runtime_session_tables::lineage::{Lineage, LineageLog};
 use coral_runtime_session_tables::lineage::plain_lines::lemma_linked_plain;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{
-    first_out_ok, line, linked_in_turn, new_steps, parents_known, record_below,
+    first_out_ok, lemma_linking_teaches_none, line, linked_in_turn, new_steps, parents_known,
+    record_below,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::step_rule::{run_extends, same_inputs};
@@ -1275,6 +1276,14 @@ pub(in crate::execution_state) proof fn lemma_submit_held<
     lemma_submit_names::<P, L, R, F, B, K, W>(t, s);
     lemma_slots_of_run::<P, L, R, F, B, K, W>(t.new, t.w2);
     lemma_submit_sources::<P, L, R, F, B, K, W>(t, s);
+    assert(learned_right(new.handle.steps(), w2, new.links())) by {
+        assert(new.links() == t.old.links()) by {
+            reveal(sent_path);
+        }
+        reveal(sent_links);
+        lemma_linking_teaches_none(t.old.handle.steps(), s.links, s.linked.steps(), s.tokens);
+        super::super::proved::learned_kept::lemma_learned_grown(t);
+    }
     reveal(ExecutionState::run_holds);
 }
 

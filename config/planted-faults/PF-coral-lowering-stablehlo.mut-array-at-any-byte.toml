@@ -1,0 +1,8 @@
+# Control: a pointer counts as one to an array wherever in the buffer it points. Verus refuses lemma_points_to.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-array-at-any-byte"]
+site = "std/lowerings/stablehlo/src/proofs/array_places.rs::lemma_points_to"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-array-at-any-byte".edit]]
+file = "std/lowerings/stablehlo/src/proofs/array_places.rs"
+fn = "points_to"
+replace = '&&& o.linear.constant == a.start'
+with = '&&& true'

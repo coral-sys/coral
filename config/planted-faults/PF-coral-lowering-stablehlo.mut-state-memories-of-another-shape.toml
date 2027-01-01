@@ -1,0 +1,8 @@
+# Control: the store of memories may have other units than the kernel is of. Verus refuses find_store.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-memories-of-another-shape"]
+site = "std/lowerings/stablehlo/src/checked/carried.rs::find_store"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-memories-of-another-shape".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried.rs"
+fn = "find_store"
+replace = 'if ty.shape.len() != 4 || ty.shape[0] != s.units || ty.shape[1] != s.value_heads'
+with = 'if ty.shape.len() != 4 || ty.shape[1] != s.value_heads'

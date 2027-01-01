@@ -277,7 +277,8 @@ fn taken(s: &Served, step: &Step) -> Option<usize> {
             })
         };
         let dealing = Dealing {
-            most_beside_answers: policy.most_beside_answers(),
+            // With as many writers as there can be, for whom a step has the least room.
+            most_beside_answers: policy.most_beside_answers(usize::MAX),
             long_prompts: policy.long_prompts(),
             ..k.into()
         };
@@ -466,7 +467,14 @@ fn every_contract_of_a_served_plan_is_run_by_a_step_of_the_server() -> Result<()
         listed,
         // `qualify` runs no pass of a drafter, so no step is asked here of the targets that have
         // one: their plans are asked in tests/plans, and on a card by the `graph_order` program of
-        // each, which takes the model's steps and the passes behind them.
+        // each, which takes the model's steps and the passes behind them. the TPU's
+        // are here for another reason: `qualify` runs the kernels of a GPU, and a unit of the TPU's
+        // plans is a compiled program, so no step of it asks a contract of those targets. They are
+        // asked in tests/plans, where no program runs: `merged_mesh.rs` holds each merged unit to
+        // the declarations of its parts and to a program in the mesh's table, and
+        // `contracts_met.rs` and `served/index_words.rs` go over its contracts as over those of the
+        // GPUs. The texts of `tpu` are frozen: `mesh_targets.rs` holds them
+        // to that table.
         BTreeSet::from([
             mi210.name,
             gemma.name,
@@ -479,6 +487,8 @@ fn every_contract_of_a_served_plan_is_run_by_a_step_of_the_server() -> Result<()
             coral_deepseek4_h100::H100_DEEPSEEK4_DRAFTS.name,
             coral_llama31_mi210::drafter::MI210_DRAFTER.name,
             coral_deepseek2_h100::drafter::H100_DEEPSEEK_DRAFTER.name,
+            "tpu",
+            "tpu-v6e",
         ]),
         "the served and the withdrawn targets"
     );

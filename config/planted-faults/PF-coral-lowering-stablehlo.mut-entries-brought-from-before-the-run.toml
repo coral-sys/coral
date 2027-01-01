@@ -1,0 +1,8 @@
+# Control: A run may begin before the numbers that the store brings, and its made entries are still told to be the node's. Verus refuses lemma_new_number.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-brought-from-before-the-run"]
+site = "std/lowerings/stablehlo/src/checked/run_behind.rs::lemma_new_number"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-brought-from-before-the-run".edit]]
+file = "std/lowerings/stablehlo/src/checked/run_behind.rs"
+fn = "is_brought"
+replace = 'k.k.first <= x.first'
+with = 'true'

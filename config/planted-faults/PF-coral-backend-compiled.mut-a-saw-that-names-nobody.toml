@@ -1,0 +1,11 @@
+# Control: What was seen to end is not written down.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-saw-that-names-nobody"]
+site = "std/backends/compiled/src/seam/noted.rs::CompiledDevice::note_saw"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-saw-that-names-nobody".edit]]
+file = "std/backends/compiled/src/seam/noted.rs"
+fn = "note_saw"
+replace = '''
+        self.story.note_saw(Tracked(ds));
+'''
+with = '''
+'''

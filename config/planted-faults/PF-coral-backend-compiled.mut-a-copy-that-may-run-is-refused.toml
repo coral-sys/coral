@@ -1,0 +1,16 @@
+# Control: A copy to a chip that the library may have begun is told as refused, with nothing changed.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-copy-that-may-run-is-refused"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::send"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-copy-that-may-run-is-refused".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "send"
+replace = '''
+                Err(not_copied(WatchedCall::ToDevice, array, why))
+'''
+with = '''
+                let why = match why {
+                    CopyNotDone::Refused(why) => why,
+                    CopyNotDone::Uncertain(why) => why,
+                };
+                Err(refused(WatchedCall::ToDevice, Some(array), why))
+'''

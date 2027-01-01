@@ -23,9 +23,7 @@ use super::host_filled::lemma_filled_by_rules;
 #[cfg(verus_keep_ghost)]
 use super::upload_item::{restore_plans_state_no_word_fact, lemma_restore_plans_state_no_word_fact};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::host_sources::all_sources_in;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::opened_plans::says_no_word;
+use coral_runtime_execution::session::{host_sources::all_sources_in, opened_plans::says_no_word};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_open::contract_at;
 #[cfg(verus_keep_ghost)]
@@ -342,6 +340,12 @@ proof fn lemma_applied(m: Mem, oe: EventExecution, x: MemRange, b: Seq<u8>)
         let a = Addr { device: x.device(), offset: x.base() + i };
         assert(x.addrs().contains(a));
         assert(oe.m1.bytes[a] == b[i]);
+    }
+    // The same in the words of `holds_at`, which is matched by the byte.
+    assert forall|i: int| 0 <= i < b.len() implies m1.bytes.contains_key(
+        Addr { device: x.device(), offset: x.base() + i },
+    ) && #[trigger] m1.bytes[Addr { device: x.device(), offset: x.base() + i }] == b[i] by {
+        assert(m1.bytes.contains_key(Addr { device: x.device(), offset: x.base() + i }));
     }
 }
 

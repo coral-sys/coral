@@ -1,0 +1,22 @@
+# Control: the host's word is that of another row than the reader (expected refusal: find_host_count).
+[planted_features.expect."PF-coral-plan-units.mut-counted-word-of-the-row-before"]
+site = "plan/units/src/counted_rows.rs::find_host_count"
+[[planted_features.expect."PF-coral-plan-units.mut-counted-word-of-the-row-before".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "find_host_count"
+replace = '''
+    let had = table_of(&members.words[0].1, 0)?;
+    if !word_at(
+        &members.words[0],
+        1,
+        had,
+        0,
+'''
+with = '''
+    let had = table_of(&members.words[0].1, 1)?;
+    if !word_at(
+        &members.words[0],
+        1,
+        had,
+        1,
+'''

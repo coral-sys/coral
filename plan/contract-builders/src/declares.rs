@@ -62,7 +62,7 @@ pub closed spec fn use_of(k: BuiltContract, b: BufferSaid, gpu: Option<u64>) -> 
         BinaryUse::Scratch
     } else {
         match b.buffer.usage {
-            Usage::Read => BinaryUse::Read,
+            Usage::Read | Usage::Idle => BinaryUse::Read,
             Usage::Write | Usage::Left => BinaryUse::Write,
             Usage::Both | Usage::Flag => BinaryUse::Both,
             Usage::Scratch => BinaryUse::Scratch,
@@ -168,7 +168,7 @@ fn copy_of(k: &BuiltContract, b: &BufferSaid, q: u64) -> (w: DeclaredBuffer)
         BinaryUse::Scratch
     } else {
         match b.buffer.usage {
-            Usage::Read => BinaryUse::Read,
+            Usage::Read | Usage::Idle => BinaryUse::Read,
             Usage::Write | Usage::Left => BinaryUse::Write,
             Usage::Both | Usage::Flag => BinaryUse::Both,
             Usage::Scratch => BinaryUse::Scratch,

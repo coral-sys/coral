@@ -1,0 +1,12 @@
+# Control: The host shows evidence of ends to be written down, and nothing joins the log.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-evidence-is-not-written"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_saw"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-evidence-is-not-written".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_saw"
+replace = '''
+        record_saw(&mut self.book.log, dones);
+'''
+with = '''
+
+'''

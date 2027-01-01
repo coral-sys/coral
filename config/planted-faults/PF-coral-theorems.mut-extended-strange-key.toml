@@ -1,0 +1,8 @@
+# Control: the port of an extended operand may show another request's value (lemma_right_of_exact, by which lemma_control_strange_key goes).
+[planted_features.expect."PF-coral-theorems.mut-extended-strange-key"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_right_of_exact"
+[[planted_features.expect."PF-coral-theorems.mut-extended-strange-key".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = ') == Some(ValueId { step: ws[j], node: gi.source })'
+with = ') is Some'

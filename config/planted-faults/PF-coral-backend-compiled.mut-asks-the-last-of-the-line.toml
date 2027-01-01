@@ -1,0 +1,12 @@
+# Control: The end of the last in the line is asked in place of the first's.
+[planted_features.expect."PF-coral-backend-compiled.mut-asks-the-last-of-the-line"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::first_to"
+[[planted_features.expect."PF-coral-backend-compiled.mut-asks-the-last-of-the-line".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "first_to"
+replace = '''
+            Some(&self.runs[0])
+'''
+with = '''
+            Some(&self.runs[n - 1])
+'''

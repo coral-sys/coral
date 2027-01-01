@@ -1,0 +1,14 @@
+# Control: A call that still runs is told as over.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-running-call-is-over"]
+site = "std/backends/compiled/src/seam/asks.rs::all_ended"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-running-call-is-over".edit]]
+file = "std/backends/compiled/src/seam/asks.rs"
+fn = "all_ended"
+replace = '''
+    gave?;
+    Ok(over)
+'''
+with = '''
+    gave?;
+    Ok(true)
+'''

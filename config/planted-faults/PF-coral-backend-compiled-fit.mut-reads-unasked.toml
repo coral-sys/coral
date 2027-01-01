@@ -1,0 +1,8 @@
+# Control: Nobody asks whether an argument has what the event reads.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-reads-unasked"]
+site = "std/backends/compiled-fit/src/reads.rs::check_reads_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-reads-unasked".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_reads_held"
+replace = 'if !check_read_held(f, ps, &vs[k], pre, steps) {'
+with = 'if false && !check_read_held(f, ps, &vs[k], pre, steps) {'

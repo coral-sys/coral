@@ -1,0 +1,11 @@
+# Control: An upload into a host copy leaves the chips' arrays that were cut out of the old bytes.
+[planted_features.expect."PF-coral-backend-compiled.mut-keeps-cuts-of-old-bytes"]
+site = "std/backends/compiled/src/seam/memory/copies.rs::RangeContents::upload"
+[[planted_features.expect."PF-coral-backend-compiled.mut-keeps-cuts-of-old-bytes".edit]]
+file = "std/backends/compiled/src/seam/memory/copies.rs"
+fn = "upload"
+replace = '''
+                self.forget_cuts(owner, span)?;
+'''
+with = '''
+'''

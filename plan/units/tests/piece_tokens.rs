@@ -19,6 +19,7 @@ use coral_plan_ir::data::*;
 use coral_graph_ir::ids::*;
 use coral_plan_ir::ids::*;
 use coral_plan_ir::refusal::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::*;
 use coral_plan_units::owned_cells::STORED_ELSEWHERE;
 use coral_plan_units::one_output::*;
@@ -345,7 +346,7 @@ fn case() -> Case {
         pick: PickData::Each,
     };
     let node = |op, inputs| ExpansionNodes {
-        subs: vec![Some(NodeData { op, inputs })],
+        subs: Places::of(vec![Some(NodeData { op, inputs })], None),
     };
     let launch = LaunchData {
         kernel: 0,
@@ -447,7 +448,7 @@ fn case() -> Case {
         lens: LensData {
             expansion_lens: [IN, LEN, OUT]
                 .map(|n| ExpansionLens {
-                    subs: vec![n as u64],
+                    subs: Places::of(vec![n as u64], 0),
                 })
                 .into(),
         },

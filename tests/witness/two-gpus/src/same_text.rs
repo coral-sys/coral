@@ -331,10 +331,12 @@ proof fn lemma_same_follows(g: OperatorGraph, k: KernelContract, k2: KernelContr
                 ==> #[trigger] operand_follows(g, k2, b, bi, a),
         forall|o: int| 0 <= o < k2.outputs.len() ==> #[trigger] output_follows(k2, b, o),
 {
+    reveal(operand_follows);
     assert forall|bi: int, a: int|
         0 <= bi < k2.body.len() && 0 <= a
             < k2.body[bi].args.len() implies #[trigger] operand_follows(g, k2, b, bi, a) by {
-        assert(operand_follows(g, k, b, bi, a) && !(k.body[bi].args[a] is Carry));
+        assert(operand_follows(g, k, b, bi, a) && !(k.body[bi].args[a] is Carry) && !(
+        k.body[bi].args[a] is Extended));
     }
     assert forall|o: int| 0 <= o < k2.outputs.len() implies #[trigger] output_follows(k2, b, o) by {
         assert(output_follows(k, b, o));
@@ -360,7 +362,7 @@ proof fn lemma_same_exact(
     ensures
         members_exact(w, k2, b, args, names, m, i, bi, a),
 {
-    assert(!(k.body[bi].args[a] is Carry));
+    assert(!(k.body[bi].args[a] is Carry) && !(k.body[bi].args[a] is Extended));
 }
 
 /// The rest of `binding_ok` that is not quantified over items.

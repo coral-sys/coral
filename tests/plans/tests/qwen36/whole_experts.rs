@@ -279,6 +279,8 @@ fn plans(m: &TokenModel) -> (ReadPlans, usize) {
     let steps = steps(&graph, &split);
     let layout = PlanLayout {
         own_rows: coral_planner_lm::plan::OwnRows::default(),
+        whole_arrays: false,
+        order: vec![],
         graph: &graph,
         reference_graph: g1,
         policy,

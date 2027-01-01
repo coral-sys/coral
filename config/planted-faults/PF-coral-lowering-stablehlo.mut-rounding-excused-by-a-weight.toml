@@ -1,0 +1,12 @@
+# Control: the experts are excused by a large number in their gate and up weights, not in the row that they round. Verus refuses that each operator rounds its first operand.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-excused-by-a-weight"]
+site = "std/lowerings/stablehlo/src/proofs/cases/rounding.rs::each_rounds_its_first_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-excused-by-a-weight".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "rounded_operand"
+replace = '''    } else if id == "coral/rounded-experts-and-product"@ {
+        Some(0)
+'''
+with = '''    } else if id == "coral/rounded-experts-and-product"@ {
+        Some(3)
+'''

@@ -1,0 +1,10 @@
+# tests/simulated-programs (coral-simulated-programs): the driver trait of std/backends/compiled with the CPU in place of the chips. Plain Rust, for tests alone:
+# no server links it. It reads a program as text, so it uses neither the emitter nor any vendor's library.
+[[layer]]
+name = "tests/simulated-programs"
+dir = "tests/simulated-programs"
+may_depend_on = [
+  "std/backends/compiled-driver",
+  "support/sha256",
+  "tests/driver-arguments",
+]

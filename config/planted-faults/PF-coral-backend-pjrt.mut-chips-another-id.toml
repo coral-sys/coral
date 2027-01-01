@@ -1,0 +1,8 @@
+# Control: A chip that is not there is asked for, and another one is taken.
+[planted_features.expect."PF-coral-backend-pjrt.mut-chips-another-id"]
+site = "std/backends/pjrt/src/objects/kinds.rs::number_of"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-chips-another-id".edit]]
+file = "std/backends/pjrt/src/objects/kinds.rs"
+fn = "number_of"
+replace = 'if devices[at].id == id {'
+with = 'if true || devices[at].id == id {'

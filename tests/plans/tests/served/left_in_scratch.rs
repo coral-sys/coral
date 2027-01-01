@@ -326,7 +326,7 @@ fn a_range_that_is_asked_is_seen() -> Result<(), String> {
 }
 
 /// Each target that has a test of its own below.
-const ALONE: [&str; 13] = [
+const ALONE: [&str; 19] = [
     "mi210",
     "mi210-drafter",
     "mi210-gemma3",
@@ -340,6 +340,12 @@ const ALONE: [&str; 13] = [
     "mi210-gemma3-pictures",
     "h100-deepseek4",
     "h100-deepseek4-drafts",
+    "tpu",
+    "tpu-v6e",
+    "tpu-gemma3",
+    "tpu-deepseek2",
+    "tpu-deepseek4",
+    "tpu-gemma3-pictures",
 ];
 
 /// What the plans of `target` leave each other without a range and limit (8) or the page does not
@@ -371,7 +377,8 @@ fn unnamed(target: &str) -> Result<(), String> {
             }
         }
     }
-    let mut listed = coral_cli::SERVED.iter().chain(coral_cli::WITHDRAWN);
+    let listed = coral_cli::SERVED.iter().chain(coral_cli::WITHDRAWN);
+    let mut listed = listed.chain(coral_cli::UNFINISHED);
     let listed = listed.any(|t| t.name() == target);
     assert_eq!(asked > 0, listed, "{target}: {asked} contracts asked");
     assert_eq!(lacks, BTreeSet::new());
@@ -385,6 +392,7 @@ fn each_listed_target_is_asked_alone() {
     let without: Vec<&str> = coral_cli::SERVED
         .iter()
         .chain(coral_cli::WITHDRAWN)
+        .chain(coral_cli::UNFINISHED)
         .map(|t| t.name())
         .filter(|n| !ALONE.contains(n))
         .collect();
@@ -408,6 +416,31 @@ fn limit_8_has_what_mi210_drafter_leaves() -> Result<(), String> {
 #[test]
 fn limit_8_has_what_mi210_gemma3_leaves() -> Result<(), String> {
     unnamed("mi210-gemma3")
+}
+
+#[test]
+fn limit_8_has_what_tpu_leaves() -> Result<(), String> {
+    unnamed("tpu")
+}
+
+#[test]
+fn limit_8_has_what_tpu_gemma3_leaves() -> Result<(), String> {
+    unnamed("tpu-gemma3")
+}
+
+#[test]
+fn limit_8_has_what_tpu_deepseek2_leaves() -> Result<(), String> {
+    unnamed("tpu-deepseek2")
+}
+
+#[test]
+fn limit_8_has_what_tpu_gemma3_pictures_leaves() -> Result<(), String> {
+    unnamed("tpu-gemma3-pictures")
+}
+
+#[test]
+fn limit_8_has_what_tpu_v6e_leaves() -> Result<(), String> {
+    unnamed("tpu-v6e")
 }
 
 #[test]
@@ -458,4 +491,9 @@ fn limit_8_has_what_h100_deepseek4_leaves() -> Result<(), String> {
 #[test]
 fn limit_8_has_what_h100_deepseek4_drafts_leaves() -> Result<(), String> {
     unnamed("h100-deepseek4-drafts")
+}
+
+#[test]
+fn limit_8_has_what_tpu_deepseek4_leaves() -> Result<(), String> {
+    unnamed("tpu-deepseek4")
 }

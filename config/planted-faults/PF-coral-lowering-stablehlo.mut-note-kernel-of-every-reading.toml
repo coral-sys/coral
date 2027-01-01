@@ -1,0 +1,8 @@
+# Control: The condition on a kernel is asked of every way to read bits at once, which no kernel can meet. Verus refuses lemma_every_call_keeps.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-note-kernel-of-every-reading"]
+site = "std/lowerings/stablehlo/src/proofs/known_kernels.rs::lemma_every_call_keeps"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-note-kernel-of-every-reading".edit]]
+file = "std/lowerings/stablehlo/src/proofs/known_kernels.rs"
+fn = "every_call_keeps"
+replace = 'w.kernels == rd.kernels && w.decode == decoded_by(rd) ==> kernel_attends(w, call)'
+with = 'w.kernels == rd.kernels ==> kernel_attends(w, call)'

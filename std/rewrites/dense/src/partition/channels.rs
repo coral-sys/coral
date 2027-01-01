@@ -7,6 +7,7 @@
 use crate::partition::cuts::*;
 #[cfg(verus_keep_ghost)]
 use crate::partition::division::*;
+use crate::partition::by_rows::{first_counts, Dense};
 use crate::partition::small_ops::*;
 use crate::partition::section_law::{check_section_outputs, SectionRefusal};
 use crate::partition::section_rows::*;
@@ -28,7 +29,7 @@ use coral_op_dense::sections::entries::*;
 #[cfg(verus_keep_ghost)]
 use coral_op_dense::sections::{shares_before, SectionConcat, SectionSlice};
 #[cfg(verus_keep_ghost)]
-use coral_graph_ir::data::opt_ops;
+use coral_graph_ir::data::{opt_ops, OpListData};
 use coral_graph_ir::data::PartUseData;
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::law::{part_use_ok, operator_semantics_of};
@@ -61,6 +62,9 @@ pub enum ByChannel {
     Rows(u64),
     /// The input is this many numbers for each channel, side by side; a channel reads its own.
     Each(u64),
+    /// The input is this many numbers, and every channel reads them all. A part reads the input
+    /// itself, and the partition has no slices of it.
+    Whole(u64),
 }
 
 impl ByChannel {
@@ -70,6 +74,7 @@ impl ByChannel {
         match self {
             ByChannel::Rows(n) => n as nat * ch,
             ByChannel::Each(q) => ch * q as nat,
+            ByChannel::Whole(n) => n as nat,
         }
     }
 
@@ -79,24 +84,40 @@ impl ByChannel {
         match self {
             ByChannel::Rows(n) => Seq::new(n as nat, |r: int| t[r * ch + c]),
             ByChannel::Each(q) => row(t, q as nat, c),
+            ByChannel::Whole(_) => t,
         }
     }
 
-    /// How a part's slice cuts the input, where `step` cuts one row of the channels.
+    /// How a part's slice cuts the input, where `step` cuts one row of the channels. An input that
+    /// every channel reads whole has no slice (`ByChannel::part`).
     // verus-lint: allow(no-new-open-spec): how an op that works channel by channel reads; its statement and every op's lemma unfold it
     pub open spec fn cut(self, step: Sections) -> Sections {
         match self {
             ByChannel::Rows(n) => Sections { rows: n as nat, ..step },
             ByChannel::Each(q) => step.times(q as nat),
+            ByChannel::Whole(_) => step,
+        }
+    }
+
+    /// What part `k` is given of the input `t`: its slice, or all of an input that is read whole.
+    // verus-lint: allow(no-new-open-spec): how an op that works channel by channel reads; its statement and every op's lemma unfold it
+    pub open spec fn part(self, step: Sections, t: Tensor, k: int) -> Tensor {
+        if self is Whole {
+            t
+        } else {
+            self.cut(step).cut(t, k)
         }
     }
 }
 
-/// What an op computes that works channel by channel. Its first input is a state, which may have no
-/// member; the op then reads zeros.
+/// What an op computes that works channel by channel. Where its first input is a state, that input
+/// may have no member; the op then reads zeros.
 pub ghost struct ChannelForm {
     /// How it reads each input.
     pub reads: Seq<ByChannel>,
+    /// The first input is a state, which may have no member. Without this the op has no value where
+    /// an input is missing.
+    pub state: bool,
     /// The number of rows of the result. Each row has one number per channel.
     pub out: nat,
     /// A channel's number in one row of the result, from what that channel reads of each input.
@@ -117,12 +138,18 @@ impl ChannelForm {
         self.reads.len() >= 1 && self.out >= 1 && self.reads_some()
     }
 
-    /// Every input is one tensor of the length for `ch` channels; the first input may have no
-    /// member instead.
+    /// Input `i` may have no member.
+    // verus-lint: allow(no-new-open-spec): what an op that works channel by channel computes; its statement and every op's lemma unfold it
+    pub open spec fn may_miss(self, i: int) -> bool {
+        self.state && i == 0
+    }
+
+    /// Every input is one tensor of the length for `ch` channels; a state may have no member
+    /// instead.
     #[verifier::opaque]
     pub open spec fn has_lens(self, ch: nat, ins: Seq<Seq<Tensor>>) -> bool {
         forall|i: int|
-            0 <= i < self.reads.len() ==> (i == 0 && ins[0].len() == 0) || holds(
+            0 <= i < self.reads.len() ==> (self.may_miss(i) && ins[i].len() == 0) || holds(
                 #[trigger] ins[i],
                 self.reads[i].len(ch),
             )
@@ -167,17 +194,23 @@ impl ChannelForm {
     }
 }
 
-/// The words of such an op: the number of channels, then what it does to each.
+/// The words of an op whose first word counts the channels: their number, then what it does to
+/// each.
 // verus-lint: allow(no-new-open-spec): what the op table must hold; the check ensures it and the op's lemma unfolds it
 pub open spec fn channel_words(ch: nat, more: Seq<u64>) -> Seq<nat> {
     seq![ch] + attr_words(more)
 }
 
-/// **An op that works channel by channel.** Its first word counts the channels. The words after it,
-/// `more`, say what it does to one channel.
-pub trait ChannelOp: OpSpec {
+/// **An op that works channel by channel.** One of its words counts the channels
+/// (`ChannelOp::words`). The others, `more`, say what it does to one channel. `M` is a marker type
+/// of the implementing crate, which lets a crate implement this trait for an operator of another
+/// crate.
+pub trait ChannelOp<M = Dense>: OpSpec {
     /// The words `more` with which the op works channel by channel.
     spec fn takes(more: Seq<u64>) -> bool;
+
+    /// All words of the op, for `ch` channels.
+    spec fn words(ch: nat, more: Seq<u64>) -> Seq<nat>;
 
     /// What the op does with these words.
     spec fn form(more: Seq<u64>) -> ChannelForm;
@@ -188,7 +221,13 @@ pub trait ChannelOp: OpSpec {
             Self::takes(more),
         ensures
             Self::form(more).wf(),
-            Self::exact(channel_words(ch, more), ins) == Self::form(more).exact(ch, ins),
+            Self::exact(Self::words(ch, more), ins) == Self::form(more).exact(ch, ins),
+    ;
+
+    /// Splits `words` into the number of channels and the other words.
+    fn channels_of(words: &[u64]) -> (r: Option<(u64, Vec<u64>)>)
+        ensures
+            r matches Some(z) ==> attr_words(words@) == Self::words(z.0 as nat, z.1@),
     ;
 
     /// How the op reads its inputs, and the number of rows of its result. `None` for words that
@@ -221,7 +260,7 @@ proof fn lemma_result_at(f: ChannelForm, ch: nat, ts: Seq<Tensor>, r: nat, c: na
 }
 
 /// A tensor with the numbers of the result is the result.
-proof fn lemma_result_is(f: ChannelForm, ch: nat, ts: Seq<Tensor>, y: Tensor)
+pub proof fn lemma_result_is(f: ChannelForm, ch: nat, ts: Seq<Tensor>, y: Tensor)
     requires
         y.len() == f.out * ch,
         forall|r: nat, c: nat|
@@ -243,7 +282,7 @@ proof fn lemma_result_is(f: ChannelForm, ch: nat, ts: Seq<Tensor>, y: Tensor)
 }
 
 /// One row of the channels has one number per channel.
-proof fn lemma_one_row(ch: nat)
+pub proof fn lemma_one_row(ch: nat)
     ensures
         ByChannel::Rows(1).len(ch) == ch,
 {
@@ -257,9 +296,14 @@ impl ChannelOp for ConvShift {
         more.len() == 1 && more[0] >= 1
     }
 
+    open spec fn words(ch: nat, more: Seq<u64>) -> Seq<nat> {
+        channel_words(ch, more)
+    }
+
     open spec fn form(more: Seq<u64>) -> ChannelForm {
         ChannelForm {
             reads: seq![ByChannel::Rows(more[0]), ByChannel::Rows(1)],
+            state: true,
             out: more[0] as nat,
             value: |x: Seq<Tensor>, r: int| (x[0] + x[1])[r + 1],
         }
@@ -309,6 +353,10 @@ impl ChannelOp for ConvShift {
         }
     }
 
+    fn channels_of(words: &[u64]) -> (r: Option<(u64, Vec<u64>)>) {
+        first_counts(words)
+    }
+
     #[allow(clippy::vec_init_then_push, reason = "Verus has a specification for push")]
     fn sizes(more: &[u64]) -> (r: Option<(Vec<ByChannel>, u64)>) {
         if more.len() != 1 || more[0] == 0 {
@@ -329,6 +377,10 @@ impl ChannelOp for ConvStep {
         more.len() == 2 && 1 <= more[0] < u64::MAX
     }
 
+    open spec fn words(ch: nat, more: Seq<u64>) -> Seq<nat> {
+        channel_words(ch, more)
+    }
+
     open spec fn form(more: Seq<u64>) -> ChannelForm {
         ChannelForm {
             reads: seq![
@@ -336,6 +388,7 @@ impl ChannelOp for ConvStep {
                 ByChannel::Rows(1),
                 ByChannel::Each((more[0] + 1) as u64),
             ],
+            state: true,
             out: 1,
             value: |x: Seq<Tensor>, r: int| silu(xdot(x[0] + x[1], x[2])),
         }
@@ -382,6 +435,10 @@ impl ChannelOp for ConvStep {
         }
     }
 
+    fn channels_of(words: &[u64]) -> (r: Option<(u64, Vec<u64>)>) {
+        first_counts(words)
+    }
+
     #[allow(clippy::vec_init_then_push, reason = "Verus has a specification for push")]
     fn sizes(more: &[u64]) -> (r: Option<(Vec<ByChannel>, u64)>) {
         if more.len() != 2 || more[0] == 0 || more[0] == u64::MAX {
@@ -397,11 +454,27 @@ impl ChannelOp for ConvStep {
 }
 
 // ---------------------------------------------------------------- The partition
+/// What the partition has for an input: the slices that cut it, or none for an input that every
+/// channel reads whole.
+// verus-lint: allow(no-new-open-spec): names a piece of the split statement; the split's lemma unfolds it
+pub open spec fn read_slices(
+    x: SplitAxis,
+    l: Option<OpListData>,
+    read: ByChannel,
+    step: Sections,
+) -> bool {
+    if read is Whole {
+        l is None
+    } else {
+        l matches Some(s) && section_slices_are(x, s.ops@, read.cut(step))
+    }
+}
+
 /// The ops of the split: each part is the same op with the same words except for its number of
 /// channels, and reads its runs of every input. An op with a number format has it among those
 /// words, so its parts have the format of the whole.
 #[verifier::opaque]
-pub open spec fn channel_ops<A: ChannelOp>(
+pub open spec fn channel_ops<A: ChannelOp<M>, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -409,74 +482,56 @@ pub open spec fn channel_ops<A: ChannelOp>(
 ) -> bool {
     let (step, reads) = (sections_of(x, 1, ws), A::form(more).reads);
     &&& A::takes(more)
-    &&& op_is::<A>(x.ops@, OpId(u.op as nat), channel_words(step.at().width(), more))
+    &&& op_is::<A>(x.ops@, OpId(u.op as nat), A::words(step.at().width(), more))
     &&& u.ops@.len() == x.parts@.len()
     &&& forall|k: int|
         0 <= k < u.ops@.len() ==> op_is::<A>(
             x.ops@,
             OpId(#[trigger] u.ops@[k] as nat),
-            channel_words(step.at().part_width(k), more),
+            A::words(step.at().part_width(k), more),
         )
     &&& u.in_slices@.len() == reads.len()
     &&& forall|i: int|
-        0 <= i < reads.len() ==> (#[trigger] u.in_slices@[i] matches Some(l) && section_slices_are(
-            x,
-            l.ops@,
-            reads[i].cut(step),
-        ))
+        0 <= i < reads.len() ==> read_slices(x, #[trigger] u.in_slices@[i], reads[i], step)
 }
 
-/// Checks that op `o` is an `A` for `ch` channels, followed by the words `more`.
-fn check_channel_op<A: ChannelOp>(x: &SplitAxis, o: u64, ch: u64, more: &[u64]) -> (r: bool)
+/// Checks that op `o` is an `A` for `ch` channels, with the other words `more`.
+fn check_channel_op<A: ChannelOp<M>, M>(x: &SplitAxis, o: u64, ch: u64, more: &[u64]) -> (r: bool)
     ensures
-        r ==> op_is::<A>(x.ops@, OpId(o as nat), channel_words(ch as nat, more@)),
+        r ==> op_is::<A>(x.ops@, OpId(o as nat), A::words(ch as nat, more@)),
 {
-    let mut words: Vec<u64> = Vec::new();
-    words.push(ch);
-    let mut j: usize = 0;
-    while j < more.len()
-        invariant
-            j <= more@.len(),
-            words@.len() == j + 1,
-            words@[0] == ch,
-            forall|i: int| 0 <= i < j ==> #[trigger] words@[i + 1] == more@[i],
-        decreases more@.len() - j,
-    {
-        words.push(more[j]);
-        j += 1;
+    if !check_op_family::<A>(x.ops, o) {
+        return false;
     }
-    proof {
-        assert forall|i: int| 1 <= i < words@.len() implies words@[i] == more@[i - 1] by {
-            assert(words@[(i - 1) + 1] == more@[i - 1]);
-        }
-        assert(attr_words(words@) =~= channel_words(ch as nat, more@));
+    match A::channels_of(x.ops[o as usize].attributes.as_slice()) {
+        Some((have, rest)) => have == ch && same_words(rest.as_slice(), more),
+        None => false,
     }
-    check_op_is::<A>(x.ops, o, &words)
 }
 
-/// The words of op `o` after its first; none if the table has no op `o`.
-fn words_behind(x: &SplitAxis, o: u64) -> (more: Vec<u64>) {
-    let mut more: Vec<u64> = Vec::new();
-    let mut j: usize = 1;
-    while o < x.ops.len() as u64 && j < x.ops[o as usize].attributes.len()
-        invariant
-            1 <= j,
-        decreases x.ops@[o as int].attributes@.len() - j,
-    {
-        more.push(x.ops[o as usize].attributes[j]);
-        j += 1;
+/// The words of op `o` beside its number of channels; `None` if the table has no such op `o`.
+fn other_words<A: ChannelOp<M>, M>(x: &SplitAxis, o: u64) -> (more: Option<Vec<u64>>) {
+    if !check_op_family::<A>(x.ops, o) {
+        return None;
     }
-    more
+    let (_, more) = A::channels_of(x.ops[o as usize].attributes.as_slice())?;
+    Some(more)
 }
 
-/// Checks the slices of one input that is read as `read` says.
+/// Checks the slices of one input that is read as `read` says. An input that is read whole has
+/// none.
 pub fn check_read(x: &SplitAxis, list: &[u64], read: ByChannel, ws: &[u64]) -> (r: bool)
     requires
         x.wf(),
     ensures
-        r ==> section_slices_are(*x, list@, read.cut(sections_of(*x, 1, attr_words(ws@)))),
+        r ==> !(read is Whole) && section_slices_are(
+            *x,
+            list@,
+            read.cut(sections_of(*x, 1, attr_words(ws@))),
+        ),
 {
     match read {
+        ByChannel::Whole(_) => false,
         ByChannel::Rows(n) => check_section_slices(x, list, n, ws),
         ByChannel::Each(q) => {
             let mut rows: Vec<u64> = Vec::new();
@@ -502,7 +557,7 @@ pub fn check_read(x: &SplitAxis, list: &[u64], read: ByChannel, ws: &[u64]) -> (
 
 /// What the check of a split finds.
 pub struct ChannelSplit {
-    /// The op's words after the number of channels.
+    /// The op's words beside the number of channels.
     pub more: Vec<u64>,
     /// Elements of one unit in each section.
     pub ws: Vec<u64>,
@@ -510,7 +565,7 @@ pub struct ChannelSplit {
 
 /// **Checks that the partition is a split of `A` by channels, in the sections that its join
 /// names.** Otherwise it gives the first reason why not.
-pub fn check_channels<A: ChannelOp>(x: &SplitAxis, u: &PartUseData) -> (r: Result<
+pub fn check_channels<A: ChannelOp<M>, M>(x: &SplitAxis, u: &PartUseData) -> (r: Result<
     ChannelSplit,
     SectionRefusal,
 >)
@@ -519,14 +574,17 @@ pub fn check_channels<A: ChannelOp>(x: &SplitAxis, u: &PartUseData) -> (r: Resul
         x.extent > 0,
         u.axis is Output,
     ensures
-        r matches Ok(z) ==> units_ok(attr_words(z.ws@)) && channel_ops::<A>(
+        r matches Ok(z) ==> units_ok(attr_words(z.ws@)) && channel_ops::<A, M>(
             *x,
             *u,
             z.more@,
             attr_words(z.ws@),
         ) && section_outputs_ok(*x, *u, sections_of(*x, A::form(z.more@).out, attr_words(z.ws@))),
 {
-    let more = words_behind(x, u.op);
+    let more = match other_words::<A, M>(x, u.op) {
+        Some(more) => more,
+        None => return Err(SectionRefusal::UnknownSplit),
+    };
     let (reads, out) = match A::sizes(&more) {
         Some(z) => z,
         None => return Err(SectionRefusal::UnknownSplit),
@@ -541,7 +599,7 @@ pub fn check_channels<A: ChannelOp>(x: &SplitAxis, u: &PartUseData) -> (r: Resul
         lemma_axis_cuts(*x, 1, step.at().w);
     }
     match product(x.extent, unit) {
-        Some(ch) => if !check_channel_op::<A>(x, u.op, ch, &more) {
+        Some(ch) => if !check_channel_op::<A, M>(x, u.op, ch, &more) {
             return Err(SectionRefusal::Sections);
         },
         None => return Err(SectionRefusal::Sections),
@@ -564,12 +622,12 @@ pub fn check_channels<A: ChannelOp>(x: &SplitAxis, u: &PartUseData) -> (r: Resul
                 0 <= j < k ==> op_is::<A>(
                     x.ops@,
                     OpId(#[trigger] u.ops@[j] as nat),
-                    channel_words(step.at().part_width(j), more@),
+                    A::words(step.at().part_width(j), more@),
                 ),
         decreases n - k,
     {
         match x.run(k, unit) {
-            Some((_, m)) => if !check_channel_op::<A>(x, u.ops[k], m, &more) {
+            Some((_, m)) => if !check_channel_op::<A, M>(x, u.ops[k], m, &more) {
                 return Err(SectionRefusal::PartOp);
             },
             None => return Err(SectionRefusal::PartOp),
@@ -587,16 +645,13 @@ pub fn check_channels<A: ChannelOp>(x: &SplitAxis, u: &PartUseData) -> (r: Resul
             i <= reads@.len() == u.in_slices@.len(),
             step == sections_of(*x, 1, attr_words(ws@)),
             forall|j: int|
-                0 <= j < i ==> (#[trigger] u.in_slices@[j] matches Some(l) && section_slices_are(
-                    *x,
-                    l.ops@,
-                    reads@[j].cut(step),
-                )),
+                0 <= j < i ==> read_slices(*x, #[trigger] u.in_slices@[j], reads@[j], step),
         decreases reads@.len() - i,
     {
-        match &u.in_slices[i] {
-            None => return Err(SectionRefusal::InputShape),
-            Some(l) => if !check_read(x, &l.ops, reads[i], &ws) {
+        match (&u.in_slices[i], reads[i]) {
+            (None, ByChannel::Whole(_)) => {},
+            (None, _) | (Some(_), ByChannel::Whole(_)) => return Err(SectionRefusal::InputShape),
+            (Some(l), read) => if !check_read(x, &l.ops, read, &ws) {
                 return Err(SectionRefusal::InputSlices);
             },
         }
@@ -690,7 +745,7 @@ proof fn lemma_each_sound(step: Sections, q: nat, k: int)
 pub proof fn lemma_read_sound(read: ByChannel, step: Sections, k: int)
     requires
         step.wf() && step.rows == 1,
-        read != ByChannel::Each(0),
+        read != ByChannel::Each(0) && !(read is Whole),
         0 <= k < step.at().n(),
     ensures
         read.cut(step).wf() && by_sections(read.cut(step)).wf(),
@@ -706,6 +761,7 @@ pub proof fn lemma_read_sound(read: ByChannel, step: Sections, k: int)
             lemma_times(step, k, q as nat);
             lemma_each_sound(step, q as nat, k);
         },
+        ByChannel::Whole(_) => {},
     }
     lemma_by_sections(read.cut(step));
 }
@@ -767,7 +823,7 @@ pub proof fn lemma_part_entry(step: Sections, k: int, i: nat)
 pub proof fn lemma_read_cut(read: ByChannel, step: Sections, t: Tensor, k: int, i: nat)
     requires
         step.wf() && step.rows == 1,
-        read != ByChannel::Each(0),
+        read != ByChannel::Each(0) && !(read is Whole),
         0 <= k < step.at().n(),
         t.len() == read.len(step.at().width()),
         i < step.at().part_width(k),
@@ -796,6 +852,7 @@ pub proof fn lemma_read_cut(read: ByChannel, step: Sections, t: Tensor, k: int, 
         ByChannel::Each(q) => {
             lemma_each_row(step, q as nat, t, k, i);
         },
+        ByChannel::Whole(_) => {},
     }
 }
 
@@ -823,10 +880,10 @@ proof fn lemma_each_row(step: Sections, q: nat, t: Tensor, k: int, i: nat)
     assert(row(part, q, i) =~= row(t, q, e));
 }
 
-/// Part `k` of each input's value.
+/// What part `k` is given of each input's value.
 // verus-lint: allow(no-new-open-spec): names a piece of the split statement; every split's lemma unfolds it
 pub open spec fn parts_of(f: ChannelForm, step: Sections, ts: Seq<Tensor>, k: int) -> Seq<Tensor> {
-    Seq::new(f.reads.len(), |i: int| f.reads[i].cut(step).cut(ts[i], k))
+    Seq::new(f.reads.len(), |i: int| f.reads[i].part(step, ts[i], k))
 }
 
 /// Channel `i` of a part is given what channel `part_entry(step, k, i)` of the whole is given.
@@ -860,7 +917,9 @@ proof fn lemma_channel_same(f: ChannelForm, step: Sections, ts: Seq<Tensor>, k: 
         e,
     )[j] by {
         assert(f.reads[j] != ByChannel::Each(0) && ts[j].len() == f.reads[j].len(ch));
-        lemma_read_cut(f.reads[j], step, ts[j], k, i);
+        if !(f.reads[j] is Whole) {
+            lemma_read_cut(f.reads[j], step, ts[j], k, i);
+        }
     }
     assert(f.channel(v, ps, i) =~= f.channel(ch, ts, e));
 }
@@ -911,7 +970,7 @@ pub open spec fn read_divisions(f: ChannelForm, step: Sections) -> Seq<Division>
 }
 
 /// The form of an op with words that it takes is well formed.
-proof fn lemma_form_wf<A: ChannelOp>(more: Seq<u64>)
+proof fn lemma_form_wf<A: ChannelOp<M>, M>(more: Seq<u64>)
     requires
         A::takes(more),
     ensures
@@ -921,7 +980,7 @@ proof fn lemma_form_wf<A: ChannelOp>(more: Seq<u64>)
 }
 
 /// The slices of input `i`, as the op table holds them.
-proof fn lemma_channel_slices<A: ChannelOp>(
+proof fn lemma_channel_slices<A: ChannelOp<M>, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -929,24 +988,20 @@ proof fn lemma_channel_slices<A: ChannelOp>(
     i: int,
 )
     requires
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         0 <= i < A::form(more).reads.len(),
     ensures
         A::takes(more),
         u.in_slices@.len() == A::form(more).reads.len(),
-        u.in_slices@[i] matches Some(l) && section_slices_are(
-            x,
-            l.ops@,
-            A::form(more).reads[i].cut(sections_of(x, 1, ws)),
-        ),
+        read_slices(x, u.in_slices@[i], A::form(more).reads[i], sections_of(x, 1, ws)),
 {
     reveal(channel_ops);
-    assert(u.in_slices@[i] is Some);
+    assert(read_slices(x, u.in_slices@[i], A::form(more).reads[i], sections_of(x, 1, ws)));
 }
 
 /// The slices of input `i` take the parts of its division, which has the lengths that the whole and
-/// part `k` read.
-proof fn lemma_channel_reads<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S>(
+/// part `k` read. An input that is read whole has no slices.
+proof fn lemma_channel_reads<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp<M>, F, S, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -958,7 +1013,7 @@ proof fn lemma_channel_reads<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
         x.wf(),
         units_ok(ws),
         ids_distinct::<O>(),
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         0 <= i < A::form(more).reads.len(),
         0 <= k < x.parts@.len(),
     ensures
@@ -967,28 +1022,33 @@ proof fn lemma_channel_reads<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
             let d = read_divisions(f, step)[i];
             &&& f.wf() && step.wf() && step.at().n() == x.parts@.len()
             &&& u.den().in_slices.len() == f.reads.len()
-            &&& u.den().in_slices[i] matches Some(ops) && takes_parts(
-                operator_semantics_of::<O>(x.ops@),
-                ops,
-                d,
-            )
-            &&& f.reads[i].cut(step).wf() && d == by_sections(f.reads[i].cut(step))
-            &&& d.wf() && d.at.b == step.b && d.at.n() == step.at().n()
-            &&& d.len() == f.reads[i].len(step.at().width()) && d.part_len(k) == f.reads[i].len(
-                step.at().part_width(k),
-            )
+            &&& f.reads[i] is Whole ==> u.den().in_slices[i] is None
+            &&& !(f.reads[i] is Whole) ==> {
+                &&& u.den().in_slices[i] matches Some(ops) && takes_parts(
+                    operator_semantics_of::<O>(x.ops@),
+                    ops,
+                    d,
+                )
+                &&& f.reads[i].cut(step).wf() && d == by_sections(f.reads[i].cut(step))
+                &&& d.wf() && d.at.b == step.b && d.at.n() == step.at().n()
+                &&& d.len() == f.reads[i].len(step.at().width()) && d.part_len(k) == f.reads[i].len(
+                    step.at().part_width(k),
+                )
+            }
         }),
 {
     reveal(ChannelForm::reads_some);
     let (f, step) = (A::form(more), sections_of(x, 1, ws));
-    lemma_channel_slices::<A>(x, u, more, ws, i);
-    lemma_form_wf::<A>(more);
+    lemma_channel_slices::<A, M>(x, u, more, ws, i);
+    lemma_form_wf::<A, M>(more);
     lemma_sections_of(x, 1, ws);
     let read = f.reads[i];
     assert(read != ByChannel::Each(0));
-    lemma_read_sound(read, step, k);
     assert(u.den().in_slices[i] == opt_ops(u.in_slices@[i]));
-    lemma_section_slices_take::<O, S>(x, u.in_slices@[i]->Some_0.ops@, read.cut(step));
+    if !(read is Whole) {
+        lemma_read_sound(read, step, k);
+        lemma_section_slices_take::<O, S>(x, u.in_slices@[i]->Some_0.ops@, read.cut(step));
+    }
 }
 
 /// A part is given its part of an input with one member, and zeros for a state with none.
@@ -1019,8 +1079,9 @@ proof fn lemma_given_part(z: Sections, input: Seq<Tensor>, part: Seq<Tensor>, k:
     }
 }
 
-/// What part `k` is given of input `i`: its part of the value, or zeros for a state with no member.
-proof fn lemma_channel_given<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S>(
+/// What part `k` is given of input `i`: its part of the value, all of an input that is read whole,
+/// or zeros for a state with no member.
+proof fn lemma_channel_given<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp<M>, F, S, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -1033,7 +1094,7 @@ proof fn lemma_channel_given<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
         x.wf(),
         units_ok(ws),
         ids_distinct::<O>(),
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         A::form(more).fits(sections_of(x, 1, ws).at().width(), cs),
         0 <= i < A::form(more).reads.len(),
         0 <= k < x.parts@.len(),
@@ -1046,14 +1107,14 @@ proof fn lemma_channel_given<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
             );
             let (ch, v) = (step.at().width(), step.at().part_width(k));
             let ins = part_inputs(p, u.den(), cs, k);
-            &&& (i == 0 && ins[0].len() == 0) || holds(ins[i], f.reads[i].len(v))
-            &&& state_or_zeros(ins[i], f.reads[i].len(v)) == f.reads[i].cut(step).cut(
+            &&& (f.may_miss(i) && ins[i].len() == 0) || holds(ins[i], f.reads[i].len(v))
+            &&& state_or_zeros(ins[i], f.reads[i].len(v)) == f.reads[i].part(
+                step,
                 f.given(ch, cs)[i],
                 k,
             )
             &&& f.given(ch, cs)[i].len() == f.reads[i].len(ch)
-            &&& u.den().in_slices[i] is Some
-            &&& cs[i].len() == 1 ==> (p.exact)(
+            &&& u.den().in_slices[i] is Some && cs[i].len() == 1 ==> (p.exact)(
                 u.den().in_slices[i]->Some_0[k],
                 seq![seq![cs[i][0]]],
             ) is Some
@@ -1068,14 +1129,18 @@ proof fn lemma_channel_given<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
     );
     let (ch, v) = (step.at().width(), step.at().part_width(k));
     let (z, d) = (f.reads[i].cut(step), read_divisions(f, step)[i]);
-    lemma_channel_reads::<O, A, F, S>(x, u, more, ws, i, k);
-    assert((i == 0 && cs[0].len() == 0) || holds(cs[i], f.reads[i].len(ch)));
-    lemma_part_takes(p, po, cs, k, i, d);
-    lemma_given_part(z, cs[i], part_inputs(p, po, cs, k)[i], k);
+    lemma_channel_reads::<O, A, F, S, M>(x, u, more, ws, i, k);
+    assert((f.may_miss(i) && cs[i].len() == 0) || holds(cs[i], f.reads[i].len(ch)));
+    if f.reads[i] is Whole {
+        assert(part_inputs(p, po, cs, k)[i] == cs[i]);
+    } else {
+        lemma_part_takes(p, po, cs, k, i, d);
+        lemma_given_part(z, cs[i], part_inputs(p, po, cs, k)[i], k);
+    }
 }
 
 /// Part `k`'s value is its part of the result.
-proof fn lemma_channels_part<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S>(
+proof fn lemma_channels_part<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp<M>, F, S, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -1087,7 +1152,7 @@ proof fn lemma_channels_part<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
         x.wf(),
         units_ok(ws),
         ids_distinct::<O>(),
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         A::form(more).fits(sections_of(x, 1, ws).at().width(), cs),
         0 <= k < x.parts@.len(),
     ensures
@@ -1115,13 +1180,15 @@ proof fn lemma_channels_part<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
     let (ch, v, ins) = (step.at().width(), step.at().part_width(k), part_inputs(p, po, cs, k));
     let ts = f.given(ch, cs);
     assert forall|i: int| 0 <= i < f.reads.len() implies {
-        &&& (i == 0 && ins[0].len() == 0) || holds(#[trigger] ins[i], f.reads[i].len(v))
+        &&& (f.may_miss(i) && ins[i].len() == 0) || holds(#[trigger] ins[i], f.reads[i].len(v))
         &&& f.given(v, ins)[i] == parts_of(f, step, ts, k)[i]
         &&& ts[i].len() == f.reads[i].len(ch)
-        &&& po.in_slices[i] is Some
-        &&& cs[i].len() == 1 ==> (p.exact)(po.in_slices[i]->Some_0[k], seq![seq![cs[i][0]]]) is Some
+        &&& po.in_slices[i] is Some && cs[i].len() == 1 ==> (p.exact)(
+            po.in_slices[i]->Some_0[k],
+            seq![seq![cs[i][0]]],
+        ) is Some
     } by {
-        lemma_channel_given::<O, A, F, S>(x, u, more, ws, cs, i, k);
+        lemma_channel_given::<O, A, F, S, M>(x, u, more, ws, cs, i, k);
     }
     assert(slices_defined(p, po, cs, k)) by {
         assert forall|i: int, j: int|
@@ -1130,8 +1197,8 @@ proof fn lemma_channels_part<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
             po.in_slices[i]->Some_0[k],
             seq![seq![cs[i][j]]],
         )) is Some by {
-            assert((i == 0 && ins[0].len() == 0) || holds(ins[i], f.reads[i].len(v)));
-            assert((i == 0 && cs[0].len() == 0) || holds(cs[i], f.reads[i].len(ch)));
+            assert((f.may_miss(i) && ins[i].len() == 0) || holds(ins[i], f.reads[i].len(v)));
+            assert((f.may_miss(i) && cs[i].len() == 0) || holds(cs[i], f.reads[i].len(ch)));
             assert(j == 0);
         }
     }
@@ -1140,24 +1207,24 @@ proof fn lemma_channels_part<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F,
     assert(po.parts[k] == OpId(u.ops@[k] as nat) && op_is::<A>(
         x.ops@,
         OpId(u.ops@[k] as nat),
-        channel_words(v, more),
+        A::words(v, more),
     ) && A::takes(more)) by {
         reveal(channel_ops);
     }
     A::lemma_by_channels(v, more, ins);
-    lemma_row_means::<O, A, F>(x.ops@, po.parts[k], channel_words(v, more), ins);
+    lemma_row_means::<O, A, F>(x.ops@, po.parts[k], A::words(v, more), ins);
     lemma_sections_of(x, 1, ws);
     assert forall|i: int| 0 <= i < f.reads.len() implies (#[trigger] ts[i]).len() == f.reads[i].len(
         ch,
     ) by {
-        assert((i == 0 && ins[0].len() == 0) || holds(ins[i], f.reads[i].len(v)));
+        assert((f.may_miss(i) && ins[i].len() == 0) || holds(ins[i], f.reads[i].len(v)));
     }
     lemma_result_cut(f, step, ts, k);
     assert(sections_of(x, f.out, ws) == Sections { rows: f.out, ..step });
 }
 
 /// The split at one input: every part's value is its part of the whole result.
-proof fn lemma_channels_at<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S>(
+proof fn lemma_channels_at<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp<M>, F, S, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -1168,7 +1235,7 @@ proof fn lemma_channels_at<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S
         x.wf(),
         units_ok(ws),
         ids_distinct::<O>(),
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         (operator_semantics_of::<O>(x.ops@).exact)(OpId(u.op as nat), cs) is Some,
     ensures
         parts_at(
@@ -1186,12 +1253,12 @@ proof fn lemma_channels_at<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S
         sections_of(x, 1, ws),
     );
     let (z, ch) = (sections_of(x, f.out, ws), step.at().width());
-    assert(op_is::<A>(x.ops@, OpId(u.op as nat), channel_words(ch, more)) && A::takes(more)
+    assert(op_is::<A>(x.ops@, OpId(u.op as nat), A::words(ch, more)) && A::takes(more)
         && po.parts.len() == x.parts@.len()) by {
         reveal(channel_ops);
     }
     A::lemma_by_channels(ch, more, cs);
-    lemma_row_means::<O, A, F>(x.ops@, OpId(u.op as nat), channel_words(ch, more), cs);
+    lemma_row_means::<O, A, F>(x.ops@, OpId(u.op as nat), A::words(ch, more), cs);
     let y = f.result(ch, f.given(ch, cs));
     lemma_by_row_lens();
     assert(z.at().width() == ch);
@@ -1199,13 +1266,13 @@ proof fn lemma_channels_at<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S
     assert(y.len() == by_sections(z).len());
     assert forall|k: int| 0 <= k < po.parts.len() implies #[trigger] part_defined(p, po, cs, k)
         && part_value(p, po, cs, k) == (by_sections(z).cut)(y, k) by {
-        lemma_channels_part::<O, A, F, S>(x, u, more, ws, cs, k);
+        lemma_channels_part::<O, A, F, S, M>(x, u, more, ws, cs, k);
     }
     reveal(parts_at);
 }
 
 /// Wherever part 0 is defined, the whole op is.
-proof fn lemma_channels_whole<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F, S>(
+proof fn lemma_channels_whole<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp<M>, F, S, M>(
     x: SplitAxis,
     u: PartUseData,
     more: Seq<u64>,
@@ -1216,7 +1283,7 @@ proof fn lemma_channels_whole<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F
         x.wf(),
         units_ok(ws),
         ids_distinct::<O>(),
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         part_defined(operator_semantics_of::<O>(x.ops@), u.den(), cs, 0),
     ensures
         (operator_semantics_of::<O>(x.ops@).exact)(OpId(u.op as nat), cs) is Some,
@@ -1232,38 +1299,43 @@ proof fn lemma_channels_whole<O: At<A, F> + At<SectionSlice, S>, A: ChannelOp, F
     reveal(channel_ops);
     assert(po.parts[0] == OpId(u.ops@[0] as nat));
     A::lemma_by_channels(v, more, ins);
-    lemma_row_means::<O, A, F>(x.ops@, po.parts[0], channel_words(v, more), ins);
+    lemma_row_means::<O, A, F>(x.ops@, po.parts[0], A::words(v, more), ins);
     assert(f.fits(v, ins));
-    assert forall|i: int| 0 <= i < cs.len() implies (i == 0 && cs[0].len() == 0) || holds(
+    assert forall|i: int| 0 <= i < cs.len() implies (f.may_miss(i) && cs[i].len() == 0) || holds(
         #[trigger] cs[i],
         f.reads[i].len(ch),
     ) by {
-        lemma_channel_reads::<O, A, F, S>(x, u, more, ws, i, 0);
-        assert((i == 0 && ins[0].len() == 0) || holds(ins[i], f.reads[i].len(v)));
-        lemma_part_takes(p, po, cs, 0, i, read_divisions(f, step)[i]);
-        if cs[i].len() == 1 {
-            assert((p.exact)(po.in_slices[i]->Some_0[0], seq![seq![cs[i][0]]]) is Some);
+        lemma_channel_reads::<O, A, F, S, M>(x, u, more, ws, i, 0);
+        assert((f.may_miss(i) && ins[i].len() == 0) || holds(ins[i], f.reads[i].len(v)));
+        if f.reads[i] is Whole {
+            assert(ins[i] == cs[i]);
+        } else {
+            lemma_part_takes(p, po, cs, 0, i, read_divisions(f, step)[i]);
+            if cs[i].len() == 1 {
+                assert((p.exact)(po.in_slices[i]->Some_0[0], seq![seq![cs[i][0]]]) is Some);
+            }
         }
     }
     A::lemma_by_channels(ch, more, cs);
-    lemma_row_means::<O, A, F>(x.ops@, OpId(u.op as nat), channel_words(ch, more), cs);
+    lemma_row_means::<O, A, F>(x.ops@, OpId(u.op as nat), A::words(ch, more), cs);
 }
 
 /// **The split of an op that works channel by channel is exact**: core's statement for the
 /// partition.
 pub proof fn lemma_channels_split<
     O: At<A, F> + At<SectionSlice, S> + At<SectionConcat, C>,
-    A: ChannelOp,
+    A: ChannelOp<M>,
     F,
     S,
     C,
+    M,
 >(x: SplitAxis, u: PartUseData, more: Seq<u64>, ws: Seq<nat>)
     requires
         x.wf(),
         x.parts@ == u.parts@ && x.extent == u.extent,
         units_ok(ws),
         ids_distinct::<O>(),
-        channel_ops::<A>(x, u, more, ws),
+        channel_ops::<A, M>(x, u, more, ws),
         section_outputs_ok(x, u, sections_of(x, A::form(more).out, ws)),
     ensures
         part_use_ok(operator_semantics_of::<O>(x.ops@), u),
@@ -1285,7 +1357,7 @@ pub proof fn lemma_channels_split<
             cs,
             (p.exact)(op, cs)->Some_0,
         ) by {
-            lemma_channels_at::<O, A, F, S>(x, u, more, ws, cs);
+            lemma_channels_at::<O, A, F, S, M>(x, u, more, ws, cs);
         }
         reveal(parts_are_of);
     }
@@ -1293,7 +1365,7 @@ pub proof fn lemma_channels_split<
         assert forall|cs: Seq<Seq<Tensor>>|
             #![trigger (p.exact)(op, cs)]
             part_defined(p, po, cs, 0) implies (p.exact)(op, cs) is Some by {
-            lemma_channels_whole::<O, A, F, S>(x, u, more, ws, cs);
+            lemma_channels_whole::<O, A, F, S, M>(x, u, more, ws, cs);
         }
         reveal(part_implies_whole);
     }
@@ -1305,7 +1377,7 @@ pub proof fn lemma_channels_split<
             #![trigger ds[i]]
             0 <= i < ds.len() && po.in_slices[i] is Some implies ds[i].wf() && ds[i].at.b == z.b
             && takes_parts(p, po.in_slices[i]->Some_0, ds[i]) by {
-            lemma_channel_reads::<O, A, F, S>(x, u, more, ws, i, 0);
+            lemma_channel_reads::<O, A, F, S, M>(x, u, more, ws, i, 0);
         }
         reveal(section_outputs_ok);
         lemma_section_slices_take::<O, S>(x, u.out_slices->Some_0.ops@, z);

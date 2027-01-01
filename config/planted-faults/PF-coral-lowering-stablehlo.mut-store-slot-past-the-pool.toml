@@ -1,0 +1,8 @@
+# Control: The store no longer asks that a live row's slot is a row of the pool. Verus refuses lemma_all_slots.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-slot-past-the-pool"]
+site = "std/lowerings/stablehlo/src/proofs/store.rs::lemma_all_slots"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-slot-past-the-pool".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "slots_asked"
+replace = '&&& slots_in_pool(slots, c, live, places)'
+with = '&&& true'

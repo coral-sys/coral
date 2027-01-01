@@ -1,0 +1,8 @@
+# Control: A manifest is not asked for the digest of the compiled file.
+[planted_features.expect."PF-coral-device-tpu.mut-line-any-compiled"]
+site = "std/devices/tpu/src/line.rs::check_joins"
+[[planted_features.expect."PF-coral-device-tpu.mut-line-any-compiled".edit]]
+file = "std/devices/tpu/src/line.rs"
+fn = "check_joins"
+replace = 'append_hex(&mut l, compiled);'
+with = 'append_hex(&mut l, text);'

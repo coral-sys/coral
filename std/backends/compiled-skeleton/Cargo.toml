@@ -1,0 +1,37 @@
+[package]
+name = "coral-backend-compiled-skeleton"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The seam fits: the session, unchanged, over a device that runs compiled programs serves the release claim."
+
+[lib]
+name = "coral_backend_compiled_skeleton"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-compiled-model = { path = "../compiled-model", version = "0.1.0" }
+coral-backend-compiled-records = { path = "../compiled-records", version = "0.1.0" }
+coral-runtime-execution = { path = "../../../runtime/execution", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../../runtime/table-checks", version = "0.1.0" }
+coral-runtime-session = { path = "../../../runtime/session", version = "0.1.0" }
+coral-plan-analysis = { path = "../../../plan/analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-devices = { path = "../../../plan/devices", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

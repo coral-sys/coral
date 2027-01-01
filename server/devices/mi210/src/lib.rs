@@ -41,6 +41,7 @@ pub const FIRST_COPIES: CopyPacing = CopyPacing {
 /// **The card**, as the shared boot takes it.
 pub const CARD: Card = Card {
     device_noun: "MI210",
+    most_ranks: 1,
     gpus: gpus::gpus,
     host_memory: free_host_memory,
     nodes_memory: gpus::nodes_memory,
@@ -81,6 +82,11 @@ pub const CARD: Card = Card {
         check_library_capacity: |_, _| Ok(None),
     }),
     host_copies_seen: true,
+    // It was never run on this card.
+    several_beside_a_window: false,
+    several_beside_states: false,
+    load_holds: None,
+    chips: None,
     root: Root {
         constants: coral_shared_mi210::constants,
         runtime: coral_shared_mi210::rocm_closure,

@@ -1,0 +1,8 @@
+# Control: The packed row may be a node of another chip. Verus refuses node_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-packed-row-of-another-chip"]
+site = "std/lowerings/stablehlo/src/checked/bytes_brought.rs::node_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-packed-row-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/bytes_brought.rs"
+fn = "node_of"
+replace = 'own.chip == x.who.nodes[b].chip && '
+with = ''

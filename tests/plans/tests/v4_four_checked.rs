@@ -70,6 +70,7 @@ fn window_pages() -> u64 {
         request_slots: 32,
         places: LONGEST as u32,
         ahead: 1,
+        batches: 1,
         steps,
         kept: 0,
     };
@@ -179,6 +180,7 @@ fn read_of(texts: u64) -> &'static ReadPlans {
         longest: Some(LONGEST),
         max_request_tokens: Some(texts),
         reads: WindowReads::LastSteps,
+        chips: None,
         floats: false,
     };
     // The served target has an index in each such layer. A shorter text's layer has none, and

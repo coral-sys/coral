@@ -1,0 +1,8 @@
+# Control: each group has the byte of the next one. Verus refuses powers.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-scale-of-the-next-group"]
+site = "std/lowerings/stablehlo/src/emit/coded_rows.rs::powers"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-scale-of-the-next-group".edit]]
+file = "std/lowerings/stablehlo/src/emit/coded_rows.rs"
+fn = "powers"
+replace = 'let own = b.convert(scales, Element::F32)?;'
+with = 'let own = b.convert(scales, Element::F32)?; let first = b.slice(own, 1, 0, 1)?; let rest = b.slice(own, 1, 1, shape[1])?; let own = b.concatenate(&[rest, first], 1)?;'

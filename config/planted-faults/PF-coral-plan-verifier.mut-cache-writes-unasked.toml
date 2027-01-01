@@ -1,0 +1,8 @@
+# Control: a plan passes though nobody asked that each write into a cache has a fact of its own (check_cache_writes).
+[planted_features.expect."PF-coral-plan-verifier.mut-cache-writes-unasked"]
+site = "plan/verifier/src/verify.rs::verify_plan_by"
+[[planted_features.expect."PF-coral-plan-verifier.mut-cache-writes-unasked".edit]]
+file = "plan/verifier/src/verify.rs"
+fn = "verify_plan_by"
+replace = 'check_cache_writes(d, &lists, hands, &mut steps)?;'
+with = ''

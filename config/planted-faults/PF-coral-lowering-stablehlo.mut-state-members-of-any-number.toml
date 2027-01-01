@@ -1,0 +1,8 @@
+# Control: the port may show a request any number of states. Verus refuses check_state_port.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-members-of-any-number"]
+site = "std/lowerings/stablehlo/src/checked/carried/view.rs::check_state_port"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-members-of-any-number".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/view.rs"
+fn = "check_state_port"
+replace = 'if !is_pinned(&port.members, &of_request(t.has, (0, 0, 1, 0))) {'
+with = 'if false {'

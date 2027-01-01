@@ -15,6 +15,7 @@
 use crate::graph::own::{self, EXPERTS_AND_PRODUCT};
 use coral_plan_schema::halves::{
     AddedProduct, ExpertWords, ExpertWeightLayout, ExpertMatrixLayout, LaidOperator, DeviceOpSplit,
+    RowSections,
 };
 use coral_plan_schema::graph::ModelGraph;
 use coral_plan_schema::ids::NodeIxWire;
@@ -33,6 +34,35 @@ const SHIFT: u64 = 117;
 /// their positions. The gate and up matrices of an expert are one matrix, the up below the gate.
 /// `codes_by` and `scales_by` lay their codes and scales out as the GPU's kernel reads them.
 pub const fn routed(codes_by: LaidOperator, scales_by: LaidOperator) -> DeviceOpSplit {
+    experts(Some(ExpertWeightLayout {
+        form_word: 12,
+        shift_word: 13,
+        scale_shift: SHIFT,
+        block_word: 8,
+        codes_by,
+        scales_by,
+        matrices: &[
+            ExpertMatrixLayout {
+                codes_input: 3,
+                scales_input: 4,
+                stacked_matrices: 2,
+                rows_word: 3,
+                columns_word: 2,
+            },
+            ExpertMatrixLayout {
+                codes_input: 5,
+                scales_input: 6,
+                stacked_matrices: 1,
+                rows_word: 2,
+                columns_word: 3,
+            },
+        ],
+    }))
+}
+
+/// The experts whose weights are laid out by `weight_layout`; `None`: they stay the bytes of the
+/// file.
+const fn experts(weight_layout: Option<ExpertWeightLayout>) -> DeviceOpSplit {
     DeviceOpSplit::experts(
         EXPERTS_AND_PRODUCT,
         &[3, 4, 5, 6],
@@ -40,30 +70,7 @@ pub const fn routed(codes_by: LaidOperator, scales_by: LaidOperator) -> DeviceOp
             first_expert_word: 9,
             count_word: 10,
             format_word: 11,
-            weight_layout: Some(ExpertWeightLayout {
-                form_word: 12,
-                shift_word: 13,
-                scale_shift: SHIFT,
-                block_word: 8,
-                codes_by,
-                scales_by,
-                matrices: &[
-                    ExpertMatrixLayout {
-                        codes_input: 3,
-                        scales_input: 4,
-                        stacked_matrices: 2,
-                        rows_word: 3,
-                        columns_word: 2,
-                    },
-                    ExpertMatrixLayout {
-                        codes_input: 5,
-                        scales_input: 6,
-                        stacked_matrices: 1,
-                        rows_word: 2,
-                        columns_word: 3,
-                    },
-                ],
-            }),
+            weight_layout,
             added_product: Some(AddedProduct {
                 row_input: 7,
                 weight_input: 8,
@@ -90,25 +97,108 @@ const fn rows(op: &'static str, cut: &'static [usize], counted: &'static [usize]
 /// choices that the first GPU makes. On a single GPU only [`routed`] has an effect, whose
 /// form `codes_by` and `scales_by` are.
 pub const fn lines(codes_by: LaidOperator, scales_by: LaidOperator) -> [DeviceOpSplit; 28] {
-    [
+    lines_with(
         routed(codes_by, scales_by),
+        DeviceOpSplit::on_card(own::BLOCK_CHOICE_PART, own::PART_WORD),
+        // Only the drafter has this operator.
+        rows(own::ATTEND_BLOCK, &[0, 1], &[0]),
+        EntryMakers::Whole,
+    )
+}
+
+/// **The same lines for chips that share one program**, whose kernel reads the experts' weights as
+/// the bytes of the file. Each chip gives the scores of its part of the entries, and the attention
+/// over chosen entries reads the choice as truths. Each keeps its share of the raw rows and makes
+/// its share of an entry of them, and every chip has the whole entry (`EntryMakers::InShares`).
+pub const fn lines_of_chips() -> [DeviceOpSplit; 29] {
+    let same = lines_with(
+        experts(None),
+        DeviceOpSplit::on_card(own::BLOCK_SCORES, own::SCORES_PART_WORD),
+        rows(own::ATTEND_TAKEN_BLOCKS, &[0, 1], &[0]),
+        EntryMakers::InShares,
+    );
+    // The chip that gives the scores of a part also says how many entries the part has.
+    let count = DeviceOpSplit::on_card(own::ENTRIES_OF_PART, own::ENTRIES_PART_WORD);
+    let (mut all, mut i) = ([count; 29], 0);
+    while i < same.len() {
+        all[i] = same[i];
+        i += 1;
+    }
+    all
+}
+
+/// Who keeps the raw rows of which entries are made, and makes the entries.
+#[derive(Clone, Copy)]
+enum EntryMakers {
+    /// Each card keeps all of them and makes each entry whole.
+    Whole,
+    /// Each card has its share of them. A number of an entry is made of the numbers at its own
+    /// place in each half of the raw rows, one half for the entry's own block and one for each
+    /// block before it. So a card has the same run of every half, and its run of the entry.
+    InShares,
+}
+
+impl EntryMakers {
+    /// The lines of the product that makes raw rows, of the sum that makes the raw gates, of the
+    /// look-up of a place in its block, and of the entry. A product that nothing reads in shares is
+    /// computed whole by each card by either line.
+    const fn lines(self) -> [DeviceOpSplit; 4] {
+        match self {
+            EntryMakers::Whole => [
+                whole(ops::MATMUL).replicating_state(),
+                whole(ops::ADD).replicating_state(),
+                whole(own::LOOKUP_IN_BLOCK),
+                whole(own::BLOCK_ENTRY),
+            ],
+            EntryMakers::InShares => [
+                whole(ops::MATMUL),
+                rows(ops::ADD, &[0, 1], &[0]),
+                DeviceOpSplit {
+                    table_rows_word: Some(0),
+                    ..rows(own::LOOKUP_IN_BLOCK, &[1], &[1])
+                },
+                DeviceOpSplit {
+                    row: Some(RowSections {
+                        inputs: &[0, 1],
+                        width_words: &[&[2]],
+                        more_word: Some(1),
+                    }),
+                    ..rows(own::BLOCK_ENTRY, &[0, 1], &[2])
+                },
+            ],
+        }
+    }
+}
+
+/// The lines, with `routed` for the experts, `search` for a part of the search among the entries,
+/// `second` for the attention that a graph has beside [`own::ATTEND_BLOCKS`], and `raw` for the raw
+/// rows of the entries.
+const fn lines_with(
+    routed: DeviceOpSplit,
+    search: DeviceOpSplit,
+    second: DeviceOpSplit,
+    raw: EntryMakers,
+) -> [DeviceOpSplit; 28] {
+    let [product, sum, place, entry] = raw.lines();
+    [
+        routed,
         // Kept: the products that give the raw rows of which entries are made.
-        whole(ops::MATMUL).replicating_state(),
+        product,
         whole(ops::LOOKUP),
         whole(ops::REPEAT_SLICE),
         whole(ops::RMS_NORM),
         // Kept: the raw gates, which are such a sum.
-        whole(ops::ADD).replicating_state(),
+        sum,
         whole(own::HYPER_WEIGHTS),
         whole(own::HYPER_LAST),
         whole(own::HYPER_IN),
         whole(own::HYPER_OUT),
-        whole(own::LOOKUP_IN_BLOCK),
+        place,
         whole(own::LOOKUP_BACK),
-        whole(own::BLOCK_ENTRY),
+        entry,
         whole(own::ROUTED_WEIGHTS),
-        // The search among the entries, a part of them on each GPU.
-        DeviceOpSplit::on_card(own::BLOCK_CHOICE_PART, own::PART_WORD),
+        // A part of the entries on each GPU.
+        search,
         // What the drafter starts from.
         whole(own::MEAN_ROWS),
         // The row and the entry that all heads read: FP8 codes, their scales, and the rotated
@@ -122,8 +212,7 @@ pub const fn lines(codes_by: LaidOperator, scales_by: LaidOperator) -> [DeviceOp
         rows(own::UNROTATE_PAIRS, &[0], &[0]),
         rows(own::RMS_SCALE, &[0], &[0]),
         rows(own::ATTEND_BLOCKS, &[0, 1], &[0]),
-        // Only the drafter has this operator.
-        rows(own::ATTEND_BLOCK, &[0, 1], &[0]),
+        second,
         // The grouped projection and the shared expert. A row is rounded in groups of numbers that
         // share a scale, and no GPU's part ends inside such a group.
         rows(own::QUANT_MX, &[0], &[0]),

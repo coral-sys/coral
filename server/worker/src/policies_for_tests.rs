@@ -122,7 +122,7 @@ impl SchedulingPolicy for AtMost {
     fn describe(&self) -> Vec<String> {
         vec![]
     }
-    fn most_beside_answers(&self) -> Option<u32> {
+    fn most_beside_answers(&self, _: usize) -> Option<u32> {
         Some(self.0)
     }
 }

@@ -1,0 +1,8 @@
+# Control: Two arguments stand under one pointer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-slot-of-two-arguments"]
+site = "std/backends/compiled-fit/src/slots.rs::check_named_once"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-slot-of-two-arguments".edit]]
+file = "std/backends/compiled-fit/src/slots.rs"
+fn = "check_named_once"
+replace = 'if w.takes[i].slot == s { if found { return false; }'
+with = 'if w.takes[i].slot == s {'

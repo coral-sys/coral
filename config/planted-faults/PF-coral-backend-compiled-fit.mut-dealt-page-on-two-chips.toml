@@ -1,0 +1,9 @@
+# Control: a chip's part of a dealt pool may end inside a page (expected refusal: has_whole_pages).
+# Planted control: whether a part is a whole number of pages is not asked. Verus refuses this function.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-page-on-two-chips"]
+site = "std/backends/compiled-fit/src/dealt.rs::has_whole_pages"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-page-on-two-chips".edit]]
+file = "std/backends/compiled-fit/src/dealt.rs"
+fn = "has_whole_pages"
+replace = 'page <= 0 || len % (page as u64) != 0'
+with = 'page <= 0'

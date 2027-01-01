@@ -1,0 +1,8 @@
+# Control: A step may take longer than 600 seconds.
+[planted_features.expect."PF-coral-device-tpu.mut-step-limit-any"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::openers"
+[[planted_features.expect."PF-coral-device-tpu.mut-step-limit-any".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = 'if step_limit_secs == 0 || step_limit_secs > LONGEST_STEP_SECS {'
+with = 'if step_limit_secs == 0 || (false && step_limit_secs > LONGEST_STEP_SECS) {'

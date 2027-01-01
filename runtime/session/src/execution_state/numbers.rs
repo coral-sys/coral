@@ -161,10 +161,10 @@ proof fn lemma_adds_numbers(
             assert(0 <= ib.0 < item_count(entry(ev), ev.args, k) && 0 <= ib.1 < k.body.len());
             let r = UnitRun { sem: sem_of(w), k, b, ev, names, env };
             assert(run_sound(r, 0, ib.0)) by {
-                assert(!follows_the_item_before(w, k, b, ev, names, 0)) by {
-                    reveal(follows_the_item_before);
+                assert(starts_a_piece(w, b, ev, names, 0, ib.0)) by {
+                    reveal(starts_a_piece);
                 }
-                lemma_piece_starts(w, k, b, ev, names, 0);
+                lemma_piece_starts(w, k, b, ev, names, 0, ib.0);
                 reveal(all_values_unfaulted);
                 reveal(run_sound);
                 reveal(items_sound);

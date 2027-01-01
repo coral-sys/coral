@@ -1,0 +1,12 @@
+# Control: An op joins the log, and the story beside it gets no entry.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-an-op-without-its-entry"]
+site = "std/backends/compiled-records/src/device_story.rs::LogBook::note"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-an-op-without-its-entry".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "LogBook::note"
+replace = '''
+self.story@ = Story { entries: was.entries.push(e@), ..was };
+'''
+with = '''
+
+'''

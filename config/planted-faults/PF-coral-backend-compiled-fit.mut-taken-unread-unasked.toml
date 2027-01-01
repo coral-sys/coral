@@ -1,0 +1,8 @@
+# Control: The start does not ask whether the contract names what the program is handed.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-unread-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_program"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-unread-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_program"
+replace = 'check_taken_named(f, w, l, e)?;'
+with = ''

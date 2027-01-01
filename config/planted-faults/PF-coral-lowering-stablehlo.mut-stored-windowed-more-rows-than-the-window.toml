@@ -1,0 +1,8 @@
+# Control: The check lets a step have more rows than the window of the kernel that stores them. Verus refuses check_known.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-windowed-more-rows-than-the-window"]
+site = "std/lowerings/stablehlo/src/checked/pool/itself.rs::check_known"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-windowed-more-rows-than-the-window".edit]]
+file = "std/lowerings/stablehlo/src/checked/pool/itself.rs"
+fn = "check_known"
+replace = 'if own.window > 0 && n.call.inputs[0].shape[0] > own.window {'
+with = 'if false {'

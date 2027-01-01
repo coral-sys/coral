@@ -1,0 +1,8 @@
+# Control: a row of codes and scales is a weight's whatever its word says of the scale. Verus refuses is_weight_format.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-row-with-any-word"]
+site = "std/lowerings/stablehlo/src/meaning/readings.rs::is_weight_format"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-row-with-any-word".edit]]
+file = "std/lowerings/stablehlo/src/meaning/readings.rs"
+fn = "is_weight_format"
+replace = '&& row.attributes[0] == 0'
+with = ''

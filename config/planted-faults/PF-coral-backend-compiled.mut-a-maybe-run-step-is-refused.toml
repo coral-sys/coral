@@ -1,0 +1,12 @@
+# Control: A step that the device may have begun is told as refused, with nothing changed.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-maybe-run-step-is-refused"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::execute"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-maybe-run-step-is-refused".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "execute"
+replace = '''
+            Err(ExecuteError::Uncertain(why)) => Err(uncertain(WatchedCall::Execute, None, why)),
+'''
+with = '''
+            Err(ExecuteError::Uncertain(why)) => Err(refused(WatchedCall::Execute, None, why)),
+'''

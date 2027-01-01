@@ -1,0 +1,8 @@
+# Control: The rows of a list are taken for the rounded ones, whatever row the packing looked at. Verus refuses check_listed_source.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-of-another-row"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::check_listed_source"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-of-another-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "check_listed_source"
+replace = 'made.0 != row.0'
+with = 'made.0 != made.0'

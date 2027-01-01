@@ -20,6 +20,11 @@ coral-graph-ir = { path = "../ir", version = "0.1.0" }
 coral-theorems = { path = "../../core/theorems", version = "0.1.0" }
 coral-spec = { path = "../../core/spec", version = "0.1.0" }
 
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
 [package.metadata.verus]
 verify = true
 

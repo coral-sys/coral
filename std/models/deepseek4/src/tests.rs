@@ -19,6 +19,7 @@ const WHOLE: DeepSeek4 = DeepSeek4 {
     longest: None,
     max_request_tokens: None,
     reads: WindowReads::AllSteps,
+    chips: None,
     floats: true,
 };
 
@@ -84,6 +85,7 @@ fn the_config_of_v4_flash_is_read_whole() {
         eos: 1,
         format: 0,
         reads: WindowReads::AllSteps,
+        chips: None,
     };
     assert_eq!(read(FLASH).expect("config"), want);
     let sight = |s: &EntrySight| {
@@ -568,7 +570,7 @@ fn a_row_is_rounded_where_vllm_rounds_it() {
                 (name, &[128, 128, 8, 22][..], "coral/concat")
             );
         }
-        for (k, part) in (0..).zip(index.parts) {
+        for (k, part) in (0..).zip(index.parts()) {
             assert_eq!(
                 (row(part).0, row(part).1),
                 (

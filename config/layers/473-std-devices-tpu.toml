@@ -1,0 +1,24 @@
+# std/devices/tpu (coral-device-tpu): the TPU's verified startup: its files held against their pins, its programs against the plan, its reviewed constants. What its kernels declare it takes from std/kernels/tpu-declarations.
+# A server links the crates of one vendor alone, so this layer lists no other card's, and neither the SIMT GPUs' backend nor their startup.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/devices/tpu"
+dir = "std/devices/tpu"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "graph/ir",
+  "plan/ir",
+  "plan/program-head",
+  "plan/schema",
+  "runtime/plugin",
+  "runtime/submission",
+  "std/backends/compiled-driver",
+  "std/backends/compiled-fit",
+  "std/kernels",
+  "std/kernels/tpu-declarations",
+  "support/collections",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

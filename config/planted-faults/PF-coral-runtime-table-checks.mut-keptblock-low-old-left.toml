@@ -1,8 +1,8 @@
 # Control: the window's begins of a longer record are kept.
 [planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-low-old-left"]
-site = "runtime/table-checks/src/staged_facts/kept_block/windows.rs::write_lows"
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::write_step_words"
 [[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-low-old-left".edit]]
-file = "runtime/table-checks/src/staged_facts/kept_block/windows.rs"
-fn = "write_lows"
-replace = 'clear(b, c, at, end, 0);'
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "write_step_words"
+replace = 'clear(b, c, at, end, empty);'
 with = ''

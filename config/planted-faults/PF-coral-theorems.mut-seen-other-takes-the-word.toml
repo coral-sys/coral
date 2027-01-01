@@ -1,0 +1,8 @@
+# Control: a node that is no join may take the token from the port of the join; lemma_other_operand must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-other-takes-the-word"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_other_operand"
+[[planted_features.expect."PF-coral-theorems.mut-seen-other-takes-the-word".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "operand_apart"
+replace = '''!takes_word_port(b, a, k.body[bi].args[x])'''
+with = '''true'''

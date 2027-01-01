@@ -1,0 +1,8 @@
+# Control: The emitter notes a kernel that scales by another number than the words ask for. Verus refuses sees_as_asked.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-any-divisor"]
+site = "std/lowerings/stablehlo/src/emit/pages/windowed.rs::sees_as_asked"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-any-divisor".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages/windowed.rs"
+fn = "sees_as_asked"
+replace = 'words[8] == own.divisor'
+with = 'words[8] > 0'

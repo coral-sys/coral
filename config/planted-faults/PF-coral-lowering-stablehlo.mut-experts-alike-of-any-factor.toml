@@ -1,0 +1,8 @@
+# Control: the word of an expert's number may stand in the sum with any factor. Verus refuses check_none_alike.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-alike-of-any-factor"]
+site = "std/lowerings/stablehlo/src/checked/facts/alike.rs::check_none_alike"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-alike-of-any-factor".edit]]
+file = "std/lowerings/stablehlo/src/checked/facts/alike.rs"
+fn = "check_none_alike"
+replace = ' && w.times == 1;'
+with = ';'

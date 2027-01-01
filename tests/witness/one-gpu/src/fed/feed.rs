@@ -58,6 +58,56 @@ pub fn word_term(l: LinearData, k: i64, at: i64) -> (r: AffineData)
     r
 }
 
+/// The sampled token of the one row.
+pub open spec fn token_word() -> Word {
+    Word { buffer: BufferId(4), index: term(0, 1, dim(0)), kind: WordKind::I64 }
+}
+
+/// `c + k * token`.
+pub open spec fn of_token(c: int, k: int) -> Affine {
+    Affine { linear: num(c), words: seq![(k, token_word())] }
+}
+
+/// **What the sampler states of its token when it ends**: it is 0 or 1, one of the two that there
+/// are. The session's startup asks it of a token that a later step takes on the GPU, so that the
+/// token is there whatever the logits were.
+pub open spec fn token_facts() -> Seq<MemAssert> {
+    seq![row_says(Seq::empty(), of_token(0, 1)), row_says(Seq::empty(), of_token(1, -1))]
+}
+
+/// `of_token` as plan data.
+fn token_term(c: i64, k: i64) -> (r: AffineData)
+    ensures
+        r.den() == of_token(c as int, k as int),
+{
+    let w = WordData {
+        buffer: BufferIx(PICKED),
+        index: linear_one_term(0, 1, VarData::Dim(0)),
+        kind: WordKindData::I64,
+    };
+    let r = AffineData { linear: lin(c), words: vec![(k, w)] };
+    proof {
+        assert(r.den().words =~= seq![(k as int, token_word())]);
+    }
+    r
+}
+
+/// `token_facts` as plan data.
+pub fn token_said() -> (r: Vec<AssertData>)
+    ensures
+        asserts_den(r@) == token_facts(),
+{
+    let (g0, g1): (Vec<AffineData>, Vec<AffineData>) = (vec![], vec![]);
+    proof {
+        assert(affines_den(g0@) =~= Seq::empty() && affines_den(g1@) =~= Seq::empty());
+    }
+    let r = vec![row_fact(g0, token_term(0, 1)), row_fact(g1, token_term(1, -1))];
+    proof {
+        assert(asserts_den(r@) =~= token_facts());
+    }
+    r
+}
+
 /// How many outputs the last record left.
 pub open spec fn prev() -> Var {
     Var::Param(ParamId(1))
@@ -229,7 +279,8 @@ pub fn sources() -> (r: Vec<SrcData>) {
 }
 
 // ---------------------------------------------------------------- The kept output
-/// The cell of entry `src` of the kept outputs, `l` bytes on.
+/// The cell of entry `src` of the kept outputs, `l` bytes on. An entry is one number, so a view's
+/// place in it is 0.
 pub open spec fn kept_cell(l: Linear) -> Cell {
     Cell { buffer: BufferId(4), offset: of_word(l, 8, 11), dtype: DType { width: 8 } }
 }
@@ -249,7 +300,7 @@ pub open spec fn kept_port() -> Port {
             rank: 3,
             bounds: seq![row_count(), num(1), num(1)],
             guards: feed_guards(),
-            cells: seq![kept_cell(term(0, 8, dim(2)))],
+            cells: seq![kept_cell(num(0))],
             write_units: Seq::empty(),
             codec: CodecId(1),
             lane: num(0),
@@ -270,7 +321,7 @@ pub fn port_kept() -> (r: PortData)
         rank: 3,
         bounds: vec![rows(), lin(1), lin(1)],
         guards: guards(),
-        cells: vec![cell_kept(linear_one_term(0, 8, VarData::Dim(2)))],
+        cells: vec![cell_kept(lin(0))],
         write_units: vec![],
         codec: I64,
         lane: lin(0),

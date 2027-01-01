@@ -1,0 +1,8 @@
+# Control: Any operator of two operands may take its second one from chip 0 for all chips, and not the token alone.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-any-operator-feeds-for-all"]
+site = "std/backends/compiled-fit/src/chips.rs::is_token_for_all"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-any-operator-feeds-for-all".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_token_for_all"
+replace = '"coral/feed-word",'
+with = 'd.policy.ops[node.op as usize].id.as_str(),'

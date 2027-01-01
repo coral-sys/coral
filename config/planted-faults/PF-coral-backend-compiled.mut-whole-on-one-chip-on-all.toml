@@ -1,0 +1,12 @@
+# Control: An array that lies on one chip is said to lie on every one.
+[planted_features.expect."PF-coral-backend-compiled.mut-whole-on-one-chip-on-all"]
+site = "std/backends/compiled/src/seam/spread.rs::is_on"
+[[planted_features.expect."PF-coral-backend-compiled.mut-whole-on-one-chip-on-all".edit]]
+file = "std/backends/compiled/src/seam/spread.rs"
+fn = "is_on"
+replace = '''
+        ProgramPlaceWire::OnChip(own) => own as usize == chip,
+'''
+with = '''
+        ProgramPlaceWire::OnChip(_) => true,
+'''

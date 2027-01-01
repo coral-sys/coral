@@ -1,0 +1,12 @@
+# Control: The device is said to rest though a step did not end in time.
+[planted_features.expect."PF-coral-backend-compiled.mut-rests-while-a-step-runs"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::drain"
+[[planted_features.expect."PF-coral-backend-compiled.mut-rests-while-a-step-runs".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "drain"
+replace = '''
+        if !runs {
+'''
+with = '''
+        if false {
+'''

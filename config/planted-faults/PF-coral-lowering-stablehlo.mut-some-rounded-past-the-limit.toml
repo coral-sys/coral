@@ -1,0 +1,8 @@
+# Control: the value of a node that rounds a row is asked of rows with a number past all floats too, of which its lowering says nothing. Verus refuses lemma_within_of_known.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-rounded-past-the-limit"]
+site = "std/lowerings/stablehlo/src/proofs/within_rows.rs::lemma_within_of_known"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-rounded-past-the-limit".edit]]
+file = "std/lowerings/stablehlo/src/proofs/within_rows.rs"
+fn = "within_at"
+replace = 'if row_fits(tensors_of(xs, w, c, i)) {'
+with = 'if true {'

@@ -50,6 +50,7 @@ use coral_runtime_session::{
         InvocationId, GraphShape, NamedBatchedRequest, LetIn, SentInvocation,
     },
     execution_state::propose::{AskedRun, AskedStage},
+    execution_state::by_invariant::invariant_says,
     execution_state::ExecutionState,
 };
 use coral_runtime_table_checks::session_library::SessionLibrary;
@@ -61,6 +62,8 @@ use coral_runtime_plugin::plugin::checkpoint::CheckpointFormat;
 use coral_runtime_plugin::plugin::close::Closed;
 use coral_runtime_plugin::plugin::target::ServedTarget;
 use coral_runtime_plugin::plugin::StepRule;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::all_runs::{all_answered_by_any, answered_by_any};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::ReqId;
 #[cfg(verus_keep_ghost)]
@@ -90,6 +93,26 @@ impl<
     pub open spec fn stream_read_and_claimed(&self, x: RequestStream) -> bool {
         &&& self.whole() && x.session() == self.clients_at() ==> self.client_read_sent_chunks(x)
         &&& self.whole() ==> self.client_tokens_claimed(x)
+    }
+
+    /// While its state is there, what every client was given is its answer, by every measure of an
+    /// acceptable result that fits, and in each run all clients have theirs on one valuation in
+    /// common.
+    #[verifier::opaque]
+    pub open spec fn answers_says(&self) -> bool {
+        self.whole() ==> {
+            &&& self.all_claimed() && all_answered_by_any(self.trace())
+            &&& forall|q: ReqId| #[trigger]
+                self.given(q).len() > 0 ==> answered_by_any(self.trace(), q, self.given(q))
+        }
+    }
+
+    /// While its state is there, all that the invariant of the engine's session says of it holds
+    /// (`invariant_says`), and its trace is that one's, on the files that its gate names.
+    #[verifier::opaque]
+    pub open spec fn known_by_invariant_says(&self) -> bool {
+        self.whole() ==> invariant_says(self.execution_state()) && self.trace()
+            == self.execution_state().trace(self.pins())
     }
 
     /// `r` is the clients' end of this session's own queue; none when its state is lost.

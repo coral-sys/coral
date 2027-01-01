@@ -55,7 +55,8 @@ pub(crate) const LLAMA: Application = Application {
         // free. A layer's part is 1.75 GiB: above 32,767 pages it would pass 2 GiB, for which no
         // kernel here was tried.
         world: WorldConfig {
-            gpus: 1,
+            devices: 1,
+            ranks: 1,
             max_pages: Some(28_672),
             page_rows: HEADS_32_8.PAGE as u64,
             max_in_flight_batches: 1,

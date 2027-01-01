@@ -1,0 +1,8 @@
+# Control: the codes and the scales of one step may be stored by two lists of closing rows. Verus refuses beside_listed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-two-stores-two-lists"]
+site = "std/lowerings/stablehlo/src/checked/entries_kept.rs::beside_listed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-two-stores-two-lists".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries_kept.rs"
+fn = "beside_listed"
+replace = 'n.which.0 != g.note.which.0 || '
+with = ''

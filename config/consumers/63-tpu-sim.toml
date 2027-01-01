@@ -1,0 +1,13 @@
+# The test server of tests/tpu-sim is made of the served applications of the TPU and of their card, and no crate of theirs depends on it. When the card's constructor got a second type, that crate did not
+# compile any more, and no check named it.
+# One quick test: that the crate builds is what is asked.
+[claim]
+"coral/server/devices/tpu/**" = ["coral-tpu-sim=llama::table::tests::every_row_is_offered"]
+"coral/engines/shared/tpu/**" = ["coral-tpu-sim=llama::table::tests::every_row_is_offered"]
+"coral/engines/shared/tpu-v6e/**" = ["coral-tpu-sim=llama::table::tests::every_row_is_offered"]
+"coral/engines/llama31/tpu/**" = ["coral-tpu-sim=llama::table::tests::every_row_is_offered"]
+"coral/engines/gemma3/tpu/**" = ["coral-tpu-sim=llama::table::tests::every_row_is_offered"]
+# The crate's chips and its start are the backend's and the vendor's. A change there can compile and still refuse a program that the small server planted, so its planted
+# programs and one start with a right word are asked: under five seconds together.
+"coral/std/devices/tpu-vendor/**" = ["coral-tpu-sim/merged_faults=*", "coral-tpu-sim/merged_first_word=*"]
+"coral/std/backends/compiled/**" = ["coral-tpu-sim/merged_faults=*", "coral-tpu-sim/merged_first_word=*"]

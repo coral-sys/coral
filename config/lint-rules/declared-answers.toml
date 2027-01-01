@@ -6,7 +6,7 @@
 [ast.rules.declared-answers]
 kind = "quarantined_syntax"
 level = "deny"
-include = ["std/**", "engines/**", "cli/**"]
+include = ["std/**", "engines/**", "cli/**", "plan/program-head/**"]
 # Every form but `uninterp spec fn`. Verus takes a bare `spec fn` in a trait's impl too, as nothing there says `pub`: so what stands before it is named,
 # the end of the item above, an attribute, or the `)` of `open(..)`; and the mode `spec(checked)`.
 patterns = [

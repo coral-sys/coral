@@ -5,3 +5,9 @@
 "coral/std/devices/h100/**" = ["coral-shared-h100/*=*", "coral-qwen36-h100-fp8-session/*=*"]
 "coral/engines/qwen36/h100-fp8-pins/**" = ["coral-qwen36-h100-fp8-session/*=*"]
 "coral/std/devices/mi210/**" = ["coral-shared-mi210/*=*", "coral-gemma3-mi210-session/*=*"]
+# The TPU's root (engines/shared/tpu) has no test of its own: what its startup refuses is asked by the two applications over it.
+"coral/std/devices/tpu/**" = ["coral-llama31-tpu=tests::without_programs_it_is_refused_by_their_names", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]
+"coral/plan/program-head/**" = ["coral-llama31-tpu=tests::without_programs_it_is_refused_by_their_names", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]
+"coral/std/devices/tpu-vendor/**" = ["coral-llama31-tpu=tests::without_programs_it_is_refused_by_their_names", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]
+"coral/engines/shared/tpu/**" = ["coral-llama31-tpu=tests::without_programs_it_is_refused_by_their_names", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]
+"coral/engines/shared/tpu-v6e/**" = ["coral-llama31-tpu=tests::without_programs_it_is_refused_by_their_names", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]

@@ -470,7 +470,8 @@ fn pieces(mut one: BuiltWire, batch: &LinearWire, room: u64) -> BuiltWire {
 
 /// Whose the `rows` token rows are: the `batch` requests' pieces stand one after the other from row
 /// 0 to the last, and each request has one row at least, so that some row leaves its state. The
-/// table has `room` for so many requests, and never decreases.
+/// table has `room` for so many requests, is 0 at least in each place, and never decreases: the
+/// kernel library says both of the whole table too (`run_starts`).
 fn rows_of(batch: &LinearWire, rows: &LinearWire, room: u64) -> [AssertWire; 6] {
     let hold = |bounds: Vec<LinearWire>, conclusion| AssertWire::AllHold {
         rank: bounds.len() as u64,
@@ -479,6 +480,7 @@ fn rows_of(batch: &LinearWire, rows: &LinearWire, room: u64) -> [AssertWire; 6] 
         conclusion,
     };
     let each = || vec![batch.clone()];
+    let all = || vec![lin(room as i64, &[])];
     let next = || lin(1, &[(1, VarWire::Dim(0))]);
     let minus = |l: &LinearWire| LinearWire {
         terms: l.terms.iter().map(|(k, v)| (-k, v.clone())).collect(),
@@ -492,8 +494,8 @@ fn rows_of(batch: &LinearWire, rows: &LinearWire, room: u64) -> [AssertWire; 6] 
         words: grows.words.clone(),
     };
     [
-        hold(vec![lin(room as i64, &[])], rises),
-        hold(each(), word(0, 1, STARTS)),
+        hold(all(), rises),
+        hold(all(), word(0, 1, STARTS)),
         hold(vec![], table_word(0, -1, STARTS, lin(0, &[]))),
         hold(each(), grows),
         hold(

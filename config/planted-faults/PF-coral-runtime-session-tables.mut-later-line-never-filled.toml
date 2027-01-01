@@ -1,0 +1,8 @@
+# Control: no line may be filled in, as it was before a step could learn its token. Reading a token breaks it: Verus refuses Lineage::lemma_went_on_read.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-later-line-never-filled"]
+site = "runtime/session-tables/src/lineage/learn.rs::Lineage::lemma_went_on_read"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-later-line-never-filled".edit]]
+file = "runtime/session-tables/src/lineage/says.rs"
+fn = "line_filled_in"
+replace = 'if a.took is Some {'
+with = 'if true {'

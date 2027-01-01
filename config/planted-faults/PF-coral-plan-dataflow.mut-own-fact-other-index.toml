@@ -1,0 +1,8 @@
+# Control: a fact of another index in the same buffer is taken for a write's own, and the write's own is not (may_be_own).
+[planted_features.expect."PF-coral-plan-dataflow.mut-own-fact-other-index"]
+site = "plan/dataflow/src/kept_cache_writes.rs::may_be_own"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-own-fact-other-index".edit]]
+file = "plan/dataflow/src/kept_cache_writes.rs"
+fn = "may_be_own"
+replace = 'one.index.constant == slot.index.constant'
+with = 'one.index.constant != slot.index.constant'

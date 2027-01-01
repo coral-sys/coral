@@ -81,6 +81,22 @@ pub proof fn lemma_clause_graph(
     ensures
         clause_graph(w, k, b, args, names, m, n),
 {
+    reveal(operand_follows);
+    // Two of the five things said of a node name the contract's body alone: so either the node or
+    // the body's entry has to lead to them.
+    assert forall|bi: int|
+        #![trigger b.body_nodes[bi]]
+        #![trigger k.body[bi]]
+        0 <= bi < k.body.len() implies {
+        &&& w.operator_graph.nodes.contains_key(b.body_nodes[bi])
+        &&& w.operator_graph.nodes[b.body_nodes[bi]].op == k.body[bi].op
+        &&& w.operator_graph.kinds.contains_key(k.body[bi].op)
+        &&& (w.operator_graph.kinds[k.body[bi].op] is Continuous
+            || w.operator_graph.kinds[k.body[bi].op] is Discrete)
+        &&& w.operator_graph.nodes[b.body_nodes[bi]].inputs.len() == k.body[bi].args.len()
+    } by {
+        assert(w.operator_graph.nodes.contains_key(b.body_nodes[bi]));
+    }
     reveal(clause_graph);
 }
 
@@ -176,6 +192,19 @@ pub proof fn lemma_binding_from_clauses(
         binding_ok(w, k, b, args, names, m),
 {
     reveal(clause_graph);
+    assert forall|bi: int|
+        #![trigger b.body_nodes[bi]]
+        #![trigger k.body[bi]]
+        0 <= bi < k.body.len() implies {
+        &&& w.operator_graph.nodes.contains_key(b.body_nodes[bi])
+        &&& w.operator_graph.nodes[b.body_nodes[bi]].op == k.body[bi].op
+        &&& w.operator_graph.kinds.contains_key(k.body[bi].op)
+        &&& (w.operator_graph.kinds[k.body[bi].op] is Continuous
+            || w.operator_graph.kinds[k.body[bi].op] is Discrete)
+        &&& w.operator_graph.nodes[b.body_nodes[bi]].inputs.len() == k.body[bi].args.len()
+    } by {
+        assert(w.operator_graph.nodes.contains_key(b.body_nodes[bi]));
+    }
     reveal(clause_members);
     reveal(clause_steps);
     reveal(clause_outputs);

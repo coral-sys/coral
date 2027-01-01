@@ -1,0 +1,8 @@
+# Control: A backend reads an older array of the range back. Its bytes are not the memory's.
+[planted_features.expect."PF-coral-compiled-backends.mut-reads-an-old-copy"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::read_back"
+[[planted_features.expect."PF-coral-compiled-backends.mut-reads-an-old-copy".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "read_back"
+replace = '&mut self.story, &self.now, on'
+with = '&mut self.story, &self.before, on'

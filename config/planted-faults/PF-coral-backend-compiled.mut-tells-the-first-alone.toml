@@ -1,0 +1,12 @@
+# Control: The end of number n is told once the first in the line has ended.
+[planted_features.expect."PF-coral-backend-compiled.mut-tells-the-first-alone"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::ready"
+[[planted_features.expect."PF-coral-backend-compiled.mut-tells-the-first-alone".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "ready"
+replace = '''
+        self.over_with_copies(held, number, &Until::Now)
+'''
+with = '''
+        self.over_with_copies(held, 0, &Until::Now)
+'''

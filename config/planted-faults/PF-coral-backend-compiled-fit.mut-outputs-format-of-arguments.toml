@@ -1,0 +1,14 @@
+# Control: The outputs are held to the arrays that the program takes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-outputs-format-of-arguments"]
+site = "std/backends/compiled-fit/src/formats.rs::check_formats"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-outputs-format-of-arguments".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "check_formats"
+replace = '''
+&given,
+        c,
+'''
+with = '''
+&taken,
+        c,
+'''

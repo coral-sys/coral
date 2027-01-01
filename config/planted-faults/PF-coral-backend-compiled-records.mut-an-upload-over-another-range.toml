@@ -1,0 +1,19 @@
+# Control: An upload joins the log by an entry that is not right over the memory of the story.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-an-upload-over-another-range"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_upload"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-an-upload-over-another-range".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_upload"
+replace = '''
+            entry_right(
+                old(self).book().table(),
+                old(self).calls(),
+                old(self).book().dev(),
+                old(self).book().memory(),
+                e@,
+            ),
+            held_in(
+'''
+with = '''
+            held_in(
+'''

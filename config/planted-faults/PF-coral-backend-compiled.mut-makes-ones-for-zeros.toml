@@ -1,0 +1,12 @@
+# Control: A block of zeros is a block of ones.
+[planted_features.expect."PF-coral-backend-compiled.mut-makes-ones-for-zeros"]
+site = "std/backends/compiled/src/own/bytes.rs::SharedBytes::zeros"
+[[planted_features.expect."PF-coral-backend-compiled.mut-makes-ones-for-zeros".edit]]
+file = "std/backends/compiled/src/own/bytes.rs"
+fn = "zeros"
+replace = '''
+vec![0u8; n]
+'''
+with = '''
+vec![1u8; n]
+'''

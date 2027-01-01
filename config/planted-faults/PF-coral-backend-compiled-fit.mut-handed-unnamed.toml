@@ -1,0 +1,8 @@
+# Control: The program is handed an array in a buffer that the contract neither reads nor writes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-handed-unnamed"]
+site = "std/backends/compiled-fit/src/taken.rs::check_taken_named"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-handed-unnamed".edit]]
+file = "std/backends/compiled-fit/src/taken.rs"
+fn = "check_taken_named"
+replace = 'if b >= many as u64 || !marks[b as usize] {'
+with = 'if b >= many as u64 {'

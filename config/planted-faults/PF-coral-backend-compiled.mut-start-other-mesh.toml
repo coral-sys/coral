@@ -1,0 +1,8 @@
+# Control: A program for eight chips is taken by a device that has another number of them.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-other-mesh"]
+site = "std/backends/compiled/src/seam/programs.rs::checked"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-other-mesh".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "checked"
+replace = 'if wire.mesh as usize != chips {'
+with = 'if false && wire.mesh as usize != chips {'

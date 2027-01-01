@@ -1,4 +1,0 @@
-# Which vendor's GPU this target is, and the list of the vendor's runtime files that it opens (a path from coral/). tools/replay_sources.py leaves
-# the driver and the list out of what another vendor's compared replays rest on; std/devices/h100/tests/vendor_file.rs holds both to what is opened.
-vendor = "cuda"
-runtime_files = "std/kernels/h100/kernels/cuda/closure-files"

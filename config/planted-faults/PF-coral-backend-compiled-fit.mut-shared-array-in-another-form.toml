@@ -1,0 +1,8 @@
+# Control: Two units may have the same bytes in two forms.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-shared-array-in-another-form"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_agree"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-shared-array-in-another-form".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_agree"
+replace = ' && is_same_array(a.array, b.array)'
+with = ''

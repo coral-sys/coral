@@ -1,0 +1,8 @@
+# Control: a view has to have a place for items that it does not have. Verus refuses the case of a view of one item.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-places-of-items-not-there"]
+site = "std/lowerings/stablehlo/src/proofs/cases/port.rs::a_view_of_one_item_reads_a_shared_run"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-places-of-items-not-there".edit]]
+file = "std/lowerings/stablehlo/src/proofs/ports.rs"
+fn = "stands_in"
+replace = '0 <= e < at.count && in_items(v, args, point_of(i, e)) ==>'
+with = '0 <= e < at.count ==>'

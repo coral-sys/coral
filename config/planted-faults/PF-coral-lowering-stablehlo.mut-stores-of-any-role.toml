@@ -1,0 +1,8 @@
+# Control: the storing attention's hypotheses speak of any kernel with seven such operands. Verus refuses the lemma that they say nothing of another role.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stores-of-any-role"]
+site = "std/lowerings/stablehlo/src/proofs/attention_stores.rs::lemma_of_another_role_nothing_is_said"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stores-of-any-role".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention_stores.rs"
+fn = "is_storing"
+replace = '&&& call.role is AttendPaged'
+with = '&&& true'

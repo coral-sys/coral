@@ -849,7 +849,7 @@ pub(crate) proof fn lemma_whole(
         lemma_held_at_unit((w, st, env), d, at.1, x, kf);
         lemma_facts_at(r, d, kf.0, kf.1);
         lemma_listed_fact(h.m, st.args, entry_facts(kf.0.events@), starts_from_zero(x));
-        lemma_live_items(h, x, y.0);
+        lemma_live_items(h, x, h.k.inputs[y.0]);
         assert(whole_unit(h, x, y)) by {
             reveal(reads_row_alone);
         }

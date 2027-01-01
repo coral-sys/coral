@@ -1,0 +1,8 @@
+# Control: a list with fewer places than entries has room.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-no-room"]
+site = "runtime/table-checks/src/staged_facts/kept_block/room.rs::numbers_have_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-no-room".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/room.rs"
+fn = "numbers_have_room"
+replace = '&& count_all(l, batch) <= t.at.n'
+with = ''

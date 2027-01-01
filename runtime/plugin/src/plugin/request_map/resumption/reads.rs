@@ -7,7 +7,9 @@ use coral_spec::serving::request::Served;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::plugin::links::{keeps_values, local_leaves_stay};
 #[cfg(verus_keep_ghost)]
-use super::super::reach::kept::{all_alone, closed_among, goes_on_among, lemma_chain_alone};
+use super::super::reach::kept::{
+    all_alone, closed_among, goes_on_among, lemma_chain_alone, lemma_pads_alone,
+};
 #[cfg(verus_keep_ghost)]
 use super::super::reach::{lemma_aux_input_ends, lemma_last_input_in_chain, lemma_member};
 #[cfg(verus_keep_ghost)]
@@ -194,6 +196,7 @@ pub proof fn lemma_chain_of_one_run_alone(
             assert(w.m[p].own.contains(s[i]));
         }
     }
+    lemma_pads_alone(optimized_graph(w.d), w.r.step_graph);
     lemma_chain_alone(w, l, p, s);
 }
 

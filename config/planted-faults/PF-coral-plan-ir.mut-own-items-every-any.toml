@@ -1,0 +1,8 @@
+# Control: items that stand 4 apart may be read as items that follow one another (expected refusal: check_up_to_reader).
+[planted_features.expect."PF-coral-plan-ir.mut-own-items-every-any"]
+site = "plan/ir/src/data.rs::check_up_to_reader"
+[[planted_features.expect."PF-coral-plan-ir.mut-own-items-every-any".edit]]
+file = "plan/ir/src/data.rs"
+fn = "check_up_to_reader"
+replace = 'self.every == 1 && '
+with = ''

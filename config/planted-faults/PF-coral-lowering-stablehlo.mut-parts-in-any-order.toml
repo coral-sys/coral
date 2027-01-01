@@ -1,0 +1,8 @@
+# Control: the parts of a join may lie on any chip, so two of them may be exchanged. Verus refuses check_parts.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-in-any-order"]
+site = "std/lowerings/stablehlo/src/checked/joined.rs::check_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-in-any-order".edit]]
+file = "std/lowerings/stablehlo/src/checked/joined.rs"
+fn = "check_parts"
+replace = 'if own.chip != p as u64 || !is_value_of(x.steps, parts, own.at, bits_of) {'
+with = 'if !is_value_of(x.steps, parts, own.at, bits_of) {'

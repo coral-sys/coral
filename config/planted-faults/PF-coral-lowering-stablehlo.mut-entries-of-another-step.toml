@@ -1,0 +1,8 @@
+# Control: A store that goes by other tables than the ones whose entries are read is taken for the step's. Verus refuses find_pool.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-another-step"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::find_pool"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-another-step".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "find_pool"
+replace = 'if !same || !counted {'
+with = 'if !counted {'

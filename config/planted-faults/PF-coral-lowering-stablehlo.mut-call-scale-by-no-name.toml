@@ -1,0 +1,8 @@
+# Control: A kernel with a constant of another name passes for one that scales by the head. Verus refuses is_paged_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-scale-by-no-name"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::is_paged_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-scale-by-no-name".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "is_paged_read"
+replace = 'let scale = scaled && same_text(own.0.as_str(), "score_scale_squared");'
+with = 'let scale = scaled;'

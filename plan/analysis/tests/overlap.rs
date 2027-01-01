@@ -1,6 +1,7 @@
 //! **Where two accesses may meet** (`coral_plan_analysis::overlap`), on small cases written by
 //! hand: each honest one passes, and each lie about it is refused. The served plans' own questions
 //! are asked by `coral-test-plans`.
+use coral_plan_analysis::overlap::answered::Answers;
 use coral_plan_analysis::overlap::{check_meet_only, AccessRef, MeetingRef};
 use coral_plan_ir::data::{AffineData, AssertData, FamilyData, LinearData, VarData, WordData};
 use coral_plan_ir::ids::{BufferIx, ParamIx};
@@ -458,4 +459,32 @@ fn what_the_check_has_no_word_for_is_refused() {
     let mut nothing = rows(0);
     nothing.width = 0;
     assert!(asks(&[], &nothing, &nothing, MeetingRef::Never));
+}
+
+/// **A question that is given up says so, and one that is answered no does not.** The same fact
+/// stands in the list again and again, as each layer of a model asks it. A few of them leave the
+/// question with nothing more to learn. Some thousands are more rows than are asked: no answer, and
+/// the answers so far say that there was one without.
+#[test]
+fn a_question_past_its_limit_is_given_up_and_not_answered() {
+    let in_the_pool = || {
+        all_hold(
+            &[lin(0, &[(1, param(0))])],
+            loads(lin(0, &[]), &[(1, word(7, lin(0, &[(1, dim(0))])))]),
+        )
+    };
+    let asked = |copies: usize| {
+        let facts: Vec<AssertData> = (0..copies).map(|_| in_the_pool()).collect();
+        let (mut answers, a) = (Answers::new(), scatter());
+        let yes = answers.meet_only(
+            &vec![(1, 8), (0, 100)],
+            &facts.iter().collect(),
+            (a.told(), a.told()),
+            MeetingRef::SamePoint,
+            &mut 0,
+        );
+        (yes, answers.given_up())
+    };
+    assert_eq!(asked(3), (false, false));
+    assert_eq!(asked(7_000), (false, true));
 }

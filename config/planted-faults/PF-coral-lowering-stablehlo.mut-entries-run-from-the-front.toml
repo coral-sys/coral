@@ -1,0 +1,8 @@
+# Control: Every run of an entry is taken for the one that begins with its first number: the scales are read as codes. Verus refuses stands_there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-run-from-the-front"]
+site = "std/lowerings/stablehlo/src/checked/entries.rs::stands_there"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-run-from-the-front".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries.rs"
+fn = "stands_there"
+replace = 'x.array.first.checked_add(own)'
+with = 'x.array.first.checked_add(0)'

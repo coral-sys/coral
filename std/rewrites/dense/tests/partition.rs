@@ -1754,3 +1754,127 @@ fn an_exact_operator_of_a_split_is_said_to_be_exact() {
     }
     assert_eq!(said(AttendRows::id_exec()), None);
 }
+
+/// An attention of `extent * share` query heads of 4 over ONE key head, split by its query heads:
+/// the keys, the values and the marks are read whole.
+fn over_one_key(
+    divisor: Option<u64>,
+    parts: &[(u64, u64)],
+    extent: u64,
+    share: u64,
+    marks: u64,
+) -> (Table, PartUseData) {
+    let (mut t, mut u) = attention_of(divisor, parts, extent, (1, share), marks);
+    let mut words = |units: u64| {
+        let mut w = vec![2, units * share, 1, 4, 1, 0, marks, 0];
+        w.extend(divisor);
+        let id = if divisor.is_some() {
+            "coral/attention-scaled"
+        } else {
+            "coral/attention"
+        };
+        t.op(id, &w)
+    };
+    u.op = words(extent);
+    u.ops = parts.iter().map(|&(lo, hi)| words(hi - lo)).collect();
+    for i in 1..3 {
+        u.in_slices[i] = None;
+        u.in_axes[i] = None;
+    }
+    (t, u)
+}
+
+/// Any runs of the query heads: equal ones, unequal ones, single heads, with marks and with another
+/// divisor.
+#[test]
+fn an_attention_over_one_key_head_is_split_by_its_query_heads() {
+    let uneven = [(0, 1), (1, 4), (4, 5)];
+    let eighths: Vec<_> = (0..8).map(|k| (k, k + 1)).collect();
+    for (parts, extent) in [(&HALVES[..], 4), (&uneven[..], 5), (&eighths[..], 8)] {
+        for share in [1, 2, 3] {
+            for marks in [0, 1] {
+                for divisor in [None, Some(168)] {
+                    let (t, u) = over_one_key(divisor, parts, extent, share, marks);
+                    assert_eq!(
+                        check(&t, &u),
+                        Ok(()),
+                        "{parts:?} {share} {marks} {divisor:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn refuses_wrong_attentions_over_one_key_head() {
+    let split = || over_one_key(None, &HALVES, 4, 2, 0);
+    let wrong_op = Err("partition: a part's op is not the split op at the part's size");
+    let wrong_shape = Err("partition: the wrong inputs are read sliced");
+    let uneven = Err("partition: the extent does not divide the split dimension");
+    // Each run of the queries begins one head later.
+    let (mut t, mut u) = split();
+    let later =
+        [(0u64, 4u64), (4, 4)].map(|(lo, n)| t.op("coral/slice", &[2, 32, (lo + 1) * 4, n * 4]));
+    u.in_slices[0] = Some(OpListData {
+        ops: later.to_vec(),
+    });
+    assert_eq!(
+        check(&t, &u),
+        Err("partition: an input's slices are not the parts' runs")
+    );
+    // The runs of the queries exchanged.
+    let (mut t, mut u) = split();
+    u.in_slices[0] = Some(t.slices(&[(2, 4), (0, 2)], 4, 2, 8));
+    assert_eq!(
+        check(&t, &u),
+        Err("partition: an input's slices are not the parts' runs")
+    );
+    // A part of one head more than its run, with two key heads, or with another mask.
+    for words in [
+        [2, 5, 1, 4, 1, 0, 0, 0],
+        [2, 4, 2, 4, 1, 0, 0, 0],
+        [2, 4, 1, 4, 0, 0, 0, 0],
+    ] {
+        let (mut t, mut u) = split();
+        u.ops[1] = t.op("coral/attention", &words);
+        assert_eq!(check(&t, &u), wrong_op, "{words:?}");
+    }
+    // The queries read whole; the keys, the values or the marks cut.
+    let (t, mut u) = split();
+    u.in_slices[0] = None;
+    assert_eq!(check(&t, &u), wrong_shape);
+    for i in 1..4 {
+        let (mut t, mut u) = over_one_key(None, &HALVES, 4, 2, 1);
+        u.in_slices[i] = Some(t.slices(&HALVES, 4, 2, 1));
+        assert_eq!(check(&t, &u), wrong_shape, "input {i}");
+    }
+    // A whole over two key heads is for the cut by key heads, which has no four parts of them.
+    let (mut t, mut u) = split();
+    u.op = t.op("coral/attention", &[2, 8, 2, 4, 1, 0, 0, 0]);
+    assert_eq!(check(&t, &u), uneven);
+    // Six query heads in four units.
+    let (mut t, mut u) = split();
+    u.op = t.op("coral/attention", &[2, 6, 1, 4, 1, 0, 0, 0]);
+    assert_eq!(check(&t, &u), uneven);
+    // A part in another number format.
+    let (mut t, mut u) = split();
+    u.ops[1] = t.op("coral/attention", &[2, 4, 1, 4, 1, 0, 0, 1]);
+    assert_eq!(
+        check(&t, &u),
+        Err("partition: a part or the sum has another number format than the op")
+    );
+    // The results joined in runs of other lengths, and a split that adds them up.
+    let (mut t, mut u) = split();
+    u.combine = t.op("coral/concat", &[2, 12, 20]);
+    assert_eq!(
+        check(&t, &u),
+        Err("partition: an output split's combine is not the parts joined in order")
+    );
+    let (t, mut u) = split();
+    u.axis = AxisData::Reduction;
+    assert_eq!(
+        check(&t, &u),
+        Err("partition: no split of this op along this axis is proved")
+    );
+}

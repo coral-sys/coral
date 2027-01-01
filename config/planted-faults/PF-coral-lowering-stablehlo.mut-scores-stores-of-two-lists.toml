@@ -1,0 +1,8 @@
+# Control: the scales may be made for other rows than the codes. Verus refuses lemma_further_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-stores-of-two-lists"]
+site = "std/lowerings/stablehlo/src/checked/scores_behind.rs::lemma_further_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-stores-of-two-lists".edit]]
+file = "std/lowerings/stablehlo/src/checked/scores_behind.rs"
+fn = "is_step"
+replace = 'h.note.which == g.note.which && h.note.block'
+with = 'h.note.block'

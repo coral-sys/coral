@@ -27,7 +27,7 @@ verify = true
 
 [package.metadata.coral]
 # tests/pins.rs compares the pins with files of the kernel tree, tests/refused.rs opens with one manifest
-# of each kind, and tests/vendor_file.rs reads the replays' vendor.toml.
+# of each kind, and tests/vendor_file.rs reads the replays' runtime-files.toml.
 reads = ["../../kernels/h100", "../../../release/replays/h100"]
 
 [lints]

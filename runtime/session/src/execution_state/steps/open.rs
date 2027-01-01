@@ -195,10 +195,8 @@ pub(in crate::execution_state) open spec fn opened<
     &&& h.steps().step_graph().steps == seq![load_step(g)] && h.steps().requests().reqs == Map::<
         ReqId,
         ReqLine,
-    >::empty() && h.steps().next_req() == 0 && h.steps().step_in_unit() == Map::<
-        (nat, nat),
-        StepId,
-    >::empty()
+    >::empty() && h.steps().learned() == Set::<StepId>::empty() && h.steps().next_req() == 0
+        && h.steps().step_in_unit() == Map::<(nat, nat), StepId>::empty()
     &&& h.outputs().table().dom() == Set::<u64>::empty() && h.outputs().client_by_later_run()
         == Map::<u64, u64>::empty() && h.taken().len() == 0 && h.pages().stores().names_none()
         && h.finished_record_count() <= 1 && stores_right(h, p.stores, p.opened.0.spec_plans())
@@ -300,6 +298,10 @@ pub(in crate::execution_state) proof fn lemma_open_holds<
     lemma_open_names::<P, L, R, F, B, K, W>(s, o, w);
     lemma_slots_of_run::<P, L, R, F, B, K, W>(s, w);
     lemma_open_sources::<P, L, R, F, B, K, W>(s, o, w);
+    assert(learned_right(s.handle.steps(), w, s.links())) by {
+        reveal(opened);
+        super::super::proved::learned_kept::lemma_learned_at_open(s.handle.steps(), w, s.links());
+    }
     assert(s.run_holds(w)) by {
         reveal(ExecutionState::run_holds);
     }

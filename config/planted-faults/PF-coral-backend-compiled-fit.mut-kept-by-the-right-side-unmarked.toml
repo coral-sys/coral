@@ -1,0 +1,8 @@
+# Control: Of two sets that a fact keeps apart the second is not marked.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-the-right-side-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_fact"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-the-right-side-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_fact"
+replace = 'mark_guarded(&right.guards, &right.value, marks);'
+with = ''

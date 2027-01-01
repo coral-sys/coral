@@ -2,21 +2,25 @@
 //! one layer** (`check::check_contract`, a proof behind each yes). A test: it proves nothing. The
 //! plans are those of the smallest dense model, with kernels of the CPU backend.
 use coral_format_tensor::numeric::{Bf16, F32, I32, I64, U32};
+use coral_graph_ir::data::RegisteredSpec;
 use coral_graph_ir::plugin::list::{repeated_id, IdList};
 use coral_graph_ir::{list, operators};
 use coral_op_dense::activation::GatedSilu;
 use coral_op_dense::attention::Attend;
 use coral_op_dense::attention_scaled::AttendScaled;
-use coral_op_dense::copy::{Lookup, RepeatSlice};
+use coral_op_dense::copy::{Concat, Lookup, RepeatSlice};
+use coral_op_dense::feed_token::FeedToken;
 use coral_op_dense::gated::GatedGeluTanh;
 use coral_op_dense::linear::{Add, Matmul};
+use coral_op_dense::lookup_rows::LookupRows;
 use coral_op_dense::norm::RmsNorm;
 use coral_op_dense::norm_plus_one::RmsNormPlusOne;
 use coral_op_dense::rotate::Rotate;
 use coral_op_dense::sample::Sample;
+use coral_op_dense::scale::Scale;
 use coral_plan_ir::data::{
-    AffineData, AssertData, ContractData, DeploymentData, DeviceKindData, LinearData, VarData,
-    WordData,
+    AffineData, AssertData, BodyNodeData, ContractData, DeploymentData, DeviceKindData, LinearData,
+    OperandData, VarData, WordData,
 };
 use coral_spec::model::value::WordKindData;
 use coral_test_plans::read::ReadPlans;
@@ -28,7 +32,7 @@ operators! {
     /// The operators that the crate knows.
     type Known = [
         Lookup, RepeatSlice, RmsNorm, Matmul, Rotate, Attend, Add, GatedSilu, Sample,
-        RmsNormPlusOne, GatedGeluTanh, AttendScaled,
+        RmsNormPlusOne, GatedGeluTanh, AttendScaled, FeedToken, LookupRows, Scale, Concat,
     ];
     /// Where the list holds each of them.
     struct KnownHeld;
@@ -179,4 +183,80 @@ fn contracts_that_the_crate_knows_no_result_of_are_refused() {
         Err(NotKnown::Operator(0)),
         "a length that no result has"
     );
+}
+
+/// A contract with one operator more, whose value no output stores: `id` with these words, over
+/// `args`, `len` numbers long. The answer is of the whole contract.
+fn with_operator(
+    d: &DeploymentData,
+    (k, params): (&ContractData, &Vec<(i64, i64)>),
+    (id, words): (&str, Vec<u64>),
+    args: Vec<OperandData>,
+    len: u64,
+) -> Result<(), NotKnown> {
+    let (mut d, mut k) = (d.clone(), k.clone());
+    k.body.push(BodyNodeData {
+        op: d.policy.ops.len() as u64,
+        args,
+        len: AffineData {
+            linear: LinearData {
+                constant: len as i64,
+                terms: vec![],
+                stride_terms: vec![],
+            },
+            words: vec![],
+        },
+    });
+    d.policy.ops.push(RegisteredSpec {
+        id: id.to_string(),
+        attributes: words,
+    });
+    can_be_met(&d, &k, params)
+}
+
+/// Joined rows, a scaled tensor and a lookup in some rows of a table have a result in the forms
+/// that the crate can tell. Planted: rows of two ports, a width and a length that do not fit, a
+/// fraction that scales nothing, and a table whose rows are named by numbers that need not be
+/// whole.
+#[test]
+fn joined_scaled_and_partly_held_rows_are_known_by_their_words() {
+    let d = plans();
+    let all = of_a_card(&d);
+    let find = |id: &str| {
+        let is = |c: u64| {
+            let body = &d.contracts[c as usize].body;
+            body.len() == 1 && d.policy.ops[body[0].op as usize].id == id
+        };
+        let (c, q) = all.iter().find(|(c, _)| is(**c)).expect("a contract");
+        (&d.contracts[*c as usize], &d.plans[*q].frame.params)
+    };
+    let (body, port) = (|| OperandData::Body(0), OperandData::Input);
+
+    let matmul = find("coral/matmul");
+    let w = &d.policy.ops[matmul.0.body[0].op as usize].attributes;
+    let (made, left, right) = (w[0] * w[1], w[0] * w[2], w[1] * w[2]);
+    let refused = Err(NotKnown::Operator(1));
+    let ask = |op, args, len| with_operator(&d, matmul, op, args, len);
+    let joined = |a, b| ("coral/concat", vec![1, a, b]);
+    let two = || vec![body(), body()];
+    assert_eq!(ask(joined(made, made), two(), 2 * made), Ok(()));
+    let beside = vec![port(0), body()];
+    assert_eq!(ask(joined(left, made), beside, left + made), Ok(()));
+    let of_two = vec![port(0), port(1)];
+    assert_eq!(ask(joined(left, right), of_two, left + right), refused);
+    assert_eq!(ask(joined(made, made + 1), two(), 2 * made + 1), refused);
+    assert_eq!(ask(joined(made, made), two(), 2 * made + 1), refused);
+    let scaled = |by, over| ("coral/scale", vec![made, by, over, 0]);
+    assert_eq!(ask(scaled(147, 2), vec![body()], made), Ok(()));
+    assert_eq!(ask(scaled(2, 2), vec![body()], made), refused);
+
+    let lookup = find("coral/lookup");
+    let w = &d.policy.ops[lookup.0.body[0].op as usize].attributes;
+    let some = || {
+        let held = vec![w[0], w[1], w[2], 7];
+        ("coral/lookup-rows", held)
+    };
+    let ask = |args| with_operator(&d, lookup, some(), args, w[0] * w[2]);
+    assert_eq!(ask(vec![port(0), port(1)]), Ok(()));
+    assert_eq!(ask(vec![port(1), port(0)]), refused);
 }

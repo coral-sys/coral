@@ -9,11 +9,20 @@ value they are given. The crate uses no model and no kernel library: a target pa
 
 - **Any number of cards, any model** (`plan::halves::plans_on_gpus`): the plans of a model with one token a step, from what its crate says of it
   (`coral_plan_schema::token_step::TokenModel`), the catalog and its classes. It names no model; Llama is its first user. One card is a number of them on which nothing is cut but the nodes that a target names (`Parallelism::in_halves`). The cards, the classes and the pool are in `plan::one_card`.
+- **A device of whole arrays without graphs** (`Parallelism::on_whole_arrays`): the target says so, and then each buffer has an allocation of its own and no plan is captured. Else the buffers of one step
+  share storage where no unit needs both, and a serving plan may be captured. Nothing else in the plans changes.
+- **Several ranks on one device** (`Placement::devices` names it more than once): each rank has buffers and a stream of its own. A device has one row in the device table and one table of pages, that of the first rank there. The devices are numbered from 1 on
+  without a gap, and the reading host has the row behind them.
+- **One unit for many** (`merge`): a pass over finished plans, for a device where each launch is a call of a compiled program. It takes neighbouring units into one with one launch, for as long as it may, and says what stopped it
+  (`merge::NotMerged`). A value that nothing outside the unit reads leaves the plan with its buffer; a choice (an operator of discrete results) always stays an output. Several ranks on one device merge the same way. How far it goes is the target's setting (`merge::Merging`), which it may
+  choose by what a plan is for, as by its step size: not at all, `n` layers a unit, a whole step. With one layer a unit, a layer's store of keys and values ends a unit. A unit that goes on past a store attends to keys that it has itself stored: the
+  attention's port keeps the rows that a request had before the step, and the step's own come from the unit's body (`merge/own_rows.rs`). A read of another form ends the unit (`merge::NotExtended`). A unit whose kernel has such an operand (`OperandWire::Extended`) already stays as it is. No plan of a GPU goes through it. The origin of a merged contract (`Plans::origins`) names its parts, each with its
+  own contract and origin; a start computes the contract from them and asks the target which program does what they do (`KernelDeclarations::program`). `merge::in_programs` puts that program's digest in, and refuses a unit without one.
 - **What outlives a step** is data of the model (`StoreWire`, `RegionWire` there): stores of units that are taken together, and one buffer
   a region. The builder reads sizes and the graph, never a kind of state. `verify_plan` accepts plans with a state.
 - **A kernel that computes and keeps** (`plan::keeps`): the walk keeps a value in front of its first reader. Where the catalog has a kernel that computes and
   keeps, and it covers more steps so than any does as they stand, the keeping goes up to the value. Such a kernel leaves the value in the store alone.
-- **A kernel of two stores of pages**: a node may read kept values of two regions, the second of another store. The kernel is told of the first
+- **A kernel of two stores of pages**: a node may read kept values of two regions, the second of another store. A row of a store may lie in several arrays, each a region: the same nodes read all of them, and the first stands for the row. The kernel is told of the first
   region as `NeedWire::state` and of the second as `second`. It calls that store's tables by their role with `_2` after it, all of them: the page table, the slots, the
   starts, the lengths, the first pages; and its pages' parameter `pages_2`. A session tells stores apart by where their starts, lengths and slots lie, so a fact on
   the second store names no table of the first. A third store is refused.
@@ -48,7 +57,7 @@ value they are given. The crate uses no model and no kernel library: a target pa
 - `plan::on_one_gpu`: the plans of any model on one GPU.
 - `plan::halves::plans_on_gpus`: the plans of any `TokenModel`. The target says on how many cards it serves the model and gives the model's lines.
 - `plan::{LAST_PICKS, PREV}`: what a plan has more where a step may take its token from the step before on the device, when the
-  host has not read it yet. `TokenModel::fed` (`coral-plan-schema`) puts that edge into any finished model; no served model has it.
+  host has not read it yet. `TokenModel::fed` (`coral-plan-schema`) puts that edge into any finished model; one served target has it, `tpu-v6e`, which has two steps under way.
   The two are the sampler's buffer, kept from one record to the next,
   and the parameter that says how many entries the last record wrote. The builder follows the graph's feed edge and
   has no switch of its own. On two GPUs one step after the sampler

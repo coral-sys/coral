@@ -1,0 +1,8 @@
+# Control: A word of a sum is found by its table alone, however often it counts. Verus refuses find_word.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-three-words-any-sign"]
+site = "std/lowerings/stablehlo/src/checked/entries/words.rs::find_word"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-three-words-any-sign".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/words.rs"
+fn = "find_word"
+replace = 'a.words[k].0 == w.times && is_entry'
+with = 'is_entry'

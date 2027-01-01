@@ -1,0 +1,8 @@
+# Control: nothing shows that a row named coral/quant-mx is that operator. What the check took for granted of V4's table is then not known, and Verus refuses lemma_own_rows.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-operator-of-v4s-list-unshown"]
+site = "tests/witness/tpu-root/src/deepseek4.rs::lemma_own_rows"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-operator-of-v4s-list-unshown".edit]]
+file = "tests/witness/tpu-root/src/deepseek4.rs"
+fn = "lemma_own_rows"
+replace = 'lemma_rows_are::<V4MeshOperators, QuantMx, PlaceIn<V4MeshHeld, QuantMx>>(ops);'
+with = ''

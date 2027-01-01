@@ -64,7 +64,7 @@ pub const FOUR: Application = Application {
     catalog,
     plans: |source, m, kernels, at, copies| plans(source, m, kernels, at)?.planned(copies),
     stand_ins: &["a small model that is no model of a family, on four GPUs that no card has shown to be a group"],
-    config: BootConfig { world: WorldConfig { gpus: GPUS, ..H100_TWO.config.world }, ..H100_TWO.config },
+    config: BootConfig { world: WorldConfig { devices: GPUS, ranks: GPUS, ..H100_TWO.config.world }, ..H100_TWO.config },
     ..H100_TWO
 };
 

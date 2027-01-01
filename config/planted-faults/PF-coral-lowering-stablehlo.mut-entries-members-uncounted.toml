@@ -1,0 +1,8 @@
+# Control: A port whose members are counted otherwise than by the closed blocks of its row is taken, so a text that reads fewer entries is right by the check. Verus refuses check_entries_port.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-members-uncounted"]
+site = "std/lowerings/stablehlo/src/checked/entries.rs::check_entries_port"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-members-uncounted".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries.rs"
+fn = "check_entries_port"
+replace = '!counts_by_word(&port.members, &t.closed)'
+with = 'false'

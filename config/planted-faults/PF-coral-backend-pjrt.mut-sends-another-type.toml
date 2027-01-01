@@ -1,0 +1,8 @@
+# Control: The driver sends an array of another type: it compares how many lengths there are, and not the format and the lengths. The library takes such an array without a word.
+[planted_features.expect."PF-coral-backend-pjrt.mut-sends-another-type"]
+site = "std/backends/pjrt/src/objects/checks.rs::own_wrong"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-sends-another-type".edit]]
+file = "std/backends/pjrt/src/objects/checks.rs"
+fn = "own_wrong"
+replace = '!same_type(&array.of, &takes.of)'
+with = 'array.of.dims.len() != takes.of.dims.len()'

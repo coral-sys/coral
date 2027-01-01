@@ -1,0 +1,8 @@
+# Control: a store of listed rows is given the bits of any float of the node's shape, whether it was made of the node's value or not. Verus refuses check_listed_bits.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-bits-of-any-float"]
+site = "std/lowerings/stablehlo/src/checked/listed_brought.rs::check_listed_bits"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-bits-of-any-float".edit]]
+file = "std/lowerings/stablehlo/src/checked/listed_brought.rs"
+fn = "check_listed_bits"
+replace = '!is_same_reals(x.steps, value, wide, of)'
+with = '!is_same_reals(x.steps, wide, wide, of)'

@@ -36,6 +36,7 @@ coral-test-plans/card_tables	0	27	61
 coral-test-plans/compared_plan_lines	0	26	46
 coral-test-plans/copied_lists	0	27	69
 cargo-coral	10	14	50
+coral-backend-compiled	0	0	0
 coral-backend-cuda	0	1	0
 coral-backend-gpu	4	5	1
 coral-backend-gpu-init	0	0	0
@@ -59,7 +60,6 @@ coral-drafter-eagle1	0	0	0
 coral-driver-cuda	1	2	0
 coral-driver-ffi	4	6	5
 coral-driver-hip	1	3	1
-coral-executor-compiled	0	0	0
 coral-fake-driver	0	133	292
 coral-ffi-fakes	4	7	7
 coral-format-fp4-tiles	0	0	0

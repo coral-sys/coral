@@ -59,10 +59,15 @@ use coral_spec::execution::session::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
-    ClientOutput, ItemV, Segment, client_may_have_read, read_run, rule_run, runs_after,
+    ClientOutput, ItemV, Segment, client_may_have_read, read_run, rule_run, runs_after, seen_read,
+    word_place,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::release_claim;
+#[cfg(verus_keep_ghost)]
+use crate::serving::seen_rule::lemma_seen_misses;
+#[cfg(verus_keep_ghost)]
+use crate::execution::run::run_miss::lemma_run_taint_split;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::{ReqId, ReqInput, Served};
 #[cfg(verus_keep_ghost)]
@@ -222,9 +227,12 @@ pub proof fn lemma_untainted_iff_fault_free_if_contracts_right(
 {
     let (c, l) = (rule_run(t, w, k), t.opened.rules[k].links);
     theorem_right_contracts(t, w);
-    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == read_run(t, w).r) by {
+    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == seen_read(t, w).r) by {
         reveal(run_of);
     }
+    lemma_seen_misses(c.sem, c.d, read_run(t, w).r, word_place(t.opened));
+    lemma_run_taint_split(c.sem, c.d, c.r);
+    assert(run_taint(c.sem, c.d, c.r) =~= run_faults(c.sem.codecs, c.d, c.r));
     lemma_untainted_iff_fault_free_and_miss_free(c, l, segs, y);
     lemma_clean_taint(c.sem, c.d, c.r);
     if outputs_fault_free(c, l, segs, y) {

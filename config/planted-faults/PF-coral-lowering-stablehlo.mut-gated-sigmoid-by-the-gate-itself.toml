@@ -1,0 +1,8 @@
+# Control: the values are let through by the gate itself and not by its sigmoid. Verus refuses gated_sigmoid.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-gated-sigmoid-by-the-gate-itself"]
+site = "std/lowerings/stablehlo/src/emit/dense/gate.rs::gated_sigmoid"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-gated-sigmoid-by-the-gate-itself".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/gate.rs"
+fn = "gated_sigmoid"
+replace = 'let open = sigmoid(b, gate)?;'
+with = 'let open = gate;'

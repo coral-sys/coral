@@ -1,0 +1,8 @@
+# Control: a fact that a word is 0 or more counts as one that it is as large as is asked. Verus refuses says.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-a-lower-bound-of-any-size"]
+site = "std/lowerings/stablehlo/src/checked/named.rs::says"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-a-lower-bound-of-any-size".edit]]
+file = "std/lowerings/stablehlo/src/checked/named.rs"
+fn = "says"
+replace = 'l.constant <= -(least as i64)'
+with = 'l.constant <= 0'

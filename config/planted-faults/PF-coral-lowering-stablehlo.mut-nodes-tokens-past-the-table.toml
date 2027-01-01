@@ -1,0 +1,8 @@
+# Control: tokens of a vocabulary that is larger than the table look rows up in it. Verus refuses that each of them names a row.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-tokens-past-the-table"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::check_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-tokens-past-the-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "check_operand"
+replace = 'Some(vocab) => vocab <= rows && bits_of.is_none(),'
+with = 'Some(vocab) => vocab >= rows && bits_of.is_none(),'

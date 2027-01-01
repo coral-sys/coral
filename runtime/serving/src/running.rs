@@ -17,11 +17,14 @@
     clippy::manual_map,
     reason = "Verus reads a plain match; Option::map takes a closure it does not specify"
 )]
-use crate::names::{err_out, execution, fault_out, leave, let_in_out, req, req_out, shape_out, step};
+use crate::names::{
+    each, err_out, execution, fault_out, leave, let_in_out, req, req_out, row_lists_out, shape_out,
+    step,
+};
 use self::passes::PassMemory;
 use crate::opened::OpenedTarget;
 #[cfg(verus_keep_ghost)]
-use crate::opened::{opened_by, pins_are, read_from};
+use crate::opened::{opened_by, pins_are, read_from, table_opened};
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::model_wire::same_model;
 #[cfg(verus_keep_ghost)]
@@ -94,12 +97,16 @@ use coral_spec::serving::session::{client_may_have_read, ItemV};
 use coral_runtime_plugin::plugin::serving::gate::ReleasedToClient;
 use coral_runtime_plugin::plugin::serving::seen::DeviceRecordsSeen;
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::session::SessionTrace;
+use coral_spec::execution::session::{PinnedFiles, SessionTrace};
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::{env_matches, plans_have_contracts};
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::verify::library_facts;
 use coral_runtime_plugin::plugin::target::ServedTarget;
 use coral_runtime_plugin::plugin::StepRule;
 use coral_runtime_requests::{
     AdmittedWire, CallErrWire, InvocationIdWire, FaultWire, ModelInfo, ReqIdWire, RuleInfo,
-    ServerEndReason, StepIdWire, StepSchemaWire, WaitingClient,
+    RowListsWire, ServerEndReason, StepIdWire, StepSchemaWire, WaitingClient,
 };
 use vstd::prelude::*;
 use vstd::slice::slice_to_vec;
@@ -450,6 +457,11 @@ impl<
         self.over@.target()
     }
 
+    /// The files that its target checked, with which its devices were opened. No call changes them.
+    pub closed spec fn checked_files(&self) -> T::Files {
+        self.over@.checked_files()
+    }
+
     /// **Its gate names what its target was opened from**, the files too (`pins_are`, in the
     /// target's `opened_for`).
     pub closed spec fn gated(&self) -> bool {
@@ -603,6 +615,21 @@ impl<
         }
     }
 
+    /// **What the invariant of the engine's session says of it**, for the theorem of a claim, which
+    /// cannot ask what stands behind the guard (`CheckedExecution::known_by_invariant`). No server
+    /// calls it, and it has no runtime effect.
+    pub fn known_by_invariant(&self)
+        ensures
+            self.known_by_invariant_says(),
+    {
+        if let Some(s) = self.execution.get() {
+            s.known_by_invariant();
+        }
+        proof {
+            reveal(RunningSession::known_by_invariant_says);
+        }
+    }
+
     /// **What a client of this session read is its answer so far** (`answered_by_any`), of a client
     /// whose stream another thread has: `l` is the stream's own note of what it read and of what it
     /// had asked (`RequestStream::let_out`). So no thread has to hold the session and a stream
@@ -734,6 +761,11 @@ impl<
         self.all_claimed() && read_right(&x.stream(), &self.ghost_gate(), self.execution_state())
     }
 
+    /// The published files that its gate names: those of its trace.
+    pub closed spec fn pins(&self) -> PinnedFiles {
+        Gate::opened(&self.ghost_gate()).pins
+    }
+
     /// **What this session did**, on the files that its gate names.
     pub closed spec fn trace(&self) -> SessionTrace {
         self.execution_state().trace(Gate::opened(&self.ghost_gate()).pins)
@@ -780,6 +812,7 @@ impl<
     /// and the devices that the session has are those that were opened for `c`, by its target
     /// `x.0`, with the target's checked files `x.1` and the openers `x.2`, as many as `c` names,
     /// the plan suits those files, and the code of each launch was on its device (`opened_by`).
+    /// They were all of the plan's table, and no other (`table_opened`).
     /// **All that the gate names was read from what `c` gave, each contract that needs one has its
     /// line on the target's own list, and the decode rule is the one that this session runs**
     /// (`read_from`). That handle `i` is the GPU of the ordinal `c.devices[i]` is the target's word
@@ -794,6 +827,7 @@ impl<
         requires
             self.opened_for(c),
         ensures
+            self.whole(),
             pins_are(
                 Gate::opened(&self.ghost_gate()).pins,
                 self.execution_state().startup().served().model(),
@@ -809,7 +843,7 @@ impl<
                     self.execution_state().startup().step_rule(),
                 ),
             ),
-            x.0 == self.target() && opened_by::<T>(
+            x.0 == self.target() && x.1 == self.checked_files() && opened_by::<T>(
                 x.0,
                 x.1,
                 x.2,
@@ -817,11 +851,43 @@ impl<
                 self.execution_state().startup().served().raw(),
                 c,
             ) && same_devices(x.3, self.execution_state().devices()),
+            table_opened(self.execution_state().startup().served().d(), x.3),
     {
         let o = self.over@;
         let y = o.lemma_suits(c);
+        o.lemma_table_opened(c);
         o.lemma_pins(c);
         (o.target(), y.0, y.1, o.handles())
+    }
+
+    /// **Each unit of the plan that `opened_by` names has its contract in that plan**, of a session
+    /// opened for `c`: what a statement about the units of a served plan asks before it can name a
+    /// unit's contract.
+    pub proof fn lemma_plan_has_contracts(&self, c: OpenConfig)
+        requires
+            self.opened_for(c),
+        ensures
+            self.execution_state().startup().served().raw().den()
+                == self.execution_state().startup().served().d(),
+            plans_have_contracts(self.execution_state().startup().served().d()),
+    {
+        self.over@.lemma_plan_has_contracts(c);
+    }
+
+    /// **The tables of that plan are read by the server's own lists** (`library_facts`), and what
+    /// the gate says of operators and number formats is what those lists make of them: what a
+    /// statement about a unit's numbers asks of the plan.
+    pub proof fn lemma_plan_by_library(&self, c: OpenConfig)
+        requires
+            self.opened_for(c),
+        ensures
+            library_facts::<L>(self.execution_state().startup().served().raw()),
+            env_matches(
+                L::env(self.execution_state().startup().served().raw()),
+                Gate::opened(&self.ghost_gate()).sem,
+            ),
+    {
+        self.over@.lemma_plan_by_library(c);
     }
 
     /// The clients' end of this session's queue. `None`: the session's state is lost.
@@ -1066,6 +1132,19 @@ impl<
         match self.execution.get() {
             Some(s) => s.facts_asked(),
             None => Vec::new(),
+        }
+    }
+
+    /// For each plan the places of its two lists of rows, by which a scheduler deals out a step.
+    /// Nothing is promised of it and nothing rests on it, since the session counts each step again
+    /// before a launch and refuses one with more entries.
+    pub fn row_lists(&self) -> (r: Result<Vec<Option<RowListsWire>>, &'static str>) {
+        match self.execution.get() {
+            Some(s) => match s.row_lists() {
+                Ok(all) => Ok(each(all.as_slice(), row_lists_out)),
+                Err(why) => Err(why),
+            },
+            None => Err("the session has stopped"),
         }
     }
 

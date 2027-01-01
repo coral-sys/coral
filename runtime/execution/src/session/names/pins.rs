@@ -4,16 +4,20 @@
 //! batch token (`lemma_pin_of_batch_token`).
 //!
 //! Every plan writes the two guards of such a pin and its member count in one form (`pin_form`,
-//! `members_form`). With `t` the item and `s` the pinned request: `t - starts[s]`, `starts[s + 1] -
-//! t - 1` and `lens[s] - starts[s + 1] + t + 1`. A port that reads only the last steps has that
-//! count less a word of the batch token, the first position that it reads (`steps_from`). Exactly
-//! one request passes both guards: the starts do not decrease, even past the batch, where the
-//! ranges are empty.
+//! `ends_at_token`). With `t` the item and `s` the pinned request: `t - starts[s]`,
+//! `starts[s + 1] - t - 1` and `lens[s] - starts[s + 1] + t + 1`. A port that reads only the last
+//! steps has that count less a word of the batch token, the first position that it reads
+//! (`steps_from`). Exactly one request passes both guards: the starts do not decrease, even past
+//! the batch, where the ranges are empty.
 //!
 //! A port that reads a value kept once for each block has as many members as a word of the batch
 //! token says, and the unit's own facts tie that word to the lengths and the starts
 //! (`ReadForm::ends`). If those are the batch's tables, the word is the number of the request's
 //! blocks that are closed up to the batch token (`lemma_pin_blocks`).
+//!
+//! A port with the positions from before the record ends them by the sum `lens[s] - starts[s + 1] +
+//! starts[s]`, the same at every batch token of the request (`steps_before`,
+//! `stored::lemma_stored_counts`).
 //!
 //! The pin needs only the starts (`starts_hold`). So a port that has the step before its request's
 //! piece, and counts no positions, is pinned by the same guards (`lemma_piece_pin`). Its other two
@@ -44,6 +48,8 @@ use coral_plan_units::key_forms::from_token_word;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::paged_read::{entry, TableAt};
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::{before_record, up_to_token};
+#[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::{before_own, block_end, by_blocks, members_of};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::read_points::{lemma_port_parts, lemma_read_count, ReadForm};
@@ -58,6 +64,8 @@ use coral_spec::execution::memory::*;
 #[cfg(verus_keep_ghost)]
 use coral_theorems::execution::memory::*;
 use vstd::prelude::*;
+
+pub mod stored;
 
 verus! {
 
@@ -111,6 +119,28 @@ pub open spec fn steps_from(t: CellTables, w: Word) -> Affine {
     Affine { linear: all.linear, words: all.words.push((-1int, w)) }
 }
 
+/// `lens[request] - starts[request + 1] + starts[request]`: the request's positions from before the
+/// record.
+// verus-lint: allow(no-new-open-spec): one term, which the plan's check compares
+pub open spec fn steps_before(t: CellTables) -> Affine {
+    Affine {
+        linear: lin_c(0),
+        words: seq![
+            (1int, word_at(t.lens, t.kind, 0)),
+            (-1int, word_at(t.starts, t.kind, 1)),
+            (1int, word_at(t.starts, t.kind, 0)),
+        ],
+    }
+}
+
+/// `steps_before` less the word `w`: the request's positions from before the record, from the one
+/// on that the word of the batch token says.
+// verus-lint: allow(no-new-open-spec): one term, which the plan's check compares
+pub open spec fn steps_before_from(t: CellTables, w: Word) -> Affine {
+    let all = steps_before(t);
+    Affine { linear: all.linear, words: all.words.push((-1int, w)) }
+}
+
 /// The word of table `t` at the pinned request, by itself.
 // verus-lint: allow(no-new-open-spec): one term, which the plan's check compares
 pub open spec fn word_at_pinned_request(t: TableAt, kind: WordKindData) -> Affine {
@@ -126,16 +156,28 @@ pub open spec fn pin_form(p: Pin, t: CellTables) -> bool {
     p.guards.len() == 2 && p.guards[0] == from_start(t) && p.guards[1] == to_end(t)
 }
 
-/// The member count of a port whose name has the index `x`, over the tables `t`: the request's
-/// steps up to the batch token, less the first one read if the name counts from a word of the batch
-/// token. A name that counts from the request's first position stands for the steps up to the batch
-/// token or for those before it, and the count says which (`before_own`).
+/// The member count of a port whose name has the index `x`, over the tables `t`, if its members end
+/// at the batch token: the request's steps up to it, less the first one read if the name counts
+/// from a word of the batch token. A name that counts from the request's first position stands for
+/// the steps up to the batch token or for those before it, and the count says which (`before_own`).
 // verus-lint: allow(no-new-open-spec): a choice between three terms, which the plan's check compares
-pub open spec fn members_form(a: Affine, x: Affine, t: CellTables) -> bool {
+pub open spec fn ends_at_token(a: Affine, x: Affine, t: CellTables) -> bool {
     if from_token_word(x) {
         a == steps_from(t, x.words[0].1)
     } else {
         a == steps_to_item(t, 1) || a == steps_to_item(t, 0)
+    }
+}
+
+/// The sum that ends the members of a port with its request's positions from before the record
+/// (`before_record::port_cut`), whose name has the index `x`: all of them, or those from the
+/// position on that the word of the batch token says.
+// verus-lint: allow(no-new-open-spec): a choice between two terms, which the plan's check compares
+pub open spec fn stored_form(x: Affine, t: CellTables) -> Affine {
+    if from_token_word(x) {
+        steps_before_from(t, x.words[0].1)
+    } else {
+        steps_before(t)
     }
 }
 
@@ -303,6 +345,71 @@ proof fn lemma_count_term(
     assert(1 * of.0 == of.0 && -1 * of.1 == -of.1);
 }
 
+/// The value of `steps_before` at pinned request `q`, whose length is `of.0`, if the next request's
+/// start is `of.1` and its own `of.2`.
+proof fn lemma_before_term(m: Mem, args: Args, t: CellTables, i: int, q: int, of: (int, int, int))
+    requires
+        table_word(m, args, t.lens, t.kind, q) == Some(of.0),
+        table_word(m, args, t.starts, t.kind, q + 1) == Some(of.1),
+        table_word(m, args, t.starts, t.kind, q) == Some(of.2),
+    ensures
+        eval_affine(m, args, pin_point(i, 0, q), steps_before(t)) == Some(of.0 - of.1 + of.2),
+        affine_pinned(steps_before(t), 1),
+{
+    hide(word_value);
+    hide(table_word);
+    let (f, pt) = (steps_before(t), pin_point(i, 0, q));
+    lemma_word_at(m, args, t.lens, t.kind, i, q, 0);
+    lemma_word_at(m, args, t.starts, t.kind, i, q, 1);
+    lemma_word_at(m, args, t.starts, t.kind, i, q, 0);
+    assert(f.words.len() == 3 && f.words[0] == (1int, word_at(t.lens, t.kind, 0)) && f.words[1] == (
+        -1int,
+        word_at(t.starts, t.kind, 1),
+    ) && f.words[2] == (1int, word_at(t.starts, t.kind, 0)));
+    assert(eval_linear(args, pt, f.linear) == Some(0int)) by {
+        reveal_with_fuel(sum_terms, 1);
+        reveal_with_fuel(sum_strides, 1);
+    }
+    reveal_with_fuel(sum_words, 4);
+    assert(1 * of.0 == of.0 && -1 * of.1 == -of.1 && 1 * of.2 == of.2);
+}
+
+/// A sum over these three words, or over them and one of the batch token, says that it is of the
+/// positions from before the record.
+pub(super) proof fn lemma_before_form(x: Affine, t: CellTables)
+    ensures
+        before_record(stored_form(x, t)),
+        stored_form(x, t).words.len() == if from_token_word(x) {
+            4int
+        } else {
+            3
+        },
+{
+}
+
+/// `lemma_up_to_item`, for positions from a word of the batch token on.
+proof fn lemma_up_to_item_from(t: CellTables, w: Word)
+    ensures
+        up_to_token(steps_before_from(t, w)) == steps_from(t, w),
+{
+    let (a, b) = (up_to_token(steps_before_from(t, w)), steps_from(t, w));
+    assert(a.linear.terms =~= b.linear.terms);
+    assert(a.linear.stride_terms =~= b.linear.stride_terms);
+    assert(a.words =~= b.words);
+}
+
+/// The count of an operand that goes on from the positions before the record is that of a read up
+/// to the batch token's own position.
+proof fn lemma_up_to_item(t: CellTables)
+    ensures
+        up_to_token(steps_before(t)) == steps_to_item(t, 1),
+{
+    let (a, b) = (up_to_token(steps_before(t)), steps_to_item(t, 1));
+    assert(a.linear.terms =~= b.linear.terms);
+    assert(a.linear.stride_terms =~= b.linear.stride_terms);
+    assert(a.words =~= b.words);
+}
+
 /// A pin whose range is the parameter `x` ranges over as many requests as the record's argument
 /// says.
 pub proof fn lemma_param_range(args: Args, p: Pin, x: nat, n: int)
@@ -432,6 +539,50 @@ proof fn lemma_steps_from(m: Mem, args: Args, t: CellTables, w: Word, pt: Point,
     hide(eval_affine);
     hide(word_value);
     lemma_less_word(m, args, pt, steps_to_item(t, 1), w, n, y);
+}
+
+/// The value of `steps_before_from`, if that of `steps_before` is `n` and the word's is `y`.
+proof fn lemma_steps_before_from(
+    m: Mem,
+    args: Args,
+    t: CellTables,
+    w: Word,
+    pt: Point,
+    n: int,
+    y: int,
+)
+    requires
+        eval_affine(m, args, pt, steps_before(t)) == Some(n),
+        word_value(m, args, pt, w) == Some(y),
+    ensures
+        eval_affine(m, args, pt, steps_before_from(t, w)) == Some(n - y),
+{
+    hide(word_value);
+    let (all, a) = (steps_before(t), steps_before_from(t, w));
+    assert(all.words.len() == 3 && a.words.len() == 4);
+    assert(a.words[0] == all.words[0] && a.words[1] == all.words[1] && a.words[2] == all.words[2]
+        && a.words[3] == (-1int, w));
+    reveal_with_fuel(sum_words, 5);
+    assert(-1 * y == -y);
+}
+
+/// The count from a word of the batch token on reads only the item and the pinned request.
+proof fn lemma_pinned_before_from(t: CellTables, w: Word)
+    requires
+        linear_pinned(w.index, 1),
+    ensures
+        affine_pinned(steps_before_from(t, w), 1),
+{
+    let (a, b) = (steps_before(t), steps_before_from(t, w));
+    assert(affine_pinned(a, 1));
+    assert forall|k: int| 0 <= k < b.words.len() implies linear_pinned(
+        (#[trigger] b.words[k]).1.index,
+        1,
+    ) by {
+        if k < a.words.len() {
+            assert(b.words[k] == a.words[k]);
+        }
+    }
 }
 
 /// Two guards hold exactly if neither value is negative.
@@ -636,9 +787,10 @@ pub proof fn lemma_word_at_pinned_request(
 
 /// **The pin and the member count of batch token `i` of batched request `s`**, if the tables `t`
 /// have the batch's words. The pin is `s`. The port has a member for each step of the request up to
-/// that batch token, or for each before it, as its count says; if its name `x` counts from a word
-/// of the batch token, the members begin at the position that the word says. The pin ranges over at
-/// least the batch's requests and at most the rows of the tables.
+/// that batch token, or for each before it, as its count says (`stored::lemma_stored_counts` has
+/// the ports with the positions from before the record); if its name `x` counts from a word of the
+/// batch token, the members begin at the position that the word says. The pin ranges over at least
+/// the batch's requests and at most the rows of the tables.
 pub proof fn lemma_pin_of_batch_token(
     m: Mem,
     args: Args,
@@ -655,7 +807,7 @@ pub proof fn lemma_pin_of_batch_token(
             args,
             p,
         ) <= t.requests,
-        members_form(port.members, x, t),
+        ends_at_token(port.members, x, t),
         0 <= at.0 < by.1.requests@.len(),
         0 <= at.1 < by.1.requests@[at.0].count,
     ensures

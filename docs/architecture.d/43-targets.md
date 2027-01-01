@@ -37,19 +37,22 @@ a request by the first store that keeps every page, and a table beside its tree 
 the pages behind the window apart from the others. Gemma 3 on two MI210s (`mi210-gemma3`) is the served model with such a store: 52 of its 62 layers have one, and the other 10 keep every page. Qwen3.6 on one H100
 (`h100-qwen36-fp8`, on its FP8 weights) is a served target whose model keeps a state; `h100-qwen36`, on 16-bit weights, is not served now (`WITHDRAWN` in `cli/src/lib.rs`). The FP8 targets are a crate of their own, since their roots link another library: the plain one, and `h100-qwen36-fp8-mtp`, with speculative decoding.
 
+**A target on a TPU is made of the same parts.** Its verified startup is `std/devices/tpu`, its root `engines/shared/tpu` for v5e chips and `engines/shared/tpu-v6e` for v6e, its card's support `server/devices/tpu`, and a model on it is an application, `engines/llama31/tpu` for one. The kernels' files that it pins are compiled programs with their
+texts. The eight chips of a host are one device of its plan with eight ranks; on GPUs each rank has a device of its own. Llama 3.1 8B is the target `tpu` on v5e chips and `tpu-v6e` on v6e chips ([the design](../designs/compiled-steps.md)). The tree has no compiled target for Qwen 3.6.
+
 `BootConfig` says how the target's sessions run. A target serves on one number of GPUs. A model that a card serves on two numbers has an application for each, and the command may hold them
 under one name: `coral serve mi210` takes the one for as many GPUs as `--gpus` names (`ByGpus`, `cli/src/by_gpus.rs`), and no other place looks from a number of GPUs to a target. Beside that number `world` (`WorldConfig`) says:
 
 - the cached positions of a page, and the most pages of the pool for each GPU;
 - how many states each store of a recurrent model has (`states`), where the kernels are built for one number;
-- the most plan invocations in flight at once (the server's loop takes one alone).
+- the most plan invocations in flight at once: two for `tpu-v6e`, one for every other served target.
 
 As many requests run at once as the largest plan holds, each in a *request slot*. How a prompt goes in, by pieces or token by token, is the model's own word (`TokenModel::prompt`).
 
 It also says how long a plan invocation may take and which decode rules the target serves. The deployment that opened has to hold exactly one of those rules, and no other. A config with a 0
 where a number has to be, or with more plan invocations in flight on several GPUs than the card allows is refused as the target is compiled if the target asserts
 `BootConfig::right_for`, and by the start in any case. What a session on several GPUs may do is said by its checked root: how many plan invocations may be
-in flight (`SEVERAL_DEPTH`: two on the MI210, one on the H100; every target runs with one) and whether a step may take its token on the GPU
+in flight (`SEVERAL_DEPTH`: two on the MI210, one on the H100; every target on GPUs runs with one) and whether a step may take its token on the GPU
 (`SEVERAL_FEED`, no today).
 
 The config of a session (`SessionConfig`) names the stores of pages and says the longest request. A model that keeps no pages has a config with no store at all, and it starts: what is refused

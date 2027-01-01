@@ -202,6 +202,15 @@ class BoundaryLayers(Base):
         self.assertEqual([e for e in errs if "`deny_reach` for `coral-contract-scaffold`" not in e], [], "\n".join(errs))
         print(f"  [{self._testMethodName}] rejected as expected: {errs[0]}")
 
+    def test_the_backend_reaches_no_crate_of_its_tests_by_a_normal_dependency(self):  # its layer lists tests/driver-arguments for the tests
+        self.assertIn("coral-driver-arguments ", (self.t.root / crate_path("coral-backend-compiled") / "Cargo.toml").read_text().split("[dev-dependencies]")[1])
+        self.assertEqual(self.errors(), [])  # positive control: as it stands, in the tests alone
+        self.t.add_dep(crate_path("coral-backend-compiled"), crate_path("coral-driver-arguments"))
+        errs = self.errors()
+        self.assertTrue(any("`coral-driver-arguments` is reachable through normal dependencies (`deny_reach` for `*` in `std/*`)" in e and "`coral-backend-compiled`" in e for e in errs), "\n".join(errs))
+        self.assertEqual([e for e in errs if "coral-driver-arguments" not in e], [], "\n".join(errs))
+        print(f"  [{self._testMethodName}] rejected as expected: {errs[0]}")
+
     def test_an_application_never_uses_the_device_plugin(self):  # its card's root does
         self.t.add_dep(APP, OPEN)
         self.refused_edge(APP, OPEN, f"layer `{APP}` may depend on", f"not `{OPEN}`")

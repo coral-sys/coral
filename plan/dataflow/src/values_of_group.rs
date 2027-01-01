@@ -55,6 +55,8 @@ use coral_plan_ir::refusal::*;
 use coral_plan_ir::terms::*;
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::ranges::params_in;
+use coral_plan_units::group_read::lengths_of;
+use coral_plan_units::paged_read::TableAt;
 use coral_spec::execution::plan_verifier::*;
 use coral_spec::execution::kernel_contract::*;
 use coral_spec::model::eval::*;
@@ -418,27 +420,6 @@ fn query_end_within_batch_fact_data(kv: &SameStepKvReadData) -> (r: AssertData)
     )
 }
 
-/// The lengths' table: the first word of a fact whose second is the end of the token's group, as
-/// `high[t] <= length[s]` is written. A guess; the check compares the facts whole.
-fn find_length_table(pre: &Vec<AssertData>, high: &ReleasedPageCounts) -> (r: Option<
-    (BufferIx, i64),
->) {
-    let mut i: usize = 0;
-    while i < pre.len()
-        decreases pre@.len() - i,
-    {
-        if let AssertData::AllHold { conclusion, .. } = &pre[i] {
-            let ws = &conclusion.words;
-            if ws.len() == 2 && ws[0].0 == 1 && ws[1].0 == -1 && ws[1].1.buffer.0 == high.buffer
-                && ws[1].1.index.constant == high.at {
-                return Some((ws[0].1.buffer, ws[0].1.index.constant));
-            }
-        }
-        i += 1;
-    }
-    None
-}
-
 /// Whether the read ends at a word of its token, not at the token's own position: its third guard
 /// loads two words.
 pub fn ends_at_group(v: &ViewData) -> (r: bool) {
@@ -490,8 +471,14 @@ pub fn check_group_pieces(
     let pre = &k.events[0].int_pre;
     let end = &v.guards[2].words[0].1;
     let high = ReleasedPageCounts { buffer: end.buffer.0, at: end.index.constant, kind: end.kind };
-    let lens = match find_length_table(pre, &high) {
-        Some(y) => y,
+    let starts = &v.guards[0].words;
+    if starts.len() != 1 {
+        return Err(group_refused(q, at));
+    }
+    let starts = TableAt { buf: starts[0].1.buffer.0, at: starts[0].1.index.constant };
+    let ends = TableAt { buf: high.buffer, at: high.at };
+    let lens = match lengths_of(pre, (ends, starts), steps) {
+        Some(y) => (BufferIx(y.buf), y.at),
         None => return Err(group_refused(q, at)),
     };
     let (kv, ws, window, b) = match read_data_of_window_with_lengths(v, t, pre, lens) {

@@ -64,11 +64,8 @@ of the core, so the four words of the claim that it needs come from `coral-runti
 a request slot or is preempted. `std/policies` holds verified policies that any engine may take, the prefix cache's choices today. A wrong choice of either
 costs speed or a request and never a wrong token: the engine checks every step that is built from it.
 
-**Two components have no server callers.** `std/memory/chunk-arena` (`coral-memory-chunk-arena`) is verified code with no trusted code: device memory in chunks that move between kinds of
-state while a server runs. The engine still allocates every buffer once at the start, and only `tests/witness/chunk-arena` uses it. `std/executors` (`coral-executor-compiled`) is a buildable
-skeleton of an executor for an accelerator that runs one precompiled program for a whole step. It has no device behind it, so it serves nothing, and it is not a second engine. Verus checks it
-for panics and overflows and against the contracts of `runtime/executor`, and proves nothing of a device, a program or a token. It is outside the release claim, and `strata.toml` lets no
-server, serving root or application reach it.
+**Some components have no server callers.** The emitter of TPU programs and its proved check (`std/lowerings/stablehlo`, `std/backends/compiled-texts`) run in tools and tests alone, and `std/backends/compiled-skeleton` holds proofs alone. `std/memory/chunk-arena` (`coral-memory-chunk-arena`) is verified code with no trusted code: device memory in chunks that move between kinds of
+state while a server runs. The engine still allocates every buffer once at the start, and only `tests/witness/chunk-arena` uses it.
 
 **The checked execution is the top of the engine.** `runtime/session` (coral-runtime-session) owns everything between the clients and the GPUs, and
 proves the release claim of a running session (`CheckedExecution::serves`). It stands on `runtime/execution` and is a crate of its own, so that an edit there or

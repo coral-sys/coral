@@ -219,7 +219,7 @@ fn the_result_projects_the_word_and_the_hidden_row_each_normalized() {
     let of = |arg: &OperandWire| match arg {
         OperandWire::Input(n) => format!("{:?}", input(*n)),
         OperandWire::Body(n) => format!("node {n}"),
-        OperandWire::Carry { .. } => panic!("{arg:?}"),
+        OperandWire::Carry { .. } | OperandWire::Extended { .. } => panic!("{arg:?}"),
     };
     let said: Vec<_> = contract
         .body

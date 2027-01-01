@@ -1,0 +1,8 @@
+# Control: A second reader of a value that is made of a clamp's result is let through. Verus refuses note_reads.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-two-readers-pass"]
+site = "std/lowerings/stablehlo/src/text/one_reader.rs::note_reads"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-two-readers-pass".edit]]
+file = "std/lowerings/stablehlo/src/text/one_reader.rs"
+fn = "note_reads"
+replace = 'if read[v] {'
+with = 'if false {'

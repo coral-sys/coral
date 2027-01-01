@@ -133,7 +133,10 @@ pub fn built(vocab: u64) -> Result<Plans, String> {
             requests: 1,
             tokens: 1,
         }],
-        pool: Pool { regions: vec![] },
+        pool: Pool {
+            regions: vec![],
+            once: false,
+        },
         pages: vec![],
         slots: 1,
         width: NonZeroU64::MIN,

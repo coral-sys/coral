@@ -7,6 +7,7 @@
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
 use coral_graph_ir::ids::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::{ExpansionNodes, NodesData};
 use coral_plan_ir::ids::*;
 use coral_plan_units::mirror::*;
@@ -120,10 +121,13 @@ const CHOICE: u64 = 3;
 /// A graph whose node `n` has operator `ops[n]`, one shard each.
 fn graph(ops: &[u64]) -> NodesData {
     let expansion = |op: &u64| ExpansionNodes {
-        subs: vec![Some(NodeData {
-            op: *op,
-            inputs: vec![],
-        })],
+        subs: Places::of(
+            vec![Some(NodeData {
+                op: *op,
+                inputs: vec![],
+            })],
+            None,
+        ),
     };
     NodesData {
         expansions: ops.iter().map(expansion).collect(),
@@ -305,6 +309,54 @@ fn a_mirror_of_a_leaf_need_not_be_read_by_every_node() {
             failed(NAMES, 3, vec![])
         );
     }
+}
+
+/// **One weight that each of eight chips has whole, and a node of each chip that reads its own
+/// copy**, as DeepSeek-V4 has it over a mesh. The contract's builder sees that a copy lies in
+/// another buffer and no more; here a copy has to be the same weight, and all of it.
+#[test]
+fn a_mesh_copies_a_whole_weight_and_nothing_else() {
+    // Nodes 0 and 1 of the graph are two weights of one shape; a piece of a cut one is a shard.
+    let asked = |edit: fn(&mut BindingData)| {
+        let k = ContractData {
+            events: vec![],
+            items: aff(1),
+            inputs: (0..8).map(|p| port(p, (p > 0).then_some(0))).collect(),
+            body: (0..8).map(|p| body(vec![OperandData::Input(p)])).collect(),
+            outputs: vec![],
+        };
+        let mut b = BindingData {
+            body_nodes: (0..8)
+                .map(|x| NodeIdData {
+                    base: NodeIx(100 + x),
+                    sub: 0,
+                })
+                .collect(),
+            item_group: aff(-2),
+            item_index: aff(0),
+            inputs: vec![name(0); 8],
+            outputs: vec![],
+        };
+        edit(&mut b);
+        let site = Site {
+            plan: Some(1),
+            ..Site::none()
+        };
+        named(&[WEIGHT; 2], &k, &b, site, &mut 0)
+    };
+    assert_eq!(asked(|_| {}), Ok(()));
+    let other = asked(|b| b.inputs[5] = name(1));
+    assert_eq!(other, failed(NAMES, 5, vec![]), "a copy of another weight");
+    let piece = asked(|b| {
+        for (sub, p) in b.inputs.iter_mut().enumerate() {
+            p.node.sub = sub as u64;
+        }
+    });
+    assert_eq!(
+        piece,
+        failed(NAMES, 1, vec![]),
+        "the pieces of a cut weight"
+    );
 }
 
 /// A mirror finds its members as the port that it copies does, by one pin in that port's own words.

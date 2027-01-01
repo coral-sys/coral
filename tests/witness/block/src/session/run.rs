@@ -12,8 +12,8 @@
 //! The weight is `[1, 0, 0, 0, 2, 0]`. The first round leaves `[2, 1]`: place 1 is filled while
 //! place 0 still holds the mask (2). The second leaves `[0, 1]`, and the request ends.
 //!
-//! **Where the memory is.** Slot `k` starts at byte `256 k` of its row: 16 to 18 on the GPU (P, B,
-//! W); 32 and 35 the staging slots of the prompt and of the weight; 33 and 34 the two outboxes,
+//! **Where the memory is.** Slot `k` starts at byte `256 k` of its row: 16 to 18 on the GPU (W, P,
+//! B); 32 and 35 the staging slots of the prompt and of the weight; 33 and 34 the two outboxes,
 //! which take turns; 36 and 37 the sources as made when the session opened, which no record uses;
 //! and after them the names (`name_slot`): 38 the source of record 0, 39 the inbox of record 1.
 //! What a client and the checkpoint gave is there from the start: the memory before event 0 is
@@ -257,9 +257,9 @@ pub open spec fn slot_row(k: nat) -> DeviceId {
 
 /// Its bytes: 24 for the weight, 8 for a block, 4 for the prompt.
 pub open spec fn slot_size(k: nat) -> nat {
-    if k == 18 || k == 35 || k == 36 || k == 38 {
+    if k == 16 || k == 35 || k == 36 || k == 38 {
         24
-    } else if k == 17 || k == 33 || k == 34 {
+    } else if k == 18 || k == 33 || k == 34 {
         8
     } else {
         4
@@ -302,13 +302,13 @@ pub open spec fn writes_slot(j: nat) -> Option<nat> {
     if j == 0 {
         Some(35)
     } else if j == 1 {
-        Some(18)
+        Some(16)
     } else if j == 2 {
         Some(32)
     } else if j == 3 {
-        Some(16)
-    } else if unit_of(j) == 0 {
         Some(17)
+    } else if unit_of(j) == 0 {
+        Some(18)
     } else if unit_of(j) == 1 {
         Some(outbox_of(record_of(j)))
     } else {
@@ -324,9 +324,9 @@ pub open spec fn reads_slot(j: nat, k: nat) -> bool {
     } else if is_upload_at(j) {
         false
     } else if unit_of(j) == 0 {
-        k == 18 || k == 16 || k == 17 && j == 7
+        k == 16 || k == 17 || k == 18 && j == 7
     } else if unit_of(j) == 1 {
-        k == 17
+        k == 18
     } else {
         k == outbox_of(record_of(j))
     }
@@ -367,13 +367,13 @@ pub open spec fn block_byte(k: nat, o: nat) -> u8 {
 
 /// Byte `o` of slot `k` before event `i`.
 pub open spec fn held_byte(i: nat, k: nat, o: nat) -> u8 {
-    if k == 38 || k == 36 || k == 35 && i > 0 || k == 18 && i > 1 {
+    if k == 38 || k == 36 || k == 35 && i > 0 || k == 16 && i > 1 {
         weight_byte(o)
-    } else if k == 39 || k == 37 || k == 32 && i > 2 || k == 16 && i > 3 {
+    } else if k == 39 || k == 37 || k == 32 && i > 2 || k == 17 && i > 3 {
         prompt_byte(o)
-    } else if k == 17 && i > 7 || k == 34 && i > 8 {
+    } else if k == 18 && i > 7 || k == 34 && i > 8 {
         block_byte(3, o)
-    } else if k == 17 && i > 4 || k == 33 && i > 5 {
+    } else if k == 18 && i > 4 || k == 33 && i > 5 {
         block_byte(2, o)
     } else {
         7

@@ -258,6 +258,33 @@ pub struct EventWire {
     pub int_post: Vec<AssertWire>,
 }
 
+/// Copy of `OwnItemsData`.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct OwnItemsWire {
+    /// As `last` of `OwnItemsData`.
+    pub last: AffineWire,
+    /// As `every` of `OwnItemsData`.
+    pub every: u64,
+}
+
+impl OwnItemsWire {
+    /// The items one after the other up to the reader, as a request's rows of text stand in a step.
+    pub fn up_to_reader() -> Self {
+        let own = LinearWire {
+            constant: 0,
+            terms: vec![(1, VarWire::Dim(0))],
+            stride_terms: vec![],
+        };
+        OwnItemsWire {
+            last: AffineWire {
+                linear: own,
+                words: vec![],
+            },
+            every: 1,
+        }
+    }
+}
+
 /// Copy of `OperandData`.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum OperandWire {
@@ -273,6 +300,17 @@ pub enum OperandWire {
         body: u64,
         /// As `cont` of `Carry`.
         cont: AffineWire,
+    },
+    /// As `Extended` of `OperandData`.
+    Extended {
+        /// As `init` of `Extended`.
+        init: u64,
+        /// As `body` of `Extended`.
+        body: u64,
+        /// As `count` of `Extended`.
+        count: AffineWire,
+        /// As `own` of `Extended`.
+        own: OwnItemsWire,
     },
 }
 

@@ -1,0 +1,8 @@
+# Control: The check does not ask the contract what a row sees through its window. Verus refuses check_window.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-facts-unasked"]
+site = "std/lowerings/stablehlo/src/checked/paged/window.rs::check_window"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-facts-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged/window.rs"
+fn = "check_window"
+replace = 'if !asks_window(facts, t, w) {'
+with = 'if false {'

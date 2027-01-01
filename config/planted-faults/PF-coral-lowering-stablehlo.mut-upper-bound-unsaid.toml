@@ -1,0 +1,8 @@
+# Control: a number above the upper bound is one. Verus refuses bounds_and_their_neighbours.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-upper-bound-unsaid"]
+site = "std/lowerings/stablehlo/src/meaning/readings.rs::bounds_and_their_neighbours"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-upper-bound-unsaid".edit]]
+file = "std/lowerings/stablehlo/src/meaning/readings.rs"
+fn = "number_within"
+replace = 'least <= n <= most'
+with = 'least <= n'

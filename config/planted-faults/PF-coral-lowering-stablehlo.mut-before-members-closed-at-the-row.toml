@@ -1,0 +1,8 @@
+# Control: The port over the old entries is taken with as many members as blocks are closed at the row. Verus refuses check_before_places.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-before-members-closed-at-the-row"]
+site = "std/lowerings/stablehlo/src/checked/entries/before.rs::check_before_places"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-before-members-closed-at-the-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/before.rs"
+fn = "check_before_places"
+replace = 'is_alone(&port.members, b.before, 3)'
+with = 'is_alone(&port.members, t.closed, 0)'

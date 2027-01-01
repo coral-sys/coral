@@ -1,0 +1,20 @@
+# Control: the unit may write a word by which an operand finds its own rows (expected refusal: check_own_term).
+[planted_features.expect."PF-coral-plan-units.mut-own-terms-written"]
+site = "plan/units/src/own_terms.rs::check_own_term"
+[[planted_features.expect."PF-coral-plan-units.mut-own-terms-written".edit]]
+file = "plan/units/src/own_terms.rs"
+fn = "check_own_term"
+replace = '''
+&own.last,
+        &bs,
+        seen,
+        steps,
+    )
+'''
+with = '''
+&own.last,
+        &bs,
+        seen,
+        steps,
+    ) | true
+'''

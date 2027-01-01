@@ -1,0 +1,8 @@
+# Control: The check does not ask that no row is stored over an old one. Verus refuses check_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-old-rows-unasked"]
+site = "std/lowerings/stablehlo/src/checked/attended/step.rs::check_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-old-rows-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/step.rs"
+fn = "check_step"
+replace = 'if !asks_old(facts, t, front) {'
+with = 'if false {'

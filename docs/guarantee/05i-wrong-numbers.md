@@ -283,8 +283,16 @@ values if nothing it was computed from faulted or missed.
   such a cached position was computed from takes them all. If the cached position is on a shared prefix page,
   it takes the tokens of every request that reads the page. A miss in what no later
   step reads (the logits, the sampler) takes one token, since the host sends each token
-  to the next step. A rule that feeds its tokens on the device would lose the later
-  tokens then too; no served model has one.
+  to the next step. It is the same where a step took its token on the device, as `tpu-v6e` does with two
+  steps under way, once the host has read that token: the claim reads the run as if the host had
+  sent it (`seen_read`). The later tokens are then judged as those that follow the token that the
+  client was given, right or wrong. Until it is read, what was computed from it counts as computed
+  from the miss; a client is given no token before the host has read it. For this the claim asks that the sampler
+  left one number for each token, whatever it was given, which its contract promises and the opening checks
+  (`check_fed_outputs_promised`). Item isolation says less for `tpu-v6e`: its programs are handed seven arrays with
+  other requests' tokens, every chip but the first reads one of them, and that no result rests on what
+  is in them is a belief of its own
+  ([kernel-contracts](../../trust/assumptions/kernel-contracts.md)).
 - *Whose a miss can be.* A kernel's or a copy's alone. `release_claim` says so under its conditions
   on the devices, the host and the kernels (`calls_ran`), of every call of every record that was
   read. Each call ran to its end and read what its record says was there. When it started, the memory

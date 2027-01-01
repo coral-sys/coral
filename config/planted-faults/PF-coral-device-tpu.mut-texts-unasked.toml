@@ -1,0 +1,12 @@
+# Control: The mesh is made ready for texts whose first lines nobody compared with the data.
+[planted_features.expect."PF-coral-device-tpu.mut-texts-unasked"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::openers"
+[[planted_features.expect."PF-coral-device-tpu.mut-texts-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = '''
+if let Err(why) = check_texts(f.programs.as_slice()) {
+            return Err(files_refused("code objects", why));
+        }
+'''
+with = ''

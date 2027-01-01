@@ -2,6 +2,7 @@
 //! handed over, and what is refused.
 use super::super::{split_but, Split, CONCAT, SLICE};
 use super::*;
+use crate::plan::projection::own_runs;
 use crate::plan::{Src, WalkStep};
 use crate::walk::Item;
 use coral_plan_schema::graph::Kind;
@@ -249,6 +250,41 @@ fn what_the_first_card_makes_is_handed_over() {
         .steps(&m.g)
         .err();
     assert!(why.is_some_and(|w| w.contains("no value that was handed over")));
+}
+
+/// **What a GPU cuts of a value that was handed over is a run, and nothing else is one**: not the
+/// value, not a GPU's own copy of it, whose number is not 0 either, and not what is cut of a value
+/// that nobody gave to all. The place of a value goes by this.
+#[test]
+fn a_run_is_what_a_card_cuts_of_a_given_value() {
+    let mut m = small();
+    let (first, cut) = ([m.made], m.cut());
+    let s = m.split(&LINES, &first, &cut, 2).expect("a split");
+    let steps = s.steps(&m.g).expect("the steps");
+    let read: BTreeSet<(u64, u64)> = of(&steps, m.product)
+        .iter()
+        .map(|x| match x.inputs[0] {
+            Src::Node(n, sub) => (n.0, sub),
+            Src::Copy(..) => panic!("a card reads its run"),
+        })
+        .collect();
+    assert_eq!(read.len(), 2, "one for each card");
+    assert!(read.iter().all(|(n, sub)| *n == m.made.0 && *sub != 0));
+    assert_eq!(own_runs(&steps), read);
+    // The gather and one of the slices, by themselves.
+    let give = steps.iter().find(|s| s.gives_to_all() == Some(m.made));
+    let give = give.expect("the gather").clone();
+    let run = of(&steps, m.made)
+        .into_iter()
+        .find(|s| own_runs(&[give.clone(), (*s).clone()]).len() == 1);
+    let run = run.expect("a slice").clone();
+    assert_eq!(own_runs(std::slice::from_ref(&run)), BTreeSet::new());
+    let copy = WalkStep {
+        node: Src::Node(m.made, 1),
+        inputs: vec![Src::Node(m.weights[0], 0)],
+        ..run
+    };
+    assert_eq!(own_runs(&[give, copy]), BTreeSet::new());
 }
 
 /// With one GPU nothing is cut, and if no nodes are to be cut, each GPU computes everything.

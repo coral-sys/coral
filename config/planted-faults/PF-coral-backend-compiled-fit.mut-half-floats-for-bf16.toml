@@ -1,0 +1,11 @@
+# Control: F16 is taken where the contract has bf16.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-half-floats-for-bf16"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-half-floats-for-bf16".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = '_ => false,'
+with = '''
+ElementWire::F16 => same_text(id, "coral/bf16"),
+        _ => false,
+'''

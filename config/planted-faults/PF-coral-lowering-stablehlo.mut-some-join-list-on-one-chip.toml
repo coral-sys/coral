@@ -1,0 +1,8 @@
+# Control: a list that the first chip has counts as one that every chip has. Verus refuses check_one_list.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-list-on-one-chip"]
+site = "std/lowerings/stablehlo/src/checked/for_some/joined.rs::check_one_list"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-list-on-one-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/joined.rs"
+fn = "check_one_list"
+replace = '!is_on_every_chip(module, x.steps, which, t)'
+with = 'false'

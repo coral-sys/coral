@@ -1,0 +1,12 @@
+# Control: A step takes the array of another argument for good than the one that is asked.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-another-array"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::take_donated"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-another-array".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "take_donated"
+replace = '''
+                    let value = takes[at];
+'''
+with = '''
+                    let value = takes[0];
+'''

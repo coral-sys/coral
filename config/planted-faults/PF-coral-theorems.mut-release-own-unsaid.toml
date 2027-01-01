@@ -4,13 +4,5 @@ site = "core/theorems/src/end_to_end/release_claim.rs::lemma_run_serves"
 [[planted_features.expect."PF-coral-theorems.mut-release-own-unsaid".edit]]
 file = "core/spec/src/claim.rs"
 fn = "shown"
-replace = '''
-k: int|
-        t.opened.rules.contains_key(k) ==> #[trigger] reads_own(
-            t,
-            w,
-            k,
-        )
-    // Responses are delivered by the rule.
-    &&& forall|'''
-with = ''
+replace = 'reads_own(t, w, k,)'
+with = 'inputs_whole(t, w, k,)'

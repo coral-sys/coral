@@ -524,7 +524,7 @@ pub(crate) proof fn lemma_entry_low(m: Mem, args: Args, s: u64, b: TableAt, i: i
 }
 
 /// The first `n + 1` words from the first `n`; there is no sum where one word has no value.
-proof fn lemma_next_word(
+pub(crate) proof fn lemma_next_word(
     m: Mem,
     args: Args,
     pt: Point,

@@ -1,0 +1,8 @@
+# Control: A table whose words say which numbers are read may lie on another chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-a-table-unasked"]
+site = "std/backends/compiled-fit/src/chips.rs::is_read_from"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-a-table-unasked".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_read_from"
+replace = 'if v.cells[j].buffer.0 == b || is_word_of(&v.cells[j].offset, b) {'
+with = 'if v.cells[j].buffer.0 == b {'

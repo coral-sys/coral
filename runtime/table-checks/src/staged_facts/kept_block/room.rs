@@ -8,6 +8,8 @@
 //! request's own tokens, and the units of requests that leave a state after each token, which
 //! nobody promises.
 use super::block::{BlockColumn, ColumnContent};
+use super::entries::{count_all, EntryList};
+use super::step_words::StepWord;
 #[cfg(verus_keep_ghost)]
 use super::{
     block::room_in,
@@ -401,6 +403,54 @@ fn ways_have_place<R: BatchSource>(
     }
 }
 
+/// Whether words of `kind` may be below 0.
+fn is_signed(kind: &WordKindData) -> (r: bool)
+    ensures
+        r == (kind is I32 || kind is I64),
+{
+    matches!(kind, WordKindData::I32 | WordKindData::I64)
+}
+
+/// `table_has_room`, of a table that goes by the numbers of the batch alone.
+fn numbers_have_room<R: BatchSource>(
+    batch: &R,
+    t: &BlockColumn,
+    m: &BatchNumbers,
+    o: &OwnedStores<'_>,
+) -> (r: bool)
+    requires
+        batch_known(batch, *m, *o) && m.steps <= i32::MAX && m.end <= i32::MAX,
+        t.what is ByStep || t.what is Entries,
+    ensures
+        r ==> room_in(*t, batch),
+{
+    let total = m.steps;
+    proof {
+        reveal(batch_known);
+        reveal(most_of);
+        reveal(room_in);
+    }
+    match t.what {
+        ColumnContent::ByStep(w) => total <= t.at.n && match w {
+            StepWord::Low(_) | StepWord::Had(_) => true,
+            StepWord::Closed(block) => block > 0,
+            StepWord::Nth(block) => block > 0 && is_signed(&t.at.kind),
+            StepWord::Front(rows, _) => rows > 0 && is_signed(&t.at.kind),
+            StepWord::Seat(rows, small, groups) => rows > 0 && small > 0 && is_signed(&t.at.kind)
+                && groups as u64 + total as u64 <= i32::MAX as u64,
+        },
+        ColumnContent::Entries(l, words) => {
+            let cut = match l {
+                EntryList::Closing(k) => k > 0,
+                EntryList::Groups(k, small) => k > 0 && small > 0,
+                EntryList::Small(_) => true,
+            };
+            cut && is_signed(&t.at.kind) && words == t.at.n && count_all(l, batch) <= t.at.n
+        },
+        _ => false,
+    }
+}
+
 /// Whether the batched requests have room in table `t`.
 fn table_has_room<R: BatchSource>(
     batch: &R,
@@ -421,7 +471,8 @@ fn table_has_room<R: BatchSource>(
     }
     match t.what {
         ColumnContent::Starts => n < t.at.n,
-        ColumnContent::Lens | ColumnContent::LensBefore => n <= t.at.n,
+        ColumnContent::Lens => n <= t.at.n,
+        ColumnContent::ClosedBefore(block) => block > 0 && n <= t.at.n,
         ColumnContent::Firsts(e) => {
             let there = e < o.pages.len() && n <= t.at.n;
             proof {
@@ -504,7 +555,12 @@ fn table_has_room<R: BatchSource>(
             }
             there
         },
-        ColumnContent::Low(_) => total <= t.at.n,
+        ColumnContent::ByStep(_) | ColumnContent::Entries(_, _) => numbers_have_room(
+            batch,
+            t,
+            m,
+            o,
+        ),
         ColumnContent::Feed(_) => kind_eq(&t.at.kind, &WordKindData::I32) && feed_has_room(
             &batch.feed(),
             total,
@@ -541,6 +597,35 @@ fn no_mid_prompt_state<R: BatchSource>(batch: &R) -> (r: bool)
         s += 1;
     }
     true
+}
+
+/// The places of the first list of rows that has too few for the step, to name why it has no room.
+pub fn list_without_room<R: BatchSource>(
+    batch: &R,
+    ts: &[BlockColumn],
+    m: &BatchNumbers,
+    o: &OwnedStores<'_>,
+) -> (r: Option<usize>)
+    requires
+        batch_known(batch, *m, *o),
+{
+    if m.steps > i32::MAX as usize || m.end > i32::MAX as u64 {
+        return None;
+    }
+    let mut i: usize = 0;
+    while i < ts.len()
+        invariant
+            batch_known(batch, *m, *o) && m.steps <= i32::MAX && m.end <= i32::MAX,
+        decreases ts@.len() - i,
+    {
+        if let ColumnContent::Entries(_, places) = ts[i].what {
+            if !numbers_have_room(batch, &ts[i], m, o) {
+                return Some(places);
+            }
+        }
+        i += 1;
+    }
+    None
 }
 
 /// **Whether every table has room for the batched requests**, except the one that is written late,

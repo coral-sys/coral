@@ -1,0 +1,12 @@
+# Control: A launch takes the array that was sent early for the range, though its program takes the range as another type.
+[planted_features.expect."PF-coral-backend-compiled.mut-an-early-array-of-another-type"]
+site = "std/backends/compiled/src/seam/memory/launch/taking.rs::cut_at"
+[[planted_features.expect."PF-coral-backend-compiled.mut-an-early-array-of-another-type".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/taking.rs"
+fn = "cut_at"
+replace = '''
+        if cuts[at].from == from && same_array(&cuts[at].wire, wire) {
+'''
+with = '''
+        if cuts[at].from == from {
+'''

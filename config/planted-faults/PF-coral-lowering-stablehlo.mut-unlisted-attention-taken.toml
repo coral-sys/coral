@@ -1,0 +1,8 @@
+# Control: the check takes an attention whose kernel is not listed. Verus refuses check_attended.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-unlisted-attention-taken"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_attended"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-unlisted-attention-taken".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_attended"
+replace = 'if !listed_attention(call) {'
+with = 'if false {'

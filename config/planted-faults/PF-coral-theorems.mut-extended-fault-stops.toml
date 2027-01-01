@@ -1,0 +1,8 @@
+# Control: a fault of one row does not reach the attention of the next (lemma_fault_passes).
+[planted_features.expect."PF-coral-theorems.mut-extended-fault-stops"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_fault_passes"
+[[planted_features.expect."PF-coral-theorems.mut-extended-fault-stops".edit]]
+file = "core/theorems/src/execution/kernel_contract.rs"
+fn = "taken_out"
+replace = 'body_out_at(named, r, h, c as int)'
+with = 'h == i && body_out_at(named, r, h, c as int)'

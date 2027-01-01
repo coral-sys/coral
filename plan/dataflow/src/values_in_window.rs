@@ -784,7 +784,9 @@ pub(crate) fn read_data_of_window(v: &ViewData, t: &TargetData, pre: &Vec<Assert
     ensures
         r matches Some(x) ==> read_numbers_bounded(x.0),
 {
-    if v.guards.len() != 6 || v.guards[2].words.len() != 3 {
+    // Of three words the third guard ends the read at the row's own position, of four before the
+    // step (`old_rows`).
+    if v.guards.len() != 6 || v.guards[2].words.len() < 3 || v.guards[2].words.len() > 4 {
         return None;
     }
     let lens = &v.guards[2].words[0].1;
@@ -1137,3 +1139,4 @@ pub fn check_window_read_pieces(
 
 } // verus!
 pub(crate) mod group_end;
+pub(crate) mod old_rows;

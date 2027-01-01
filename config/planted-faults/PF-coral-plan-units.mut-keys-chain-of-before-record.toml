@@ -1,0 +1,8 @@
+# Control: a port that has the positions before the record alone may pass for a read of the whole chain (expected refusal: check_ends_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-chain-of-before-record"]
+site = "plan/units/src/key_forms.rs::check_ends_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-chain-of-before-record".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_ends_key"
+replace = '&& !check_before_record(members) '
+with = ''

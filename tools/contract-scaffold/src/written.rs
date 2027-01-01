@@ -63,7 +63,8 @@ pub(super) fn written_in(file: &str, source: &str) -> Result<Vec<Written>, Strin
         .collect())
 }
 
-/// Every contract under `dir` (`src/contracts`), by file.
+/// Every contract under `dir` (`src/contracts`), by file: those in the folder of a group, and those
+/// that stand beside the groups.
 pub(super) fn contracts(dir: &Path) -> Result<Vec<Written>, String> {
     let named = |e: std::io::Error| format!("{}: {e}", dir.display());
     let (mut files, mut out) = (vec![], vec![]);
@@ -73,11 +74,14 @@ pub(super) fn contracts(dir: &Path) -> Result<Vec<Written>, String> {
             for file in std::fs::read_dir(&group).map_err(named)? {
                 files.push(file.map_err(named)?.path());
             }
+        } else {
+            files.push(group);
         }
     }
     files.sort();
     for path in files
         .iter()
+        .filter(|p| p.extension().is_some_and(|x| x == "rs") && p.is_file())
         .filter(|p| p.file_name().is_some_and(|n| n != "mod.rs"))
     {
         let short = path.strip_prefix(dir).unwrap_or(path).display().to_string();

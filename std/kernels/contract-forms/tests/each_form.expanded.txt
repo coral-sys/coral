@@ -535,6 +535,8 @@ pub mod buffers {
             (0..K).map(|q| b_.port(k_::rows(x, q))).collect::<Vec<_>>();
         b_.mirror(k_::rows(x, 2), x0);
         #[deny(unused_variables)]
+        let copy = b_.mirror(k_::rows(x, 3), x0);
+        #[deny(unused_variables)]
         let half = k_::add(K, 1);
         for q in 1..K {
             b_.gives({

@@ -141,7 +141,7 @@ proof fn lemma_unit(k: KernelContract, b: Binding)
         forall|p: int| 0 <= p < k.inputs.len() ==> #[trigger] port_dense(k, b, p),
         forall|o: int| 0 <= o < k.outputs.len() ==> #[trigger] out_dense(k, b, o),
         ports_used(k),
-        takes_no_carry(k),
+        takes_no_other_item(k),
     ensures
         dense_kind(k, b),
 {

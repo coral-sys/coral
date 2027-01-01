@@ -1,0 +1,8 @@
+# Control: the weights that the first chip gives to all may be the node of another chip. Verus refuses check_given_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-check-weights-on-any-chip"]
+site = "std/lowerings/stablehlo/src/checked/given_on.rs::check_given_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-check-weights-on-any-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/given_on.rs"
+fn = "check_given_on"
+replace = 'if x.who.nodes[b].chip != 0 {'
+with = 'if false {'

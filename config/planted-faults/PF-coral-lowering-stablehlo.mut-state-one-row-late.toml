@@ -1,0 +1,8 @@
+# Control: a request's first row goes on from the row before it, which is another request's. Verus refuses check_state_port.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-one-row-late"]
+site = "std/lowerings/stablehlo/src/checked/carried/view.rs::check_state_port"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-one-row-late".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/view.rs"
+fn = "check_state_port"
+replace = 'let own = of_request(t.starts, (-1, 1, -1, 0));'
+with = 'let own = of_request(t.starts, (0, 1, -1, 0));'

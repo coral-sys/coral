@@ -259,7 +259,7 @@ pub proof fn lemma_links_here<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, 
         x.startup.rule.words() == one_words(),
     ensures
         x.links().input_node == node(0) && x.links().input_edge == EdgeId(0)
-            && x.links().aux_input_kinds.len() == 0,
+            && x.links().aux_input_kinds.len() == 0 && x.links().feed is None,
         x.links().marks(node(1), LeafDependence::ByPlace) && !x.links().marks(
             node(2),
             LeafDependence::ByPlace,

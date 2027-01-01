@@ -1,0 +1,8 @@
+# Control: two words are bounds though the first is above the second. Verus refuses two_bounds.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounds-the-wrong-way-round"]
+site = "std/lowerings/stablehlo/src/meaning/readings.rs::two_bounds"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounds-the-wrong-way-round".edit]]
+file = "std/lowerings/stablehlo/src/meaning/readings.rs"
+fn = "two_bounds"
+replace = ' && row.attributes[0] <= row.attributes[1]'
+with = ''

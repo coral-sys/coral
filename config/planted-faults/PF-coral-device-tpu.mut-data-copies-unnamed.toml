@@ -1,0 +1,13 @@
+# Control: A program is taken that copies bytes which its event does not name.
+[planted_features.expect."PF-coral-device-tpu.mut-data-copies-unnamed"]
+site = "std/devices/tpu/src/target.rs::check_data"
+[[planted_features.expect."PF-coral-device-tpu.mut-data-copies-unnamed".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "check_data"
+replace = '''
+    if let Err(at) = check_copies_named(d, all.as_slice()) {
+        return Err(misfit(d, at));
+    }
+'''
+with = '''
+'''

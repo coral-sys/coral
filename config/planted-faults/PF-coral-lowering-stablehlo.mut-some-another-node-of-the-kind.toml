@@ -1,0 +1,8 @@
+# Control: a node for some items reads any other such node for the one that is named. Verus refuses check_same.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-another-node-of-the-kind"]
+site = "std/lowerings/stablehlo/src/checked/for_some/node.rs::check_same"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-another-node-of-the-kind".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/node.rs"
+fn = "check_same"
+replace = 'by != j || '
+with = ''

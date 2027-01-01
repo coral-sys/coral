@@ -1,0 +1,8 @@
+# Control: The check of a text takes it that the lines of a text have runs, whatever the look at them said. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-check-skips-the-runs"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-check-skips-the-runs".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'against.push(TextRefusal::NoRun);'
+with = ''

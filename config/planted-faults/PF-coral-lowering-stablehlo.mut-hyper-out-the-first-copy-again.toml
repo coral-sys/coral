@@ -1,0 +1,8 @@
+# Control: Every share is of the first old copy. Verus refuses old_copies.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-out-the-first-copy-again"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::old_copies"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-out-the-first-copy-again".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "old_copies"
+replace = 'let next = share(b, (m, x), (rows, copies, width), j)?'
+with = 'let next = share(b, (m, x), (rows, copies, width), 0)?'

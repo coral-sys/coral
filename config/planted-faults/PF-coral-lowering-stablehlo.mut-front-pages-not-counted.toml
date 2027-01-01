@@ -1,0 +1,8 @@
+# Control: The place of a row is asked for as if no page of its request had left. Verus refuses placed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-front-pages-not-counted"]
+site = "std/lowerings/stablehlo/src/checked/attended/step.rs::placed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-front-pages-not-counted".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/step.rs"
+fn = "placed"
+replace = 'so_often(page, f.first, own)'
+with = 'so_often(0, f.first, own)'

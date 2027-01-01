@@ -1,0 +1,17 @@
+# Control: A backend runs a program that it writes nothing down of, before it reads.
+[planted_features.expect."PF-coral-compiled-backends.mut-runs-one-unwritten"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::read_back"
+[[planted_features.expect."PF-coral-compiled-backends.mut-runs-one-unwritten".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "read_back"
+replace = '''
+        let r = bring_back(&mut self.story, &self.now, on, at, limit);
+'''
+with = '''
+        let mut arguments = Vec::new();
+        arguments.push(ProgramArgument::Borrowed(&self.now));
+        let mut inputs = Vec::new();
+        inputs.push(ChipArguments { arguments });
+        let _ = self.story.ask().driver.execute(&self.program, inputs);
+        let r = bring_back(&mut self.story, &self.now, on, at, limit);
+'''

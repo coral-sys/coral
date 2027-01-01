@@ -2,7 +2,7 @@
 //! which number of the plan stands for each number of the declaration. A plan builder writes it as
 //! it puts a contract into a frame. **A proposal**, like the rest of a plan: startup builds the
 //! declaration's contract with these numbers and compares the whole of it.
-use crate::data::LinearWire;
+use crate::data::{ContractWire, FrameWire, LinearWire};
 use crate::ids::{BufferIxWire, ParamIxWire};
 
 /// The origin of one contract. The declaration numbers its own buffers, parameters, operators,
@@ -31,6 +31,31 @@ pub struct DeclarationOriginWire {
     /// Whether the plan says what the contract computes. `false`: it has the events of the
     /// declaration and no port, no node and no output, as in a plan whose values nobody states.
     pub states_values: bool,
+    /// `None`: the contract is of one declared kernel. Else it is of a merged unit, and these are
+    /// its parts, each with an origin of its own; then nothing else here is read. No word of it is
+    /// believed: each part is held against its declaration, and the whole contract against what
+    /// checked code joins of them (`joined`, `plan/devices/src/declared/joined.rs`).
+    pub join: Option<JoinOriginWire>,
+}
+
+/// The parts of a merged unit: what its contract is computed from. **A proposal**, like all else
+/// here.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct JoinOriginWire {
+    /// The buffers that the parts were written for. Those that stay have the merged plan's numbers,
+    /// and those inside the unit stand behind them.
+    pub was: FrameWire,
+    /// The parts, in their order.
+    pub parts: Vec<UnitPartWire>,
+}
+
+/// One part of a [`JoinOriginWire`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct UnitPartWire {
+    /// Its contract, by the buffers of `was`.
+    pub contract: ContractWire,
+    /// Where it comes from: a kernel, never a join.
+    pub origin: DeclarationOriginWire,
 }
 
 /// Where a declared buffer begins.

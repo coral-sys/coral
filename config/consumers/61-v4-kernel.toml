@@ -1,0 +1,6 @@
+# DeepSeek-V4's experts are computed by a pinned kernel that no chip has run, so its texts are on no list of believed kernels. A test of the plans holds that list, and the trust page's
+# words on it, against each other, and says that nothing else stands between that model's programs and a yes of the proved check. The list and the page are in two places that build no plan.
+[premerge]
+"coral/std/lowerings/stablehlo/src/calls/believed.rs" = ["coral-test-plans/v4_by_its_kernel=*"]
+"coral/trust/assumptions/xla-program-contract.md" = ["coral-test-plans/v4_by_its_kernel=no_text_of_the_kernel_is_listed_without_a_chips_log"]
+"coral/tests/emitter-as-listed/**" = ["coral-test-plans/v4_by_its_kernel=*"]

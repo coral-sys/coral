@@ -1,0 +1,8 @@
+# Control: The bytes are taken for the output's node, whatever value they are made of. Verus refuses check_coded_entries.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-entries-of-another-node"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::check_coded_entries"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-entries-of-another-node".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "check_coded_entries"
+replace = 'made.0 != value.0'
+with = 'made.0 != made.0'

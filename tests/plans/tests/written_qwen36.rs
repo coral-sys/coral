@@ -30,7 +30,7 @@ use coral_test_plans::libraries::{LmCodecs, LmLibrary, LmRule};
 use coral_qwen36_h100::H100_QWEN36;
 use coral_test_plans::qwen36_h100::PUBLISHED;
 
-/// The targets that serve Qwen3.6 35B in 16 bits.
+/// The target of Qwen3.6 35B in 16 bits, on an H100.
 const TARGETS: &[asks::Asked] = &[asked_of!(
     LmLibrary,
     LmCodecs,

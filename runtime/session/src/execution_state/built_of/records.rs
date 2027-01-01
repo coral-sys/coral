@@ -23,7 +23,7 @@ use {
     coral_runtime_execution::session::names::items::record_kind,
     coral_runtime_execution::session::names::{
         lemma_load_names_key, lemma_load_names_step, lemma_named_lines,
-        lemma_batched_requests_lines, load_names, batched_requests_of_kind,
+        lemma_batched_requests_lines, load_names, batched_requests_of_kind, older_apart,
         step_across::{kind_backs_named, names_over},
     },
     coral_runtime_execution::session::names::kept_before::keeps_at,
@@ -117,6 +117,7 @@ pub proof fn lemma_record_tokens<'a, B: Backend, K: HostKernel<B>>(
         ),
         h.lists.2[q].steps == batch_steps(bt.den(), bt.den().len() as int)
             && h.lists.2[q].steps.no_duplicates(),
+        older_apart(SubmittedAs::Tokens(bt), h.lists.2[q].steps),
         counted(
             (named_run(h).param_names)(h.lists.2[q].plan),
             h.lists.2[q].args.ints,

@@ -1,0 +1,12 @@
+# Control: A send before the first launch failed, and the handle goes on as if nothing were.
+[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-after-a-failed-send"]
+site = "std/backends/compiled/src/seam/early.rs::CompiledDevice::sent_early"
+[[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-after-a-failed-send".edit]]
+file = "std/backends/compiled/src/seam/early.rs"
+fn = "sent_early"
+replace = '''
+            self.end(why);
+'''
+with = '''
+            let _said = why;
+'''

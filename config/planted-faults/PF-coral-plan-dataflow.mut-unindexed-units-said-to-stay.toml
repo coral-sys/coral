@@ -1,0 +1,8 @@
+# Control: without an index nobody has asked whether a unit stores inside its buffers, and the walk unit by unit takes it that it does.
+[planted_features.expect."PF-coral-plan-dataflow.mut-unindexed-units-said-to-stay"]
+site = "plan/dataflow/src/values_given.rs::check_every_unit"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-unindexed-units-said-to-stay".edit]]
+file = "plan/dataflow/src/values_given.rs"
+fn = "check_every_unit"
+replace = 'check_unit_spares_read(d, q, u, false, rd, at, steps)?;'
+with = 'check_unit_spares_read(d, q, u, true, rd, at, steps)?;'

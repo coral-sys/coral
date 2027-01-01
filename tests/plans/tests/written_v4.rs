@@ -105,7 +105,7 @@ fn ask<L: SessionLibrary>(
         .iter()
         .find(|t| t.name == name)
         .ok_or("no such server")?;
-    if target.config.world.gpus != gpus {
+    if target.config.world.devices != gpus {
         return Err("it has no entry for so many GPUs".into());
     }
     let p = ReadPlans::from(as_started::started(target, &one_of_each_kind()?)?.plans);
@@ -174,7 +174,7 @@ fn h100_deepseek4_drafts_on_4() -> Result<(), String> {
 fn every_number_of_gpus_is_asked() {
     let all: Vec<_> = SERVERS
         .iter()
-        .map(|t| (t.name, t.config.world.gpus))
+        .map(|t| (t.name, t.config.world.devices))
         .collect();
     let names = ["h100-deepseek4", "h100-deepseek4-drafts"];
     assert_eq!(all, names.map(|name| (name, 4)));

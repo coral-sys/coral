@@ -21,10 +21,13 @@ import sys
 import tempfile
 import time
 import unittest
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 
+sys.dont_write_bytecode = True  # a control that runs a script of its tree would leave a __pycache__ there, which no reset finds
 HERE = Path(__file__).resolve().parent.parent  # coral/tools
 WS = HERE.parent
 TOOLS: dict[str, str] = {}
@@ -286,6 +289,23 @@ def parse_cache() -> Path:
     d = Path(shared) if shared not in ("", "off") else pristine().parent / "parse-cache"
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+# What would tell a proof something of a trait: a contract, or anything ghost.
+SAYS = re.compile(r"\b(requires|ensures|returns|no_unwind|spec|proof|axiom|ghost|tracked|Ghost|Tracked)\b")
+
+
+def said_by(source: str, trait: str) -> list[str]:
+    """The words of SAYS in the code of `trait`, from its name to the brace that closes it, comments left out."""
+    code = re.sub(r"//[^\n]*", "", source)
+    at = re.search(rf"\bpub trait {trait}\b", code)
+    assert at, f"no `pub trait {trait}` there: name the file that has it now"
+    depth, i = 0, code.index("{", at.start())
+    for j in range(i, len(code)):
+        depth += {"{": 1, "}": -1}.get(code[j], 0)
+        if depth == 0:
+            return SAYS.findall(code[at.start():j])
+    raise AssertionError(f"`{trait}` does not end")
 
 
 def vla_cmd() -> list[str]:
@@ -835,6 +855,14 @@ class Tree:
         self.made.clear()
 
     def write(self, rel: str, text: str) -> None:
+        """Write `rel`. A file of the unchanged tree written as it stands is refused: a control that puts one text in the place of another plants
+        nothing where that text is gone. To add nothing on purpose, as the case without a plant does, is `append` with no text."""
+        at = self.root / rel
+        assert not ((pristine() / rel).is_file() and at.is_file()) or at.read_text() != text, \
+            f"{rel} is written as it was, so nothing is planted: the control's text is not in it any more"
+        self._put(rel, text)
+
+    def _put(self, rel: str, text: str) -> None:
         check_found(rel)
         self.kept.discard(rel)
         p = self.root / rel
@@ -851,7 +879,7 @@ class Tree:
     def append(self, rel: str, text: str) -> None:
         edited = rel in self.edited
         self.there(rel)
-        self.write(rel, (self.root / rel).read_text() + text)
+        self._put(rel, (self.root / rel).read_text() + text)
         self.kept.add(rel)
         if not edited:
             self.edited.discard(rel)
@@ -1021,12 +1049,35 @@ class Tree:
         return subprocess.run([tools()["VERUS_MUTANTS"], "verus-mutants", "list", "--manual-only", "--manifest-path",
                                str(self.root)], capture_output=True, text=True)
 
-    def strata(self) -> list[str]:
-        """cargo-strata's findings."""
+    def strata(self, whole: bool = False) -> list[str]:
+        """cargo-strata's findings that the plant adds to those of the unchanged tree, or `whole`, all: an edge that the tree lacks a line
+        for is the tree's, and class Clean alone asks that it has none."""
         r = subprocess.run([tools()["STRATA"], "strata", "check", "--manifest-path", str(self.root / "Cargo.toml"),
                             "--config", str(self.root / "strata.toml")], capture_output=True, text=True)
         assert r.returncode in (0, 1), r.stdout + r.stderr
-        return [line for line in r.stdout.splitlines() if line.startswith("error[")]
+        found = [line for line in r.stdout.splitlines() if line.startswith("error[")]
+        return found if whole else beyond(found, strata_of_the_tree)
+
+
+def beyond(found: list[str], of_the_tree: Callable[[], Counter[str]]) -> list[str]:
+    """What stands in `found` more often than in the unchanged tree's findings, which are asked only if there is any. A plant whose line has
+    the very words of one of the tree's still counts. Lines of a file are left out of the words: a plant above one of the tree's moves it."""
+    if not found:
+        return []
+    words = functools.partial(re.compile(r":\d+(?::\d+)?(?=:)").sub, "")
+    left, out = Counter(map(words, of_the_tree().elements())), []
+    for line in found:
+        if left[words(line)]:
+            left[words(line)] -= 1
+        else:
+            out.append(line)
+    return out
+
+
+@functools.cache
+def strata_of_the_tree() -> Counter[str]:
+    """cargo-strata's findings with nothing planted, once a process."""
+    return Counter(Tree(pristine(), copy=False).strata(whole=True))
 
 
 def rule_of(line: str) -> str:

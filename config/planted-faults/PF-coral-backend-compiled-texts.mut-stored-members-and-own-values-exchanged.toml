@@ -1,0 +1,8 @@
+# Control: the emitter reads the port and the body node of an extended operand in each other's place, so it would show its text right for another contract than the plan's. Verus refuses lemma_operand.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-stored-members-and-own-values-exchanged"]
+site = "std/backends/compiled-texts/src/reading.rs::lemma_operand"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-stored-members-and-own-values-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/meaning/wire.rs"
+fn = "read_operand"
+replace = 'OperandWire::Extended { init, body, count, own } =>'
+with = 'OperandWire::Extended { init: body, body: init, count, own } =>'

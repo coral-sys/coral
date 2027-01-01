@@ -1,0 +1,8 @@
+# Control: the condition on the codecs' table does not say how a row with bounds is read, so a port by it has no numbers that are known. Verus refuses lemma_made_row, by which the port's check has them.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-row-unsaid"]
+site = "std/lowerings/stablehlo/src/proofs/table_reads.rs::lemma_made_row"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-row-unsaid".edit]]
+file = "std/lowerings/stablehlo/src/checked/tables.rs"
+fn = "reads_codecs"
+replace = '0 <= n < codecs.len() && #[trigger] is_value_row(codecs[n], r) ==> reads_by('
+with = 'false && 0 <= n < codecs.len() && #[trigger] is_value_row(codecs[n], r) ==> reads_by('

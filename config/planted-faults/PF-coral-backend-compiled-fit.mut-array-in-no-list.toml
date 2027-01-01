@@ -1,0 +1,8 @@
+# Control: An array is left out of the list of its buffer, so nobody asks it for its chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-array-in-no-list"]
+site = "std/backends/compiled-fit/src/chips.rs::list_by_buffer"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-array-in-no-list".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "list_by_buffer"
+replace = 'pairs.push((buffer.0, i));'
+with = 'if i > 0 { pairs.push((buffer.0, i)); }'

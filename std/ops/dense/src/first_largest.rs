@@ -52,6 +52,13 @@ impl Named for FirstLargest {
     }
 }
 
+/// Its name, for a proof elsewhere that tells names apart.
+pub proof fn lemma_first_largest_id()
+    ensures
+        FirstLargest::id() == "coral/first-largest"@,
+{
+}
+
 impl OpSpec for FirstLargest {
     open spec fn ports() -> (Seq<PortBound>, Option<PortBound>) {
         (unlimited(1), None)

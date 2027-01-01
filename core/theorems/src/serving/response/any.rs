@@ -23,7 +23,7 @@ use coral_spec::execution::session::{kernel_assumption, run_of, execution_assump
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::release_claim;
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::session::client_may_have_read;
+use coral_spec::serving::session::{client_may_have_read, one_word_place};
 use coral_spec::serving::request::ReqId;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::Served;
@@ -102,6 +102,9 @@ pub proof fn theorem_client_answered(t: SessionTrace, q: ReqId, items: Seq<ItemV
         }
         lemma_answered(t2, q, items);
     }
+    assert(one_word_place(t.opened)) by {
+        reveal(release_claim);
+    }
     reveal(answered_by_any);
 }
 
@@ -139,6 +142,9 @@ pub proof fn theorem_clients_answered(t: SessionTrace)
     assert forall|rel: Accepts| #[trigger] fits(t, rel) implies all_answered(judged_by(t, rel)) by {
         lemma_judged(t, rel);
         lemma_all_answered(judged_by(t, rel));
+    }
+    assert(one_word_place(t.opened)) by {
+        reveal(release_claim);
     }
     reveal(all_answered_by_any);
 }

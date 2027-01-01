@@ -1,9 +1,16 @@
-//! An input that holds the values of another one: the same buffer on another GPU.
+//! An input that holds the values of another one, a copy: the same buffer on another GPU, or, on a
+//! mesh of chips that are one device, the same view in another buffer.
+//!
+//! **The builder knows no values.** It asks where a copy lies, and not whether it is one: the copy
+//! of another weight of the same shape, or a piece of a cut weight, looks right here. The plan
+//! check refuses both, since a copy and its port have to be one value of the graph (`mirror_ok`,
+//! coral-plan-units).
 use crate::num::WhyNot;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::BufferIx;
+use coral_plan_ir::terms::{affine_eq, affines_eq, linear_eq, linears_eq};
 use coral_spec::execution::kernel_contract::*;
-use coral_spec::execution::memory::View;
+use coral_spec::execution::memory::{Cell, View};
 use vstd::prelude::*;
 use vstd::view::View as _;
 
@@ -48,6 +55,63 @@ pub(crate) fn check_on_another_gpu(v: &ViewData, w: &ViewData, gpus: u64) -> (r:
             == w.den().cells[c].buffer.0 as int / gpus as int by {
             assert(v.den().cells[c] == v.cells@[c].den());
             assert(w.den().cells[c] == w.cells@[c].den());
+        }
+    }
+    true
+}
+
+/// `v` is the view `w` in other buffers, cell by cell, and differs in nothing else: a copy on
+/// another chip of a mesh, whose chips have a buffer each on one device.
+pub closed spec fn in_other_buffers(v: View, w: View) -> bool {
+    &&& v.cells.len() == w.cells.len() && v.cells.len() > 0
+    &&& v == (View { cells: v.cells, ..w })
+    &&& forall|c: int|
+        #![trigger v.cells[c]]
+        0 <= c < v.cells.len() ==> v.cells[c].buffer != w.cells[c].buffer && v.cells[c] == (Cell {
+            buffer: v.cells[c].buffer,
+            ..w.cells[c]
+        })
+}
+
+/// `in_other_buffers`, soundly.
+pub(crate) fn check_in_other_buffers(v: &ViewData, w: &ViewData) -> (r: bool)
+    ensures
+        r ==> in_other_buffers(v.den(), w.den()),
+{
+    if v.rank != w.rank || v.codec != w.codec || v.write_units.len() != 0 || w.write_units.len()
+        != 0 || v.cells.len() != w.cells.len() || v.cells.len() == 0 {
+        return false;
+    }
+    if !linears_eq(&v.bounds, &w.bounds) || !affines_eq(&v.guards, &w.guards) || !linear_eq(
+        &v.lane,
+        &w.lane,
+    ) {
+        return false;
+    }
+    for c in 0..v.cells.len()
+        invariant
+            v.cells@.len() == w.cells@.len(),
+            forall|i: int|
+                0 <= i < c ==> (#[trigger] v.cells@[i]).buffer.0 != w.cells@[i].buffer.0
+                    && v.cells@[i].offset.den() == w.cells@[i].offset.den() && v.cells@[i].width
+                    == w.cells@[i].width,
+    {
+        let (a, b) = (&v.cells[c], &w.cells[c]);
+        if a.buffer.0 == b.buffer.0 || a.width != b.width || !affine_eq(&a.offset, &b.offset) {
+            return false;
+        }
+    }
+    proof {
+        reveal(ViewData::den);
+        let (x, y) = (v.den(), w.den());
+        assert(x.write_units =~= y.write_units);
+        assert(x == (View { cells: x.cells, ..y }));
+        assert forall|c: int|
+            #![trigger x.cells[c]]
+            0 <= c < x.cells.len() implies x.cells[c].buffer != y.cells[c].buffer && x.cells[c] == (
+        Cell { buffer: x.cells[c].buffer, ..y.cells[c] }) by {
+            assert(x.cells[c] == v.cells@[c].den());
+            assert(y.cells[c] == w.cells@[c].den());
         }
     }
     true
@@ -185,12 +249,17 @@ fn refuses_shown_twice(k: &ContractData) -> (r: Option<WhyNot>)
     None
 }
 
-/// Each input of `k` that holds the values of another one is the same buffer on another of `gpus`
-/// GPUs.
+/// The view `v` may be a copy of the view `w`: the same buffer on another of `gpus` GPUs, or, in
+/// the contract of one device, the same view in other buffers.
+pub closed spec fn may_be_a_copy(v: View, w: View, gpus: int) -> bool {
+    on_another_gpu(v, w, gpus) || (gpus == 1 && in_other_buffers(v, w))
+}
+
+/// Each input of `k` that holds the values of another one lies where a copy of it may.
 pub closed spec fn mirrors_lie_apart(k: KernelContract, gpus: int) -> bool {
     forall|p: int|
         0 <= p < k.inputs.len() ==> ((#[trigger] k.inputs[p]).mirror matches Some(of) ==> of
-            < k.inputs.len() && on_another_gpu(k.inputs[p].view, k.inputs[of as int].view, gpus))
+            < k.inputs.len() && may_be_a_copy(k.inputs[p].view, k.inputs[of as int].view, gpus))
 }
 
 /// Why an input of `k` does not hold the values that it says.
@@ -204,16 +273,23 @@ pub(crate) fn refuses_mirrors(k: &ContractData, gpus: u64) -> (r: Option<WhyNot>
             *all == k.inputs,
             forall|i: int|
                 0 <= i < p ==> ((#[trigger] all@[i]).mirror matches Some(of) ==> of < all@.len()
-                    && on_another_gpu(all@[i].view.den(), all@[of as int].view.den(), gpus as int)),
+                    && may_be_a_copy(all@[i].view.den(), all@[of as int].view.den(), gpus as int)),
     {
         if let Some(of) = all[p].mirror {
-            if of >= all.len() as u64 || !check_on_another_gpu(
-                &all[p].view,
-                &all[of as usize].view,
-                gpus,
-            ) {
+            if of >= all.len() as u64 {
+                return Some("an input holds the values of one that the contract has not");
+            }
+            let (own, first) = (&all[p].view, &all[of as usize].view);
+            if !check_on_another_gpu(own, first, gpus) && !(gpus == 1 && check_in_other_buffers(
+                own,
+                first,
+            )) {
                 return Some(
-                    "an input holds the values of another one: the same buffer on another GPU",
+                    if gpus == 1 {
+                        "an input holds the values of another one: the same view in another buffer"
+                    } else {
+                        "an input holds the values of another one: the same buffer on another GPU"
+                    },
                 );
             }
         }
@@ -223,7 +299,7 @@ pub(crate) fn refuses_mirrors(k: &ContractData, gpus: u64) -> (r: Option<WhyNot>
         reveal(PortData::den);
         assert forall|p: int| 0 <= p < k.den().inputs.len() implies ((
         #[trigger] k.den().inputs[p]).mirror matches Some(of) ==> of < k.den().inputs.len()
-            && on_another_gpu(
+            && may_be_a_copy(
             k.den().inputs[p].view,
             k.den().inputs[of as int].view,
             gpus as int,

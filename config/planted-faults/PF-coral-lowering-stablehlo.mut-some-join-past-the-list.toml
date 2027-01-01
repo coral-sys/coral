@@ -1,0 +1,8 @@
+# Control: a join for some items has rows past the entries of its list. Verus refuses check_joined_one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-past-the-list"]
+site = "std/lowerings/stablehlo/src/checked/for_some/joined.rs::check_joined_one"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-past-the-list".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/joined.rs"
+fn = "check_joined_one"
+replace = ' || list.shape[0] != rows'
+with = ''

@@ -131,3 +131,16 @@ fn a_line_that_cannot_be_written_is_lost() {
     log.let_in(0, 1);
     log.sent(InvocationIdWire(0), 2, &[]);
 }
+
+#[test]
+fn a_record_has_its_pages_and_its_end() {
+    let (log, lines) = log();
+    let requests = || [(7, &[3, 1, 12][..]), (9, &[][..])].into_iter();
+    log.window_pages(InvocationIdWire(5), None, requests());
+    log.window_pages(InvocationIdWire(5), Some(StoreIdWire(2)), requests());
+    log.back(InvocationIdWire(5));
+    assert_eq!(
+        lines(),
+        ["WIN 5 7:3,1,12 9:", "WIN 5 store2 7:3,1,12 9:", "BACK 5"]
+    );
+}

@@ -6,10 +6,11 @@
 //!
 //! The steps of a stretch are in the order of the walk: between two joins those of the first GPU,
 //! then those of the second, and so on. A node that is not split is a copy on each GPU in the walk.
-//! In a stretch the first GPU alone makes it if it is the last node of the stretch or if each of
-//! its readers is made once: the unit itself writes on all GPUs whatever is kept of it. If no entry
-//! covers such a list, the last node may stay a copy on each GPU, made from what that GPU has, as
-//! the weights of a choice are.
+//! In a stretch the first GPU that has it alone makes it if it is the last node of the stretch or
+//! if that GPU alone makes each of its readers: the unit itself writes on all GPUs whatever is kept
+//! of it. Readers that other GPUs make, each of them a part of a search or a node of its own, read
+//! what their own GPU made. If no entry covers such a list, the last node may stay a copy on each
+//! GPU, made from what that GPU has, as the weights of a choice are.
 //!
 //! If no entry covers such a list, the steps stay those of the walk.
 use super::projection::DoneBy;
@@ -38,7 +39,7 @@ impl Walk<'_> {
         // An entry that makes nothing compares what the cards have.
         let (mut compares, covers): (Vec<&CoversWire>, Vec<&CoversWire>) =
             covers.partition(|c| c.ops.iter().all(|o| o.mode == OpModeWire::Gather));
-        let Some(most) = covers.iter().map(|c| c.ops.len()).max() else {
+        if covers.is_empty() {
             return Walked {
                 steps,
                 runs: BTreeMap::new(),
@@ -57,11 +58,30 @@ impl Walk<'_> {
             let need = need(std::slice::from_ref(s));
             firsts.iter().any(|c| c.matches(&need))
         };
-        let covered = |run: &[WalkStep]| {
-            let need = need(run);
-            covers.iter().any(|c| c.matches(&need))
+        let covered = |run: &[WalkStep], behind: Option<&WalkStep>| {
+            let own = need(run);
+            // An entry that wants a step to follow is asked with that step.
+            let more: Vec<WalkStep> = run.iter().chain(behind).cloned().collect();
+            let more = need(&more);
+            covers
+                .iter()
+                .any(|c| c.matches(if c.followed_by.is_some() { &more } else { &own }))
         };
-        let mut walked = gathered(self.graph, steps, most, begins, covered);
+        // Ranks that share a device may each do what no other does. Then the steps do not tell the
+        // graph's order, since those of a later rank stand behind all of the first one's.
+        let of_first: BTreeSet<Item> = steps
+            .iter()
+            .filter(|s| s.joint || s.rank == 0)
+            .map(|s| s.item)
+            .collect();
+        let order = if steps.iter().any(|s| !of_first.contains(&s.item)) {
+            self.order
+        } else {
+            &[]
+        };
+        // An entry over all ranks takes a list of its own length alone (`CoversWire::matches`).
+        let lengths: BTreeSet<usize> = covers.iter().map(|c| c.ops.len()).collect();
+        let mut walked = gathered(self.graph, steps, order, &lengths, begins, covered);
         // Behind the step the choices that several cards made are compared, as many at once as an
         // entry takes. One that no entry takes stays as it is: the plan's own check refuses it by
         // name.
@@ -200,7 +220,8 @@ impl Walked {
     }
 }
 
-/// A walk by its items. The first GPU walks every item, so the items are numbered in graph order.
+/// A walk by its items, numbered in graph order: by their first steps where the first GPU walks
+/// every item, else by the order that is given.
 struct Items<'a> {
     steps: &'a [WalkStep],
     /// The number of each step's item.
@@ -225,7 +246,7 @@ fn is_copy(s: &WalkStep) -> bool {
 }
 
 impl<'a> Items<'a> {
-    fn of(graph: &ModelGraph, steps: &'a [WalkStep]) -> Items<'a> {
+    fn of(graph: &ModelGraph, steps: &'a [WalkStep], order: &[Item]) -> Items<'a> {
         let mut items: Vec<ItemSteps> = vec![];
         let mut numbers: BTreeMap<Item, usize> = BTreeMap::new();
         let mut item_of = vec![];
@@ -242,6 +263,18 @@ impl<'a> Items<'a> {
             items[number].last = at;
             items[number].steps += 1;
             item_of.push(number);
+        }
+        if !order.is_empty() {
+            let place: BTreeMap<Item, usize> = order.iter().copied().zip(0..).collect();
+            let mut by_place: Vec<usize> = (0..items.len()).collect();
+            by_place.sort_by_key(|i| place.get(&items[*i].item).copied().unwrap_or(usize::MAX));
+            let mut now = vec![0; items.len()];
+            for (new, old) in by_place.iter().enumerate() {
+                now[*old] = new;
+            }
+            item_of.iter_mut().for_each(|i| *i = now[*i]);
+            let mut old: Vec<Option<ItemSteps>> = items.into_iter().map(Some).collect();
+            items = by_place.iter().filter_map(|i| old[*i].take()).collect();
         }
         let reads = |(n, node): (u64, &Node)| {
             node.inputs
@@ -271,10 +304,12 @@ impl<'a> Items<'a> {
         all.filter(move |at| (from..to).contains(&self.item_of[*at]))
     }
 
-    /// The nodes of the items `from..=to` that one GPU makes: those that one GPU makes in the walk
-    /// too, and the copies that a unit makes once, that of the last item only if `last_once`.
-    fn made_once(&self, from: usize, to: usize, last_once: bool) -> BTreeSet<NodeIxWire> {
-        let mut once = BTreeSet::new();
+    /// The nodes of the items `from..=to` that one GPU makes alone, each with that GPU: those that
+    /// one GPU makes in the walk too, and the copies that a unit makes once, on the first GPU that
+    /// has one; that of the last item only if `last_once`. A node that another GPU makes alone, as
+    /// its part of a search, reads that GPU's copies.
+    fn made_once(&self, from: usize, to: usize, last_once: bool) -> BTreeMap<NodeIxWire, u64> {
+        let mut once: BTreeMap<NodeIxWire, u64> = BTreeMap::new();
         for i in (from..=to).rev() {
             let ItemSteps {
                 item: Item::Compute(n),
@@ -289,62 +324,96 @@ impl<'a> Items<'a> {
             let mut readers = self
                 .readers
                 .range((n.0, 0)..=(n.0, u64::MAX))
-                .map(|(_, r)| NodeIxWire(*r))
+                .map(|(_, r)| once.get(&NodeIxWire(*r)))
                 .peekable();
-            let within = readers.peek().is_some() && readers.all(|r| once.contains(&r));
+            let within =
+                readers.peek().is_some() && readers.all(|made_by| made_by == Some(&first.rank));
             if (steps == 1 && first.done_by() != DoneBy::AllRanks)
                 || (is_copy(first) && (i == to && last_once || within))
             {
-                once.insert(n);
+                once.insert(n, first.rank);
             }
         }
         once
     }
 
-    /// The steps of the items `from..=to`, as one unit over all GPUs computes them, the last item
-    /// once or on each GPU.
-    fn stretch(&self, from: usize, to: usize, last_once: bool) -> Vec<WalkStep> {
-        let once = self.made_once(from, to, last_once);
-        let made = |s: &WalkStep| match s.item {
-            Item::Compute(n) if is_copy(s) && once.contains(&n) => {
-                (s.rank == 0).then(|| WalkStep {
-                    part: PartNeedWire::Whole,
-                    ..s.clone()
-                })
-            }
-            _ => Some(s.clone()),
-        };
+    /// The step at `at` is a copy of a node of `once`, which the unit makes on one GPU alone.
+    fn is_once(&self, at: usize, once: &BTreeMap<NodeIxWire, u64>) -> bool {
+        let s = &self.steps[at];
+        matches!(s.item, Item::Compute(n) if is_copy(s) && once.contains_key(&n))
+    }
+
+    /// The places of the steps of the items `from..=to` that one unit over all GPUs computes, which
+    /// makes each node of `once` on the first GPU alone that has it.
+    fn stretch<'s>(
+        &'s self,
+        from: usize,
+        to: usize,
+        once: &'s BTreeMap<NodeIxWire, u64>,
+    ) -> impl Iterator<Item = usize> + 's {
         self.places(from, to + 1)
-            .filter_map(|at| made(&self.steps[at]))
-            .collect()
+            .filter(|at| *at == self.items[self.item_of[*at]].first || !self.is_once(*at, once))
+    }
+
+    /// The step at `at` as that unit computes it.
+    fn made(&self, at: usize, once: &BTreeMap<NodeIxWire, u64>) -> WalkStep {
+        let s = self.steps[at].clone();
+        if self.is_once(at, once) {
+            WalkStep {
+                part: PartNeedWire::Whole,
+                ..s
+            }
+        } else {
+            s
+        }
     }
 }
 
 /// `steps`, a walk over several GPUs, with each stretch that a unit over all GPUs computes as one
 /// run. Before a run stand, for every GPU, the steps that come before it in the graph, and after it
 /// the rest. Of two stretches with the same start the longer one is taken. `begins` says whether a
-/// step can be the first of an entry's list, `covered` whether an entry covers a whole list, and
-/// `most` the number of steps of the longest list.
+/// step can be the first of an entry's list, `covered` whether an entry covers a whole list before
+/// the step that follows it in the walk, and `lengths` how many steps the lists have: a stretch of
+/// another length is not asked for, and not made. `order`: the items in graph order, if the first
+/// GPU does not walk all of them, else empty.
 pub(super) fn gathered(
     graph: &ModelGraph,
     steps: Vec<WalkStep>,
-    most: usize,
+    order: &[Item],
+    lengths: &BTreeSet<usize>,
     begins: impl Fn(&WalkStep) -> bool,
-    covered: impl Fn(&[WalkStep]) -> bool,
+    covered: impl Fn(&[WalkStep], Option<&WalkStep>) -> bool,
 ) -> Walked {
-    let walk = Items::of(graph, &steps);
+    let walk = Items::of(graph, &steps, order);
+    let most = lengths.last().copied().unwrap_or(0);
     let mut found: Vec<(usize, usize, Vec<WalkStep>)> = vec![];
     let mut from = 0;
     while from < walk.items.len() {
-        // Each item gives at least one step.
-        let last = walk.items.len().min(from.saturating_add(most));
+        // Not further than the longest list can reach: of a copy a unit may take one step, of any
+        // other item it takes all.
+        let mut room = most;
+        let fits = |x: &&ItemSteps| {
+            let least = if is_copy(&steps[x.first]) { 1 } else { x.steps };
+            let left = room.checked_sub(least);
+            room = left.unwrap_or(0);
+            left.is_some()
+        };
+        let last = from + walk.items[from..].iter().take_while(fits).count();
         let run = if begins(&steps[walk.items[from].first]) {
-            let both =
-                |to| [true, false].map(|last_once| (from, to, walk.stretch(from, to, last_once)));
+            let both = |to| [(to, true), (to, false)];
             (from..last)
                 .rev()
                 .flat_map(both)
-                .find(|(_, _, run)| covered(run))
+                .find_map(|(to, last_once)| {
+                    let once = walk.made_once(from, to, last_once);
+                    let fits = lengths.contains(&walk.stretch(from, to, &once).count());
+                    let run: Vec<WalkStep> = fits
+                        .then(|| walk.stretch(from, to, &once))?
+                        .map(|at| walk.made(at, &once))
+                        .collect();
+                    covered(&run, walk.items.get(to + 1).map(|x| &steps[x.first]))
+                        .then_some((from, to, run))
+                })
         } else {
             None
         };

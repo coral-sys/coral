@@ -5,6 +5,8 @@
 //! steps follow from the session's records and lineage.
 #![cfg_attr(not(verus_keep_ghost), allow(unused_imports, dead_code))]
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::*;
+#[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::*;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::key_ranges::{most_items, shard_ranges_apart, range_key};
@@ -26,6 +28,8 @@ use coral_runtime_table_checks::frame_names::*;
 use coral_runtime_session_tables::lineage::{
     is_chain_to, input_edge, edge, lemma_chains_agree, StepSchema,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::record_keys::earlier_in_batch;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_params::{rows_counted, ParamNames};
 #[cfg(verus_keep_ghost)]
@@ -53,6 +57,7 @@ use vstd::prelude::*;
 pub mod previous_steps;
 pub mod edges;
 pub mod every_plan;
+mod extends;
 pub mod feeds;
 mod goes_on;
 pub mod group_window;
@@ -713,6 +718,19 @@ pub open spec fn with_kept(kind: SubmittedAs, n: Names, prev: Seq<StepId>) -> Na
     }
 }
 
+/// No step that a batched request of `b` had before the record is one of `steps`.
+#[verifier::opaque]
+pub open spec fn none_earlier(b: Seq<BatchedRequest>, steps: Seq<StepId>) -> bool {
+    forall|st: StepId| #[trigger] earlier_in_batch(b, st) ==> !steps.contains(st)
+}
+
+/// **No step that a batched request had before the record is one of the record's**, `steps`: the
+/// numbers of these begin behind every step that was linked before.
+// verus-lint: allow(no-new-open-spec): one line of `named_as`, which its readers unfold
+pub open spec fn older_apart(kind: SubmittedAs, steps: Seq<StepId>) -> bool {
+    kind matches SubmittedAs::Tokens(bt) ==> none_earlier(bt.den(), steps)
+}
+
 /// **(a) Record `q`'s names and steps are those of what the session submitted.** The load record
 /// names the load step and runs it. An update and a pass run nothing and name only the load step
 /// (their plans have no item to name, `plan_takes`). Any other record names what its batched
@@ -733,7 +751,8 @@ pub closed spec fn named_as(
         _ => {
             let rr = batched_requests_of_kind(kind);
             names_over(sub.names, kind, rr.names(StepId(0)), prev) && sub.steps == rr.steps()
-                && rr.steps().no_duplicates() && batched_requests_wf(kind)
+                && rr.steps().no_duplicates() && older_apart(kind, rr.steps())
+                && batched_requests_wf(kind)
         },
     }
 }
@@ -862,7 +881,7 @@ pub proof fn lemma_named_lines(
             _ => {
                 let rr = batched_requests_of_kind(kind);
                 &&& names_over(sub.names, kind, rr.names(StepId(0)), prev) && sub.steps
-                    == rr.steps() && rr.steps().no_duplicates()
+                    == rr.steps() && rr.steps().no_duplicates() && older_apart(kind, rr.steps())
                 &&& match kind {
                     SubmittedAs::Tokens(b) => b.wf(),
                     SubmittedAs::Copies(b) => b.wf() && runs_none(b),

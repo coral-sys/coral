@@ -36,6 +36,8 @@ use coral_spec::execution::run::{Emission, Run};
 use crate::execution::run::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::*;
 use vstd::prelude::*;
 
 pub mod left;
@@ -49,18 +51,6 @@ pub mod two_gpus;
 pub mod unit;
 
 verus! {
-
-/// **The tokens that the host has read back**, each with its invocation and the place of its read
-/// (`emission_backed`: a host unit of that invocation read these very bytes). A proposed token that
-/// was read and judged and went to nobody is such a token too. Nobody can put a token here that was
-/// not read, and two reads of one value gave one token.
-#[verifier::opaque]
-pub open spec fn reads_backed(sem: Sem, d: Deployment, r: Run, rd: Seq<Emission>) -> bool {
-    &&& forall|e: int| 0 <= e < rd.len() ==> emission_backed(sem.codecs, d, r, #[trigger] rd[e])
-    &&& forall|e: int, f: int|
-        0 <= e < rd.len() && 0 <= f < rd.len() && (#[trigger] rd[e]).value == (
-        #[trigger] rd[f]).value ==> rd[e].out == rd[f].out
-}
 
 /// A run and how it is seen: what `seen_run`, its valuations and the proofs over them take.
 pub ghost struct ReadRun {
@@ -115,29 +105,6 @@ pub proof fn lemma_read_is_out(rd: Seq<Emission>, a: TokenSources, id: ValueId, 
 {
     reveal(word_out);
     let _ = lemma_word_among(rd, a, id, rd.len());
-}
-
-/// **Each step takes a word over one feed at most.** So the seen run may take all feed edges from a
-/// step whose word was read: there is no other whose source would be dropped
-/// (`lemma_no_feed_dropped`).
-#[verifier::opaque]
-pub open spec fn one_feed(step_graph: StepGraph, a: TokenSources) -> bool {
-    forall|s: StepId, i: int, j: int|
-        0 <= i < a.feeds.len() && 0 <= j < a.feeds.len() && #[trigger] fed_by(
-            step_graph,
-            a,
-            s,
-            i,
-        ) is Some && #[trigger] fed_by(step_graph, a, s, j) is Some ==> i == j
-}
-
-/// Each step that takes a word on the GPU has a leaf value too: what the host put there in the
-/// word's place. So the seen run has a leaf to hold the word.
-#[verifier::opaque]
-pub open spec fn leaf_filled(r: Run, a: TokenSources) -> bool {
-    forall|s: StepId, i: int|
-        0 <= i < a.feeds.len() && #[trigger] fed_by(r.step_graph, a, s, i) is Some
-            ==> r.ingress.contains_key(ValueId { step: s, node: a.leaf })
 }
 
 /// The word over the first `n` feeds comes over one of them, and no word means that none was read.
@@ -420,147 +387,6 @@ pub proof fn lemma_seen_parent(r: Run, a: TokenSources, rd: Seq<Emission>, s: St
 }
 
 // ---------------------------------------------------------------- What the serving claim asks for
-/// The join's inputs when only the leaf has a value, `y`.
-// verus-lint: allow(no-new-open-spec-theorems): one sequence of inputs, written out
-pub open spec fn from_leaf(a: TokenSources, y: Tensor) -> Seq<Seq<Tensor>> {
-    Seq::new(
-        (a.feeds.len() + 1) as nat,
-        |n: int|
-            if n == 0 {
-                seq![y]
-            } else {
-                Seq::<Tensor>::empty()
-            },
-    )
-}
-
-/// The join's inputs when the leaf has `x` and feed `i` has `y`.
-// verus-lint: allow(no-new-open-spec-theorems): one sequence of inputs, written out
-pub open spec fn from_feed(a: TokenSources, x: Tensor, i: int, y: Tensor) -> Seq<Seq<Tensor>> {
-    Seq::new(
-        (a.feeds.len() + 1) as nat,
-        |n: int|
-            if n == 0 {
-                seq![x]
-            } else if n == i + 1 {
-                seq![y]
-            } else {
-                Seq::<Tensor>::empty()
-            },
-    )
-}
-
-/// **A word from any feed and the same word from the leaf give one value.**
-#[verifier::opaque]
-pub open spec fn join_right(sem: Sem, d: Deployment, a: TokenSources) -> bool {
-    forall|join: GraphNodeId, x: Tensor, i: int, y: Tensor, v: Tensor|
-        a.joins.contains(join) && 0 <= i < a.feeds.len() && #[trigger] (sem.policy.rel)(
-            optimized_graph(d).nodes[join].op,
-            from_feed(a, x, i, y),
-            v,
-        ) ==> (sem.policy.rel)(optimized_graph(d).nodes[join].op, from_leaf(a, y), v)
-}
-
-/// Node `n` is the output of a feed.
-#[verifier::opaque]
-pub open spec fn is_source(a: TokenSources, n: GraphNodeId) -> bool {
-    exists|i: int| 0 <= i < a.feeds.len() && #[trigger] a.feeds[i].output == n
-}
-
-/// What copy `join` of the join reads: the leaf at its own step (over any edge), and each feed's
-/// output one step back.
-#[verifier::opaque]
-pub open spec fn join_reads(g: OperatorGraph, a: TokenSources, join: GraphNodeId) -> bool {
-    &&& g.nodes.contains_key(join) && g.nodes[join].inputs.len() == a.feeds.len() + 1
-    &&& g.nodes[join].inputs[0].source == a.leaf && g.nodes[join].inputs[0].window.lo == 0
-        && g.nodes[join].inputs[0].window.hi == Some(1nat)
-        && g.nodes[join].inputs[0].window.pick is Each
-    &&& forall|i: int|
-        #![trigger a.feeds[i]]
-        0 <= i < a.feeds.len() ==> g.nodes[join].inputs[i + 1] == (Input {
-            source: a.feeds[i].output,
-            window: DepWindow { edge: a.feeds[i].edge, lo: 1, hi: Some(2), pick: Pick::Each },
-        })
-}
-
-/// **Where the words go in the graph.** Each copy of the join takes the leaf at its own step and
-/// each feed's output one step back (`join_reads`). Nothing else looks back over a feed edge or
-/// takes a group along one, nothing else reads the leaf, and the leaf is no output. The leaf is as
-/// long as each output, and an output is no weight. The leaf is a client's input, and no two feeds
-/// have one edge.
-#[verifier::opaque]
-pub open spec fn join_placed(d: Deployment, a: TokenSources) -> bool {
-    let g = optimized_graph(d);
-    &&& !a.joins.contains(a.leaf) && forall|join: GraphNodeId| #[trigger]
-        a.joins.contains(join) ==> join_reads(g, a, join)
-    &&& forall|i: int|
-        #![trigger a.feeds[i]]
-        0 <= i < a.feeds.len() ==> {
-            &&& a.feeds[i].output != a.leaf && !a.joins.contains(a.feeds[i].output)
-            &&& kind_of(g, g.nodes[a.feeds[i].output].op) != Some(OpKind::Weight)
-            &&& forall|s: StepId, p: StepId| #[trigger]
-                (g.lens)(ValueId { step: s, node: a.leaf }) == #[trigger] (g.lens)(
-                    ValueId { step: p, node: a.feeds[i].output },
-                )
-        }
-    &&& forall|i: int, j: int|
-        0 <= i < a.feeds.len() && 0 <= j < a.feeds.len() && (#[trigger] a.feeds[i]).edge == (
-        #[trigger] a.feeds[j]).edge ==> i == j
-    &&& g.nodes.contains_key(a.leaf) && g.kinds.contains_key(g.nodes[a.leaf].op)
-        && g.kinds[g.nodes[a.leaf].op] is ClientInput
-    &&& forall|n: GraphNodeId, i: int|
-        #![trigger g.nodes[n].inputs[i]]
-        g.nodes.contains_key(n) && 0 <= i < g.nodes[n].inputs.len() && !a.joins.contains(n)
-            ==> g.nodes[n].inputs[i].source != a.leaf && (is_feed(
-            a,
-            g.nodes[n].inputs[i].window.edge,
-        ) ==> !looks_back(g.nodes[n].inputs[i]))
-    &&& forall|g0: StageId, i: int|
-        g.outputs.contains_key(g0) && 0 <= i < g.outputs[g0].len() ==> #[trigger] g.outputs[g0][i]
-            != a.leaf
-}
-
-/// The unit bound by `b` computes copy `join` of the join.
-// verus-lint: allow(no-new-open-spec-theorems): two memberships
-pub open spec fn joins_as(b: Binding, a: TokenSources, join: GraphNodeId) -> bool {
-    a.joins.contains(join) && b.body_nodes.contains(join)
-}
-
-/// The unit bound by `b` computes a copy of the join.
-#[verifier::opaque]
-pub open spec fn has_join(b: Binding, a: TokenSources) -> bool {
-    exists|join: GraphNodeId| #[trigger] joins_as(b, a, join)
-}
-
-/// **Where the word goes in the plans.** A unit that computes a copy of the join computes nothing
-/// else, so one copy at most, reads the leaf and the outputs of the feeds alone and stores that
-/// copy alone. Any other unit that names the leaf only copies: it computes nothing.
-#[verifier::opaque]
-pub open spec fn join_apart(d: Deployment, a: TokenSources) -> bool {
-    &&& forall|q: int, u: int|
-        0 <= q < d.plans.len() && 0 <= u < d.plans[q].units.len() && has_join(
-            (#[trigger] d.plans[q].units[u]).binding,
-            a,
-        ) ==> d.plans[q].units[u].binding.body_nodes.len() == 1
-    &&& forall|q: int, u: int, p: int|
-        #![trigger d.plans[q].units[u].binding.inputs[p]]
-        0 <= q < d.plans.len() && 0 <= u < d.plans[q].units.len() && 0 <= p
-            < d.plans[q].units[u].binding.inputs.len() ==> {
-            let b = d.plans[q].units[u].binding;
-            &&& has_join(b, a) ==> b.inputs[p].node == a.leaf || is_source(a, b.inputs[p].node)
-            &&& !has_join(b, a) && b.inputs[p].node == a.leaf ==> b.body_nodes.len() == 0
-        }
-    &&& forall|q: int, u: int, o: int|
-        #![trigger d.plans[q].units[u].binding.outputs[o]]
-        0 <= q < d.plans.len() && 0 <= u < d.plans[q].units.len() && 0 <= o
-            < d.plans[q].units[u].binding.outputs.len() && has_join(d.plans[q].units[u].binding, a)
-            ==> joins_as(
-            d.plans[q].units[u].binding,
-            a,
-            d.plans[q].units[u].binding.outputs[o].node,
-        )
-}
-
 /// What the host has read, as a valuation: the words, and of every other value nothing (`Fault`
 /// says nothing about memory).
 // verus-lint: allow(no-new-open-spec-theorems): one map, read where a port is stored
@@ -607,33 +433,40 @@ pub open spec fn joins_took_words(
         )
 }
 
-/// The join of step `s` is a fault only if its own item is: its word was read.
-// verus-lint: allow(no-new-open-spec-theorems): a name for one case, which a planted fault changes
-pub open spec fn own_faults(r: Run, a: TokenSources, rd: Seq<Emission>, s: StepId) -> bool {
-    word_read(r, a, rd, s) is Some
-}
-
-/// The valuation after one unit over the seen run: `extend`, but the join of a step whose word was
-/// read is a fault only if its own item is. `extend` asks for faults by the names in memory, and
-/// memory still names the output that the word came from, though the seen run has no such input.
-pub closed spec fn seen_extend(sn: ReadRun, st: PlanInvocation, u: int, env0: Env) -> Env {
-    let (k, un, ev) = (contract_of(sn.d, st.plan, u), plan_unit(sn.d, st.plan, u), st.units[u]);
-    let plain = extend(evaluation_context_of(sn.sem, sn.d, sn.r), un, k, ev, st.names, env0);
+/// What a unit that joins found in memory, as a valuation: the leaves as held (`as_held`), and each
+/// fed output that the host has read as the word that it read.
+// verus-lint: allow(no-new-open-spec-theorems): one map, whose two cases each proof reads
+pub open spec fn found_env(sn: ReadRun, env: Env) -> Env {
     IMap::new(
-        |id: ValueId| plain.contains_key(id),
+        |id: ValueId| env.contains_key(id),
         |id: ValueId|
-            if defines(k, un.binding, ev, st.names, id) && sn.a.joins.contains(id.node)
-                && own_faults(sn.r, sn.a, sn.rd, id.step) {
-                let ib = item_and_body_index_of(k, un.binding, ev, st.names, id);
-                if item_tainted(sn.sem, k, ev, ib.0) {
-                    Outcome::Fault
-                } else {
-                    Outcome::Ok(ev.body_values[ib])
-                }
+            if is_source(sn.a, id.node) && word_out(sn.rd, sn.a, id) is Some {
+                Outcome::Ok(word_out(sn.rd, sn.a, id)->0)
             } else {
-                plain[id]
+                as_held(sn.d, sn.r, sn.a, env)[id]
             },
     )
+}
+
+/// The valuation after one unit over the seen run: `extend`, but a unit that joins judges what it
+/// computes by what it found (`found_env`): a fed output may be a fault in `env0` and a word that
+/// was read in memory.
+pub closed spec fn seen_extend(sn: ReadRun, st: PlanInvocation, u: int, env0: Env) -> Env {
+    let (k, un, ev) = (contract_of(sn.d, st.plan, u), plan_unit(sn.d, st.plan, u), st.units[u]);
+    let w = evaluation_context_of(sn.sem, sn.d, sn.r);
+    if has_join(un.binding, sn.a) {
+        IMap::new(
+            |id: ValueId| env0.contains_key(id) || defines(k, un.binding, ev, st.names, id),
+            |id: ValueId|
+                if defines(k, un.binding, ev, st.names, id) {
+                    extend(w, un, k, ev, st.names, found_env(sn, env0))[id]
+                } else {
+                    env0[id]
+                },
+        )
+    } else {
+        extend(w, un, k, ev, st.names, env0)
+    }
 }
 
 /// The valuation after the first `n` units of an invocation over the seen run.

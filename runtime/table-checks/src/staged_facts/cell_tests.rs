@@ -408,6 +408,17 @@ fn later(
     t: &CellTables,
     firsts: &[i32],
 ) -> Result<(), (CellCause, u32)> {
+    later_after(given, u, t, firsts, |_| ())
+}
+
+/// `later` after one edit of the right words.
+fn later_after(
+    given: &Batch,
+    u: &BatchPages,
+    t: &CellTables,
+    firsts: &[i32],
+    edit: impl Fn(&mut Words),
+) -> Result<(), (CellCause, u32)> {
     // Counted from the first page listed, the batched requests are those of `three`: their slots
     // are the same, and their lengths are longer.
     let shift = |s: usize| u.first.get(s).map_or(0, |f| *f as usize * CELLS as usize);
@@ -423,6 +434,7 @@ fn later(
     for (s, r) in given.requests.iter().enumerate() {
         w.lens[s] = (r.old + r.count) as i32;
     }
+    edit(&mut w);
     let words = |v: &[i32]| -> Vec<u8> { v.iter().flat_map(|x| x.to_le_bytes()).collect() };
     let (starts, lens, firsts) = (words(&w.starts), words(&w.lens), words(firsts));
     let slots: Vec<u8> = w.slots.iter().flat_map(|x| x.to_le_bytes()).collect();
@@ -480,6 +492,32 @@ fn a_row_may_list_its_pages_from_a_later_one() {
     assert_eq!(
         later(&batch, &u, &CellTables { window: None, ..t }, &[0, 5, 1, 0]),
         Err((CellCause::First, 1))
+    );
+}
+
+/// **One record, two stores, each with its own slots.** The store that keeps all pages passes with
+/// its right words. The other one gave pages of request 1 back: a slot of its own that names such a
+/// page is refused, though the first store's slots of the same step are right.
+#[test]
+fn a_slot_in_a_page_that_was_given_back_is_refused_beside_a_right_store() {
+    let (given, u, t) = three_later();
+    let all = [2, 5 + 3, 1 + 2];
+    let whole = listed(pages(5, 8, &all).leak());
+    let every = plan(t.requests, t.tokens);
+    let right = layout(&given, &whole, &every);
+    assert_eq!(check(&given, &whole, &every, &right), Ok(()));
+    let firsts = [0, 5, 1, 0];
+    assert_eq!(later(&given, &u, &t, &firsts), Ok(()));
+    // Request 1's first new token, at the same place in a page that no request lists any more.
+    let free = 1
+        + (0..u.units.lists())
+            .flat_map(|s| u.units.list(s))
+            .max()
+            .expect("a page");
+    let slot = i64::from(free * CELLS) + 2;
+    assert_eq!(
+        later_after(&given, &u, &t, &firsts, |w| w.slots[1] = slot),
+        Err((CellCause::Slot, 1))
     );
 }
 

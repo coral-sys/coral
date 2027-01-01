@@ -1,0 +1,12 @@
+# Control: A read-back is known by the number of the call before it.
+[planted_features.expect."PF-coral-backend-compiled.mut-reads-another-number"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::read"
+[[planted_features.expect."PF-coral-backend-compiled.mut-reads-another-number".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "read"
+replace = '''
+                let ticket = ReadTicket { number };
+'''
+with = '''
+                let ticket = ReadTicket { number: number - 1 };
+'''

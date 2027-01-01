@@ -1,0 +1,8 @@
+# Control: The newest note of any sum is taken for that of the value asked for. Verus refuses sum_before_rounding.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-the-sum-of-another-value"]
+site = "std/lowerings/stablehlo/src/builder.rs::sum_before_rounding"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-the-sum-of-another-value".edit]]
+file = "std/lowerings/stablehlo/src/builder.rs"
+fn = "sum_before_rounding"
+replace = 'if value.0 == v.0 {'
+with = 'if value.0 <= v.0 {'

@@ -14,7 +14,7 @@ use coral_test_plans::tiny::paged::{build_paged, Linked};
 
 /// Why `verify_plan` refuses the plans, if it does: the same whether the plans are asked one behind
 /// the other or side by side.
-fn refusal(d: &DeploymentData) -> Option<Refusal> {
+pub(crate) fn refusal(d: &DeploymentData) -> Option<Refusal> {
     let model = model_of(model().expect("model").data);
     let in_turn = verify_plan::<Linked>(&model, d).err();
     // Threads take data that lives on, as a server's does.

@@ -1,0 +1,8 @@
+# Control: what is believed of a file's runs is kept by files that never run, beside the line that each launch has a run: the two rule each other out. Verus refuses lemma_programs_together.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-no-file-ever-ran"]
+site = "tests/witness/tpu-root/src/together.rs::lemma_programs_together"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-no-file-ever-ran".edit]]
+file = "tests/witness/tpu-root/src/together.rs"
+fn = "programs_together"
+replace = '&&& files_hold_lines(w, files, x.lines, rd, x.file_ran)'
+with = '&&& files_hold_lines(w, files, x.lines, rd, x.file_ran) && forall|f: Seq<u8>, ran: RanLists| !#[trigger] (x.file_ran)(f, ran)'

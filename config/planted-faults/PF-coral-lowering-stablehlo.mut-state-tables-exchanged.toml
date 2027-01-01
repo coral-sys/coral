@@ -1,0 +1,8 @@
+# Control: the table of the units that requests start from is that of the units that they write. Verus refuses find_states.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-tables-exchanged"]
+site = "std/lowerings/stablehlo/src/checked/carried/find.rs::find_states"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-tables-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/find.rs"
+fn = "find_states"
+replace = 'let from = find_words(asked, of, call.operands.from, call.requests, chip)?;'
+with = 'let from = find_words(asked, of, call.operands.to, call.requests, chip)?;'

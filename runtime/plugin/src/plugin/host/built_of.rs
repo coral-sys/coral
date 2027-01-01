@@ -17,7 +17,7 @@ pub proof fn lemma_host_side_of(log: Log, ran: Seq<HostWorkEntry>, host_id: u64)
             && (forall|n: int|
             0 <= n < ran.len() && n < log.entries().len() ==> ((#[trigger] ran[n]) is Saw
                 <==> log.entries()[n] is Saw)) && (forall|n: int|
-            0 <= n < ran.len() ==> slot_filled(#[trigger] ran[n]))),
+            0 <= n < ran.len() ==> slot_filled(#[trigger] ran[n])) && slots_here(ran, log.dev())),
 {
     HostSide { log, ran: Ghost(ran), host_id }
 }

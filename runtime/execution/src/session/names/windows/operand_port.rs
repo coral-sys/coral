@@ -36,6 +36,7 @@ pub(super) proof fn lemma_operand_port(
             x.world.operator_graph.nodes[x.binding.body_nodes[at.1]].inputs[at.2],
         ),
 {
+    reveal(operand_follows);
     let (i, bi, a) = at;
     assert(x.step(i) is Some);
     let s = x.step(i)->Some_0;
@@ -87,8 +88,8 @@ pub(super) proof fn lemma_operand_port(
             lemma_back_known(x, rec, n, i, p);
             lemma_carried_exact(x, rec.step_schema, i, p, s, gi);
         },
-        // An operand that reads a port by itself never has this reach (`reaches`).
-        PortReach::Piece => {},
+        // An operand that reads a port by itself never has these two (`reaches`).
+        PortReach::Piece | PortReach::BeforeRecord { .. } => {},
         PortReach::Group { .. } => lemma_group_exact(x, rec, n, at, p, gi, r),
         PortReach::Alone { .. } => lemma_alone_exact(x, rec, n, i, p, gi, r),
         PortReach::Value { .. } => {

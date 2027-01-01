@@ -1,0 +1,12 @@
+# Control: The first copy takes the bytes out of a slot that serves many.
+[planted_features.expect."PF-coral-backend-compiled.mut-empties-a-slot-for-many"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledSlot::give_bytes"
+[[planted_features.expect."PF-coral-backend-compiled.mut-empties-a-slot-for-many".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "give_bytes"
+replace = '''
+        if !self.one_copy {
+'''
+with = '''
+        if self.one_copy {
+'''

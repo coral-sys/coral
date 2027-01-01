@@ -1,0 +1,8 @@
+# Control: what lay at the place of a row that the call stores and goes on from is held fixed again, so a kernel that reads the pool before it stores would pass item isolation. Verus refuses lemma_old_key_not_held.
+[planted_features.expect."PF-coral-theorems.mut-old-row-held-fixed"]
+site = "core/theorems/src/serving/item_isolation/controls/reads_before_stored.rs::lemma_old_key_not_held"
+[[planted_features.expect."PF-coral-theorems.mut-old-row-held-fixed".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "unnamed_reads"
+replace = '&&& !under_a_value_gone_on_from(c, args, m, x)'
+with = '&&& true'

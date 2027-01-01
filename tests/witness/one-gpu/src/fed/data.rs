@@ -22,8 +22,8 @@
 //! data that denotes `one_d()`.
 pub(crate) use crate::data::{
     BLOCK, Four, GPU, HOST, I64, LOAD_PLAN, LOGITS, OUTBOX, PICKED, READER, SLOT, SOURCE, TABLE,
-    TABLE_BYTES, U32, ValuePlace, aff, back_binding, cell_at, client_binding, client_values,
-    copy_args, copy_event, copy_out, devices, digest, eight, flat_cell, lin, linear_one_term,
+    TABLE_BYTES, U32, ValuePlace, aff, back_binding, client_binding, client_values, copy_args,
+    copy_event, copy_out, devices, digest, eight, flat_cell, lin, linear_one_term,
     linear_two_terms, logits_at, look_digest, node, of_load, of_row, one_thread, op_node,
     pick_binding, pick_digest, pick_out, picked_at, pointer, position_at, read_binding, read_out,
     reads, row, row_binding, rows, settings_at, six, table_at, table_binding, take_in,
@@ -236,6 +236,21 @@ fn look() -> (r: ContractData)
     r
 }
 
+/// The cell of the value at `p`.
+pub(crate) fn cell_at(p: &ValuePlace) -> (r: CellData)
+    requires
+        p.width <= 8,
+    ensures
+        r.den() == value_cell(*p),
+{
+    if p.stride != 0 && p.count == 1 {
+        let at = linear_one_term(p.first, p.stride, VarData::Dim(0));
+        CellData { buffer: BufferIx(p.buffer), offset: aff(at), width: p.width }
+    } else {
+        crate::data::cell_at(p)
+    }
+}
+
 /// The second kernel: the sampler over that row.
 fn pick() -> (r: ContractData)
     ensures
@@ -262,6 +277,7 @@ fn pick() -> (r: ContractData)
         flat(PICKED, 1, 8, I64, true),
         more,
     );
+    let event = states_also(event, token_said());
     let inputs =
         vec![port(&logits_at(LOGITS), rows()), port(&settings_at(BLOCK), rows()), port(&position_at(BLOCK), rows())];
     let args = vec![OperandData::Input(0), OperandData::Input(1), OperandData::Input(2)];

@@ -1,0 +1,8 @@
+# Control: each row counts as the first one of its group.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-front-of-the-row-itself"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::find_front"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-front-of-the-row-itself".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "find_front"
+replace = 'i / rows as usize * rows as usize'
+with = 'i'

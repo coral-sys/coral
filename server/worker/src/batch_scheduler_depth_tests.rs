@@ -122,7 +122,9 @@ fn any_number_of_batches_on_their_way_gives_the_same_tokens() {
 }
 
 /// **In a steady run each iteration takes in one batch and sends one**, so as many as may be are
-/// in flight all the time, and the devices have the next ones whatever this thread does.
+/// in flight all the time, and the devices have the next ones whatever this thread does. Only when
+/// the batch that ends a prompt is over is its token told first, and the next batch goes an
+/// iteration later.
 #[test]
 fn a_steady_run_keeps_all_its_batches_on_their_way() {
     for depth in [2, 4, 8] {
@@ -131,7 +133,7 @@ fn a_steady_run_keeps_all_its_batches_on_their_way() {
             run.schedule();
             assert_eq!(
                 run.t.out.len(),
-                iteration.min(depth),
+                iteration.min(depth) - usize::from(iteration == depth + 1),
                 "depth {depth}, iteration {iteration}"
             );
         }
@@ -140,6 +142,29 @@ fn a_steady_run_keeps_all_its_batches_on_their_way() {
         // The first token comes with the prompt, and no step runs after the last one.
         let batches = run.s.lock().batches();
         assert_eq!((batches, run.refusals()), (40, 0), "depth {depth}");
+    }
+}
+
+/// **A first token goes to its client before the next launch**, and every later one behind it. The
+/// batch behind the prompt's is under way when that token comes, so the devices have work.
+#[test]
+fn a_first_token_is_told_before_the_next_batch_goes() {
+    for depth in [2, 4] {
+        let mut run = Run::with(plans(), deep(depth, 60), &[ask(4, 12)]);
+        let mut heard = vec![];
+        for _ in 0..depth + 4 {
+            run.schedule();
+            let sent = usize::try_from(run.s.lock().batches()).expect("few batches");
+            heard.push((sent, run.s.read(nth(0)).0.len()));
+        }
+        // The first `depth` iterations send. The next one brings the first token and sends nothing.
+        assert_eq!(heard[depth - 1], (depth, 0), "depth {depth}: {heard:?}");
+        assert_eq!(heard[depth], (depth, 1), "depth {depth}: {heard:?}");
+        assert_eq!(heard[depth + 1], (depth + 1, 0), "depth {depth}: {heard:?}");
+        // From then on each iteration sends one and tells one.
+        assert_eq!(heard[depth + 2], (depth + 2, 1), "depth {depth}: {heard:?}");
+        assert_eq!(heard[depth + 3], (depth + 3, 1), "depth {depth}: {heard:?}");
+        run.finish();
     }
 }
 

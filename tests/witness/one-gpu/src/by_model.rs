@@ -23,9 +23,15 @@ use {
         served_rewrite::{library_of, model_of, rewriting_of},
     },
     coral_runtime_plugin::plugin::serving::gate::Gate,
-    coral_spec::serving::any_relation::{fits, judged_by, server_computes},
+    coral_spec::execution::plan_verifier::optimized_graph,
+    coral_spec::serving::any_relation::{fits, joins_words, judged_by, sem_with, server_computes},
+    coral_spec::serving::seen::{from_feed, from_leaf, join_right},
+    coral_spec::serving::session::{token_place_of, word_place},
     coral_spec::model::eval::Tensor,
-    coral_spec::model::graph::OpId,
+    coral_spec::model::graph::{GraphNodeId, OpId},
+    coral_spec::optimization::preservation::exact_in_rel,
+    coral_spec::serving::seen::joins::library_joins_tokens,
+    coral_theorems::serving::unfed_claim::feeds_nothing,
     coral_spec::serving::response::reference_of,
     coral_spec::execution::session::SessionTrace,
     coral_spec::serving::by_model::{
@@ -50,8 +56,16 @@ pub open spec fn host_computes(t: SessionTrace, names: Seq<OpName>, n: OpName) -
         op.0 < names.len() && names[op.0 as int] == n && #[trigger] server_computes(t, op)
 }
 
+/// An operator of this name takes in, in the session, a token that a step took on the device
+/// (`joins_words`). Of a server without such a step there is none (`lemma_no_join_unfed`).
+#[verifier::opaque]
+pub open spec fn joins_token(t: SessionTrace, names: Seq<OpName>, n: OpName) -> bool {
+    exists|op: OpId| op.0 < names.len() && names[op.0 as int] == n && #[trigger] joins_words(t, op)
+}
+
 /// **The caller's measure**: the exact result and no other. Where the model leaves a choice open,
-/// and where the server itself computes, what `lib` accepts.
+/// where the server itself computes, and where a token goes in that a step took on the device, what
+/// `lib` accepts.
 pub open spec fn exact_alone(
     t: SessionTrace,
     names: Seq<OpName>,
@@ -63,9 +77,21 @@ pub open spec fn exact_alone(
                 t,
                 names,
                 n,
-            )) && (lib.rel)(n, ins, x),
+            ) || joins_token(t, names, n)) && (lib.rel)(n, ins, x),
         ..lib
     }
+}
+
+/// Where no step takes a token on the device, no operator is measured more loosely for it.
+proof fn lemma_no_join_unfed(t: SessionTrace, names: Seq<OpName>, n: OpName)
+    requires
+        feeds_nothing(t),
+    ensures
+        !joins_token(t, names, n),
+{
+    reveal(joins_token);
+    reveal(joins_words);
+    reveal(token_place_of);
 }
 
 /// It fits every session whose reference is the model under the rewrite `x`.
@@ -77,6 +103,7 @@ proof fn lemma_exact_alone_fits(
 )
     requires
         reference_of(t.opened) == rewritten(m, lib, x),
+        library_joins_tokens(t),
     ensures
         fits(t, rewritten(m, exact_alone(t, m.names + x.added, lib), x).sem.policy.rel),
 {
@@ -99,11 +126,32 @@ proof fn lemma_exact_alone_fits(
             reveal(host_computes);
         }
     }
+    let (own, a) = (sem_with(t.opened.sem, rel), word_place(t.opened));
+    assert(join_right(own, t.opened.d, a)) by {
+        reveal(join_right);
+        reveal(exact_in_rel);
+        assert forall|join: GraphNodeId, y: Tensor, i: int, z: Tensor, v: Tensor|
+            a.joins.contains(join) && 0 <= i < a.feeds.len() && #[trigger] rel(
+                optimized_graph(t.opened.d).nodes[join].op,
+                from_feed(a, y, i, z),
+                v,
+            ) implies rel(optimized_graph(t.opened.d).nodes[join].op, from_leaf(a, z), v) by {
+            let op = optimized_graph(t.opened.d).nodes[join].op;
+            let served = t.opened.sem.policy.rel;
+            assert(served(op, from_feed(a, y, i, z), v));
+            assert(served(op, from_leaf(a, z), v));
+            assert(joins_token(t, names, names[op.0 as int])) by {
+                reveal(joins_words);
+                reveal(joins_token);
+                assert(joins_words(t, op));
+            }
+        }
+    }
     reveal(fits);
 }
 
 /// It is stricter than the library: a result of a rounding operator that is not the exact one is
-/// refused, unless the host computed the operator.
+/// refused, unless the host computed the operator or it took in a token from the device.
 proof fn lemma_exact_alone_refuses(
     t: SessionTrace,
     names: Seq<OpName>,
@@ -113,9 +161,8 @@ proof fn lemma_exact_alone_refuses(
     y: Tensor,
 )
     requires
-        !((lib.kind)(n) is Discrete) && !host_computes(t, names, n) && (lib.exact)(n, ins) != Some(
-            y,
-        ),
+        !((lib.kind)(n) is Discrete) && !host_computes(t, names, n) && !joins_token(t, names, n)
+            && (lib.exact)(n, ins) != Some(y),
     ensures
         !(exact_alone(t, names, lib).rel)(n, ins, y),
 {

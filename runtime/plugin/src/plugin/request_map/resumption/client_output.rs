@@ -5,7 +5,7 @@
 #![cfg_attr(not(verus_keep_ghost), allow(unused_imports, dead_code))]
 use super::*;
 #[cfg(verus_keep_ghost)]
-use super::super::reach::kept::{lemma_first_alone, lemma_output_steps_alone};
+use super::super::reach::kept::{lemma_first_alone, lemma_output_steps_alone, lemma_pads_alone};
 #[cfg(verus_keep_ghost)]
 use super::{cut::lemma_stitched_cut, stitch::lemma_stitched_none};
 #[cfg(verus_keep_ghost)]
@@ -213,8 +213,10 @@ pub proof fn lemma_collecting_keeps_runs<O: OpList, R: StepRule<O>>(
             lemma_resumed_client_output(w, v, a, x, t);
         } else {
             lemma_stitched_none(w, l, a);
+            lemma_starts_placed(w, l);
             rule.lemma_committed_fed(w, h);
             lemma_output_steps_alone(w, l, v.valid, q, c, outs);
+            lemma_pads_alone(optimized_graph(w.d), w.r.step_graph);
             lemma_first_alone(w, l, h, q, c);
             assert(numbers_of(a, q) =~= Seq::<ReqId>::empty());
             lemma_client_output_from_one_chain(w, v, q, t);

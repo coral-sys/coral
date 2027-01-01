@@ -1,6 +1,7 @@
 # Crates that depend on vstd but are plain Rust (no `verus!` block), allowed to skip verification: crate, tab, reason. Rows in
 # name order. tools/affected.py (verify_errors) reads this file and refuses a stale row: a crate that is gone, verifies, or no
 # longer depends on Verus, or has a `verus!` block (so new proofs cannot hide in an exempt crate).
+coral-emitter-as-listed	test code: a copy of the StableHLO lowering's sources, which build.rs makes with two kernels of DeepSeek-V4's experts on the list of believed ones; what is proved is proved of the lowering where it stands, and no server uses the copy
 coral-fake-driver	Tests of the SIMT backend on the fake vendor, in plain Rust: vstd only for the Ghost and Tracked arguments of the Backend trait it calls
 coral-premise-checker	test code: records a run's Backend calls and evaluates plain-Rust copies of the premises; vstd only for the Ghost/Tracked types of the Backend trait's signatures
 coral-simt-capture	A hardware probe in plain Rust: it names vstd only for the Ghost and Tracked arguments of the Backend trait it calls

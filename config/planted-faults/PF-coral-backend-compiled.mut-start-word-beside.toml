@@ -1,0 +1,20 @@
+# Control: An argument of a call is the word of the slot beside its own, and the loop says so: what the function promises has to refuse it.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-word-beside"]
+site = "std/backends/compiled/src/seam/programs.rs::Programs::call"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-word-beside".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "Programs::call"
+replace = 'address(&launch.words[i], row)?'
+with = 'address(&launch.words[if i + 1 < launch.words.len() { i + 1 } else { i }], row)?'
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-word-beside".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "Programs::call"
+replace = '''
+0 <= k < i ==> (#[trigger] launch.words@[k]).den() == points_to(
+                        DeviceId(row as nat),
+                        at@[k],
+                    ),
+'''
+with = '''
+0 <= k < i ==> points_to(DeviceId(row as nat), #[trigger] at@[k]) == launch.words@[if k + 1 < launch.words@.len() { k + 1 } else { k }].den(),
+'''

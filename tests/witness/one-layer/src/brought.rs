@@ -4,7 +4,7 @@
 //! finds in the block the bytes that it read.
 use super::block_copy::*;
 #[cfg(verus_keep_ghost)]
-use super::check::const_affine;
+use super::ports::const_affine;
 use super::elements::*;
 use super::formats::*;
 use super::frame::*;

@@ -102,7 +102,8 @@ pub closed spec fn requests_after_delivery<
 }
 
 /// **What the second call delivers**, from session `a` to `b` and from the request slots `s` to
-/// `t`: each batched request that was read is delivered, in batch order, and step names were
+/// `t`: a step that took its token on the device may learn it, and only from a row that was read;
+/// then each batched request that was read is delivered, in batch order, and step names were
 /// released.
 #[verifier::opaque]
 pub open spec fn deliver_completed_tokens_ensures<
@@ -121,7 +122,11 @@ pub open spec fn deliver_completed_tokens_ensures<
     t: ServedActiveRequests<W>,
 ) -> bool {
     exists|run: Seq<ExecutionState<'a, P, L, R, F, B, K, W>>| #[trigger]
-        requests_after_delivery(run, s, t) && run[0] == a && steps_let_go(run.last(), b)
+        requests_after_delivery(run, s, t) && tokens_learned(
+            a,
+            run[0],
+            s.ghost_slot_table().returned_requests(),
+        ) && steps_let_go(run.last(), b)
 }
 
 /// The first call did what `oldest_record_read_ensures` says: `lent` is the session at the wait,
@@ -221,7 +226,8 @@ proof fn lemma_still_read<
 }
 
 /// The second call did what `deliver_completed_tokens_ensures` says: `mid` is the session after the
-/// last batched request, and only step names were released since.
+/// last batched request, and only step names were released since. `learned`: the session once the
+/// steps had learned their tokens, before the first batched request was delivered.
 proof fn lemma_deliver_completed_tokens_ensures<
     'a,
     P: PageReusePolicy,
@@ -233,18 +239,20 @@ proof fn lemma_deliver_completed_tokens_ensures<
     W,
 >(
     a: ExecutionState<'a, P, L, R, F, B, K, W>,
+    learned: ExecutionState<'a, P, L, R, F, B, K, W>,
     mid: ExecutionState<'a, P, L, R, F, B, K, W>,
     b: ExecutionState<'a, P, L, R, F, B, K, W>,
     s: ServedActiveRequests<W>,
     t: ServedActiveRequests<W>,
 )
     requires
+        tokens_learned(a, learned, s.ghost_slot_table().returned_requests()),
         exists|run: Seq<ExecutionState<'a, P, L, R, F, B, K, W>>| #[trigger]
             batched_requests_delivered(
                 run,
                 s.ghost_slot_table().returned_requests(),
                 t.ghost_slot_table().returned_requests(),
-            ) && run[0] == a && run.last() == mid,
+            ) && run[0] == learned && run.last() == mid,
         steps_let_go(mid, b),
     ensures
         deliver_completed_tokens_ensures(a, b, s, t),
@@ -254,7 +262,7 @@ proof fn lemma_deliver_completed_tokens_ensures<
             run,
             s.ghost_slot_table().returned_requests(),
             t.ghost_slot_table().returned_requests(),
-        ) && run[0] == a && run.last() == mid;
+        ) && run[0] == learned && run.last() == mid;
     assert(requests_after_delivery(run, s, t)) by {
         reveal(requests_after_delivery);
     }
@@ -800,7 +808,13 @@ impl<
             return self;
         }
         let ghost was = *s;
-        let owner = self.deliver_batched_requests(&mut s.back);
+        // The delivery takes the outputs out, so the steps learn their tokens first.
+        let owner = self.learn_read_tokens(&mut s);
+        let ghost learned = owner.execution_state();
+        proof {
+            lemma_tokens_learned(first, learned, was.returned_requests());
+        }
+        let owner = owner.deliver_batched_requests(&mut s.back);
         let ghost (after_read, requests) = (owner.execution_state(), s.returned_requests());
         let owner = owner.settle_oldest_batch_pages(&mut s);
         let ghost judged = owner.execution_state();
@@ -811,6 +825,7 @@ impl<
                 == after_read.submitted()) by {
                 reveal(steps_let_go);
             }
+            lemma_grew_trans(first, learned, after_read);
             lemma_grew_trans(first, after_read, owner.execution_state());
         }
         active_requests.put(s);
@@ -820,6 +835,7 @@ impl<
             ).ghost_slot_table().returned_requests() == was.returned_requests());
             lemma_deliver_completed_tokens_ensures(
                 first,
+                learned,
                 after_read,
                 owner.execution_state(),
                 *old(active_requests),

@@ -1,0 +1,8 @@
+# Control: every chip has the first chip's experts. Verus refuses lemma_lengths.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-by-the-first-chips-experts"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs::lemma_lengths"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-by-the-first-chips-experts".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs"
+fn = "words_on"
+replace = '(self.words[9] + c * self.words[10]) as nat'
+with = 'self.words[9]'

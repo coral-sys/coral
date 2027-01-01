@@ -1,0 +1,8 @@
+# Control: Any buffer counts as one that the event reads.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-read-of-any-buffer"]
+site = "std/backends/compiled-fit/src/taken.rs::mark_named"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-read-of-any-buffer".edit]]
+file = "std/backends/compiled-fit/src/taken.rs"
+fn = "mark_named"
+replace = 'marks.push(false);'
+with = 'marks.push(true);'

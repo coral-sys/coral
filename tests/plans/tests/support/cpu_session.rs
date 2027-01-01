@@ -672,6 +672,22 @@ pub fn with_stores_numbered<L, R, I, J: 'static>(
     L::Decodes: DecodeAt<L::Ops, R, I>,
     Host: HostKernelIn<CpuBackend, L::Ops, L::Codecs, J>,
 {
+    with_records_under_way(of, whole_first, 1, run);
+}
+
+/// The same, with up to `depth` records under way.
+#[allow(dead_code, reason = "some targets ask it")]
+pub fn with_records_under_way<L, R, I, J: 'static>(
+    of: Small<'_>,
+    whole_first: bool,
+    depth: usize,
+    run: impl FnOnce(Live<'_, L, R>),
+) where
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    L::Decodes: DecodeAt<L::Ops, R, I>,
+    Host: HostKernelIn<CpuBackend, L::Ops, L::Codecs, J>,
+{
     // The stores by their numbers in the session, each by its place in the list.
     let mut order: Vec<usize> = (0..of.stores.len()).collect();
     if whole_first {
@@ -786,6 +802,7 @@ pub fn with_stores_numbered<L, R, I, J: 'static>(
         StoreShape {
             units,
             reserved_pages: 0,
+            parts: 1,
             rows,
             width,
             cells,
@@ -823,7 +840,7 @@ pub fn with_stores_numbered<L, R, I, J: 'static>(
                 order.iter().map(shape).collect(),
                 caches.iter().map(|c| store_of(c.layout.pool.0)).collect(),
             ),
-            depth: 1,
+            depth,
             host_cache: None,
         },
         salt: 3,
@@ -855,7 +872,7 @@ pub fn with_stores_numbered<L, R, I, J: 'static>(
     let edges = follows(&shape.edges, owner.links());
     let words = (u32::MAX, owner.max_request_tokens() as usize);
     let request_slots = ServedActiveRequests::new(
-        1,
+        depth,
         of.request_slots.into(),
         of.request_slots,
         edges,

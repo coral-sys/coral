@@ -1,0 +1,8 @@
+# Control: a block counts as closed from its first position on.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-rounded-up"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::find_step_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-rounded-up".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "find_step_word"
+replace = '(next / block as usize) as i64'
+with = '((next - 1) / block as usize + 1) as i64'

@@ -1,0 +1,8 @@
+# Control: a part of a text says that it has no entry, and the choice by all lists still passes for one of the whole text (expected refusal: lemma_made).
+[planted_features.expect."PF-coral-op-dense.mut-a-part-counts-none"]
+site = "std/ops/dense/src/choice_by_scores/law/search_proof.rs::Search::lemma_made"
+[[planted_features.expect."PF-coral-op-dense.mut-a-part-counts-none".edit]]
+file = "std/ops/dense/src/choice_by_scores.rs"
+fn = "entries_of_part_exact"
+replace = 'n as real'
+with = '0real'

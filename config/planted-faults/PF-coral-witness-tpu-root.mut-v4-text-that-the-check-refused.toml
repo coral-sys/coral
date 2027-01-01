@@ -1,0 +1,8 @@
+# Control: a program of DeepSeek-V4's session runs whose text the check did not take. Verus refuses deepseek4_session_by_its_texts.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-v4-text-that-the-check-refused"]
+site = "tests/witness/tpu-root/src/texts.rs::deepseek4_session_by_its_texts"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-v4-text-that-the-check-refused".edit]]
+file = "tests/witness/tpu-root/src/texts.rs"
+fn = "deepseek4_session_by_its_texts"
+replace = 'texts_checked(c@.plan, programs_of(*s), texts_of(*s), modules@)'
+with = 'true'

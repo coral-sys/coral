@@ -16,13 +16,14 @@ use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
 use coral_plan_ir::refusal::*;
 use coral_plan_ir::plugin::kernels::{
-    DeclaredKernel, DeclaredOp, KernelDeclarations, NamesKernels, RoleData,
+    DeclaredKernel, DeclaredOp, KernelDeclarations, NamesKernels, RoleData, PartAsked,
 };
-use coral_plan_devices::contract_bytes::placed::{OriginData, RolePlace};
+use coral_plan_devices::contract_bytes::placed::{JoinOrigin, OriginData, RolePlace, UnitPart};
 use coral_plan_devices::declared::{
-    buffers_meet, no_contract, no_origin, not_aligned, not_as_declared, not_made_for, other_card,
-    masks_unread, other_meaning, other_ranks, other_target, past_its_buffer, past_its_length,
-    past_its_range, shows_unread, DeclarationCheck, DeclaredVerdict,
+    buffers_meet, joined_buffers_meet, no_contract, no_origin, no_parts, no_program, other_frame,
+    places_rows, not_aligned, not_as_declared, not_made_for, other_card, masks_unread,
+    other_meaning, other_ranks, other_target, past_its_buffer, past_its_length, past_its_range,
+    shows_unread, DeclarationCheck, DeclaredVerdict,
 };
 
 /// The kernels of the made-up card.
@@ -40,6 +41,10 @@ const ONE_ROW: &str = "one row";
 const MASKS_BEHIND: &str = "one row, and what it masks behind it";
 /// The same, but it has two items, each with a row.
 const TWO_ITEMS: &str = "one row for two items";
+/// It writes four bytes.
+const WRITES: &str = "it writes";
+/// The same as "one row", but the number in its row says where it puts another row.
+const PLACES: &str = "one row, which places another";
 /// Its grid is a live count of 1 to 512.
 const COUNTED: &str = "counted";
 
@@ -95,6 +100,21 @@ fn one_row(device: u64, items: i64) -> ContractData {
         mirror: None,
         pin: None,
     }];
+    k
+}
+
+/// A kernel that writes the first four bytes of `buffer`.
+fn writes(device: u64, buffer: u64) -> ContractData {
+    let mut k = contract(device, None);
+    let at = BufferIx(buffer);
+    let view = &mut k.outputs[0].view;
+    view.cells[0].buffer = at;
+    view.write_units[0].buffer = at;
+    k.events[0].writes = vec![view.clone()];
+    k.events[0].launches[0].args[0] = ArgData::Ptr {
+        buffer: at,
+        offset: aff(0),
+    };
     k
 }
 
@@ -183,6 +203,8 @@ impl KernelDeclarations for Card {
                 one_row(0, 1)
             }
             (TWO_ITEMS, 0, []) => one_row(0, 2),
+            (WRITES, 0, []) => writes(0, 0),
+            (PLACES, 0, []) => one_row(0, 1),
             (COUNTED, 0, []) => {
                 params = vec![(1, 512)];
                 counted(0, 0)
@@ -199,9 +221,17 @@ impl KernelDeclarations for Card {
             codecs: vec![(0, row_of("t/word"))],
             params,
             roles,
-            places: vec![],
+            places: if name == PLACES { vec![0] } else { vec![] },
             masked,
         })
+    }
+
+    /// It has one program: for [`WRITES`] on the first of two buffers and then on the second, both
+    /// of them the plan's.
+    fn program(parts: &[PartAsked], inner: &[bool]) -> Option<Vec<u8>> {
+        let [a, b] = parts else { return None };
+        let wired = |p: &PartAsked, to: u64| p.name == WRITES && p.wires == [(to, 0)];
+        (wired(a, 0) && wired(b, 1) && inner == [false, false]).then(|| BOTH.to_vec())
     }
 }
 
@@ -213,6 +243,9 @@ impl NamesKernels for Lib {
 }
 
 const GPU: &str = "hip:gfx90a";
+
+/// The launch digest of the one program of a merged unit.
+const BOTH: [u8; 32] = [0xb2; 32];
 
 /// The launch digest of the fixture's kernel.
 const CODE: [u8; 32] = [0xa1; 32];
@@ -422,6 +455,7 @@ fn origin(name: &str, args: &[i64]) -> OriginData {
         codecs: vec![(0, 0)],
         cards: vec![(0, 1), (1, 1)],
         values: true,
+        join: None,
     }
 }
 
@@ -1115,4 +1149,106 @@ fn a_question_is_asked_once() {
     let (said, times) = of(&[64, 64], &[0, 0]);
     refused_at(said, not_made_for(), (0, 0));
     assert_eq!(times, 1);
+}
+
+/// [`WRITES`] on buffer 0 and then on buffer 1 as one unit, and where it comes from.
+fn joined() -> (DeploymentData, OriginData) {
+    let [a, b] = [0, 1].map(|at| writes(1, at));
+    let mut k = writes(1, 0);
+    k.events[0]
+        .writes
+        .extend(b.events[0].writes.iter().cloned());
+    k.body.extend(b.body.iter().cloned());
+    k.outputs.push(OutputData {
+        source: OperandData::Body(1),
+        ..b.outputs[0].clone()
+    });
+    let call = &mut k.events[0].launches[0];
+    call.args
+        .extend(b.events[0].launches[0].args.iter().cloned());
+    call.digest = BOTH.to_vec();
+    let part = |(contract, at)| UnitPart {
+        contract,
+        origin: OriginData {
+            places: vec![place(at, 0)],
+            cards: vec![(0, 1)],
+            ..origin(WRITES, &[])
+        },
+    };
+    let d = dep(k, vec![row_of("t/add")]);
+    let join = JoinOrigin {
+        was: d.plans[0].frame.clone(),
+        parts: [(a, 0), (b, 1)].map(part).into(),
+    };
+    let from = OriginData {
+        join: Some(join),
+        ..origin("", &[])
+    };
+    (d, from)
+}
+
+/// What a start says of [`joined`] with a change.
+fn joined_with(change: impl FnOnce(&mut DeploymentData, &mut JoinOrigin)) -> Option<Refusal> {
+    let (mut d, mut from) = joined();
+    if let Some(join) = &mut from.join {
+        change(&mut d, join);
+    }
+    asked(&d, &[Some(from)])
+}
+
+/// **A merged unit is declared by its parts**, and refused for each thing that is off: it has one
+/// part, or one whose values nobody states; its parts were written for other buffers; two buffers
+/// that it touches share bytes; a part places the rows of a call; it runs another program than the
+/// target has for its parts, or the target has none for them.
+#[test]
+fn a_merged_unit_is_declared_by_its_parts() {
+    assert_eq!(joined_with(|_, _| {}), None);
+    refused_for(joined_with(|_, j| j.parts.truncate(1)), no_parts());
+    refused_for(
+        joined_with(|_, j| j.parts[1].origin.values = false),
+        no_parts(),
+    );
+    refused_for(joined_with(|_, j| j.was.buffers.truncate(1)), other_frame());
+    // Buffer 1 is where buffer 0 is, in the plan and for the parts: each part alone does not see
+    // it.
+    let meet = joined_with(|d, j| {
+        for f in [&mut d.plans[0].frame, &mut j.was] {
+            f.buffers[1].first = 0;
+        }
+    });
+    refused_for(meet, joined_buffers_meet());
+    let placing = joined_with(|_, j| {
+        j.parts[1] = UnitPart {
+            contract: one_row(1, 1),
+            origin: OriginData {
+                cards: vec![(0, 1)],
+                ..origin(PLACES, &[])
+            },
+        };
+    });
+    refused_for(placing, places_rows());
+    let other_code = joined_with(|d, _| d.contracts[0].events[0].launches[0].digest = CODE.into());
+    refused_for(other_code, no_program());
+    // Another second part: the target has no program for these two.
+    let other_part = joined_with(|d, j| {
+        d.contracts[0].events[0].writes.pop();
+        let part = &mut j.parts[1];
+        part.contract.events[0].writes.clear();
+        part.origin.name = ADD.into();
+        part.origin.args = vec![64];
+    });
+    refused_for(other_part, no_program());
+    // The buffers are counted as the parts name them, so the two on each other's buffers are the
+    // same question: the same program, with its pointers exchanged.
+    let turned = joined_with(|d, j| {
+        j.parts.reverse();
+        let k = &mut d.contracts[0];
+        k.events[0].writes.reverse();
+        k.events[0].launches[0].args.rotate_left(2);
+        k.outputs.reverse();
+        for (n, o) in k.outputs.iter_mut().enumerate() {
+            o.source = OperandData::Body(n as u64);
+        }
+    });
+    assert_eq!(turned, None);
 }

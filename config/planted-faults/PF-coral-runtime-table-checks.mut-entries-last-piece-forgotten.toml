@@ -1,0 +1,8 @@
+# Control: the last piece of a request that is shorter than a group has none.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-last-piece-forgotten"]
+site = "runtime/table-checks/src/staged_facts/kept_block/entries.rs::count_entries"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-last-piece-forgotten".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/entries.rs"
+fn = "count_entries"
+replace = '((count as u64 + k as u64 - 1) / k as u64) as usize'
+with = '(count as u64 / k as u64) as usize'

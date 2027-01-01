@@ -1,0 +1,8 @@
+# Control: a node may take its own value. Verus refuses that this is an earlier node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-operand-that-comes-later"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::check_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-operand-that-comes-later".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "check_operand"
+replace = 'if *j >= b as u64 {'
+with = 'if *j > b as u64 {'

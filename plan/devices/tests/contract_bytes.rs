@@ -404,6 +404,31 @@ fn variants() -> Vec<(&'static str, ContractData)> {
     push("carry init", &|c| c.body[0].args[0] = carry(1, 0, 0));
     push("carry body", &|c| c.body[0].args[0] = carry(0, 1, 0));
     push("carry cont", &|c| c.body[0].args[0] = carry(0, 0, 1));
+    let goes_on = |init, body, c, last, every| OperandData::Extended {
+        init,
+        body,
+        count: aff(c),
+        own: OwnItemsData {
+            last: aff(last),
+            every,
+        },
+    };
+    let extended = |init, body, c| goes_on(init, body, c, 0, 1);
+    push("operand Input -> Extended", &|c| {
+        c.body[0].args[0] = extended(0, 0, 0)
+    });
+    push("operand Body -> Extended", &|c| {
+        c.body[0].args[1] = extended(0, 0, 0)
+    });
+    push("extended init", &|c| c.body[0].args[0] = extended(1, 0, 0));
+    push("extended body", &|c| c.body[0].args[0] = extended(0, 1, 0));
+    push("extended count", &|c| c.body[0].args[0] = extended(0, 0, 1));
+    push("extended last", &|c| {
+        c.body[0].args[0] = goes_on(0, 0, 0, 1, 1)
+    });
+    push("extended every", &|c| {
+        c.body[0].args[0] = goes_on(0, 0, 0, 0, 4)
+    });
     push("output pin Some", &|c| c.outputs[0].pin = Some(pin()));
     push("output live empty", &|c| c.outputs[0].live.clear());
     push("view cell width", &|c| c.outputs[0].view.cells[0].width = 4);
@@ -719,8 +744,8 @@ fn move_buffer(c: &mut ContractData, b: u64, by: i64) {
     }
     for x in c.body.iter_mut() {
         for a in x.args.iter_mut() {
-            if let OperandData::Carry { cont, .. } = a {
-                affine(cont, b, by);
+            if let OperandData::Carry { cont: t, .. } | OperandData::Extended { count: t, .. } = a {
+                affine(t, b, by);
             }
         }
         affine(&mut x.len, b, by);

@@ -1,0 +1,8 @@
+# Control: The word of the host is taken for the row of the request, and not for the row itself. Verus refuses counts_by_word.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-had-of-any-request"]
+site = "std/lowerings/stablehlo/src/checked/paged.rs::counts_by_word"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-had-of-any-request".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged.rs"
+fn = "counts_by_word"
+replace = '!is_entry(had, &a.words[0].1, (0, 0), 4)'
+with = '!is_entry(had, &a.words[0].1, (3, 0), 4)'

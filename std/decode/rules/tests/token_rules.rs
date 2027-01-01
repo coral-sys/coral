@@ -260,11 +260,17 @@ fn named(name: &str, w: &[u32]) -> NamedTensor {
     }
 }
 
-/// A request with a prompt of `rows` rows, `max_new` 10, top-p 0.9 and the min-p word `min_p`.
+/// A request with a prompt of `rows` rows, `max_new` 10, temperature 1, top-p 0.9 and the min-p
+/// word `min_p`.
 fn request(rows: usize, min_p: u32) -> Request {
+    sampled(rows, 0x3f80_0000, min_p)
+}
+
+/// The same with the temperature word `temperature`.
+fn sampled(rows: usize, temperature: u32, min_p: u32) -> Request {
     let params = vec![
         named("max_new", &[10]),
-        named("sampling", &[0x3f80_0000, 0, 0x3f66_6666, min_p]),
+        named("sampling", &[temperature, 0, 0x3f66_6666, min_p]),
     ];
     let inputs = if rows == 0 {
         vec![]
@@ -291,6 +297,14 @@ fn admission_and_the_most_steps() {
     assert!(
         !admits(&request(3, 1)) && !admits(&request(3, 0x007f_ffff)),
         "a positive subnormal min-p"
+    );
+    assert!(
+        admits(&sampled(3, 0, 0)) && admits(&sampled(3, 0x0080_0000, 0)),
+        "temperature 0, which is greedy, or the smallest normal"
+    );
+    assert!(
+        !admits(&sampled(3, 1, 0)) && !admits(&sampled(3, 0x007f_ffff, 0)),
+        "a positive subnormal temperature"
     );
     assert!(!admits(&request(0, 0)), "no prompt");
     assert_eq!(

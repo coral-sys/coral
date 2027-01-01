@@ -33,12 +33,12 @@ use super::request_map::{
         committed_fed_ok,
         kept::{committed_closed, first_kept_steps},
     },
-    request_map_ok,
+    starts_placed,
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::data::DeploymentData;
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::derived_links::{output_kept, words_kept};
+use coral_plan_ir::derived_links::{links_at_bases, output_kept, words_kept};
 use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::plugin::decode::DecodeSpec;
 use coral_spec::serving::links::LinksV;
@@ -47,7 +47,7 @@ use coral_spec::model::value::RuleIx;
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::law::operator_semantics_of;
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::plugin::links::links_ok;
+use coral_plan_ir::plugin::links::{feeds, links_ok};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::links::LeafDependence;
 #[cfg(verus_keep_ghost)]
@@ -60,7 +60,7 @@ use coral_spec::execution::plan_verifier::Deployment;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::{optimized_graph, SemanticsEnv, PlanInvocation};
 #[cfg(verus_keep_ghost)]
-use coral_spec::model::eval::Sem;
+use coral_spec::model::eval::{Sem, Tensor};
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::data::reference_node_id;
 #[cfg(verus_keep_ghost)]
@@ -1291,7 +1291,8 @@ pub proof fn lemma_output_has_entry<S>(h: Deliveries<S>, q: ReqId) -> (i: int)
 /// `dd`'s op rows give, the rule's links fit the model graph, `dd`'s certificate keeps the rule's
 /// output node as it is (`output_kept`), and its tokens fit `dd`; the certificate keeps or copies
 /// the nodes that take a token in, for a rule with a feed edge (`words_kept`); and the rule's links
-/// fit the rewritten graph too (the request rules speak of the optimized graph). The engine gives
+/// fit the rewritten graph too (the request rules speak of the optimized graph), and name nodes of
+/// the reference graph. The engine gives
 /// it from the verified deployment, whose decode rows include the rule's.
 // verus-lint: allow(no-new-open-spec): what sealing checks about a step rule, which callers read as stated
 #[verifier::opaque]
@@ -1308,7 +1309,9 @@ pub open spec fn rule_checked<O: OpList, R: DecodeSpec<O>>(
             R::links(rule.words()),
         ) && output_kept(dd, R::links(rule.words())) && R::matches_deployment(rule.words(), dd)
     &&& words_kept(d.reference_graph, d.cert, R::links(rule.words()))
-    &&& links_ok(optimized_graph(d), R::links(rule.words()))
+    &&& links_ok(optimized_graph(d), R::links(rule.words())) && links_at_bases(
+        R::links(rule.words()),
+    )
 }
 
 /// Rule `rule` is the one that row `ix` of `d`'s decode table describes.
@@ -1654,6 +1657,34 @@ pub trait StepRule<O: OpList>: DecodeSpec<O> + Send + Sync {
             last[j] matches Some(t) && t.meaning(cx) == fed[j].meaning(cx),
     ;
 
+    /// **The node that joins them treats a token that a step took on the device and the same token
+    /// from its leaf alike**: what that node may give from the output `y` of the step before,
+    /// whatever the leaf holds (`x`), it may give from a leaf that holds `y`, with no output. So a
+    /// run whose step read a token on the device may be read as one in which the host fed it. This
+    /// is asked of every node of the graph that reads over the feed edge, so also of the copy of it
+    /// on another GPU. A rule without a feed edge has none.
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    )
+        requires
+            rule_checked::<O, Self>(d, pe, *self),
+            optimized_graph(d).nodes.contains_key(join),
+            feeds(optimized_graph(d).nodes[join].inputs, Self::links(self.words())),
+            (pe.policy.rel)(optimized_graph(d).nodes[join].op, seq![seq![x], seq![y]], v),
+        ensures
+            (pe.policy.rel)(
+                optimized_graph(d).nodes[join].op,
+                seq![seq![y], Seq::<Tensor>::empty()],
+                v,
+            ),
+    ;
+
     /// `feed_ok`, decided. It may refuse more.
     fn feed_check(
         &self,
@@ -1898,7 +1929,7 @@ pub trait StepRule<O: OpList>: DecodeSpec<O> + Send + Sync {
         requires
             self.log_ok(w, h),
             links_ok(optimized_graph(w.d), Self::links(self.words())),
-            request_map_ok(w, Self::links(self.words())),
+            starts_placed(w, Self::links(self.words())),
             steps_owned(w.m, h),
         ensures
             Self::links(self.words()).fed ==> committed_fed_ok(w, Self::links(self.words()), h),

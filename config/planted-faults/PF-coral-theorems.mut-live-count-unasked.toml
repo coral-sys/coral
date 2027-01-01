@@ -1,8 +1,8 @@
-# Control: without the launch's fact on a live count, the promise may be for fewer items than the output has; lemma_items_kept must not verify.
+# Control: without the launch's fact on a live count, the promise may be for fewer items than the output has; lemma_items_kept must not verify. The call stays in the text and asks nothing: without any call Verus drops `count_kept`, and dies at the reveal of it.
 [planted_features.expect."PF-coral-theorems.mut-live-count-unasked"]
 site = "core/theorems/src/execution/run/read_back/left.rs::lemma_items_kept"
 [[planted_features.expect."PF-coral-theorems.mut-live-count-unasked".edit]]
-file = "core/theorems/src/execution/run/read_back/left.rs"
+file = "core/spec/src/serving/seen/promised.rs"
 fn = "items_kept"
 replace = '''
 < asked.len() && asked[f] == count_kept(
@@ -12,6 +12,6 @@ replace = '''
     }
 }'''
 with = '''
-< asked.len(),
+< asked.len() && (0 <= f || asked[f] == count_kept(p, at.items)),
     }
 }'''

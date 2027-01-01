@@ -1,0 +1,8 @@
+# Control: A term goes into the one form of a sum without its factor. Verus refuses put.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-term-counted-once"]
+site = "std/lowerings/stablehlo/src/compose/sums.rs::put"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-term-counted-once".edit]]
+file = "std/lowerings/stablehlo/src/compose/sums.rs"
+fn = "put"
+replace = 'out.insert(i, (n, x));'
+with = 'out.insert(i, (1, x));'

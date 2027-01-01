@@ -1,0 +1,8 @@
+# Control: a request's first batch token may go on from the token before it, which is another request's (expected refusal: check_by_rows).
+[planted_features.expect."PF-coral-plan-units.mut-within-first-token-goes-on"]
+site = "plan/units/src/operands_within.rs::check_by_rows"
+[[planted_features.expect."PF-coral-plan-units.mut-within-first-token-goes-on".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_by_rows"
+replace = 'token_guard_is(cont, 1, -1, x.b, 0)'
+with = 'token_guard_is(cont, 1, 0, x.b, 0)'

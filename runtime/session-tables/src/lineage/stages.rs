@@ -29,7 +29,7 @@ use coral_plan_units::window_stages::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::request_map::lemma_chain_rises;
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::request::edge_chain;
+use coral_spec::serving::request::{edge_chain, feed_parent};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::TensorDataV;
 use vstd::prelude::*;
@@ -163,14 +163,25 @@ spec fn rounds_begin(d: StepGraph, g: StepSchema, t: LineageLog) -> bool {
             == StageId(g.rule.first_stage as nat)
 }
 
-/// The engine gave an input token also to a step that took its token on the GPU: the filler.
+/// The engine gave an input token also to a step that took its token on the GPU: the filler. And
+/// such a step took it from the step before it, of its own request.
 #[verifier::opaque]
 spec fn fillers_given(d: StepGraph, g: StepSchema, t: LineageLog) -> bool {
     forall|s: StepId| #[trigger]
         step_graph_feed_parent(d, schema_links(g), s) is Some ==> line(t.steps, s).fed && line(
             t.steps,
             s,
-        ).token is Some
+        ).token is Some && fed_from_own_step(d, g, t, s)
+}
+
+/// Step `s`, which took its token on the GPU, took it from the step that it follows on the input
+/// edge, and one request has both steps.
+spec fn fed_from_own_step(d: StepGraph, g: StepSchema, t: LineageLog, s: StepId) -> bool {
+    step_graph_feed_parent(d, schema_links(g), s) matches Some(p) && {
+        &&& p.0 < t.steps.len() && line(t.steps, s).req is Some
+        &&& line(t.steps, p).req == line(t.steps, s).req
+        &&& parent(d, s, schema_links(g).input_edge) == Some(p)
+    }
 }
 
 /// Stage `st` is one of the schema's two output stages.
@@ -276,6 +287,19 @@ pub(super) proof fn lemma_stages_learned(d: StepGraph, g: StepSchema, t: Lineage
     reveal(fillers_given);
     assert forall|x: StepId| x.0 < d.steps.len() implies (#[trigger] line(t2.steps, x)).is_client()
         == line(t.steps, x).is_client() by {}
+    assert forall|s: StepId| #[trigger]
+        step_graph_feed_parent(d, schema_links(g), s) is Some implies fed_from_own_step(
+        d,
+        g,
+        t2,
+        s,
+    ) by {
+        assert(fed_from_own_step(d, g, t, s));
+        assert(s.0 < d.steps.len());
+        let p = step_graph_feed_parent(d, schema_links(g), s)->0;
+        assert(line(t2.steps, p).req == line(t.steps, p).req);
+        assert(line(t2.steps, s).req == line(t.steps, s).req);
+    }
 }
 
 /// Steps appended to the step graph and the record keep [`rounds_begin`], when it holds of each
@@ -361,6 +385,52 @@ impl Lineage {
             reveal(step_stages_ok);
         }
         reveal(fillers_given);
+    }
+
+    /// The same of what the step was given when it was linked, which the run holds.
+    pub proof fn lemma_filler_given(&self, l: LinksV, s: StepId)
+        requires
+            self.inv(),
+            schema_links(self.schema()) == step_graph_links(l),
+            feed_parent(self.step_graph(), l, s) is Some,
+        ensures
+            s.0 < self.requests().steps.len(),
+            line(self.requests().steps, s).fed && line(self.requests().steps, s).token is Some,
+            // It took its token from the step before it, of its own request.
+            feed_parent(self.step_graph(), l, s) == parent(self.step_graph(), s, l.input_edge),
+            feed_parent(self.step_graph(), l, s) matches Some(p) ==> p.0
+                < self.requests().steps.len() && line(self.requests().steps, s).req is Some && line(
+                self.requests().steps,
+                p,
+            ).req == line(self.requests().steps, s).req,
+            // It is no step of the request's input, and comes after the last of those.
+            !line(self.requests().steps, s).is_client(),
+            line(self.requests().steps, s).req matches Some(q) ==> (
+            self.requests().reqs[q].last matches Some(x) && x.0 < s.0),
+    {
+        lemma_step_graph_links(l);
+        self.lemma_filler(s);
+        self.lemma_given();
+        assert(fed_from_own_step(self.step_graph(), self.schema(), self.known_requests(), s)) by {
+            reveal(step_stages_ok);
+            reveal(fillers_given);
+        }
+        self.lemma_kept();
+        assert(step_ok(self.seen(), schema_links(self.schema()), self.known_requests(), s)) by {
+            reveal(steps_ok);
+        }
+        reveal(step_ok);
+        let p = feed_parent(self.step_graph(), l, s)->0;
+        assert(line_like(
+            line(self.requests().steps, p),
+            line(self.known_requests().steps, p),
+            self.learned().contains(p),
+        ));
+        assert(line_like(
+            line(self.requests().steps, s),
+            line(self.known_requests().steps, s),
+            self.learned().contains(s),
+        ));
     }
 
     // ------------------------------------------------------------ The link's check
@@ -1133,7 +1203,7 @@ impl Lineage {
         assert forall|s: StepId| #[trigger] step_graph_feed_parent(d2, gl, s) is Some implies line(
             t2.steps,
             s,
-        ).fed && line(t2.steps, s).token is Some by {
+        ).fed && line(t2.steps, s).token is Some && fed_from_own_step(d2, g, t2, s) by {
             let f = g.rule.feed->0;
             assert(g.rule.feed is Some && gl.feed == Some(edge(g, f.at as int))) by {
                 reveal(schema_links);
@@ -1142,6 +1212,10 @@ impl Lineage {
                 lemma_parent_prefix(self.step_graph(), d2, s, edge(g, f.at as int));
                 assert(step_graph_feed_parent(self.step_graph(), gl, s) is Some);
                 assert(t2.steps[s.0 as int] == self.known_requests@.steps[s.0 as int]);
+                assert(fed_from_own_step(self.step_graph(), g, self.known_requests@, s));
+                lemma_parent_prefix(self.step_graph(), d2, s, gl.input_edge);
+                let p = step_graph_feed_parent(self.step_graph(), gl, s)->0;
+                assert(t2.steps[p.0 as int] == self.known_requests@.steps[p.0 as int]);
             } else {
                 let j = s.0 - n;
                 self.lemma_new_line_at(l, j);
@@ -1152,6 +1226,20 @@ impl Lineage {
                     assert(self.other_parent_ok(l, l.parent(f.at as int), f.at as int));
                 }
                 assert(from_step(l));
+                // One new step, on the step that both edges name, which is of the same request.
+                let i = g.input as int;
+                assert(gl.input_edge == edge(g, i)) by {
+                    reveal(schema_links);
+                }
+                self.lemma_new_parent_at(l, j, i);
+                let x = self.slots@[l.parent(i).slot as int].step->0;
+                assert(self.live_step_ok(x));
+                assert(live_step_tied(x, self.known_requests@, g)) by {
+                    reveal(record_ok);
+                }
+                assert(self.fact_of(l.parent(i)).step == x.step && self.fact_of(l.parent(i)).req
+                    == x.req);
+                assert(self.new_line(l, j).req == Some(self.from_req(l)));
             }
         }
     }

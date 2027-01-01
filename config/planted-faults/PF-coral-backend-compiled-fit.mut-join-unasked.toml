@@ -1,0 +1,8 @@
+# Control: A value that no one chip can make is taken as made by all, whatever its parts are.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-unasked"]
+site = "std/backends/compiled-fit/src/chips.rs::chips_of_node"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-unasked".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "chips_of_node"
+replace = 'if w.mesh == 0 || !is_joined(d, w, c, made, n) {'
+with = 'if w.mesh == 0 {'

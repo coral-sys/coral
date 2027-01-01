@@ -1117,7 +1117,7 @@ fn check_copies_port(o: &OutputData, i: u64) -> (r: bool)
 {
     let src = match o.source {
         OperandData::Input(p) => p == i,
-        OperandData::Body(_) | OperandData::Carry { .. } => false,
+        OperandData::Body(_) | OperandData::Carry { .. } | OperandData::Extended { .. } => false,
     };
     src && o.live.is_empty() && o.pin.is_none()
 }

@@ -612,7 +612,10 @@ fn plans_on(
         backend: TARGET.into(),
         ranks: (1..=cards).collect(),
         classes: CLASSES.to_vec(),
-        pool: Pool { regions: vec![] },
+        pool: Pool {
+            regions: vec![],
+            once: false,
+        },
         pages: vec![],
         slots: 4,
         width: one(),
@@ -624,6 +627,8 @@ fn plans_on(
     };
     let layout = PlanLayout {
         own_rows: coral_planner_lm::plan::OwnRows::default(),
+        whole_arrays: false,
+        order: vec![],
         graph: &graph,
         reference_graph: g1,
         policy,

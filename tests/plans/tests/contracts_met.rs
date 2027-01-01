@@ -19,13 +19,16 @@ use coral_graph_ir::{list, operators};
 use coral_op_dense::activation::GatedSilu;
 use coral_op_dense::attention::Attend;
 use coral_op_dense::attention_scaled::AttendScaled;
-use coral_op_dense::copy::{Lookup, RepeatSlice};
+use coral_op_dense::copy::{Concat, Lookup, RepeatSlice};
+use coral_op_dense::feed_token::FeedToken;
 use coral_op_dense::gated::GatedGeluTanh;
 use coral_op_dense::linear::{Add, Matmul};
+use coral_op_dense::lookup_rows::LookupRows;
 use coral_op_dense::norm::RmsNorm;
 use coral_op_dense::norm_plus_one::RmsNormPlusOne;
 use coral_op_dense::rotate::Rotate;
 use coral_op_dense::sample::Sample;
+use coral_op_dense::scale::Scale;
 use coral_plan_ir::data::{ContractData, DeploymentData, DeviceKindData};
 use coral_plan_verifier::from_wire::deployment_of;
 use coral_planner_lm::plan::PlanRole;
@@ -42,7 +45,7 @@ operators! {
     /// The operators that the crate knows.
     type Known = [
         Lookup, RepeatSlice, RmsNorm, Matmul, Rotate, Attend, Add, GatedSilu, Sample,
-        RmsNormPlusOne, GatedGeluTanh, AttendScaled,
+        RmsNormPlusOne, GatedGeluTanh, AttendScaled, FeedToken, LookupRows, Scale, Concat,
     ];
     /// Where the list holds each of them.
     struct KnownHeld;
@@ -109,7 +112,13 @@ fn copied_out(d: &DeploymentData, q: usize, c: u64) -> bool {
 
 /// The targets of which each contract is known: Llama on one H100. On one MI210 it is so without
 /// pages in the host's memory ([`llama_on_one_mi210_without_pages_in_the_hosts_memory`]).
-const WHOLE: [usize; 1] = [4];
+const WHOLE: [&str; 1] = ["h100"];
+
+/// The target `name`, with its model's published configuration.
+fn named(name: &str) -> (&'static Application, &'static str) {
+    let own = as_started::TARGETS.iter().find(|(t, _)| t.name == name);
+    *own.unwrap_or_else(|| panic!("no target {name}"))
+}
 
 /// Asks each contract of the plans of `t` at the numbers of each plan that has it, and prints the
 /// counts. All of them have to be known if `whole`.
@@ -178,36 +187,47 @@ fn ask(t: &Application, text: &str, whole: bool) {
     );
 }
 
-fn target(n: usize) {
-    let (t, text) = as_started::TARGETS[n];
-    let x = as_started::quick(text).expect("its text");
-    ask(t, &x, WHOLE.contains(&n));
+/// The parts that the targets are asked in, side by side.
+const PARTS: usize = 19;
+
+/// Asks each target whose place in the list leaves `part` over [`PARTS`].
+fn targets(part: usize) {
+    let own = as_started::TARGETS.iter().skip(part).step_by(PARTS);
+    for (t, text) in own {
+        let x = as_started::quick(text).expect("its text");
+        ask(t, &x, WHOLE.contains(&t.name));
+    }
 }
 
 /// **Each contract of Llama on one MI210 is known where no page goes to the host's memory**, as in
 /// a start whose host has no room for them.
 #[test]
 fn llama_on_one_mi210_without_pages_in_the_hosts_memory() {
-    let (t, text) = as_started::TARGETS[0];
+    let (t, text) = named("mi210");
     assert!(
-        t.name == "mi210" && !t.config.world.host_cache_pages.most.is_empty(),
-        "the first target is Llama on one MI210, with a host cache of its own"
+        !t.config.world.host_cache_pages.most.is_empty(),
+        "Llama on one MI210 has a host cache of its own"
     );
     let mut alone = *t;
     alone.config.world.host_cache_pages = OwnHostCache::NONE;
     ask(&alone, text, true);
 }
 
-/// A test for each target, so that they run side by side.
-macro_rules! targets {
+/// A test for each part. A target more is asked by one of them without a word here.
+macro_rules! parts {
     ($($name:ident $n:expr,)*) => {
-        $(#[test] fn $name() { target($n); })*
+        $(#[test] fn $name() { targets($n); })*
         #[test]
-        fn each_target_is_asked() {
-            assert_eq!([$($n),*].len(), as_started::TARGETS.len());
+        fn each_part_is_asked() {
+            let all: Vec<usize> = (0..PARTS).collect();
+            assert_eq!(vec![$($n),*], all);
+            for name in WHOLE {
+                named(name);
+            }
         }
     };
 }
-targets! {
-    t00 0, t01 1, t02 2, t03 3, t04 4, t05 5, t06 6, t07 7, t08 8, t09 9, t10 10, t11 11, t12 12, t13 13,
+parts! {
+    t00 0, t01 1, t02 2, t03 3, t04 4, t05 5, t06 6, t07 7, t08 8, t09 9, t10 10, t11 11, t12 12, t13 13, t14 14, t15 15, t16 16, t17 17,
+    t18 18,
 }

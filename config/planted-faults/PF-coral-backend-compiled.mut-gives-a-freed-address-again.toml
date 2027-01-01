@@ -1,0 +1,13 @@
+# Control: The addresses behind a slot that is given back are given once more, though later slots have them.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-a-freed-address-again"]
+site = "std/backends/compiled/src/seam/slots.rs::HostSlots::give_back"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-a-freed-address-again".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "HostSlots::give_back"
+replace = '''
+self.live = Ghost(self.live@.difference(range.addrs()));
+'''
+with = '''
+self.live = Ghost(self.live@.difference(range.addrs()));
+        self.next = range.base_addr();
+'''

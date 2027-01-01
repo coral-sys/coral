@@ -21,6 +21,7 @@
 # (plan/contract-builders/src/variant/for_catalogs.rs): rule declaration-asks-no-proposer keeps a declaration from the first two, and a declaration is made by a proved function that asks the last nothing (`declaration_of`, plan/contract-builders/src/declares.rs).
 # Nor are plan/schema/src/normal.rs, normal/names.rs and sorted.rs, nor plan/contract-builders/src/swaps.rs: they give the order of a contract's lists, and a declaration's own are moved by a proved function (contract-builders/src/sorted.rs), which loses no entry whatever the order.
 # Nor is plan/schema/src/once.rs: it proposes how a contract whose first launches run once a step is cut in two. A declaration's halves are made of the text's own launches by a proved function (contract-builders/src/halves.rs), which takes the facts alone from the proposal and refuses what the text does not bear out.
+# Nor is what a compiled program takes and gives (plan/schema/src/program.rs): it holds types and the bytes of an element. What a value of it says is believed with the program, by the name of whoever made it.
 # Nor are the types of a contract's plain data (plan/schema/src/contract_data.rs): a declaration is made in them and read out of them by proved functions (contract-builders/src/declares.rs, sorted.rs, halves.rs;
 # plan/verifier/src/from_wire.rs, plan/kernel-declarations/src/turned.rs), which name every field. Three plain functions between them read one, and none hands on what it read:
 # `possible` (plan/schema/src/declared/early.rs) gives a refusal alone; `swaps_of` (contract-builders/src/swaps.rs) and `cut` (once.rs) give proposals, of which the proved functions take an order and a half's facts, and check them.
@@ -41,9 +42,11 @@ include = [
   "std/backends/cuda/src/**",  # the calls that open a CUDA GPU (assumption cuda-open) and the names of its types
   "std/backends/gpu/src/**",  # the SIMT backend's plain Rust and vendor layer (assumptions std/backends/gpu, simt-vendor-calls)
   "std/backends/hip/src/**",  # the same for HIP (assumption hip-open)
+  "std/devices/tpu-vendor/src/**",  # what opens a TPU's chips, and the table of what each program takes and gives (assumption std/devices/tpu-vendor)
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/drivers/pjrt/**",  # the binding of the PJRT C interface (assumption std/drivers/pjrt)
   "std/kernels/contract-forms/src/**",  # each form of a contract's text and the call of a builder that it becomes
   "std/kernels/contract-parts/src/**",  # what a kernel computes, for every device
   "std/kernels/h100-attention/src/**",  # the texts: attention over pages of keys and values and over latents, and what is written there
@@ -72,9 +75,33 @@ include = [
   "std/kernels/mi210/src/lib.rs",  # says which file each of these is
   "std/kernels/mi210/src/pools.rs",  # the sizes of the pools
   "std/kernels/mi210/src/typed.rs",  # the constants that no file of a build states, and the members of six lists
+  "std/kernels/tpu-declarations/src/lib.rs",  # what the mesh of TPU chips is said to do, by the one function that a start asks
+  "std/kernels/tpu/src/binaries/**",  # what each program takes
+  "std/kernels/tpu/src/contracts/**",  # the texts
+  "std/kernels/tpu/src/declared.rs",  # the one table from a name to its text, for a mesh of TPU chips
+  "std/kernels/tpu/src/launch_digests.rs",  # the digest of each program's text
+  "std/kernels/tpu/src/lib.rs",  # says which file each of these is
+  "std/kernels/tpu/src/pools.rs",  # the sizes of the pools
+  "std/kernels/tpu/src/programs.rs",  # which program does what the parts of a merged unit do, wired so
+  "std/kernels/tpu/src/programs/rows.rs",  # the rows of that table, with the digest of each program's text
+  "std/kernels/tpu/src/v6e.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/deepseek2_digests.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/deepseek2_rows.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/deepseek4_digests.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/deepseek4_rows.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/gemma3_digests.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/gemma3_rows.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/llama31_digests.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/llama31_rows.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/pictures_digests.rs",  # the same for v6e, a model a file
+  "std/kernels/tpu/src/v6e/pictures_rows.rs",  # the same for v6e, a model a file
+  "std/lowerings/stablehlo/src/**",  # the emitter: it writes the text of each program that a TPU runs (assumption std/lowerings/stablehlo)
   "support/real-axioms/**",  # the real functions: names and axioms (assumption support/real-axioms)
   "support/sha256/**",  # the checked SHA-256 and what stands with it (assumption support/sha256)
 ]
+# The emitter of a TPU's programs (std/lowerings/stablehlo) is counted though no server links it: its texts are the kernels, and nobody else wrote them. The tool that compiles them (tools/tpubuild) is a build tool, and is named in
+# assumption xla-program-contract.
+# Its files `meaning/believed.rs` and `meaning/border.rs` are counted and not in `exclude`, though all of them is inside verus! as in the files beside them: they write down what stays believed for good, of a file and of one run, so a reader has to read them.
 # What is believed in tests alone has a list of its own (tcb-test-inventory): no server links it.
 # The input frontends outside the serving claim are not counted: they have file assumptions of their own, http-library
 # (hyper and tokio, under the openai frontend's transport) and frontend-io (server/frontends/openai).
@@ -83,6 +110,8 @@ include = [
 # Keep include, with tcb-test-inventory's, and exclude equal to plain-beside-trusted's counted and uncounted, and exclude to uncounted-is-verified's include.
 exclude = [
   "runtime/submission/src/entry_facts.rs",  # all inside verus!: the number of an entry and the tokens of its occurrences; no private field of a token is in its reach
+  "runtime/submission/src/mark.rs",  # all inside verus!: which handle a device id of a session has, over number.rs and vstd's resources; it names no token
+  "runtime/submission/src/number.rs",  # all inside verus!: a session's number that no other has, over vstd's resources; it names no token
   "runtime/submission/src/registration.rs",  # all inside verus! but its tests: one registration a device id, held to it by what `SessionIds::fresh` (tokens.rs) requires
   "std/backends/cuda/src/vendor.rs",  # all inside verus!: hands each open on to the raw calls
   "std/backends/gpu/src/backend.rs",  # all inside verus!: the verified Backend impl over the vendor layer
@@ -148,6 +177,329 @@ exclude = [
   "std/drivers/ffi/src/checks/rows.rs",  # all inside verus!: which copies of a list are the slices of one copy in three dimensions, and the numbers of that call
   "std/drivers/ffi/src/checks/span.rs",  # all inside verus!: the memory that a runtime holds, and whether a range lies in it
   "std/drivers/ffi/src/checks/text.rs",  # all inside verus!: a text as bytes
+  "std/lowerings/stablehlo/src/checked/alike_made.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/attend_entries.rs",  # all inside verus!: a yes of check_attend_entries is proved to mean node_right of the attention over the last kept rows and all entries of closed blocks
+  "std/lowerings/stablehlo/src/checked/attend_taken.rs",  # all inside verus!: a yes of check_attend_taken is proved to mean node_right of the attention over the entries that a choice has taken
+  "std/lowerings/stablehlo/src/checked/attend_window.rs",  # all inside verus!: a yes of check_attend_window is proved to mean node_right of the attention over the last kept rows; goes_on promises nothing and no proof rests on it
+  "std/lowerings/stablehlo/src/checked/bytes/row_rest.rs",  # all inside verus!: a yes of check_rows_rest is proved to mean that what the store of rows does not name comes back (result_rests)
+  "std/lowerings/stablehlo/src/checked/bytes_brought.rs",  # all inside verus!: a yes of check_bytes_brought is proved to mean that the bytes of a packed row stand for the nodes' numbers (store_brings)
+  "std/lowerings/stablehlo/src/checked/closed.rs",  # all inside verus!: a yes of asks_closed and asks_closed_rows is proved to mean that the tables count the closed blocks (blocks_closed, closed_are)
+  "std/lowerings/stablehlo/src/checked/closing.rs",  # all inside verus!: a yes of asks_closing is proved to mean that the list has every row that closes a block, once (closing_listed)
+  "std/lowerings/stablehlo/src/checked/coded.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/ended_places.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/ending_view.rs",  # all inside verus!: a yes of check_ending_view is proved to mean is_ending_view
+  "std/lowerings/stablehlo/src/checked/entries.rs",  # all inside verus!: a yes of check_entries_port is proved to mean that the port shows the pages of closed blocks (shows_pages)
+  "std/lowerings/stablehlo/src/checked/entries/asked.rs",  # all inside verus!: a yes of check_entries_asked is proved to mean that the entries' tables are right (sound, closed_are)
+  "std/lowerings/stablehlo/src/checked/entries/before.rs",  # all inside verus!: a yes of check_before_port, check_before_places and check_goes_on is proved to mean that the port has the entries from before the step and the node goes on with the step's own (is_before_port, goes_on_by_blocks)
+  "std/lowerings/stablehlo/src/checked/entries/counted.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/entries/words.rs",  # all inside verus!: a yes of is_three is proved to mean says_three
+  "std/lowerings/stablehlo/src/checked/entries_kept.rs",  # all inside verus!: what find_entries finds is proved to be a store that goes by the host's list (goes_by_list); its hints promise nothing and no proof rests on one
+  "std/lowerings/stablehlo/src/checked/entries_note.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/entry_stores.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/first_rows.rs",  # all inside verus!: what find_first_rows finds is proved to begin at the byte of the launch's own array
+  "std/lowerings/stablehlo/src/checked/for_some.rs",  # all inside verus!: the length that long_of gives is proved to be the node's (has_length)
+  "std/lowerings/stablehlo/src/checked/for_some/joined.rs",  # all inside verus!: a yes of check_join_node and check_joined_one is proved to mean node_right and some_right
+  "std/lowerings/stablehlo/src/checked/for_some/node.rs",  # all inside verus!: a yes of check_for_some is proved to mean node_right
+  "std/lowerings/stablehlo/src/checked/for_some/of_lines.rs",  # all inside verus!: a yes of check_read_node and check_read_one is proved to mean node_right and some_right
+  "std/lowerings/stablehlo/src/checked/for_some/rows.rs",  # all inside verus!: a yes of check_some is proved to mean some_right of every value that is made for some items
+  "std/lowerings/stablehlo/src/checked/in_words.rs",  # all inside verus!: a yes of check_in_words is proved to mean node_right of the look-up
+  "std/lowerings/stablehlo/src/checked/kept_lines.rs",  # all inside verus!: what check_kept_lines gives is proved to be the operand of a request's last rows
+  "std/lowerings/stablehlo/src/checked/kept_lines/listed.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/known_ids.rs",  # all inside verus!: a yes of check_ids is proved to mean that every row's experts are integers in their range (ids_right)
+  "std/lowerings/stablehlo/src/checked/last_rows.rs",  # all inside verus!: words and proofs of the note of last rows; its one running function is proved to be step_lines
+  "std/lowerings/stablehlo/src/checked/listed_brought.rs",  # all inside verus!: a yes of check_listed_bits and check_listed_bytes is proved to mean that the store of listed rows stands for its nodes (store_lists)
+  "std/lowerings/stablehlo/src/checked/note/kept.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/noted.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/checked/of_lines.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/outputs/coded.rs",  # all inside verus!: a yes of check_coded_rows and check_coded_entries is proved to mean that the bytes read as the node's numbers (read_in_each)
+  "std/lowerings/stablehlo/src/checked/outputs/entry_runs.rs",  # all inside verus!: a yes of check_in_entries is proved to mean output_right
+  "std/lowerings/stablehlo/src/checked/outputs/row_runs.rs",  # all inside verus!: a yes of check_in_rows is proved to mean output_right; its one hint promises nothing and no proof rests on it
+  "std/lowerings/stablehlo/src/checked/part_scores.rs",  # all inside verus!: a yes of check_part_scores is proved to mean node_right of a part's scores; served_by and goes_on_with_own promise nothing and no proof rests on one
+  "std/lowerings/stablehlo/src/checked/part_scores/behind.rs",  # all inside verus!: what find_scores_behind finds is proved to tell the rows of the lists that the stores left (lists_told)
+  "std/lowerings/stablehlo/src/checked/part_scores/count.rs",  # all inside verus!: a yes of check_part_count is proved to mean node_right of a part's count
+  "std/lowerings/stablehlo/src/checked/ports/blocks.rs",  # all inside verus!: a yes of has_box is proved to mean is_block_box
+  "std/lowerings/stablehlo/src/checked/ports/bounded.rs",  # all inside verus!: a yes of check_bounded is proved to mean port_right of bytes that a format bounds
+  "std/lowerings/stablehlo/src/checked/ports/weighed.rs",  # all inside verus!: a yes of check_read is proved to mean port_right of the weight of codes and scales
+  "std/lowerings/stablehlo/src/checked/ports/words.rs",  # all inside verus!: a yes of check_words is proved to mean port_right of the numbers that lie in two words
+  "std/lowerings/stablehlo/src/checked/read_lines.rs",  # all inside verus!: a yes of check_lines is proved to mean operand_shown of the last rows' bits
+  "std/lowerings/stablehlo/src/checked/rounded_experts.rs",  # all inside verus!: a yes of check_tiled is proved to mean node_right of the experts by the pinned kernel
+  "std/lowerings/stablehlo/src/checked/roundings.rs",  # all inside verus!: names_no_rounding is proved equal to what it asks of the table
+  "std/lowerings/stablehlo/src/checked/rows_found.rs",  # all inside verus!: what find_rows and find_slots find is proved of the finished module; its hints promise nothing and no proof rests on one
+  "std/lowerings/stablehlo/src/checked/run_behind.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/scores_behind.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/seats.rs",  # all inside verus!: a yes of asks_seats is proved to mean that the three tables seat every row (seats_stand); front_of promises nothing and no proof rests on it
+  "std/lowerings/stablehlo/src/checked/shared_out.rs",  # all inside verus!: a yes of check_shared_out is proved to mean node_right on every chip
+  "std/lowerings/stablehlo/src/checked/step_entries.rs",  # all inside verus!: what find_step_tables finds is proved to be the tables of the entries (tables_found); counted_at promises nothing and no proof rests on it
+  "std/lowerings/stablehlo/src/checked/stored_rows.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/checked/taken_choice.rs",  # all inside verus!: a yes of check_taken_choice is proved to mean that the words of the taken entries are right for every row of a request (truths_stand)
+  "std/lowerings/stablehlo/src/checked/window_note.rs",  # all inside verus!: words and proofs of the note of the window; its one running function is proved to be step_lines
+  "std/lowerings/stablehlo/src/emit/blocks/kept/answered.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/emit/blocks/kept/entered.rs",  # all inside verus!: words and proofs alone
+  "std/lowerings/stablehlo/src/meaning.rs",  # all inside verus!: what a program means; specifications alone, no text comes from them
+  "std/lowerings/stablehlo/src/meaning/drawn.rs",  # all inside verus!: the three operations by which a token is drawn; specifications alone
+  "std/lowerings/stablehlo/src/meaning/means.rs",  # the same: a program's operations, one after the other
+  "std/lowerings/stablehlo/src/meaning/num.rs",  # the same: the numbers
+  "std/lowerings/stablehlo/src/meaning/ops.rs",  # the same: each operation
+  "std/lowerings/stablehlo/src/meaning/unit.rs",  # the same: the statement that a program meets its unit's contract
+  "std/lowerings/stablehlo/src/meaning/wire.rs",  # the same: the contract that a unit's plain data writes down
+  "std/lowerings/stablehlo/src/proofs.rs",  # the names of those below
+  "std/lowerings/stablehlo/src/proofs/a_run.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/across.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/add.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/array_places.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/attended.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/attention.rs",  # all inside verus!: holds kernel_attends, which is believed of a pinned kernel: guarded by its sign, not by this count; the rest is proofs
+  "std/lowerings/stablehlo/src/proofs/attention_fillings.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/attention_stores.rs",  # all inside verus!: holds kernel_keeps_the_rest, kernel_stores_numbers, kernel_stores and kernel_attends_behind, which are believed of a pinned kernel: guarded by their sign, not by this count; the rest is proofs
+  "std/lowerings/stablehlo/src/proofs/attention_windowed_fillings.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_answers.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_asks.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_attention.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_both.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_ends.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_entries.rs",  # all inside verus!: words alone
+  "std/lowerings/stablehlo/src/proofs/block_fours.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_groups.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_in_order.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_kept.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_lines.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_listed.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_node.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_of_pages.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_places.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_rounds.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_softmax.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_step.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_taken.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_told.rs",  # all inside verus!: words alone
+  "std/lowerings/stablehlo/src/proofs/block_truths.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_turns.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/block_window.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/bytes.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/across.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/beyond.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/bytes.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/clamps.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/drawn.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/experts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/feed.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/floats.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/given_bits.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/integers.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/key_flag.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/left_out.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/moves.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/nones.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/not_held.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/old_form.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/picked.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/pinned.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/pinned/every_format.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/pinned/numbers.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/port.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/promise.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/read_as.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/requests.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/right.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/rounding.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/row_store_says.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/sorts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/store_once.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/tiled_call.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/two_kernels.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/words.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cases/wrong.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/choice_at_home.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/chosen.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/coded_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/compose.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/copies.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/counted_list.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/cut_gate.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/drawn.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/elements.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/entries_owed.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/entries_shown.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/entries_told.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/entry_behind.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/entry_powers.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/exact_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/by_score.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/choice.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/contract.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/gate.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/gated_nodes.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/int_tables.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/nodes.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/places.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/program.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/routed.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/score.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/score_shares.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/shared.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/shared_choice.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tile_calls.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tile_choices.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tile_list.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tile_sums.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_alone.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_call.rs",  # all inside verus!: holds kernel_adds_the_experts, which is believed of a pinned kernel: guarded by its sign, not by this count; the rest is proofs
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_fillings.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_known.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_made.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_sum.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/tiled_value.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/experts/weights.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/feed.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/first_entries.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/first_entries_text.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fitting.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/floats.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/for_some.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts/count.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts/cut.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts/lines.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts/search.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts/sums.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/fronts/whole.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/gated.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/gelu.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/given_bits.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/greedy.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/greedy_parts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/hyper.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/hyper_levels.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/hyper_weights.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/indices.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/joins.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/kept_bytes.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/known_kernels.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/known_windows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/last_pages.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/last_pages_text.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/last_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/last_rows_behind.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/last_rows_text.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/latent_pairs.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/latent_store.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/listed_places.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/lists.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/lists_by.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/lookup.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/low_words.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/lying_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/member_list.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/module.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/moves.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/named_text.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/norm.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/not_held.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/one_group.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/one_head.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/operators.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/outputs.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/own_run.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/own_sums.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/paged_port.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/paged_view.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/pages_shown.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/part_counted.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/part_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/picked.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/places_by_counts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/places_of_truths.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/plus_one.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/ports.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/product.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rank_lines.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/read_as.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/recurrent_call.rs",  # all inside verus!: holds kernel_keeps_the_other_memories, kernel_moves_the_inputs, kernel_leaves_the_memories, kernel_reads_the_memories and kernel_does_the_step, which are believed of a pinned kernel: guarded by their sign, not by this count; the rest is words
+  "std/lowerings/stablehlo/src/proofs/recurrent_fillings.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/recurrent_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/recurrent_step.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/request_found.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rms_scale.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rotate.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rotate_pairs.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounded_node.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding.rs",  # all inside verus!: words alone
+  "std/lowerings/stablehlo/src/proofs/rounding/codes.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/groups.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/parts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/quarters.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/reals.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/row.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/scales.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rounding/text.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/row_store.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/row_store_calls.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/row_store_ends.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/row_store_lines.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/row_store_pages.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/row_store_pairs.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rows_left.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rows_output.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rows_stand.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/rows_table.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/scale.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/scaled.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/scaled_port.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/scaled_view.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/scaled_weight.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_entries.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_index.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_index_behind.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_list.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_members.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_places.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_scores.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/search_told.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/shared_out.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/shared_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/sorting.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/starts.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/store.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/store_once.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/stored.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/storing_call.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/storing_reads.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/sums.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text.rs",  # the names of those below
+  "std/lowerings/stablehlo/src/proofs/text/abbreviations.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/cut.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/file_lines.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/follows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/follows_runs.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/follows_steps.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/follows_values.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/fractions.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/lines.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/lines_run.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/lists.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/names.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/numbers.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/operations.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/own_unread.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/run_values.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/text/whole.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/tied_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/truth_words.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/unknown_filled.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/unrotate_pairs.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/window_owed.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/windowed_call.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/windowed_storing.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/within_rows.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/proofs/words.rs",  # all inside verus!: proofs alone
+  "std/lowerings/stablehlo/src/text/one_reader.rs",  # all inside verus!: a yes of clamps_have_one_reader is proved to mean clamps_read_once; it writes no text and nobody believes a word of it
   "support/sha256/src/digest/compute.rs",  # all inside verus!: the code of SHA-256, proved against the definition in digest.rs
   "support/sha256/src/digest/compute/lanes.rs",  # all inside verus!: the same for eight messages side by side, proved against the same definition
 ]

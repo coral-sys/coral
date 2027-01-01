@@ -3,6 +3,8 @@
     not(verus_keep_ghost),
     allow(unused_imports, reason = "proofs: plain cargo erases what reads them")
 )]
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::item_isolation::item_takes_from;
 use coral_spec::execution::kernel_contract::*;
 use coral_spec::model::eval::*;
 #[cfg(verus_keep_ghost)]
@@ -11,6 +13,12 @@ use crate::execution::memory::*;
 use coral_spec::execution::memory::*;
 use crate::execution::miss::*;
 use coral_spec::execution::memory::View; // explicit: vstd's prelude also exports a `View` trait
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::known::*;
+#[cfg(verus_keep_ghost)]
+use vstd::arithmetic::mul::{
+    lemma_mul_inequality, lemma_mul_is_commutative, lemma_mul_nonnegative, lemma_mul_unary_negation,
+};
 use vstd::prelude::*;
 
 pub mod elem_point;
@@ -18,7 +26,10 @@ pub mod miss;
 pub mod named;
 pub mod piece;
 mod carry_controls;
+pub(crate) mod ends_group;
 mod ends_controls;
+mod extended_blocks;
+mod extended_controls;
 mod port_controls;
 pub(crate) mod unit_step_proof;
 pub use taken::TakenFrom;
@@ -308,16 +319,59 @@ pub open spec fn input_has_fault(
         })
 }
 
-/// Where operand `o` of item `i` takes its value.
-pub closed spec fn taken_from(
+/// Member `j` of port `p` at item `i` is a value that is a `Fault` in `env`.
+pub closed spec fn member_has_fault(r: UnitRun, i: int, p: int, j: int) -> bool {
+    match member_id(entry(r.ev), r.ev.args, r.names, r.b.inputs[p], i, j) {
+        Some(id) => r.env.contains_key(id) && r.env[id] is Fault,
+        None => false,
+    }
+}
+
+/// How many tensors operand `o` of item `i` stands for.
+pub closed spec fn taken_count(k: KernelContract, args: Args, m: Mem, i: int, o: Operand) -> int {
+    match o {
+        Operand::Input(p) => member_count(m, args, k.inputs[p as int], i),
+        Operand::Body(_) => 1,
+        Operand::Carry { init, body: _, cont } => if carry_eval(
+            m,
+            args,
+            k,
+            init,
+            cont,
+            i,
+        ) matches Some(c) && c >= 0 {
+            1
+        } else {
+            member_count(m, args, k.inputs[init as int], i)
+        },
+        Operand::Extended { init, body: _, count, own } => {
+            let had = member_count(m, args, k.inputs[init as int], i);
+            match (
+                carry_eval(m, args, k, init, count, i),
+                carry_eval(m, args, k, init, own.last, i),
+            ) {
+                (Some(n), Some(_)) => if n > had {
+                    n
+                } else {
+                    had
+                },
+                _ => had,
+            }
+        },
+    }
+}
+
+/// Where operand `o` of item `i` takes its tensor `j`.
+pub closed spec fn taken_at(
     k: KernelContract,
     args: Args,
     m: Mem,
     i: int,
     o: Operand,
+    j: int,
 ) -> TakenFrom {
     match o {
-        Operand::Input(p) => TakenFrom::Port(p),
+        Operand::Input(p) => TakenFrom::Member(p, j),
         Operand::Body(c) => TakenFrom::Value(i, c),
         Operand::Carry { init, body, cont } => if carry_eval(
             m,
@@ -329,13 +383,133 @@ pub closed spec fn taken_from(
         ) matches Some(c) && c >= 0 {
             TakenFrom::Value(i - 1, body)
         } else {
-            TakenFrom::Port(init)
+            TakenFrom::Member(init, j)
+        },
+        Operand::Extended { init, body, count, own } => if j < member_count(
+            m,
+            args,
+            k.inputs[init as int],
+            i,
+        ) {
+            TakenFrom::Member(init, j)
+        } else {
+            TakenFrom::Value(
+                extended_item(
+                    carry_eval(m, args, k, init, own.last, i)->Some_0,
+                    own.every,
+                    carry_eval(m, args, k, init, count, i)->Some_0,
+                    j,
+                ),
+                body,
+            )
         },
     }
 }
 
-/// An operand stands for the value that `taken_from` names: the contract's reading (`operand_vals`)
-/// and this one agree.
+/// The terms of `up_to_reader` read the item alone, and no word.
+pub proof fn lemma_up_to_reader_form()
+    ensures
+        up_to_reader().every == 1,
+        up_to_reader().last.words.len() == 0,
+        affine_dims_below(up_to_reader().last, 1) && affine_pinned(up_to_reader().last, 1),
+{
+    reveal(up_to_reader);
+    reveal(affine_pinned);
+}
+
+/// Its last item is the reader, whatever the memory holds.
+pub proof fn lemma_up_to_reader(k: KernelContract, args: Args, m: Mem, init: nat, i: int)
+    ensures
+        up_to_reader().every == 1,
+        carry_eval(m, args, k, init, up_to_reader().last, i)
+            == match k.inputs[init as int].pin.get() {
+            None => Some(i),
+            Some(p) => match pinned_at(m, args, p, i) {
+                Some(_) => Some(i),
+                None => None,
+            },
+        },
+{
+    lemma_up_to_reader_form();
+    reveal(up_to_reader);
+    reveal(carry_eval);
+    reveal(pin_eval);
+    let a = up_to_reader().last;
+    assert forall|pt: Point| pt.len() >= 1 && pt[0] == i implies #[trigger] eval_affine(
+        m,
+        args,
+        pt,
+        a,
+    ) == Some(i) by {
+        reveal_with_fuel(sum_terms, 2);
+        reveal_with_fuel(sum_strides, 1);
+        reveal_with_fuel(sum_words, 1);
+        let ts = a.linear.terms;
+        assert(ts.len() == 1 && ts[0] == (1int, Var::Dim(DimId(0))));
+        assert(var_val(args, pt, ts[0].1) == Some(i));
+        assert(sum_terms(args, pt, ts, 1) == Some(0 + 1 * i));
+    }
+    if let Some(p) = k.inputs[init as int].pin.get() {
+        if let Some(x) = pinned_at(m, args, p, i) {
+            assert(pin_point(i, 0, x)[0] == i);
+        }
+    }
+}
+
+/// Where the count of such an operand has a value at item `i`, its last item is `i`.
+pub proof fn lemma_last_is_reader(
+    k: KernelContract,
+    args: Args,
+    m: Mem,
+    (init, count): (nat, Affine),
+    i: int,
+)
+    requires
+        carry_eval(m, args, k, init, count, i) is Some,
+    ensures
+        up_to_reader().every == 1,
+        carry_eval(m, args, k, init, up_to_reader().last, i) == Some(i),
+{
+    lemma_up_to_reader(k, args, m, init, i);
+    reveal(carry_eval);
+}
+
+/// The items of an extended operand lie from its first own member's to its last one's.
+pub proof fn lemma_items_between(last: int, every: nat, n: int, had: int, j: int)
+    requires
+        had <= j < n,
+    ensures
+        extended_item(last, every, n, had) <= extended_item(last, every, n, j) <= last,
+{
+    let (x, y, k) = (n - 1 - j, n - 1 - had, every as int);
+    lemma_mul_nonnegative(k, x);
+    lemma_mul_inequality(x, y, k);
+    lemma_mul_is_commutative(k, x);
+    lemma_mul_is_commutative(k, y);
+}
+
+/// Items at distance 1 are one after the other.
+pub proof fn lemma_one_apart(last: int, every: nat, n: int, j: int)
+    requires
+        every == 1,
+    ensures
+        extended_item(last, every, n, j) == last + 1 - n + j,
+{
+    // Once a number is the number, by both orders, on either side of 0.
+    let (x, k) = (n - 1 - j, every as int);
+    let up = if x >= 0 {
+        x
+    } else {
+        -x
+    };
+    lemma_mul_inequality(1, k, up);
+    lemma_mul_inequality(k, 1, up);
+    lemma_mul_unary_negation(k, x);
+}
+
+/// An operand stands for the tensors that `taken_at` names, one by one: the contract's reading
+/// (`operand_vals`) and this one agree. `ins` are the members that the ports decode to, as many as
+/// they count.
 pub proof fn lemma_operand_taken(
     k: KernelContract,
     ev: UnitEvent,
@@ -343,12 +517,28 @@ pub proof fn lemma_operand_taken(
     i: int,
     o: Operand,
 )
-    ensures
-        operand_vals(k, ev, ins, i, o) == (match taken_from(k, ev.args, entry(ev), i, o) {
-            TakenFrom::Value(h, c) => seq![ev.body_values[(h, c as int)]],
-            TakenFrom::Port(p) => ins[p as int],
+    requires
+        ({
+            let as_many = |p: nat|
+                ins[p as int].len() == member_count(entry(ev), ev.args, k.inputs[p as int], i);
+            match o {
+                Operand::Input(p) => as_many(p),
+                Operand::Body(_) => true,
+                Operand::Carry { init, .. } => as_many(init),
+                Operand::Extended { init, .. } => as_many(init),
+            }
         }),
+    ensures
+        operand_vals(k, ev, ins, i, o) =~= Seq::new(
+            taken_count(k, ev.args, entry(ev), i, o) as nat,
+            |j: int|
+                match taken_at(k, ev.args, entry(ev), i, o, j) {
+                    TakenFrom::Value(h, c) => ev.body_values[(h, c as int)],
+                    TakenFrom::Member(p, q) => ins[p as int][q],
+                },
+        ),
 {
+    reveal(extended_vals);
 }
 
 /// One unit as it ran, and the valuation it started from.
@@ -380,11 +570,11 @@ pub open spec fn item_out(named: bool, sem: Sem, k: KernelContract, ev: UnitEven
 
 /// **Body value `bi` of item `i` is a `Fault`**: the item leaves no number (`item_out`), or one of
 /// the node's operands is a fault (`operand_out`). An operand's value is an earlier node of the
-/// same item or any node of the item before, so this ends: the item goes down, or it stays and the
+/// same item or a node of an item before, so this ends: the item goes down, or it stays and the
 /// node does. `lemma_body_out_at` gives it for one node.
 #[verifier::opaque]
 pub closed spec fn body_out_at(named: bool, r: UnitRun, i: int, bi: int) -> bool
-    decreases i, bi, 1int,
+    decreases i, bi, 2int,
 {
     item_out(named, r.sem, r.k, r.ev, i) || exists|a: int|
         0 <= a < r.k.body[bi].args.len() && operand_out(
@@ -408,24 +598,31 @@ pub open spec fn operand_faulted(r: UnitRun, i: int, bi: int, o: Operand) -> boo
     operand_out(false, r, i, bi, o)
 }
 
-/// Operand `o` of body node `bi` is a `Fault` at item `i`: its port has a member that is one, or
-/// the body value it takes is one. A value that is not earlier in the unit counts as a fault; a
-/// checked binding has none.
+/// Operand `o` of body node `bi` is a `Fault` at item `i`: one of the tensors that it stands for is
+/// one.
 #[verifier::opaque]
 pub closed spec fn operand_out(named: bool, r: UnitRun, i: int, bi: int, o: Operand) -> bool
+    decreases i, bi, 1int,
+{
+    exists|j: int|
+        0 <= j < taken_count(r.k, r.ev.args, entry(r.ev), i, o) && taken_out(
+            named,
+            r,
+            i,
+            bi,
+            #[trigger] taken_at(r.k, r.ev.args, entry(r.ev), i, o, j),
+        )
+}
+
+/// What an operand of body node `bi` takes from `t` at item `i` is a `Fault`: the member of a port,
+/// or the body value (`lemma_taken_out`). A value that is not earlier in the unit counts as a
+/// fault; a checked binding has none.
+#[verifier::opaque]
+pub closed spec fn taken_out(named: bool, r: UnitRun, i: int, bi: int, t: TakenFrom) -> bool
     decreases i, bi, 0int,
 {
-    match taken_from(r.k, r.ev.args, entry(r.ev), i, o) {
-        TakenFrom::Port(p) => input_has_fault(
-            entry(r.ev),
-            r.ev.args,
-            r.names,
-            r.k,
-            r.b,
-            r.env,
-            i,
-            p as int,
-        ),
+    match t {
+        TakenFrom::Member(p, q) => member_has_fault(r, i, p as int, q),
         TakenFrom::Value(h, c) => if 0 <= h < i || (h == i && c < bi) {
             body_out_at(named, r, h, c as int)
         } else {
@@ -464,29 +661,37 @@ pub proof fn lemma_body_faulted_at(r: UnitRun, i: int, bi: int)
     lemma_body_out_at(false, r, i, bi);
 }
 
-/// `operand_out` at one operand: its port's fault, or the body value's that it takes.
-proof fn lemma_operand_out_at(named: bool, r: UnitRun, i: int, bi: int, o: Operand)
+/// `taken_out` for one source.
+pub(crate) proof fn lemma_taken_out(named: bool, r: UnitRun, i: int, bi: int, t: TakenFrom)
     ensures
-        operand_out(named, r, i, bi, o) == match taken_from(r.k, r.ev.args, entry(r.ev), i, o) {
-            TakenFrom::Port(p) => input_has_fault(
-                entry(r.ev),
-                r.ev.args,
-                r.names,
-                r.k,
-                r.b,
-                r.env,
-                i,
-                p as int,
+        taken_out(named, r, i, bi, t) == (match t {
+            TakenFrom::Member(p, q) => member_has_fault(r, i, p as int, q),
+            TakenFrom::Value(h, c) => (0 <= h < i || (h == i && c < bi)) ==> body_out_at(
+                named,
+                r,
+                h,
+                c as int,
             ),
-            TakenFrom::Value(h, c) => if 0 <= h < i || (h == i && c < bi) {
-                body_out_at(named, r, h, c as int)
-            } else {
-                true
-            },
-        },
+        }),
 {
     reveal(body_out_at);
+    reveal(taken_out);
+}
+
+/// `operand_out` at one operand: one of its tensors is a fault.
+pub(crate) proof fn lemma_operand_out_at(named: bool, r: UnitRun, i: int, bi: int, o: Operand)
+    ensures
+        operand_out(named, r, i, bi, o) == exists|j: int|
+            0 <= j < taken_count(r.k, r.ev.args, entry(r.ev), i, o) && taken_out(
+                named,
+                r,
+                i,
+                bi,
+                #[trigger] taken_at(r.k, r.ev.args, entry(r.ev), i, o, j),
+            ),
+{
     reveal(operand_out);
+    reveal(taken_out);
 }
 
 /// What is out where misses are named is out where none is.
@@ -513,11 +718,22 @@ pub proof fn lemma_out_less(r: UnitRun, i: int, bi: int)
             let o = r.k.body[bi].args[a];
             lemma_operand_out_at(true, r, i, bi, o);
             lemma_operand_out_at(false, r, i, bi, o);
-            if let TakenFrom::Value(h, c) = taken_from(r.k, r.ev.args, entry(r.ev), i, o) {
+            let j = choose|j: int|
+                0 <= j < taken_count(r.k, r.ev.args, entry(r.ev), i, o) && taken_out(
+                    true,
+                    r,
+                    i,
+                    bi,
+                    #[trigger] taken_at(r.k, r.ev.args, entry(r.ev), i, o, j),
+                );
+            lemma_taken_out(true, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, j));
+            lemma_taken_out(false, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, j));
+            if let TakenFrom::Value(h, c) = taken_at(r.k, r.ev.args, entry(r.ev), i, o, j) {
                 if 0 <= h < i || (h == i && c < bi) {
                     lemma_out_less(r, h, c as int);
                 }
             }
+            assert(taken_out(false, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, j)));
             assert(operand_out(false, r, i, bi, o));
         }
     }
@@ -537,25 +753,40 @@ pub proof fn lemma_input_faulted(r: UnitRun, i: int, bi: int, p: nat)
             p as int,
         ),
 {
-    reveal(operand_out);
+    let o = Operand::Input(p);
+    let (m, args, t) = (entry(r.ev), r.ev.args, r.b.inputs[p as int]);
+    let n = member_count(m, args, r.k.inputs[p as int], i);
+    lemma_operand_out_at(false, r, i, bi, o);
+    if operand_out(false, r, i, bi, o) {
+        let j = choose|j: int|
+            0 <= j < taken_count(r.k, args, m, i, o) && taken_out(
+                false,
+                r,
+                i,
+                bi,
+                #[trigger] taken_at(r.k, r.ev.args, entry(r.ev), i, o, j),
+            );
+        lemma_taken_out(false, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, j));
+        assert(member_id(m, args, r.names, t, i, j) is Some);
+    }
+    if input_has_fault(m, args, r.names, r.k, r.b, r.env, i, p as int) {
+        let j = choose|j: int|
+            #![trigger member_id(m, args, r.names, t, i, j)]
+            0 <= j < n && (match member_id(m, args, r.names, t, i, j) {
+                Some(id) => r.env.contains_key(id) && r.env[id] is Fault,
+                None => false,
+            });
+        lemma_taken_out(false, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, j));
+        assert(taken_out(false, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, j)));
+    }
 }
 
-/// Item `i` goes on from no other: each carry operand reads its port there.
+/// **The items `from..=i` take nothing from an item before `from`**: what one of them reads of
+/// another item's values is of these items.
 #[verifier::opaque]
-pub open spec fn starts_here(k: KernelContract, ev: UnitEvent, i: int) -> bool {
-    forall|bi: int, a: int|
-        #![trigger k.body[bi].args[a]]
-        0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() ==> match k.body[bi].args[a] {
-            Operand::Carry { init, cont, .. } => !(carry_eval(
-                entry(ev),
-                ev.args,
-                k,
-                init,
-                cont,
-                i,
-            ) matches Some(c) && c >= 0),
-            Operand::Input(_) | Operand::Body(_) => true,
-        }
+pub open spec fn run_closed(k: KernelContract, ev: UnitEvent, from: int, i: int) -> bool {
+    forall|h: int, g: int|
+        from <= h <= i && #[trigger] item_takes_from(k, ev.args, entry(ev), h, g) ==> from <= g
 }
 
 /// Items `from..=i` have nothing wrong of their own: each neither faulted nor missed, and has no
@@ -577,11 +808,12 @@ pub open spec fn items_sound(r: UnitRun, from: int, i: int) -> bool {
         )
 }
 
-/// Item `i` and the items it goes on from, back to `from`, which goes on from no other, have
-/// nothing wrong of their own. For a contract without carry operands `from == i` serves every item.
+/// Item `i` and the items it takes values from, back to `from`, which take from none before it,
+/// have nothing wrong of their own. For a contract whose operands take from no other item
+/// `from == i` serves every item.
 #[verifier::opaque]
 pub open spec fn run_sound(r: UnitRun, from: int, i: int) -> bool {
-    starts_here(r.k, r.ev, from) && items_sound(r, from, i)
+    run_closed(r.k, r.ev, from, i) && items_sound(r, from, i)
 }
 
 /// What a sound run says of one of its items.
@@ -967,6 +1199,65 @@ pub proof fn lemma_unit_step(
     lemma_explains_unnamed(w, faults, extend(w, u, k, ev, names, env0));
 }
 
+/// **The unit step over values of which nobody says how they came about** (`known`): each new value
+/// is locally valid against `faults`, and the outputs hold at exit. The values that were there
+/// before stay what they were, and nothing is said of how good they are.
+pub proof fn lemma_unit_step_known(
+    w: EvaluationContext,
+    u: Unit,
+    k: KernelContract,
+    ev: UnitEvent,
+    names: Names,
+    faults: ISet<ValueId>,
+    env0: Env,
+)
+    requires
+        event_chain_ok(ev),
+        binding_ok(w, k, u.binding, ev.args, names, entry(ev)),
+        words_stable(k, u.binding, ev),
+        meets_frame(k, w.codecs, ev),
+        all_int_pre(k, ev),
+        known(w, env0),
+        inputs_hold(w.codecs, entry(ev), ev.args, names, k, u.binding, env0),
+        fresh(env0, k, u.binding, ev, names),
+        unit_taint(sem_of(w), k, u.binding, ev, names).subset_of(faults),
+    ensures
+        env0.submap_of(extend(w, u, k, ev, names, env0)),
+        forall|id: ValueId| #[trigger]
+            extend(w, u, k, ev, names, env0).contains_key(id) <==> env0.contains_key(id) || defines(
+                k,
+                u.binding,
+                ev,
+                names,
+                id,
+            ),
+        forall|id: ValueId| #[trigger]
+            defines(k, u.binding, ev, names, id) ==> node_ok(
+                w,
+                faults,
+                extend(w, u, k, ev, names, env0),
+                id,
+            ),
+        outputs_hold(
+            w.codecs,
+            exit(ev),
+            ev.args,
+            names,
+            k,
+            u.binding,
+            extend(w, u, k, ev, names, env0),
+        ),
+{
+    let mk = Marks { faults, misses: ISet::empty() };
+    unit_step_proof::unit_step::lemma_unit_step_known_proof(
+        false,
+        w,
+        RanUnit { u, k, ev, names },
+        mk,
+        env0,
+    );
+}
+
 /// Every padding-step member of every port of a unit is in `env` (a padding value is stored
 /// nowhere; the run's valuation names it from the start).
 pub open spec fn pad_members_present(
@@ -1150,11 +1441,11 @@ mod taken {
 
     verus! {
 
-/// Where an operand takes its value at one item: a port, or a body value of the same item or of the
-/// one before.
+/// Where one tensor of an operand comes from at one item: a member of a port, or a body value of
+/// the same item or of one before it.
 pub enum TakenFrom {
-    /// The members of this port.
-    Port(nat),
+    /// Member `.1` of port `.0` at the item.
+    Member(nat, int),
     /// The value of body node `.1` at item `.0`.
     Value(int, nat),
 }

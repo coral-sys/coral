@@ -1,0 +1,8 @@
+# Control: a join lays its inputs one behind the other from the last to the first. Verus refuses as_lines, which hands them on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-concat-inputs-in-reverse"]
+site = "std/lowerings/stablehlo/src/emit/dense/moves.rs::as_lines"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-concat-inputs-in-reverse".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "as_lines"
+replace = 'parts.push(part);'
+with = 'parts.insert(0, part);'

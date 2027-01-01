@@ -1,0 +1,8 @@
+# Control: A row that is not of a group sees all the same the entries whose bits it has. Verus refuses by_truths.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-truths-of-rows-that-do-not-count"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::by_truths"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-truths-of-rows-that-do-not-count".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "by_truths"
+replace = 'b.select(counts, on, no)?'
+with = 'b.select(on, on, no)?'

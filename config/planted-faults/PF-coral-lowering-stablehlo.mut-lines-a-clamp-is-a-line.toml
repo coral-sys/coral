@@ -1,0 +1,8 @@
+# Control: A text may have a clamp by itself as a line. Verus refuses lemma_no_line_reads_own.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-a-clamp-is-a-line"]
+site = "std/lowerings/stablehlo/src/proofs/text/own_unread.rs::lemma_no_line_reads_own"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-a-clamp-is-a-line".edit]]
+file = "std/lowerings/stablehlo/src/meaning/text.rs"
+fn = "step_writes"
+replace = 'Operation::Front { .. } => false,'
+with = 'Operation::Front { .. } => true,'

@@ -1,0 +1,8 @@
+# Control: the sum may take one chip's part of the experts twice and leave another's out. Verus refuses check_all_members.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-check-part-of-any-chip"]
+site = "std/lowerings/stablehlo/src/checked/routed/node.rs::check_all_members"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-check-part-of-any-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/routed/node.rs"
+fn = "check_all_members"
+replace = 'x.who.nodes[j as usize].chip != p as u64 || '
+with = ''

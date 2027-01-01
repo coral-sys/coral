@@ -1,0 +1,5142 @@
+{
+ "format": "coral-tpu-calls/1",
+ "calls": [
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r1024q256m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r1024q256m512p20480x8_bf16_v6e.mlir",
+   "sha256": "6a853bc3e5d53ca105c1247801149999657a3cb05756b42129ff65f47287e7f4",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r1024q32m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r1024q32m512p20480x8_bf16_v6e.mlir",
+   "sha256": "7949164ef7072a930495c91068b09d96fc18b8bca514a310a93f511f8c2cdf1d",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r128q128m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r128q128m512p20480x8_bf16_v6e.mlir",
+   "sha256": "edaedb975e10d25665b67037cf03123225d1e0f2fa3f2b319c95baa003b2189b",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      128,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      129
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      128,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      128,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      128,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r2048q256m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r2048q256m512p20480x8_bf16_v6e.mlir",
+   "sha256": "8ec07ca212f9a3a9cb09caebf4ff97ff84dc6a888f6aedd6ee5ca5394084a632",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      2048,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      2048,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      2048,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r2048q32m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r2048q32m512p20480x8_bf16_v6e.mlir",
+   "sha256": "3e60d570662a457c7221f324f020804c248285ab20bcd6599c3ec2d3d3d19f47",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      2048,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      2048,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      2048,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r256q256m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r256q256m512p20480x8_bf16_v6e.mlir",
+   "sha256": "c67335dcf89cd1ef4c7279033290e14e45bc955294a3da80b455cd74c4e1191b",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      256,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      256,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      256,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r32q32m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r32q32m512p20480x8_bf16_v6e.mlir",
+   "sha256": "9fd912a2a0803ea9a21e310c553929f4db657cb8a95683858b0e529d1edd4b4d",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      32,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      32,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      32,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r512q256m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r512q256m512p20480x8_bf16_v6e.mlir",
+   "sha256": "6248898975d162b19b0d14ae5b1bb56fbbad1aae7579c828e6fc43a254b46272",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      512,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      512,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      512,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r512q32m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r512q32m512p20480x8_bf16_v6e.mlir",
+   "sha256": "886e38adef2c84bf801731d57de86995c026d439440af43c2bd6cb404a037b1a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      512,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      512,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      512,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_part",
+   "name": "attend_latent_part_h16n128e64l512v128_c256r64q64m512p20480x8_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_part_h16n128e64l512v128_c256r64q64m512p20480x8_bf16_v6e.mlir",
+   "sha256": "4879409b304b89c69895763580e5b7f4814e43ea76405dae5dc7c9100c6a86b7",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      16,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      4096,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2560,
+      128,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": []
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      64,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      64,
+      16
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      64,
+      16,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_read",
+   "name": "attend_latent_read_h2n128e64l512v128_c128r32q32m1024p5120_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_read_h2n128e64l512v128_c128r32q32m1024p5120_bf16_v6e.mlir",
+   "sha256": "081974377d74dfe672d9b0bc51177619158a8c82bf6900d620ac72bfaf30499d",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      2,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      5120,
+      64,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_latent_read",
+   "name": "attend_latent_read_h2n128e64l512v128_c128r512q32m1024p5120_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_latent_read_h2n128e64l512v128_c128r512q32m1024p5120_bf16_v6e.mlir",
+   "sha256": "01ddf38ac0cb74af838e20003c3c664d9a01066f8827aadf772ebc2583ad6f94",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      192
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      512
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      5120,
+      64,
+      2,
+      640
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "gain": [
+     1419538855528081,
+     1125899906842624
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g1d128_c256r1024q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g1d128_c256r1024q32m512p6400_bf16_v6e.mlir",
+   "sha256": "649ff6232d13f4b5289474f0c8003c59f0322179e64fb41af7e08ea2735eb6b6",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      1,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      1,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g1d128_c256r2048q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g1d128_c256r2048q32m512p6400_bf16_v6e.mlir",
+   "sha256": "d097ad2194cc650fe6eb0c2a7560f1838bd25f2cb773f56c91358e3ea1bc3cf5",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      1,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      1,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g1d128_c256r512q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g1d128_c256r512q32m512p6400_bf16_v6e.mlir",
+   "sha256": "7bea10d520e11d32aa1ca220b477422437bb6f00cfd34f84455b9769c24c0a7a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      1,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      1,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r1024q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r1024q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "98cc4b620e65e015f19ef167ff64806da9ea10a914fd27354073aa8ef14d6a82",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "0016af88830d376325582c4ae01636d00346ecd9e6daf2424c55b53edd5ad73b",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r128q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r128q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "5f8d851f3b6753bd22d5e4853a2d14c726f9ba5f976e535562ebdd8b2f62a46d",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r128q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r128q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "83703f16ea3d3a9fc5e386e4998f807614c035e703fb7768bbdbaf0bec9297d9",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r256q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r256q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "fb93fd257fc42ea23d496094b5983068a530b59db5f2f160a0df234f41db22ce",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r256q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r256q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "a041db3d98e4a76b0c7a0a9e0cfc54acad9bf9923963839a277cae8cee07d7df",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r512q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r512q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "730c5f638e6bb347e128035474c851fd05de4bdc97cba174e9e7d9ca778f3a7e",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged",
+   "name": "attend_paged_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "6322b8369e80769faecf9ffee570c8e0db0ab7d326e23f0b4bed4b7940dd0b0f",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h2g1d256_c128r32q32m64p1536_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h2g1d256_c128r32q32m64p1536_bf16_v5e.mlir",
+   "sha256": "df403e6c27e4615e11a10bdcb675f8a2f735d06ca540c349e31a6caa0465d932",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1536,
+      128,
+      1,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      2,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     256
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h2g1d256_c128r32q32m64p2048_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h2g1d256_c128r32q32m64p2048_bf16_v5e.mlir",
+   "sha256": "35dc35ec02e8b5e5fc9d9fed1e80e3bde705070ce36c67b30eeb4d41ce9186d6",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2048,
+      128,
+      1,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      2,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     256
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h2g1d256_c128r512q32m64p1536_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h2g1d256_c128r512q32m64p1536_bf16_v5e.mlir",
+   "sha256": "c9aa1339adec7a14bfbc1ce5013989f47737f182313f2e6327f87c22a0f8738a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1536,
+      128,
+      1,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     256
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h2g1d256_c128r512q32m64p2048_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h2g1d256_c128r512q32m64p2048_bf16_v5e.mlir",
+   "sha256": "04637d597f5785c1973a4dd7434e94e060fcc26fc2bd68b5f6cd8e6f7e88339b",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2048,
+      128,
+      1,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      2,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     256
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c128r32q32m64p2048_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h4g1d128_c128r32q32m64p2048_bf16_v5e.mlir",
+   "sha256": "8bf988c184ce0f362b27cad92f148573b7a33e3edab4219e6d198dcaceaca7ac",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2048,
+      128,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c128r512q32m64p2048_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h4g1d128_c128r512q32m64p2048_bf16_v5e.mlir",
+   "sha256": "875308d0f3006e5896d89a01156f71476a8b9e4e011286b7e1da65911080f579",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      2048,
+      128,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r1024q256m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r1024q256m512p6400_bf16_v6e.mlir",
+   "sha256": "15483b1b6b347ea744caba8d9890c3f3567955d1b80310b9bddbf7befc6f7592",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r1024q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r1024q32m512p6400_bf16_v6e.mlir",
+   "sha256": "6538e79a5dc92776378dfaff1228b4ac0bf4da625f4cd2eb69d4b5751ff426e1",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r128q128m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r128q128m512p6400_bf16_v6e.mlir",
+   "sha256": "a7b2e32d43c1ee3cad1e6dc680c17ec66236789e434e54076af7171d7c8c98e8",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      128,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      129
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r2048q256m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r2048q256m512p6400_bf16_v6e.mlir",
+   "sha256": "0f22ee6046094036330d799c6efeaae099bc89ee14df673a11d5d04ed0293800",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r2048q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r2048q32m512p6400_bf16_v6e.mlir",
+   "sha256": "e6f255d717f6b5a473864c7908d8f1e50d146d21ef8080ecd7416f0244d2094a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      2048,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r256q256m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r256q256m512p6400_bf16_v6e.mlir",
+   "sha256": "8efd162a950456edfd407f47c496b4ada3c03dd0db104df7cb66206b1a012417",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r256q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r256q32m512p6400_bf16_v6e.mlir",
+   "sha256": "45c78b5cc248a2b4d7ef0ce78d28a828bc99a524f62ad295092eb55c5c717bd1",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r32q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r32q32m512p6400_bf16_v6e.mlir",
+   "sha256": "844e7303cc835fd2917f9995eec1998369aa269e582bf591962b2c8fda7ca6c7",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r512q256m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r512q256m512p6400_bf16_v6e.mlir",
+   "sha256": "2ef9c2a26aee4518139f36afdd2f0460449695795ba109f8087edc280e1ab61f",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      257
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r512q32m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r512q32m512p6400_bf16_v6e.mlir",
+   "sha256": "156a49c0b3aaf756367f37b11739987664d46fe250750b6b67ec5c9097f9ffe8",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g1d128_c256r64q64m512p6400_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g1d128_c256r64q64m512p6400_bf16_v6e.mlir",
+   "sha256": "8e9413342053b91835a5d95d74ee0ee64a0780e84af05cca26fceb5733b3856b",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6400,
+      256,
+      1,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      512
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     128
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r1024q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r1024q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "e1e4803265b3dc56ac27585b18255fe6e93de20590558716c4519fe139ca0795",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r1024q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r1024q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "48e051d0a11b5448429b93d1b3d847787c0c26c59565a02118ecbf51ee976a1a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "03819e2bb81277df8483a83de01869fc41c2b507e8d8c6e41b822e0e8a058e8f",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r128q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r128q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "26b2eecf5c220db3cbf9f116737c18ea6b6435810e327e60cc76e4941c5c3b32",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r128q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r128q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "6a962ee14d3d86842374466c7024a71055a23107447bf0753d2db043ded241b4",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r128q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r128q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "88aebf55512c420b29a474df81e613b445dc59350bacb93d8298d83b82565c9c",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      128,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r256q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r256q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "47fa7ee20b9aacf7c14839fc1fb28520c190551389f6cd3499c2ea0873415ee9",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r256q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r256q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "eaa9d7bed2ea74b9af350f63bb73a89e7e63608ad4ffcc641872079d1c6ab839",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r256q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r256q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "800e20857bf6a9fb76f8fd17bbcbf00767ef592636ef610fd908830760d39273",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      256,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r32q32m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r32q32m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "d5597a7b0450a70090d5d0c00d5166bb687dc4c9a5691d6434889d9727bbb03b",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r32q32m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r32q32m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "6bd3fd6ff71db4098635a41a0edaef6a87fced339a2b13903ec95defcfe84aed",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r32q32m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r32q32m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "ba12ae4d1c9b562651ac81e63d84b4161a59e528dec93cd1a1a76305c215ca46",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r512q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r512q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "52bf08ebb695864e4d3c5aad4e9f98f1c99a34af6758579ce34ab7a8aa7d1dba",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r512q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r512q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "6a223f35567968082046fd1f6190265ed00be6d6722c9c23f02d402ee71bb852",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "7c12d41fe1f683830054dfcd8649927ec8a5fa606e6e6cbca7d7c10fb62f01fe",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r64q64m1024p11264s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r64q64m1024p11264s168_bf16_v6e.mlir",
+   "sha256": "93453834ca31334e59596c9984a8b3d60d138fa6f40612b81f51e7d5c031181e",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      11264,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r64q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r64q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "7fa85225f98402414dd8133dfbeaf1d7a371a6139e2dc1b796015670cc268692",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h4g2d128_c128r64q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_paged_read_h4g2d128_c128r64q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "c7fd7bee40697ce251bd9e19ded761bfdb9e3c5150ae903e079840b17407c7fd",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      64,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h8g1d256_c128r32q32m64p1024_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h8g1d256_c128r32q32m64p1024_bf16_v5e.mlir",
+   "sha256": "39c85e5e47704d1067ffbb924b6602c4c446420072a2d38118d326b81efdd3b8",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      8,
+      256
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1024,
+      128,
+      1,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      8,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     256
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_paged_read",
+   "name": "attend_paged_read_h8g1d256_c128r512q32m64p1024_bf16_v5e",
+   "generation": "v5e",
+   "file": "attend_paged_read_h8g1d256_c128r512q32m64p1024_bf16_v5e.mlir",
+   "sha256": "ae62d944a3063fcb121d555091dbcb2f4deaa6860f365e8de0461e7b445ea64a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      8,
+      256
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1024,
+      128,
+      1,
+      2,
+      256
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32,
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      33
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      8,
+      256
+     ]
+    }
+   ],
+   "constants": {
+    "score_scale_squared": [
+     1,
+     256
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_runs_read",
+   "name": "attend_runs_read_h4g2d128_c128r1024q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_runs_read_h4g2d128_c128r1024q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "4d6bc6c0a32262d74a94205edfdf15f79902c5eb2222c1be47cdd1566042c1a7",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      1024
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_runs_read",
+   "name": "attend_runs_read_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_runs_read_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "056850450231d002cd97d969fec6f6c5eb4a60e56740e8ce3e87fbae1fe233c0",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      1024
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_runs_read",
+   "name": "attend_runs_read_h4g2d128_c128r512q64m1024p6144s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_runs_read_h4g2d128_c128r512q64m1024p6144s168_bf16_v6e.mlir",
+   "sha256": "f054ec1a2dc094f35cd6dce3379220c94f998835cf70a07edc5d31d1b3292c6a",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      6144,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      1024
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      512
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     0,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "attend_runs_read",
+   "name": "attend_runs_read_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e",
+   "generation": "v6e",
+   "file": "attend_runs_read_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e.mlir",
+   "sha256": "aef158264630a9d37845be6bd716d56475a4b8cd241a7e107676c05e0ae46ffa",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    },
+    {
+     "dtype": "ui16",
+     "shape": [
+      1408,
+      128,
+      2,
+      2,
+      128
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64,
+      32
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      64
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      65
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      512
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      512,
+      4,
+      128
+     ]
+    }
+   ],
+   "constants": {
+    "keys_before_values": [
+     1,
+     1
+    ],
+    "score_scale_squared": [
+     1,
+     168
+    ],
+    "window": [
+     1024,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "experts_tiled",
+   "name": "experts_tiled_e32k6r1024t64p4_fp4_v6e",
+   "generation": "v6e",
+   "file": "experts_tiled_e32k6r1024t64p4_fp4_v6e.mlir",
+   "sha256": "44ccdf97cce1ac1217073205210441064095c22138b18469cedd25c51911f740",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      1024,
+      4096
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      6144
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      129
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      129
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      129
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      6144
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      2,
+      2048,
+      2048
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      2,
+      2048,
+      128
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      4096,
+      1024
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      4096,
+      64
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      1024,
+      4096
+     ]
+    }
+   ],
+   "constants": {
+    "group": [
+     128,
+     1
+    ],
+    "limit": [
+     10,
+     1
+    ],
+    "parts": [
+     4,
+     1
+    ],
+    "pieces": [
+     2,
+     1
+    ],
+    "scale_high": [
+     140,
+     1
+    ],
+    "scale_low": [
+     114,
+     1
+    ],
+    "tenths_in_least_between": [
+     30,
+     1
+    ],
+    "tile": [
+     64,
+     1
+    ]
+   },
+   "returned": []
+  },
+  {
+   "role": "experts_tiled",
+   "name": "experts_tiled_e32k6r32t64p4_fp4_v6e",
+   "generation": "v6e",
+   "file": "experts_tiled_e32k6r32t64p4_fp4_v6e.mlir",
+   "sha256": "a1f248a156b10d700ab7a72cb340393ccabac84f4624b242e68d82aacc7a3245",
+   "inputs": [
+    {
+     "dtype": "bf16",
+     "shape": [
+      32,
+      4096
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      192
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      36
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      36
+     ]
+    },
+    {
+     "dtype": "i32",
+     "shape": [
+      36
+     ]
+    },
+    {
+     "dtype": "f32",
+     "shape": [
+      192
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      2,
+      2048,
+      2048
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      2,
+      2048,
+      128
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      4096,
+      1024
+     ]
+    },
+    {
+     "dtype": "ui8",
+     "shape": [
+      32,
+      4096,
+      64
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "dtype": "f32",
+     "shape": [
+      32,
+      4096
+     ]
+    }
+   ],
+   "constants": {
+    "group": [
+     128,
+     1
+    ],
+    "limit": [
+     10,
+     1
+    ],
+    "parts": [
+     4,
+     1
+    ],
+    "pieces": [
+     2,
+     1
+    ],
+    "scale_high": [
+     140,
+     1
+    ],
+    "scale_low": [
+     114,
+     1
+    ],
+    "tenths_in_least_between": [
+     30,
+     1
+    ],
+    "tile": [
+     64,
+     1
+    ]
+   },
+   "returned": []
+  }
+ ]
+}

@@ -32,7 +32,7 @@ use coral_spec::execution::memory::View; // explicit: vstd's prelude also export
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::*;
 #[cfg(verus_keep_ghost)]
-use crate::execution::kernel_contract::piece::lemma_carry_moves;
+use crate::execution::kernel_contract::piece::{lemma_carry_moves, lemma_extended_moves};
 #[cfg(verus_keep_ghost)]
 use crate::optimization::eval::{lemma_filter_same, lemma_group_member};
 #[cfg(verus_keep_ghost)]
@@ -166,8 +166,8 @@ proof fn lemma_window_below(d: StepGraph, n: nat, s: StepId, w: DepWindow, j: in
     }
 }
 
-/// A carry operand of an item whose step is below the prefix's length reads the same members in the
-/// prefix.
+/// A carry or an extended operand of an item whose step is below the prefix's length reads the same
+/// members in the prefix.
 proof fn lemma_carry_prefix(
     w0: EvaluationContext,
     w1: EvaluationContext,
@@ -193,6 +193,15 @@ proof fn lemma_carry_prefix(
                 init,
                 cont,
             ),
+        forall|o: Operand| #[trigger]
+            extended_members_exact(w1, gi, k, b, x, o) ==> extended_members_exact(
+                w0,
+                gi,
+                k,
+                b,
+                x,
+                o,
+            ),
 {
     lemma_window_prefix(w0.step_graph, w1.step_graph, n, x.s, gi.window);
     assert forall|d: nat| #[trigger]
@@ -205,6 +214,7 @@ proof fn lemma_carry_prefix(
         lemma_ancestor_prefix(w0.step_graph, w1.step_graph, n, x.s, gi.window.edge, d);
     }
     lemma_carry_moves(w1, w0, gi, k, b, x);
+    lemma_extended_moves(w1, w0, gi, k, b, x);
 }
 
 /// A value at a step below the prefix's length has the same inputs in the prefix.

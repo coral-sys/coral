@@ -1,0 +1,10 @@
+# Control: the lemma says it of one row more than the text has. Verus refuses lemma_every_row.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-one-too-many"]
+site = "std/lowerings/stablehlo/src/checked/fed.rs::lemma_every_row"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-one-too-many".edit]]
+file = "std/lowerings/stablehlo/src/checked/fed.rs"
+fn = "lemma_every_row"
+replace = '''        tokens_in_every_row(u, m, vocab, rows as int),
+'''
+with = '''        tokens_in_every_row(u, m, vocab, rows as int + 1),
+'''

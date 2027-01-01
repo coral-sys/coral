@@ -1,0 +1,8 @@
+# Control: a text that finds the largest logit alone is taken without the contract's word that nobody draws. Verus refuses check_cold.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-greedy-by-the-walks-word"]
+site = "std/lowerings/stablehlo/src/checked/cold.rs::check_cold"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-greedy-by-the-walks-word".edit]]
+file = "std/lowerings/stablehlo/src/checked/cold.rs"
+fn = "check_cold"
+replace = 'if !as_bits || !is_said(asked.facts, &w, &asked.contract.items.linear, Side::Below(1)) {'
+with = 'if !as_bits {'

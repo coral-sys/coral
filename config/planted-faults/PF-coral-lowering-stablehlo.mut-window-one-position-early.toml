@@ -1,0 +1,8 @@
+# Control: A row sees one position more than its window has. Verus refuses lemma_first_seen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-one-position-early"]
+site = "std/lowerings/stablehlo/src/proofs/listed_place.rs::lemma_first_seen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-one-position-early".edit]]
+file = "std/lowerings/stablehlo/src/proofs/listed_place.rs"
+fn = "window_from"
+replace = 'at + 1 - size'
+with = 'at - size'

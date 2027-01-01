@@ -1,0 +1,8 @@
+# Control: a unit may go on over the reader's group though its tokens are not each alone in their group (lemma_extended_key).
+[planted_features.expect."PF-coral-runtime-execution.mut-goes-on-not-alone"]
+site = "runtime/execution/src/session/names/extends.rs::lemma_extended_key"
+[[planted_features.expect."PF-coral-runtime-execution.mut-goes-on-not-alone".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "goes_on_window"
+replace = 'steps_alone(b) && '
+with = ''

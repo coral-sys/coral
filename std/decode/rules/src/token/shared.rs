@@ -6,7 +6,7 @@
 //! - `max_new`: one word, how many tokens it asks for
 //! - `stop`: its stop tokens, any number of words; absent means none
 //! - `sampling`: four words, temperature, top-k as i32, and top-p and min-p, with every number but
-//!   top-k as f32 bits; a positive min-p below the smallest normal f32 is refused
+//!   top-k as f32 bits; a positive temperature or min-p below the smallest normal f32 is refused
 //! - `seed`: two words, the low and high halves of the random stream's number; absent means that
 //!   the number drawn by the engine is used
 #[cfg(verus_keep_ghost)]
@@ -53,13 +53,14 @@ pub closed spec fn u32_words(t: TensorDataV, n: Option<nat>) -> bool {
     &&& forall|i: int| 0 <= i < t.count() ==> 0 <= #[trigger] t.words()[i] <= u32::MAX
 }
 
-/// The request has a prompt, its budget (one word), its sampling settings (four words, min-p not a
-/// positive subnormal) and, if it names them, well-formed stop tokens and a well-formed seed (two
-/// words).
+/// The request has a prompt, its budget (one word), its sampling settings (four words, neither the
+/// temperature nor min-p a positive subnormal) and, if it names them, well-formed stop tokens and a
+/// well-formed seed (two words).
 pub closed spec fn params_ok(q: ReqInput) -> bool {
     &&& has_nonempty_prompt(q)
     &&& q.param("max_new"@) matches Some(t) && u32_words(t, Some(1))
-    &&& q.param("sampling"@) matches Some(t) && u32_words(t, Some(4)) && !subnormal(t.words()[3])
+    &&& q.param("sampling"@) matches Some(t) && u32_words(t, Some(4)) && !subnormal(t.words()[0])
+        && !subnormal(t.words()[3])
     &&& q.param("stop"@) matches Some(t) ==> u32_words(t, None)
     &&& q.param("seed"@) matches Some(t) ==> u32_words(t, Some(2))
 }
@@ -106,7 +107,9 @@ pub open spec fn token_or_placeholder(t: TensorDataV, vocab: nat, l: LinksV) -> 
 }
 
 /// The f32 bits `b` are a positive subnormal. `Sample` states min-p up to a relative band, which
-/// does not cover a min-p that small.
+/// does not cover a min-p that small. A temperature that small is refused since the devices do not
+/// read it alike: the GPUs' sampler divides by it as it is, the TPU's by the smallest normal
+/// number.
 pub closed spec fn subnormal(b: int) -> bool {
     1 <= b < 0x80_0000
 }
@@ -185,9 +188,10 @@ pub fn params_check(q: &Request) -> (b: bool)
     };
     let sampling = match q.param("sampling") {
         Some(t) => u32_words_check(&t, 4, false) && match t.words() {
-            Some(w) => match w.word(3) {
-                Some(m) => m == 0 || m >= 0x80_0000,
-                None => false,
+            Some(w) => match (w.word(0), w.word(3)) {
+                (Some(temperature), Some(min_p)) => (temperature == 0 || temperature >= 0x80_0000)
+                    && (min_p == 0 || min_p >= 0x80_0000),
+                _ => false,
             },
             None => false,
         },
@@ -346,6 +350,16 @@ proof fn lemma_cut_full(ws: Seq<int>, stop: Seq<int>, budget: nat)
     if ws.len() > 0 && budget > 0 && !stop.contains(ws[0]) {
         lemma_cut_full(ws.drop_first(), stop, (budget - 1) as nat);
     }
+}
+
+/// **An accepted request's temperature is no positive subnormal**, for a reader outside this
+/// module: its f32 bits are 0, or those of the smallest normal number or more.
+pub proof fn lemma_no_tiny_temperature(q: ReqInput)
+    requires
+        params_ok(q),
+    ensures
+        !(1 <= q.param("sampling"@)->0.words()[0] < 0x80_0000),
+{
 }
 
 /// What `params_ok` says of the sampling settings and the seed, for a reader outside this module.
@@ -1346,9 +1360,9 @@ pub proof fn lemma_refuses_wrong_token(c: GhostCommit, q: ReqInput, x: GhostCut)
     }
 }
 
-/// A request with one prompt, a budget and sampling settings with min-p 0, and neither stop tokens
-/// nor a seed, has well-formed parameters. For a reader outside this module that shows this of a
-/// concrete request.
+/// A request with one prompt, a budget and sampling settings with min-p 0 and a temperature that is
+/// no positive subnormal, and neither stop tokens nor a seed, has well-formed parameters. For a
+/// reader outside this module that shows this of a concrete request.
 pub proof fn lemma_plain_params(q: ReqInput)
     requires
         q.inputs.len() == 1 && q.inputs[0].data.rows() >= 1,
@@ -1356,6 +1370,7 @@ pub proof fn lemma_plain_params(q: ReqInput)
             <= t.words()[0] <= u32::MAX,
         q.param("sampling"@) matches Some(t) && t.wf() && t.codec is Int && t.count() == 4
             && forall|i: int| 0 <= i < 4 ==> 0 <= #[trigger] t.words()[i] <= u32::MAX,
+        !(1 <= q.param("sampling"@)->0.words()[0] < 0x80_0000),
         q.param("sampling"@)->0.words()[3] == 0,
         q.param("stop"@) is None,
         q.param("seed"@) is None,

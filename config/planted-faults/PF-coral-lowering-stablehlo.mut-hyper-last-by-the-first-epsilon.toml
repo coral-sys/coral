@@ -1,0 +1,8 @@
+# Control: The epsilon under the root is added to the weights too. Verus refuses hyper_last.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-last-by-the-first-epsilon"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::hyper_last"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-last-by-the-first-epsilon".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "hyper_last"
+replace = 'Number::Ratio(more.0, more.1)'
+with = 'Number::Ratio(under_root.0, under_root.1)'

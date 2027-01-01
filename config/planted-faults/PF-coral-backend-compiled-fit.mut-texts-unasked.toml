@@ -1,0 +1,8 @@
+# Control: The start does not ask whether two programs have one text.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-texts-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_plans"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-texts-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_plans"
+replace = 'if !check_texts_differ(ps) {'
+with = 'if false && !check_texts_differ(ps) {'

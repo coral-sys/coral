@@ -1548,6 +1548,7 @@ mod tests {
             let shape = |t: &Option<usize>| StoreShape {
                 units: 1,
                 reserved_pages: 0,
+                parts: 1,
                 rows: 1,
                 width: 1,
                 cells: 1,

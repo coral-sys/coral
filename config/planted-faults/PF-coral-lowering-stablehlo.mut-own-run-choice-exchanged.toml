@@ -1,0 +1,8 @@
+# Control: a chip takes a run where its first number is another, and not where it is that. Verus refuses chosen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-choice-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/dense/own_run.rs::chosen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-choice-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/own_run.rs"
+fn = "chosen"
+replace = 'run = b.select(here, other, run)?;'
+with = 'run = b.select(here, run, other)?;'

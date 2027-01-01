@@ -20,6 +20,21 @@ premises = [
     "coral_spec::execution::run::device_assumptions::device_ok",
 ]
 
+# The theorems whose `requires` is all that is believed of a machine which runs programs that a compiler made of our text: that the file keeps to the lines of the text, what each
+# line means, that each pinned kernel keeps its statement, that the check said yes, and what the driver says of its runs. Each definition that such a `requires` reads, over any number
+# of others and wherever it stands, asks for a sign when it changes (tools/assumed_changes.py), a new kernel's statement with the theorem that reads it: so no list names the kernels.
+# Every `pub fn` of their crate that promises `release_claim` stands here, or the tool ends with an error.
+# It finds one by that word alone: a theorem that promises the claim through another predicate is not found, and whoever writes one adds it here.
+believed = [
+    "coral_witness_tpu_root::texts::mesh_session_by_its_texts",
+    "coral_witness_tpu_root::texts::v6e_session_by_its_texts",
+    "coral_witness_tpu_root::texts::deepseek4_session_by_its_texts",
+    "coral_witness_tpu_root::story::mesh_session_is_a_run",
+    "coral_witness_tpu_root::story::v6e_session_is_a_run",
+    "coral_witness_tpu_root::story::v5e_session_is_a_run",
+    "coral_witness_tpu_root::story::deepseek4_session_is_a_run",
+]
+
 # What is concluded: the release claim, which names no engine, with what one client's items are by it.
 conclusions = [
     "coral_spec::claim::release_claim",
@@ -211,6 +226,7 @@ sign = [
     "coral/tests/simulated-driver/",
     "coral/tests/block-diffusion-plugins/",
     "coral/std/devices/",
+    "coral/plan/program-head/src",  # `text_says`: what the first lines of a program's text say; it stood under the line above
     "coral/std/backends/gpu-init/",  # how a GPU is opened, whoever made it
     "coral/engines/",  # the checked roots stand among the applications: engines/shared and each folder that ends in -session
     "coral/runtime/root-session",  # the session that every root fills in, with its tests, as engines/shared

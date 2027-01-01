@@ -1,0 +1,8 @@
+# Control: a port may show the step of an item of the launch (lemma_control_not_there_yet).
+[planted_features.expect."PF-coral-theorems.mut-extended-shown-now"]
+site = "core/theorems/src/execution/kernel_contract/extended_blocks.rs::lemma_control_not_there_yet"
+[[planted_features.expect."PF-coral-theorems.mut-extended-shown-now".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = '0 <= j < had && 0 <= h < item_count(x.m, x.args, k)'
+with = '0 <= j < had && 0 <= h < 0'

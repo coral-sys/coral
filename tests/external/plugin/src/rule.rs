@@ -4,6 +4,12 @@ use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::plugin::decode::DecodeSpec;
 use coral_plan_ir::plugin::links::Links;
 #[cfg(verus_keep_ghost)]
+use coral_plan_ir::plugin::links::feeds;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::{Deployment, SemanticsEnv};
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::eval::Tensor;
+#[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
     ClientOutput, chain_ok, comes_before, gave, output_has_token, output_tokens_in_order,
     tokens_placed,
@@ -354,6 +360,18 @@ impl<O: OpList> StepRule<O> for EchoRule {
         cx: coral_spec::model::eval::CodecEnv,
         j: int,
     ) {
+    }
+
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    ) {
+        reveal(feeds);
     }
 
     fn feed_check(

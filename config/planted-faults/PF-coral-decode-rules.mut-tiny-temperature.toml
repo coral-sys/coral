@@ -1,0 +1,9 @@
+# Control: admission takes a positive temperature below the smallest normal f32, which the TPU's sampler reads as
+# another number than the operator does; params_check must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-tiny-temperature"]
+site = "std/decode/rules/src/token/shared.rs::params_check"
+[[planted_features.expect."PF-coral-decode-rules.mut-tiny-temperature".edit]]
+file = "std/decode/rules/src/token/shared.rs"
+fn = "params_check"
+replace = '(temperature == 0 || temperature >= 0x80_0000)'
+with = '(temperature >= 0)'

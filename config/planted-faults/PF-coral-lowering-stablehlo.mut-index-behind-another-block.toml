@@ -1,0 +1,9 @@
+# Control: the scale of an entry is read from the line of the block behind it. Verus refuses
+# lemma_entry_found.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-another-block"]
+site = "std/lowerings/stablehlo/src/proofs/search_index_behind.rs::lemma_entry_found"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-another-block".edit]]
+file = "std/lowerings/stablehlo/src/proofs/search_index_behind.rs"
+fn = "reads_what_is_left"
+replace = 'in_line(self.scales.k.t.shape, 1, p * z.each + l, 0)'
+with = 'in_line(self.scales.k.t.shape, 1, p * z.each + l + 1, 0)'

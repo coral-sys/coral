@@ -1,0 +1,8 @@
+# Control: an operand that goes on over blocks may read a graph's window whose blocks have another length than the port's own (expected refusal: lemma_read_known).
+[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-of-another-length"]
+site = "runtime/execution/src/session/names/extends.rs::lemma_read_known"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-of-another-length".edit]]
+file = "runtime/execution/src/session/names/extends.rs"
+fn = "names_window"
+replace = 'member_block(view) == block && match window'
+with = 'member_block(view) >= 1 && match window'

@@ -102,7 +102,7 @@ impl<Row: Copy> Variant<Row> {
             let idle = gpu.is_some_and(|q| built.idle.contains(&(b.buffer.place, q)));
             let used = match b.buffer.usage {
                 _ if idle => BinaryUse::Scratch,
-                Usage::Read => BinaryUse::Read,
+                Usage::Read | Usage::Idle => BinaryUse::Read,
                 Usage::Write | Usage::Left => BinaryUse::Write,
                 Usage::Both | Usage::Flag => BinaryUse::Both,
                 Usage::Scratch => BinaryUse::Scratch,

@@ -23,7 +23,7 @@ use coral_plan_ir::data::{
 };
 use coral_plan_ir::ids::{BufferIx, ContractIx, PlanIx};
 use coral_plan_ir::model::ModelData;
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, KernelDeclarations};
+use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, KernelDeclarations, PartAsked};
 use coral_plan_ir::refusal::{Refusal, Rule};
 use coral_plan_devices::contract_bytes::placed::{OriginData, RolePlace};
 use coral_plan_devices::declared::{DeclarationCheck, DeclaredVerdict};
@@ -122,6 +122,10 @@ impl<K: KernelDeclarations> KernelDeclarations for Remembered<K> {
                 .and_then(|(_, answer)| answer.as_ref().map(again))
         })
     }
+
+    fn program(parts: &[PartAsked], inner: &[bool]) -> Option<Vec<u8>> {
+        K::program(parts, inner)
+    }
 }
 
 /// The library that the root of `target` opens with.
@@ -216,7 +220,7 @@ fn each(
             .iter()
             .map(|(t, c)| {
                 s.spawn(move || {
-                    let name = format!("{} on {} GPUs", t.name, t.config.world.gpus);
+                    let name = format!("{} on {} GPUs", t.name, t.config.world.devices);
                     let begun = Instant::now();
                     let built = started_once(the(t)?, c)?;
                     println!("{name}: built in {:.1?}", begun.elapsed());
@@ -449,11 +453,11 @@ fn plans_open_whole(name: &str) -> Result<(), String> {
         println!(
             "{} on {} GPUs: opens: {}",
             target.name,
-            w.gpus,
+            w.devices,
             refused.is_none()
         );
         refused.map_or(Ok(()), |why| {
-            Err(format!("{} on {} GPUs: {why:?}", target.name, w.gpus))
+            Err(format!("{} on {} GPUs: {why:?}", target.name, w.devices))
         })
     })
 }
@@ -488,7 +492,7 @@ fn takes_draft_tokens(name: &str, most: u64) -> Result<(), String> {
         for s in sizes.iter().flatten() {
             println!(
                 "{} GPUs: {} requests, {} tokens: {} draft tokens",
-                w.gpus, s.max_requests, s.max_steps, s.max_proposed_tokens
+                w.devices, s.max_requests, s.max_steps, s.max_proposed_tokens
             );
             let want = if s.max_requests == s.max_steps {
                 0
@@ -496,7 +500,7 @@ fn takes_draft_tokens(name: &str, most: u64) -> Result<(), String> {
                 (s.max_steps - 1).min(most)
             };
             if s.max_proposed_tokens != want {
-                return Err(format!("on {} GPUs {s:?}: {want} draft tokens", w.gpus));
+                return Err(format!("on {} GPUs {s:?}: {want} draft tokens", w.devices));
             }
         }
     }

@@ -1,0 +1,8 @@
+# Control: a part of a text counts one entry too few, and the choice by all lists still passes for one of the whole text (expected refusal: lemma_made).
+[planted_features.expect."PF-coral-op-dense.mut-a-part-counts-one-too-few"]
+site = "std/ops/dense/src/choice_by_scores/law/search_proof.rs::Search::lemma_made"
+[[planted_features.expect."PF-coral-op-dense.mut-a-part-counts-one-too-few".edit]]
+file = "std/ops/dense/src/choice_by_scores.rs"
+fn = "entries_of_part_exact"
+replace = 'n as real'
+with = '(n - 1) as real'

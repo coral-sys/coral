@@ -1,0 +1,8 @@
+# Control: The event writes where no result lies.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-writes-unasked"]
+site = "std/backends/compiled-fit/src/reads.rs::check_writes_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-writes-unasked".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_writes_held"
+replace = 'if !check_write_held(f, ps, &vs[k], pre, steps) {'
+with = 'if false && !check_write_held(f, ps, &vs[k], pre, steps) {'

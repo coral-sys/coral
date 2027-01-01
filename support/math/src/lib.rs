@@ -9,8 +9,12 @@
 //!   tensor (`row`, `rows_of`).
 //! - [`blocks`]: blocks of `k` places that keep one row each: the place that closes a block, its
 //!   page, and how many blocks are closed.
+//! - [`pages`]: the rows of a pool of pages and their bytes: a row is one row of one page, and two
+//!   elements of one part of a row share no byte.
 //! - [`even_parts`]: a sequence of equal items cut into parts of equally many items: how long a
 //!   part is, and in which part a place lies.
+//! - [`fractions`]: fractions and decimals of whole numbers: when two are one, and the sign and the
+//!   size of products.
 //! - [`partition`]: partitions into contiguous runs, and the concatenation of the parts' outputs.
 //! - [`runs`]: runs counted in units and in entries, and a sum taken run by run.
 //! - [`real`]: roots as the reals define them (`root(n, x)`, the one non-negative `n`-th root,
@@ -18,6 +22,7 @@
 //!   square root is assumed (`axiom_square_root` of coral-real-axioms); nothing else about roots
 //!   is.
 //! - [`field`]: the exact value of a binary floating-point field layout (`field_val`).
+//! - [`field_order`]: an integer made of a pattern's bits that stands in the order of the numbers.
 //! - [`norm`]: RMS norm over `real::root`, undefined (`None`) where its divisor does not exist or
 //!   is not positive.
 //! - [`vector`]: row functions over `coral-real-axioms`' functions: SiLU, softmax, the rotation of
@@ -41,6 +46,7 @@
 
 pub mod blocks;
 pub mod even_parts;
+pub mod fractions;
 pub mod index;
 pub mod sum;
 pub mod linalg;
@@ -48,5 +54,7 @@ pub mod partition;
 pub mod real;
 pub mod runs;
 pub mod field;
+pub mod field_order;
 pub mod norm;
+pub mod pages;
 pub mod vector;

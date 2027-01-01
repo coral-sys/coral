@@ -44,11 +44,11 @@ use coral_spec::serving::any_relation::{
 use coral_spec::execution::plan_verifier::contract_of;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::{
-    Operand, body_ins, carry_eval, entry, exit, item_count, item_faulted, item_inputs, item_missed,
-    item_ok, mirrors_agree, operand_vals, output_stored,
+    Operand, body_ins, carry_eval, entry, exit, extended_item, item_count, item_faulted,
+    item_inputs, item_missed, item_ok, member_count, mirrors_agree, operand_vals, output_stored,
 };
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::item_isolation::{first_item_of_chain, in_item_chain};
+use coral_spec::execution::item_isolation::in_item_chain;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::ContractId;
 #[cfg(verus_keep_ghost)]
@@ -74,7 +74,15 @@ use coral_spec::serving::response::{one_client, reference_of};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::session::{kernel_assumption, run_of, execution_assumptions};
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::session::read_run;
+use coral_spec::serving::session::{read_run, word_place};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::join_right;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::optimized_graph;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::any_relation::joins_words;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::graph::GraphNodeId;
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::release_claim;
 use coral_spec::serving::session::ItemV;
@@ -84,19 +92,38 @@ use coral_spec::serving::request::{ReqId, Served};
 use coral_spec::execution::run::device_assumptions::{contract_right, kernel_units_ok};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::run_misses;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::{library_joins_tokens};
 use vstd::prelude::*;
 
 verus! {
 
+/// Where a token goes in, every measure takes what the library accepts.
+pub proof fn lemma_joins_use_served_relation(t: SessionTrace)
+    ensures
+        forall|n: GraphNodeId| #[trigger]
+            word_place(t.opened).joins.contains(n) ==> uses_served_relation(
+                t,
+                optimized_graph(t.opened.d).nodes[n].op,
+            ),
+{
+    reveal(joins_words);
+}
+
 /// **The run's own measure fits**, whatever the run, so the claim holds by it.
 pub proof fn lemma_run_accepts_fits(t: SessionTrace, w: Served)
     requires
-        exact_in_rel(t.opened.sem.policy),
+        exact_in_rel(t.opened.sem.policy) && library_joins_tokens(t),
     ensures
         fits(t, run_accepts(t, w)),
         claimed_by_any(t) ==> release_claim(judged_by(t, run_accepts(t, w))),
 {
     let rel = run_accepts(t, w);
+    assert(join_right(sem_with(t.opened.sem, rel), t.opened.d, word_place(t.opened))) by {
+        lemma_joins_use_served_relation(t);
+        reveal(join_right);
+        reveal(run_accepts);
+    }
     assert(fits(t, rel)) by {
         reveal(fits);
         reveal(run_accepts);
@@ -109,11 +136,8 @@ pub proof fn lemma_run_accepts_fits(t: SessionTrace, w: Served)
 pub(super) proof fn lemma_in_own_chain(c: KernelContract, args: Args, m: Mem, i: int)
     ensures
         in_item_chain(c, args, m, i, i),
-    decreases i,
 {
-    if first_item_of_chain(c, args, m, i) != i {
-        lemma_in_own_chain(c, args, m, i - 1);
-    }
+    reveal(in_item_chain);
 }
 
 /// So where its chain is whole, it is.
@@ -273,9 +297,13 @@ pub proof fn lemma_each_number_computed(t: SessionTrace, w: Served, e: Explanati
 
 /// **What a client read is its answer by the run's own measure**, in this very run: so each output
 /// that is clean by it has an explanation by it, of which `lemma_each_number_computed` speaks.
+///
+/// `answered_by_any` is what the session gives (`theorem_client_answered`), nothing that a client
+/// has to know.
 pub proof fn theorem_client_by_the_run(t: SessionTrace, w: Served, q: ReqId, items: Seq<ItemV>)
     requires
         answered_by_any(t, q, items) && exact_in_rel(t.opened.sem.policy) && run_of(t, w),
+        library_joins_tokens(t),
         execution_assumptions(t, w.r) && kernel_assumption(t, w.r),
     ensures
         one_client(
@@ -516,6 +544,25 @@ proof fn control_operand_missing(t: SessionTrace, w: Served, at: (int, int, int,
                 Operand::Carry { init, body, cont } => !ev.body_values.contains_key(
                     (i - 1, body as int),
                 ) && (carry_eval(entry(ev), ev.args, c, init, cont, i) matches Some(v) && v >= 0),
+                Operand::Extended { init, body, count, own } => carry_eval(
+                    entry(ev),
+                    ev.args,
+                    c,
+                    init,
+                    count,
+                    i,
+                ) matches Some(n) && carry_eval(
+                    entry(ev),
+                    ev.args,
+                    c,
+                    init,
+                    own.last,
+                    i,
+                ) matches Some(last) && exists|j: int|
+                    member_count(entry(ev), ev.args, c.inputs[init as int], i) <= j < n
+                        && !ev.body_values.contains_key(
+                        (#[trigger] extended_item(last, own.every, n, j), body as int),
+                    ),
             }
         }),
     ensures

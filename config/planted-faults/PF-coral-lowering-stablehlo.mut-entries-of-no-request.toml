@@ -1,0 +1,8 @@
+# Control: Tables of a step without any request are taken. Verus refuses find_step_tables.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-no-request"]
+site = "std/lowerings/stablehlo/src/checked/step_entries.rs::find_step_tables"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-no-request".edit]]
+file = "std/lowerings/stablehlo/src/checked/step_entries.rs"
+fn = "find_step_tables"
+replace = ' || n.requests == 0 {'
+with = ' {'

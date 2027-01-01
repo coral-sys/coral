@@ -68,6 +68,10 @@ pub proof fn lemma_value_cell(m: Mem, args: Args, p: ValuePlace, q: Point, bs: S
     let o = p.first + w * e;
     if p.stride == 0 {
         lemma_term(args, q, p.first as int, w, dim(2), e);
+    } else if p.count == 1 {
+        lemma_term(args, q, p.first as int, p.stride as int, dim(0), 0);
+        lemma_mul_basics(p.stride as int);
+        lemma_mul_basics(w);
     } else {
         lemma_terms(args, q, p.first as int, p.stride as int, dim(0), 0, w, dim(2), e);
         lemma_mul_basics(p.stride as int);

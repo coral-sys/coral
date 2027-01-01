@@ -1,0 +1,8 @@
+# Control: What another plan keeps is looked up in the facts of this one.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-facts-of-its-own-plan-alone"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_from"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-facts-of-its-own-plan-alone".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_from"
+replace = 'find_spoken(d, of, marks.len())'
+with = 'find_spoken(d, q, marks.len())'

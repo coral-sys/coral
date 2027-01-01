@@ -1,0 +1,8 @@
+# Control: the port of the picks is taken for that of the host's tokens, and the other way round. Verus refuses that these are the node's operands in order.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-ports-of-a-token-exchanged"]
+site = "std/lowerings/stablehlo/src/checked/tokens.rs::two_ports"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-ports-of-a-token-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/checked/tokens.rs"
+fn = "two_ports"
+replace = 'Ok((*p as usize, *q as usize))'
+with = 'Ok((*q as usize, *p as usize))'

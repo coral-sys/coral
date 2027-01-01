@@ -309,7 +309,7 @@ pub open spec fn outputs_rows(
             Operand::Input(p) => p < xs.len() && ys[o] == xs[p as int],
             Operand::Body(b) => b < k.body.len() && forall|i: int|
                 0 <= i < n ==> #[trigger] ys[o][i] == ev.body_values[(i, b as int)],
-            Operand::Carry { .. } => false,
+            Operand::Carry { .. } | Operand::Extended { .. } => false,
         }
 }
 

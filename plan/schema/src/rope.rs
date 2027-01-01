@@ -9,9 +9,9 @@
 //! the maker takes a real power of theta, the check follows the definition, the `half`-th root of
 //! theta and whole powers of it.
 //!
-//! A model stretched by YaRN's rule has a shorter file: its `dim / 2` frequencies
-//! ([`yarn_frequencies`]), from which its graph computes the cosines and sines. It is made and
-//! checked in the same way, by two routes.
+//! A model stretched by YaRN's rule has one of two files, both made and checked in the same way, by
+//! two routes: the same table of cosines and sines ([`yarn_rope_table`]), or a shorter one with its
+//! `dim / 2` frequencies ([`yarn_frequencies`]), from which its graph computes them.
 use crate::token_step::MadeTable;
 use std::f64::consts::PI;
 
@@ -188,13 +188,16 @@ pub fn made_table(name: &'static str, words: &[u64]) -> Result<MadeTable, String
     let bad = |e| format!("the rotary table: {e:?}");
     let table = rope_table(words).map_err(bad)?;
     check_rope_table(words, &table).map_err(bad)?;
-    let dtype = if table.format == 0 { "BF16" } else { "F32" };
-    let shape = vec![table.positions as u64, table.dim as u64];
+    as_tensor(name, &table).map_err(bad)
+}
+
+/// The table as the tensor `name` of a file.
+fn as_tensor(name: &'static str, table: &RopeTable) -> Result<MadeTable, TableError> {
     Ok(MadeTable {
         name,
-        dtype,
-        shape,
-        bytes: table.to_bytes().map_err(bad)?,
+        dtype: if table.format == 0 { "BF16" } else { "F32" },
+        shape: vec![table.positions as u64, table.dim as u64],
+        bytes: table.to_bytes()?,
     })
 }
 
@@ -216,23 +219,29 @@ pub fn rope_table(words: &[u64]) -> Result<RopeTable, TableError> {
     let frequencies: Vec<f64> = (0..half)
         .map(|i| stretched(theta.powf(-(i as f64) / half as f64), stretch))
         .collect();
-    let round = |x: f64| {
-        if format == 0 {
-            u32::from(to_bf16(x))
-        } else {
-            (x as f32).to_bits()
-        }
-    };
-    let entries = (0..positions)
-        .flat_map(|p| row(p, &frequencies))
-        .map(round)
-        .collect();
-    Ok(RopeTable {
+    Ok(table_of(positions, format, &frequencies))
+}
+
+/// `x` rounded to the nearest number of format `format`.
+fn rounded(x: f64, format: u64) -> u32 {
+    if format == 0 {
+        u32::from(to_bf16(x))
+    } else {
+        (x as f32).to_bits()
+    }
+}
+
+/// The table of `positions` rows for these frequencies.
+fn table_of(positions: usize, format: u64, frequencies: &[f64]) -> RopeTable {
+    RopeTable {
         positions,
-        dim: 2 * half,
+        dim: 2 * frequencies.len(),
         format,
-        entries,
-    })
+        entries: (0..positions)
+            .flat_map(|p| row(p, frequencies))
+            .map(|x| rounded(x, format))
+            .collect(),
+    }
 }
 
 /// **Checks every entry**: each is finite and is the exact value rounded to the nearest number of
@@ -257,7 +266,25 @@ pub fn check_rope_table(words: &[u64], table: &RopeTable) -> Result<f64, TableEr
         stretch,
         format,
     } = rule(words)?;
-    let dim = 2 * half;
+    let root = root_of(theta, half);
+    let mut power = 1.0;
+    let mut frequencies = Vec::with_capacity(half);
+    for _ in 0..half {
+        frequencies.push(stretched(1.0 / power, stretch));
+        power *= root;
+    }
+    check_entries(positions, format, &frequencies, table)
+}
+
+/// Every entry of `table` against the exact values for these frequencies, as [`check_rope_table`]
+/// says.
+fn check_entries(
+    positions: usize,
+    format: u64,
+    frequencies: &[f64],
+    table: &RopeTable,
+) -> Result<f64, TableError> {
+    let dim = 2 * frequencies.len();
     let shape = (
         table.positions,
         table.dim,
@@ -267,16 +294,9 @@ pub fn check_rope_table(words: &[u64], table: &RopeTable) -> Result<f64, TableEr
     if shape != (positions, dim, format, positions.checked_mul(dim)) {
         return Err(TableError::Size);
     }
-    let root = root_of(theta, half);
-    let mut power = 1.0;
-    let mut frequencies = Vec::with_capacity(half);
-    for _ in 0..half {
-        frequencies.push(stretched(1.0 / power, stretch));
-        power *= root;
-    }
     let mut worst = 0.0f64;
     for (position, held) in table.entries.chunks_exact(dim).enumerate() {
-        for (element, (&word, want)) in held.iter().zip(row(position, &frequencies)).enumerate() {
+        for (element, (&word, want)) in held.iter().zip(row(position, frequencies)).enumerate() {
             let (got, unit) = if format == 0 {
                 (from_bf16(word), last_place(want, 7))
             } else {
@@ -343,6 +363,17 @@ fn ramped(f: f64, i: usize, low: usize, high: usize, factor: f64) -> f64 {
 /// # Errors
 /// [`TableError::Words`], also for a range without a length.
 pub fn yarn_frequencies(words: &[u64]) -> Result<RopeTable, TableError> {
+    let (frequencies, format) = yarn_by_logarithms(words)?;
+    Ok(RopeTable {
+        positions: 1,
+        dim: frequencies.len(),
+        format,
+        entries: frequencies.iter().map(|&f| rounded(f, format)).collect(),
+    })
+}
+
+/// The exact frequencies by the maker's route, and the format word.
+fn yarn_by_logarithms(words: &[u64]) -> Result<(Vec<f64>, u64), TableError> {
     let (half, [theta, factor, fast, slow, original], format) = yarn_rule(words)?;
     let place = |turns: f64| half as f64 * (original / (2.0 * PI * turns)).ln() / theta.ln();
     let (low, high) = (
@@ -352,13 +383,6 @@ pub fn yarn_frequencies(words: &[u64]) -> Result<RopeTable, TableError> {
     if low >= high {
         return Err(TableError::Words);
     }
-    let round = |x: f64| {
-        if format == 0 {
-            u32::from(to_bf16(x))
-        } else {
-            (x as f32).to_bits()
-        }
-    };
     let at = |i: usize| {
         ramped(
             theta.powf(-(i as f64) / half as f64),
@@ -368,12 +392,7 @@ pub fn yarn_frequencies(words: &[u64]) -> Result<RopeTable, TableError> {
             factor,
         )
     };
-    Ok(RopeTable {
-        positions: 1,
-        dim: half,
-        format,
-        entries: (0..half).map(|i| round(at(i))).collect(),
-    })
+    Ok(((0..half).map(at).collect(), format))
 }
 
 /// **Checks every frequency** against the meaning of `coral/yarn-frequency`: the range by counting
@@ -384,22 +403,13 @@ pub fn yarn_frequencies(words: &[u64]) -> Result<RopeTable, TableError> {
 /// # Errors
 /// The first number that fails, a row of the wrong size, or words that name no rule or no range.
 pub fn check_yarn_frequencies(words: &[u64], held: &RopeTable) -> Result<f64, TableError> {
-    let (half, [theta, factor, fast, slow, original], format) = yarn_rule(words)?;
+    let (frequencies, format) = yarn_by_turns(words)?;
+    let half = frequencies.len();
     if (held.positions, held.dim, held.format, held.entries.len()) != (1, half, format, half) {
         return Err(TableError::Size);
     }
-    let root = root_of(theta, half);
-    let base = |i: usize| 1.0 / (0..i).fold(1.0, |p: f64, _| p * root);
-    let turns = |i: usize| original * base(i) / (2.0 * PI);
-    let last = 2 * half - 1;
-    let low = (0..=last).rev().find(|&i| turns(i) >= fast).unwrap_or(0);
-    let high = (0..=last).find(|&i| turns(i) <= slow).unwrap_or(last);
-    if low >= high {
-        return Err(TableError::Words);
-    }
     let mut worst = 0.0f64;
-    for (element, &word) in held.entries.iter().enumerate() {
-        let want = ramped(base(element), element, low, high, factor);
+    for (element, (&word, &want)) in held.entries.iter().zip(&frequencies).enumerate() {
         let (got, bits) = if format == 0 {
             (from_bf16(word), 7)
         } else {
@@ -417,6 +427,69 @@ pub fn check_yarn_frequencies(words: &[u64], held: &RopeTable) -> Result<f64, Ta
         worst = worst.max(error);
     }
     Ok(worst)
+}
+
+/// The exact frequencies by the check's route, and the format word.
+fn yarn_by_turns(words: &[u64]) -> Result<(Vec<f64>, u64), TableError> {
+    let (half, [theta, factor, fast, slow, original], format) = yarn_rule(words)?;
+    let root = root_of(theta, half);
+    let base = |i: usize| 1.0 / (0..i).fold(1.0, |p: f64, _| p * root);
+    let turns = |i: usize| original * base(i) / (2.0 * PI);
+    let last = 2 * half - 1;
+    let low = (0..=last).rev().find(|&i| turns(i) >= fast).unwrap_or(0);
+    let high = (0..=last).find(|&i| turns(i) <= slow).unwrap_or(last);
+    if low >= high {
+        return Err(TableError::Words);
+    }
+    let at = |i: usize| ramped(base(i), i, low, high, factor);
+    Ok(((0..half).map(at).collect(), format))
+}
+
+/// The number of positions, at least one, and the seven words of `coral/yarn-frequency` behind it.
+fn yarn_table_rule(words: &[u64]) -> Result<(usize, &[u64]), TableError> {
+    match words {
+        [positions, rule @ ..] if *positions > 0 => Ok((
+            usize::try_from(*positions).map_err(|_| TableError::Words)?,
+            rule,
+        )),
+        _ => Err(TableError::Words),
+    }
+}
+
+/// **Makes the table of a model stretched by YaRN's rule**, in the form of [`rope_table`]: `words`
+/// are the number of positions and the seven words of `coral/yarn-frequency`. The angles are those
+/// of the exact frequencies, not of the rounded ones that [`yarn_frequencies`] gives. Pin the
+/// digest of the file, and never make it twice.
+///
+/// # Errors
+/// [`TableError::Words`], also for a range without a length.
+pub fn yarn_rope_table(words: &[u64]) -> Result<RopeTable, TableError> {
+    let (positions, rule) = yarn_table_rule(words)?;
+    let (frequencies, format) = yarn_by_logarithms(rule)?;
+    Ok(table_of(positions, format, &frequencies))
+}
+
+/// **Checks every entry** of a table that [`yarn_rope_table`] made, as [`check_rope_table`] does,
+/// with the frequencies by the other route.
+///
+/// # Errors
+/// The first entry that fails, a table of the wrong size, or words that name no rule or no range.
+pub fn check_yarn_rope_table(words: &[u64], table: &RopeTable) -> Result<f64, TableError> {
+    let (positions, rule) = yarn_table_rule(words)?;
+    let (frequencies, format) = yarn_by_turns(rule)?;
+    check_entries(positions, format, &frequencies, table)
+}
+
+/// [`made_table`] for a model stretched by YaRN's rule: made by [`yarn_rope_table`] and checked by
+/// [`check_yarn_rope_table`].
+///
+/// # Errors
+/// The words or an entry, in words.
+pub fn made_yarn_table(name: &'static str, words: &[u64]) -> Result<MadeTable, String> {
+    let bad = |e| format!("the rotary table: {e:?}");
+    let table = yarn_rope_table(words).map_err(bad)?;
+    check_yarn_rope_table(words, &table).map_err(bad)?;
+    as_tensor(name, &table).map_err(bad)
 }
 
 /// More than the check's own error at any entry: `2^-30`.

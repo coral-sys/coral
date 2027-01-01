@@ -8,6 +8,10 @@ use coral_plan_ir::data::{AffineData, LinearData, VarData, WordData};
 use coral_spec::model::value::WordKindData;
 use coral_plan_ir::ids::BufferIx;
 use super::FactCause;
+#[cfg(verus_keep_ghost)]
+use vstd::arithmetic::mul::{
+    lemma_mul_inequality, lemma_mul_is_commutative, lemma_mul_is_distributive_add_other_way,
+};
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
@@ -891,6 +895,151 @@ pub(super) fn along_last(
         },
         Err(_) => None,
     }
+}
+
+/// **Word `w` is staged at every point that starts with `pt` and has one coordinate more, from 0 up
+/// to but not including `b`**, whatever it is there. The words that it reads there follow each
+/// other in one table, or are one word.
+fn is_staged_along(
+    w: &WordData,
+    params: &[i64],
+    pt: &mut Vec<i64>,
+    tables: &[StagedTable],
+    b: i64,
+) -> (ok: bool)
+    requires
+        0 < old(pt)@.len() && 0 < b,
+    ensures
+        final(pt)@ == old(pt)@,
+        ok ==> forall|m: Mem, args: Args, v: int| #[trigger]
+            staged_in(m, args, tables@) && params_are(params@, args) && 0 <= v < b
+                ==> #[trigger] word_value(m, args, pt_den(old(pt)@).push(v), w.den()) is Some,
+{
+    let ghost p = pt_den(pt@);
+    let Some(c) = compute_growth(&w.index, pt.len()) else {
+        return false;
+    };
+    pt.push(0);
+    let first = evaluate_linear(&w.index, params, pt.as_slice());
+    let _ = pt.pop();
+    assert(pt@ =~= old(pt)@);
+    assert(pt_den(pt@.push(0)) =~= p.push(0));
+    let Some(i) = first else {
+        return false;
+    };
+    if (c != 0 && c != 1) || i < 0 {
+        return false;
+    }
+    if i > WORD_INDEX_CAP || b > WORD_INDEX_CAP {
+        return false;
+    }
+    let width = kind_width(&w.kind);
+    let many = if c == 0 {
+        1
+    } else {
+        b as u64
+    };
+    assert(width == 1 || width == 4 || width == 8);
+    let Some(t) = table_of(tables, w.buffer, i as u64 * width, many * width) else {
+        return false;
+    };
+    proof {
+        assert forall|m: Mem, args: Args, v: int| #[trigger]
+            staged_in(m, args, tables@) && params_are(params@, args) && 0 <= v
+                < b implies #[trigger] word_value(m, args, p.push(v), w.den()) is Some by {
+            let l = w.index.den();
+            assert(eval_linear(args, p.push(0), l) == Some(i as int));
+            lemma_terms_last(args, p, v, l.terms, l.terms.len());
+            assert(eval_linear(args, p.push(v), l) == Some(i + c * v));
+            assert(0 <= c * v <= many - 1) by {
+                vstd::arithmetic::mul::lemma_mul_basics(v);
+            }
+            assert(width * i <= width * (i + c * v) && width * (i + c * v) + width <= i * width
+                + many * width) by {
+                let (w, at) = (width as int, i + c * v);
+                lemma_mul_inequality(i as int, at, w);
+                lemma_mul_inequality(at + 1, i + many, w);
+                lemma_mul_is_distributive_add_other_way(w, at, 1);
+                lemma_mul_is_distributive_add_other_way(w, i as int, many as int);
+                lemma_mul_is_commutative(w, i as int);
+                lemma_mul_is_commutative(w, at);
+            }
+            lemma_word_value(m, args, tables@, t as int, p.push(v), *w, i + c * v);
+        }
+    }
+    true
+}
+
+/// **Guard `g` has a value at every such point.** Its words may read the last coordinate.
+pub(super) fn is_valued_along(
+    g: &AffineData,
+    params: &[i64],
+    pt: &mut Vec<i64>,
+    tables: &[StagedTable],
+    b: i64,
+) -> (ok: bool)
+    requires
+        0 < old(pt)@.len() && 0 < b,
+    ensures
+        final(pt)@ == old(pt)@,
+        ok ==> forall|m: Mem, args: Args, v: int| #[trigger]
+            staged_in(m, args, tables@) && params_are(params@, args) && 0 <= v < b
+                ==> #[trigger] eval_affine(m, args, pt_den(old(pt)@).push(v), g.den()) is Some,
+{
+    let ghost p = pt_den(pt@);
+    if compute_growth(&g.linear, pt.len()).is_none() {
+        return false;
+    }
+    pt.push(0);
+    let first = evaluate_linear(&g.linear, params, pt.as_slice());
+    let _ = pt.pop();
+    assert(pt@ =~= old(pt)@);
+    assert(pt_den(pt@.push(0)) =~= p.push(0));
+    if first.is_none() {
+        return false;
+    }
+    let mut j: usize = 0;
+    while j < g.words.len()
+        invariant
+            j <= g.words@.len() && 0 < pt@.len() && 0 < b,
+            pt@ == old(pt)@ && p == pt_den(pt@),
+            forall|m: Mem, args: Args, v: int| #[trigger]
+                staged_in(m, args, tables@) && params_are(params@, args) && 0 <= v < b
+                    ==> #[trigger] sum_words(m, args, p.push(v), g.den().words, j as nat) is Some,
+        decreases g.words@.len() - j,
+    {
+        if !is_staged_along(&g.words[j].1, params, pt, tables, b) {
+            return false;
+        }
+        proof {
+            assert forall|m: Mem, args: Args, v: int| #[trigger]
+                staged_in(m, args, tables@) && params_are(params@, args) && 0 <= v
+                    < b implies #[trigger] sum_words(
+                m,
+                args,
+                p.push(v),
+                g.den().words,
+                j as nat + 1,
+            ) is Some by {
+                assert(word_value(m, args, p.push(v), g.words@[j as int].1.den()) is Some);
+                assert(sum_words(m, args, p.push(v), g.den().words, j as nat) is Some);
+                lemma_words(m, args, p.push(v), *g, j as nat);
+            }
+        }
+        j += 1;
+    }
+    proof {
+        assert forall|m: Mem, args: Args, v: int| #[trigger]
+            staged_in(m, args, tables@) && params_are(params@, args) && 0 <= v
+                < b implies #[trigger] eval_affine(m, args, p.push(v), g.den()) is Some by {
+            let l = g.linear.den();
+            assert(eval_linear(args, p.push(0), l) is Some);
+            lemma_terms_last(args, p, v, l.terms, l.terms.len());
+            assert(sum_words(m, args, p.push(v), g.den().words, g.words@.len()) is Some);
+            lemma_words(m, args, p.push(v), *g, 0);
+        }
+    }
+    true
 }
 
 /// Words that have a value at the start of a point have the same at the point.

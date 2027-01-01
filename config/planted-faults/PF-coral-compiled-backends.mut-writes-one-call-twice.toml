@@ -1,0 +1,13 @@
+# Control: A backend writes one call of the driver down twice.
+[planted_features.expect."PF-coral-compiled-backends.mut-writes-one-call-twice"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::launch"
+[[planted_features.expect."PF-coral-compiled-backends.mut-writes-one-call-twice".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = '''
+                let t = self.story.note_launch(at, 0, Ghost(e), no_waits(), true);
+'''
+with = '''
+                let t = self.story.note_launch(at, 0, Ghost(e), no_waits(), true);
+                let _ = self.story.note_launch(at, 0, Ghost(e), no_waits(), true);
+'''

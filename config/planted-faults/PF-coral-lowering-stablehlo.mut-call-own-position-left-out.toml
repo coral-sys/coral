@@ -1,0 +1,8 @@
+# Control: A row is said not to see its own position. Verus refuses lemma_same_operands.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-own-position-left-out"]
+site = "std/lowerings/stablehlo/src/proofs/attended.rs::lemma_same_operands"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-own-position-left-out".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attended.rs"
+fn = "taken_by"
+replace = 'let n = y.call.position(t, r) + 1;'
+with = 'let n = y.call.position(t, r);'

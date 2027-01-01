@@ -41,6 +41,6 @@ types = [
 "plan/devices/src/contract_bytes/mod.rs" = 1
 "plan/verifier/src/from_wire.rs" = 1
 "std/kernels/host/src/meets/data.rs" = 1
-"plan/schema/src/contract_form.rs" = 3
+"plan/schema/src/contract_form.rs" = 6 # one takes a parameter that can only be 0 out of where a pointer begins, and two of them make the one launch of a merged unit of its parts' launches and put its digest in: a proposal, which checked code holds whole against `joined`
 "plan/schema/src/copy.rs" = 3
 "plan/schema/src/normal.rs" = 2

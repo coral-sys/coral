@@ -9,7 +9,8 @@ use coral_spec::execution::plan_verifier::*;
 use coral_spec::execution::kernel_contract::*;
 use coral_spec::execution::memory::*;
 use super::{
-    Fail, check_events_ask, check_events_read, check_events_write, cites_unread, stores_unwritten,
+    Fail, check_events_ask, check_events_read, check_events_read_near, check_events_write,
+    cites_unread, stores_unwritten,
 };
 use vstd::prelude::*;
 use vstd::view::View as _;
@@ -124,7 +125,7 @@ pub(super) fn check_cells_cite(
         if !check_affine_cites(k, &cs[x].offset, steps, fail) {
             return false;
         }
-        if all && !check_events_read(k, cs[x].buffer.0, steps) {
+        if all && !check_events_read_near(k, cs[x].buffer.0, &mut fail.near.0, steps) {
             fail.cause = cites_unread();
             fail.buffer = Some(cs[x].buffer);
             return false;
@@ -239,7 +240,7 @@ pub(super) fn check_stored_buffers_written(
                 0 <= c < x ==> events_write(k.den(), BufferId((#[trigger] cs@[c]).buffer.0 as nat)),
         decreases cs@.len() - x,
     {
-        if !check_events_write(k, cs[x].buffer.0, steps) {
+        if !check_events_write(k, cs[x].buffer.0, &mut fail.near.1, steps) {
             fail.cause = stores_unwritten();
             fail.buffer = Some(cs[x].buffer);
             return false;
@@ -300,7 +301,7 @@ pub(super) fn check_inputs_cite(k: &ContractData, steps: &mut u64, fail: &mut Fa
     true
 }
 
-/// The operands' own terms: those of carry operands.
+/// The operands' own terms: those of carry and of extended operands.
 pub(super) fn check_args_cite(
     k: &ContractData,
     args: &[OperandData],
@@ -318,10 +319,23 @@ pub(super) fn check_args_cite(
                 0 <= y < a && #[trigger] operand_loads(args@[y].den(), b) ==> known(k.den(), b),
         decreases args@.len() - a,
     {
-        if let OperandData::Carry { cont, .. } = &args[a] {
-            if !check_affine_cites(k, cont, steps, fail) {
-                return false;
-            }
+        match &args[a] {
+            OperandData::Carry { init: _, body: _, cont } => {
+                if !check_affine_cites(k, cont, steps, fail) {
+                    return false;
+                }
+            },
+            OperandData::Extended { init: _, body: _, count, own } => {
+                if !check_affine_cites(k, count, steps, fail) || !check_affine_cites(
+                    k,
+                    &own.last,
+                    steps,
+                    fail,
+                ) {
+                    return false;
+                }
+            },
+            OperandData::Input(_) | OperandData::Body(_) => {},
         }
         a += 1;
     }

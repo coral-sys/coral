@@ -1,0 +1,8 @@
+# Control: an operand goes on over a group whose window is not the one of its port (expected refusal: check_goes_on_window).
+[planted_features.expect."PF-coral-plan-units.mut-keys-group-goes-on-any-window"]
+site = "plan/units/src/key_reads.rs::check_goes_on_window"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-group-goes-on-any-window".edit]]
+file = "plan/units/src/key_reads.rs"
+fn = "check_goes_on_window"
+replace = '&PortReach::Alone { window: *window }'
+with = '&PortReach::Alone { window: w.hi }'

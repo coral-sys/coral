@@ -1,0 +1,8 @@
+# Control: a sampler is taken whose contract lets top-p be 0, which leaves no token. Verus refuses check_settings.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-top-p-of-0-too"]
+site = "std/lowerings/stablehlo/src/checked/settings.rs::check_settings"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-top-p-of-0-too".edit]]
+file = "std/lowerings/stablehlo/src/checked/settings.rs"
+fn = "check_settings"
+replace = '&share, items, Side::Least(1)'
+with = '&share, items, Side::Least(0)'

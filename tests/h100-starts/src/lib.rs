@@ -150,6 +150,7 @@ pub fn missing(
         classes: catalog.classes_on(1).map(<[_]>::to_vec).unwrap_or_default(),
         pool: Pool {
             regions: m.regions.iter().map(region).collect(),
+            once: false,
         },
         pages: vec![(1, 1)],
         slots: fixed.max_requests,

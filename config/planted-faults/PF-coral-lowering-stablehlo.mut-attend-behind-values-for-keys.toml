@@ -1,0 +1,8 @@
+# Control: The values of the own rows are taken for their keys. Verus refuses lemma_reads_own.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-values-for-keys"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_reads_own"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-values-for-keys".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "member"
+replace = '(self.from.keys)(w)'
+with = '(self.from.values)(w)'

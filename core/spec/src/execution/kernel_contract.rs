@@ -31,11 +31,16 @@
 //!   `preds`;
 //! - register fusion: one event, k body nodes; unstored intermediates have no output;
 //! - a run of steps in one launch (a recurrent layer over a piece of a prompt): one event, one item
-//!   a step, and an operand that reads what the item before it computed (`Operand::Carry`).
+//!   a step, and an operand that reads what the item before it computed (`Operand::Carry`);
+//! - a step of a whole model in one launch: one event, one item a step, and an attention whose
+//!   operand reads the stored members at a port and after them what the launch itself computed for
+//!   the request's items (`Operand::Extended`).
 use crate::model::eval::*;
 use crate::model::graph::*;
 use crate::execution::memory::*;
 use crate::execution::memory::View; // explicit: vstd's prelude also exports a `View` trait
+#[cfg(verus_keep_ghost)]
+use crate::optimization::rewrite::Pick;
 use vstd::prelude::*;
 
 pub use variants::{ArgSlot, Operand};
@@ -157,6 +162,15 @@ pub open spec fn port_scalar(cx: CodecEnv, m: Mem, args: Args, p: Port, pt: Poin
     } else {
         view_scalar(cx, m, args, p.view, pt)
     }
+}
+
+/// The items of a launch that computed the further members of an extended operand
+/// (`Operand::Extended`).
+pub struct OwnItems {
+    /// The item of the last member, at `[i]`.
+    pub last: Affine,
+    /// How many items each member stands behind the one before it: 1, or the steps of a block.
+    pub every: nat,
 }
 
 /// One operator of the kernel's body. `len` is the element count of its value for item `i`
@@ -494,7 +508,8 @@ pub open spec fn item_inputs(cx: CodecEnv, m: Mem, args: Args, k: KernelContract
 
 /// The term `cont` of a carry operand for item `i`: `>= 0` where the item goes on from the item
 /// before it, negative where it starts from port `init`. It is evaluated as that port's member
-/// count is, with the port's pinned coordinate if it has one.
+/// count is, with the port's pinned coordinate if it has one. The term `count` of an extended
+/// operand is evaluated in the same way: the number of its members in all.
 #[verifier::opaque]
 pub open spec fn carry_eval(
     m: Mem,
@@ -508,8 +523,9 @@ pub open spec fn carry_eval(
 }
 
 /// The tensors an operand of item `i` stands for: a port's members `ins[p]`, the one value of a
-/// body node, or for a carry operand the one value of a body node of item `i - 1` where the item
-/// goes on, and a port's members where it starts.
+/// body node, for a carry operand the one value of a body node of item `i - 1` where the item goes
+/// on, and a port's members where it starts, or for an extended operand a port's members and body
+/// values after them (`extended_vals`).
 pub open spec fn operand_vals(
     k: KernelContract,
     ev: UnitEvent,
@@ -521,6 +537,59 @@ pub open spec fn operand_vals(
         Operand::Input(p) => ins[p as int],
         Operand::Body(b) => seq![ev.body_values[(i, b as int)]],
         Operand::Carry { init, body, cont } => carry_vals(k, ev, ins, i, init, body, cont),
+        Operand::Extended { .. } => extended_vals(k, ev, ins, i, o),
+    }
+}
+
+/// The item that computed member `j` of an extended operand with `n` members in all, for a member
+/// past the port's: item `last` computed the last one, and each one before stands `every` items
+/// further back.
+pub open spec fn extended_item(last: int, every: nat, n: int, j: int) -> int {
+    last - every * (n - 1 - j)
+}
+
+/// The items of an operand that goes on up to the reader, one after the other: a step's rows of one
+/// request as text has them.
+#[verifier::opaque]
+pub open spec fn up_to_reader() -> OwnItems {
+    let own = Linear {
+        constant: 0,
+        terms: seq![(1int, Var::Dim(DimId(0)))],
+        stride_terms: Seq::empty(),
+    };
+    OwnItems { last: Affine { linear: own, words: Seq::empty() }, every: 1 }
+}
+
+/// The tensors of an extended operand `o`: the members of port `init`, then the values of body node
+/// `body` at the items that `extended_item` names, up to `count` tensors in all. A port that has as
+/// many already is taken whole.
+#[verifier::opaque]
+pub open spec fn extended_vals(
+    k: KernelContract,
+    ev: UnitEvent,
+    ins: Seq<Seq<Tensor>>,
+    i: int,
+    o: Operand,
+) -> Seq<Tensor>
+    recommends
+        o is Extended,
+{
+    let (init, body, own) = (o->Extended_init, o->Extended_body, o->own);
+    let had = ins[init as int];
+    match (
+        carry_eval(entry(ev), ev.args, k, init, o->count, i),
+        carry_eval(entry(ev), ev.args, k, init, own.last, i),
+    ) {
+        (Some(n), Some(last)) => had + Seq::new(
+            (if n > had.len() {
+                n - had.len()
+            } else {
+                0
+            }) as nat,
+            |x: int|
+                ev.body_values[(extended_item(last, own.every, n, had.len() + x), body as int)],
+        ),
+        _ => had,
     }
 }
 
@@ -647,7 +716,7 @@ pub open spec fn numbers_stay(sem: Sem, k: KernelContract, ev: UnitEvent) -> boo
 pub open spec fn copy_source(k: KernelContract, o: int) -> int {
     match k.outputs[o].source {
         Operand::Input(p) => p as int,
-        Operand::Body(_) | Operand::Carry { .. } => -1,
+        Operand::Body(_) | Operand::Carry { .. } | Operand::Extended { .. } => -1,
     }
 }
 
@@ -896,9 +965,47 @@ pub open spec fn carry_follows(
     &&& gi.window.lo == 1 && gi.window.hi == Some(2nat) && gi.window.pick is Each
 }
 
+/// An extended operand `o` of body node `bi` follows the optimized graph's edge `gi`: its port and
+/// its body node hold values of the node that the edge reads, and the body node is computed before
+/// `bi`. No value rests on itself: the values are of an earlier node, and of the reader's item or
+/// one before it (`extended_members_exact`).
+///
+/// **How far apart its own members stand is the edge's word**: one item further each time where the
+/// edge reads every step of its range, or the reader's group with it; and `k` items further each
+/// time where it reads the steps that end a block of `k`. How far back the edge reads, and that no
+/// step of a group is behind the reader, is asked of the members.
+///
+/// `count` and `last` read the item's coordinate only, and the pinned one if the port has a pin.
+#[verifier::opaque]
+pub open spec fn extended_follows(
+    gi: Input,
+    k: KernelContract,
+    b: Binding,
+    bi: int,
+    o: Operand,
+) -> bool {
+    o matches Operand::Extended { init, body, count, own } && {
+        &&& init < k.inputs.len()
+        &&& body < bi && body < k.body.len()
+        &&& (match k.inputs[init as int].pin.get() {
+            None => affine_dims_below(count, 1) && affine_dims_below(own.last, 1),
+            Some(_) => affine_pinned(count, 1) && affine_pinned(own.last, 1),
+        })
+        &&& gi.source == b.body_nodes[body as int]
+        &&& gi.source == b.inputs[init as int].node
+        &&& match gi.window.pick {
+            Pick::Each => own.every == 1,
+            Pick::Group => own.every == 1 && gi.window.lo == 0,
+            Pick::Ends(block) => own.every == block && block >= 1,
+        }
+    }
+}
+
 /// Operand `a` of body node `bi` follows the optimized graph's edge: a body operand is a
 /// current-step input from that body node; a port operand reads the port's node; a carry operand
-/// reads one step back (`carry_follows`).
+/// reads one step back (`carry_follows`); an extended operand reads one node at a port and in the
+/// body (`extended_follows`).
+#[verifier::opaque]
 pub open spec fn operand_follows(
     g: OperatorGraph,
     k: KernelContract,
@@ -912,6 +1019,7 @@ pub open spec fn operand_follows(
             && gi.window.hi == Some(1nat) && gi.window.pick is Each,
         Operand::Input(p) => p < k.inputs.len() && gi.source == b.inputs[p as int].node,
         Operand::Carry { init, body, cont } => carry_follows(gi, k, b, init, body, cont),
+        Operand::Extended { .. } => extended_follows(gi, k, b, bi, k.body[bi].args[a]),
     }
 }
 
@@ -1003,10 +1111,83 @@ pub open spec fn carry_members_exact(
     }
 }
 
+/// An extended operand `o` at item `x`: its members are exactly the window of the graph input, in
+/// order, each by the name that the target of the port gives a member of its number. The port
+/// shows the first ones; each further one is the value of an item, and the item's own step is the
+/// step of that name. So an item of another request is never among them, and no step counts twice.
+/// **The port names members that it does not show, since the next step asks for them by this
+/// name**: by their place in the request, where the launch that computed them names them by their
+/// item. Without that clause nothing says that the two are one step. A `count` or a `last` without
+/// a value is refused, and a `count` below what the port shows.
+///
+/// **What the port shows is from before the launch**: it is the step of no item. Memory held it
+/// when the launch began, and the launch computes the steps of its items only then.
+///
+/// **The items are of the launch, and none is behind the reader.** The reader need not be one of
+/// them: where the edge reads the steps that each end a block, the last one is the reader's own
+/// only if the reader ends its block, and there may be none of this launch at all.
+///
+/// **Of an edge that reads the reader's group the reader has to be the last step.** The items could
+/// not show a later one, but the port could, where it has the whole window: then no item says which
+/// step is the reader's.
+/// That no places of a picture pass for rows of text here rests on another clause of the claim: a
+/// step's group is the request's own run of places (`serving::session::ends_with`, asked with
+/// `together_end`). Whoever changes that clause changes this one.
+#[verifier::opaque]
+pub open spec fn extended_members_exact(
+    w: EvaluationContext,
+    gi: Input,
+    k: KernelContract,
+    b: Binding,
+    x: ItemContext,
+    o: Operand,
+) -> bool {
+    let (init, own) = (o->Extended_init, o->own);
+    let ws = window_steps(w.step_graph, x.s, gi.window);
+    let had = member_count(x.m, x.args, k.inputs[init as int], x.i);
+    match (
+        carry_eval(x.m, x.args, k, init, o->count, x.i),
+        carry_eval(x.m, x.args, k, init, own.last, x.i),
+    ) {
+        (Some(n), Some(last)) => {
+            &&& o is Extended && 0 <= had <= n == ws.len()
+            &&& gi.window.pick is Group ==> 0 < n && ws.last() == x.s
+            &&& had < n ==> 0 <= extended_item(last, own.every, n, had) && last <= x.i
+            &&& forall|j: int|
+                0 <= j < n ==> #[trigger] member_id(
+                    x.m,
+                    x.args,
+                    x.names,
+                    b.inputs[init as int],
+                    x.i,
+                    j,
+                ) == Some(ValueId { step: ws[j], node: gi.source })
+            &&& forall|j: int|
+                had <= j < n ==> item_step(
+                    x.m,
+                    x.args,
+                    x.names,
+                    b,
+                    #[trigger] extended_item(last, own.every, n, j),
+                ) == Some(ws[j])
+            &&& forall|j: int, h: int|
+                0 <= j < had && 0 <= h < item_count(x.m, x.args, k) ==> #[trigger] item_step(
+                    x.m,
+                    x.args,
+                    x.names,
+                    b,
+                    h,
+                ) != Some(#[trigger] ws[j])
+        },
+        _ => false,
+    }
+}
+
 /// For item `i`, the members of the port feeding operand `a` of body node `bi` are exactly the
 /// graph input's window, in order (the same set of members is not enough, since an operator reads
 /// its members by place); a carry operand reads the item before it or such a port
-/// (`carry_members_exact`).
+/// (`carry_members_exact`); an extended operand reads the window's first steps at a port and the
+/// others from the items (`extended_members_exact`).
 pub open spec fn members_exact(
     w: EvaluationContext,
     k: KernelContract,
@@ -1037,13 +1218,21 @@ pub open spec fn members_exact(
             init,
             cont,
         ),
+        (Operand::Extended { .. }, Some(s)) => extended_members_exact(
+            w,
+            w.operator_graph.nodes[b.body_nodes[bi]].inputs[a],
+            k,
+            b,
+            ItemContext { args, names, m, i, s },
+            k.body[bi].args[a],
+        ),
         (_, None) => false,
     }
 }
 
 /// Output `o` stores what its source names: a body output names that body node at the item's key; a
-/// copy names the port's values. An output's source is never a carry operand: a value of the item
-/// before is that item's to store.
+/// copy names the port's values. An output's source is never a carry or an extended operand: a
+/// value of another item is that item's to store.
 pub open spec fn output_follows(k: KernelContract, b: Binding, o: int) -> bool {
     &&& b.outputs[o].element == elem_affine()
     &&& match k.outputs[o].source {
@@ -1052,7 +1241,7 @@ pub open spec fn output_follows(k: KernelContract, b: Binding, o: int) -> bool {
         Operand::Input(p) => p < k.inputs.len() && b.outputs[o].node == b.inputs[p as int].node
             && b.outputs[o].group == b.inputs[p as int].group && b.outputs[o].index
             == b.inputs[p as int].index,
-        Operand::Carry { .. } => false,
+        Operand::Carry { .. } | Operand::Extended { .. } => false,
     }
 }
 
@@ -1077,7 +1266,7 @@ pub open spec fn output_member_ids(
             }) as nat,
             |j: int| member_id(m, args, names, b.inputs[p as int], i, j),
         ),
-        Operand::Carry { .. } => Seq::empty(),
+        Operand::Carry { .. } | Operand::Extended { .. } => Seq::empty(),
     }
 }
 
@@ -1134,8 +1323,8 @@ pub open spec fn views_shaped(k: KernelContract) -> bool {
 }
 
 /// Every count the contract evaluates is defined (never coerced to 0): the item count, every port's
-/// member count per item, every port member's element bound, every output's live guards and every
-/// carry operand's `cont` at every item.
+/// member count per item, every port member's element bound, every output's live guards, and every
+/// carry operand's `cont` and extended operand's `count` at every item.
 pub open spec fn counts_defined(k: KernelContract, args: Args, m: Mem) -> bool {
     &&& (match eval_affine(m, args, Seq::empty(), k.items) {
         Some(n) => n >= 0,
@@ -1169,7 +1358,8 @@ pub open spec fn counts_defined(k: KernelContract, args: Args, m: Mem) -> bool {
             ==> #[trigger] operand_defined(m, args, k, k.body[bi].args[a], i)
 }
 
-/// What operand `o` evaluates at item `i` has a value: a carry operand's `cont`.
+/// What operand `o` evaluates at item `i` has a value: a carry operand's `cont`, an extended
+/// operand's `count` and `last`.
 pub open spec fn operand_defined(
     m: Mem,
     args: Args,
@@ -1179,16 +1369,27 @@ pub open spec fn operand_defined(
 ) -> bool {
     match o {
         Operand::Carry { init, cont, .. } => carry_eval(m, args, k, init, cont, i) is Some,
+        Operand::Extended { init, count, own, .. } => carry_eval(m, args, k, init, count, i) is Some
+            && carry_eval(m, args, k, init, own.last, i) is Some,
         Operand::Input(_) | Operand::Body(_) => true,
     }
 }
 
-/// The index words operand `o` evaluates at item `i`: a carry operand's `cont`, with the pin of its
-/// port. None where the contract has no such port; no binding takes that operand (`carry_follows`).
+/// The index words operand `o` evaluates at item `i`: a carry operand's `cont` or an extended
+/// operand's `count` and `last`, with the pin of its port. None where the contract has no such
+/// port; no binding takes that operand (`carry_follows`, `extended_follows`).
+#[verifier::opaque]
 pub open spec fn operand_words(args: Args, k: KernelContract, o: Operand, i: int) -> ISet<Addr> {
     match o {
         Operand::Carry { init, cont, .. } => if init < k.inputs.len() {
             pin_reads(args, k.inputs[init as int].pin, i, cont)
+        } else {
+            ISet::empty()
+        },
+        Operand::Extended { init, count, own, .. } => if init < k.inputs.len() {
+            pin_reads(args, k.inputs[init as int].pin, i, count).union(
+                pin_reads(args, k.inputs[init as int].pin, i, own.last),
+            )
         } else {
             ISet::empty()
         },
@@ -1736,13 +1937,14 @@ pub open spec fn ports_used(k: KernelContract) -> bool {
     forall|p: int| 0 <= p < k.inputs.len() ==> #[trigger] port_used(k, p)
 }
 
-/// Port `p` has a reader: a body node names it (a carry operand as its start) or an output does, or
-/// it is a mirror.
+/// Port `p` has a reader: a body node names it (a carry operand as its start, an extended operand
+/// for its first members) or an output does, or it is a mirror.
 pub open spec fn port_used(k: KernelContract, p: int) -> bool {
     ||| exists|bi: int, a: int|
         0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() && (#[trigger] k.body[bi].args[a]
             == Operand::Input(p as nat) || (k.body[bi].args[a] matches Operand::Carry { init, .. }
-            && init == p))
+            && init == p) || (k.body[bi].args[a] matches Operand::Extended { init, .. } && init
+            == p))
     ||| exists|o: int|
         0 <= o < k.outputs.len() && #[trigger] k.outputs[o].source == Operand::Input(p as nat)
     ||| k.inputs[p].mirror is Some
@@ -1801,7 +2003,7 @@ pub open spec fn mirror_ok(
 /// Body node `bi` rests on port `q`: one of its operands is the port, or an earlier body node that
 /// rests on it. A `Fault` in the port is then a `Fault` in the node (`body_faulted_at` passes it
 /// along the operands). A carry operand does not count: an item that goes on does not take its
-/// port.
+/// port. An extended operand takes every member of its port, so it counts.
 pub open spec fn body_reads(k: KernelContract, bi: int, q: nat) -> bool
     decreases bi,
 {
@@ -1810,6 +2012,7 @@ pub open spec fn body_reads(k: KernelContract, bi: int, q: nat) -> bool
             Operand::Input(p) => p == q,
             Operand::Body(c) => c < bi && body_reads(k, c as int, q),
             Operand::Carry { .. } => false,
+            Operand::Extended { init, .. } => init == q,
         }
 }
 
@@ -1930,6 +2133,12 @@ pub open spec fn unit_misses(
 
 /// The values of the items that faulted or missed: what a valuation may call `Fault` on this unit's
 /// account.
+///
+/// The item is the unit of loss: each value that it computed is among them, also one that was
+/// computed and stored before the wrong one. Where one unit takes a whole step, a wrong result
+/// behind the last stored key and value of a position so reaches every later token of the request;
+/// with a unit for each operator it reaches that position's token alone. A wrong result before them
+/// reaches the later tokens in both, and items of other requests in neither.
 #[verifier::opaque]
 pub open spec fn unit_taint(
     sem: Sem,
@@ -1990,6 +2199,33 @@ pub enum Operand {
         body: nat,
         /// `>= 0` at `[i]` where item `i` goes on from item `i - 1`.
         cont: Affine,
+    },
+    /// The members of a port and, after them, values that this launch itself computed. Item `i`
+    /// reads the members of port `init`, then, up to `count` members in all, the values of body
+    /// node `body` at the items that `own` names (`extended_item`). A launch that takes several
+    /// steps of a request, and stores their keys and values itself, attends to them so: the port
+    /// shows what was stored before the launch.
+    ///
+    /// The items stand at one distance from each other, and none is behind the reader. With
+    /// distance 1 and the reader as the last they are the reader's request up to it. With distance
+    /// `k` they are the items that each end a block of `k` steps, as a value that is kept once a
+    /// block has them: the last one is the reader only where it ends its block. A launch whose
+    /// items of two requests stand alternately, or where an item reads a later one, cannot be
+    /// stated. So an edge that reads the reader's whole group, as the positions of one image do, is
+    /// met only where the reader ends its group, as a word of text does, which is a group of its
+    /// own (`extended_members_exact`). For body nodes only: an output does not store one
+    /// (`output_follows`).
+    Extended {
+        /// The port that holds the first members, by index. `count` and `own.last` are evaluated
+        /// with this port's pin.
+        init: nat,
+        /// The body node of the further members, by index: one before the reader, since the last
+        /// member may be the item's own.
+        body: nat,
+        /// The number of members at `[i]`, those of the port among them.
+        count: Affine,
+        /// Which items computed the further members.
+        own: OwnItems,
     },
 }
 

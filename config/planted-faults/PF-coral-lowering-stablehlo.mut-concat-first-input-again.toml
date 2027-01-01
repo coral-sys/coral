@@ -1,0 +1,8 @@
+# Control: a join takes its first input at each place. Verus refuses as_lines, which hands them on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-concat-first-input-again"]
+site = "std/lowerings/stablehlo/src/emit/dense/moves.rs::as_lines"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-concat-first-input-again".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "as_lines"
+replace = 'let x = row_value(b, "concat", inputs[k], rows, times("concat", &[words[0], width])?)?;'
+with = 'let x = row_value(b, "concat", inputs[0], rows, times("concat", &[words[0], width])?)?;'

@@ -1,9 +1,0 @@
-# Control: a unit may compute two copies of the join, and then its second one is said by nobody; lemma_join_body must not verify.
-[planted_features.expect."PF-coral-theorems.mut-seen-two-copies-a-unit"]
-site = "core/theorems/src/execution/run/read_back/unit/joins.rs::lemma_join_body"
-[[planted_features.expect."PF-coral-theorems.mut-seen-two-copies-a-unit".edit]]
-file = "core/theorems/src/execution/run/read_back.rs"
-fn = "join_apart"
-replace = '''d.plans[q].units[u].binding.body_nodes.len()
-            == 1'''
-with = '''true'''

@@ -1,0 +1,8 @@
+# Control: The gates of a raw row are cut out where its values stand. Verus refuses raw_entry.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-runs-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/raw_entry.rs::raw_entry"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-runs-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/raw_entry.rs"
+fn = "raw_entry"
+replace = 'let gates = b.slice(cast, 2, firsts.1, last)?;'
+with = 'let gates = b.slice(cast, 2, firsts.0, end)?;'

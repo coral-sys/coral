@@ -1,0 +1,15 @@
+# Plain Rust that helps checked code and promises it nothing: the clock and the watch of the compiled device (`Watch`), the words that an operator reads
+# (`OperatorWords`), the clock and the reader of the TPU's driver (`PlainHelp`), and the plain part of the TPU's opening (`PlainParts`). No method of these traits has a `requires` or an `ensures`, so no proof relies
+# on what an impl does. ghost-trait-impls refuses an impl in plain Rust of any trait declared inside `verus!`, whatever the trait says, and leaves out these files.
+# Here the same check goes by what the trait promises, as serving-driver.toml has it for the server's loop: the day one of them promises something, its impl is refused.
+# The rule does not see a ghost function with a body of its own, nor a `pub use .. as ..` in these files: the controls read the traits and the files for both.
+# Controls: tools/lint_tests/test_plain_help.py.
+[ast.rules.plain-help]
+kind = "ghost_trait_impl"
+include = [
+  "std/backends/compiled/src/own/watch.rs",
+  "std/backends/compiled/src/seam/stopped/texts.rs",
+  "std/backends/pjrt/src/plain.rs",
+  "std/devices/tpu-vendor/src/lib.rs",
+]
+contracts = true

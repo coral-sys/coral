@@ -1,0 +1,12 @@
+# tests/compiled-plants (coral-compiled-plants): small runs of a device that runs compiled programs, each beside the statement of coral-backend-compiled-model that takes it or refuses it; checked by Verus, never reached by a
+# shipped build.
+[[layer]]
+name = "tests/compiled-plants"
+dir = "tests/compiled-plants"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "std/backends/compiled-model",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

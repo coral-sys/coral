@@ -1,0 +1,8 @@
+# Control: each chip may be owed the scores of the first part. Verus refuses check_part_scores.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-first-part-for-all"]
+site = "std/lowerings/stablehlo/src/checked/part_scores.rs::check_part_scores"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-first-part-for-all".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores.rs"
+fn = "check_part_scores"
+replace = 'n.each, n.parts, chip, n.places]'
+with = 'n.each, n.parts, 0, n.places]'

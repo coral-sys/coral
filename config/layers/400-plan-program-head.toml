@@ -1,0 +1,9 @@
+# plan/program-head (coral-plan-program-head): the first lines of a compiled program's text, written and compared by checked code. The emitter of texts and the start that takes them both use it.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "plan/program-head"
+dir = "plan/program-head"
+report_unused = false
+may_depend_on = ["plan/ir", "plan/schema", "support/collections"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

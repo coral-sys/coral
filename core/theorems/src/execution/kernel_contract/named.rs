@@ -394,8 +394,9 @@ pub proof fn lemma_unstored_is_lost(
     reveal(item_lost);
 }
 
-/// **The carry rule**: a miss of an item that the next item goes on from is unreadable, whatever it
-/// stored. Its values are `Fault`, and so is what is computed from them, as where no miss is named.
+/// **The rule of items that take from each other**: a miss of an item that a later item of the call
+/// takes a value from is unreadable, whatever it stored. Its values are `Fault`, and so is what is
+/// computed from them, as where no miss is named.
 pub proof fn lemma_carried_miss_is_lost(sem: Sem, k: KernelContract, ev: UnitEvent, i: int)
     requires
         item_missed(sem, k, ev, i),

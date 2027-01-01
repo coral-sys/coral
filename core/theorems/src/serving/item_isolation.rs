@@ -1,10 +1,11 @@
 //! **What the claim says when a kernel keeps the items of one call apart**
 //! (`theorem_release_items_isolated`). By the measure `item_isolation_accepts` (coral-spec,
 //! `item_isolation`) a number that hangs on what a neighbour's item holds is a miss, unless it is
-//! the exact one, and the claim holds by it with no condition, as it does by every relation that
-//! fits. If each kernel keeps the items apart (item isolation: `kernel_items_isolated`,
-//! `kernel_results_allowed`), no number that a kernel of the run computed is lost by it: it accepts
-//! just what the run's own measure accepts.
+//! the exact one, and the claim holds by it, as it does by every relation that fits. It fits with
+//! no condition if no rule of the server takes a token on the device; else it asks two things of
+//! the served relation where the token goes in (`library_joins_tokens`). If each kernel keeps the
+//! items apart (item isolation: `kernel_items_isolated`, `kernel_results_allowed`), no number that
+//! a kernel of the run computed is lost by it: it accepts just what the run's own measure accepts.
 //!
 //! It says nothing of how right a kernel is, and nothing if the pinned code were said to give
 //! everything (`control_gives_everything`). That an item goes on from another request's is refused
@@ -19,8 +20,6 @@ use super::any_relation::lemma_same_runs;
 use crate::execution::right_contracts::lemma_read_calls;
 #[cfg(verus_keep_ghost)]
 use crate::execution::kernel_contract::piece::{comes_after, lemma_run_own_steps};
-#[cfg(verus_keep_ghost)]
-use crate::execution::kernel_contract::starts_here;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::explanation::explains_output;
 #[cfg(verus_keep_ghost)]
@@ -53,7 +52,17 @@ use coral_spec::serving::response::{one_client, reference_of};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::session::{kernel_assumption, run_of, execution_assumptions};
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::session::read_run;
+use coral_spec::serving::session::{read_run, word_place};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::{from_feed, from_leaf, join_right};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::library_joins_tokens;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::optimized_graph;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::graph::GraphNodeId;
+#[cfg(verus_keep_ghost)]
+use coral_spec::optimization::preservation::exact_in_rel;
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::release_claim;
 use coral_spec::serving::session::ItemV;
@@ -62,11 +71,10 @@ use coral_spec::serving::request::{ReqId, Served};
 use coral_spec::execution::item_isolation::CallItem;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::item_isolation::{
-    launch_digests_of, computed_independently, contract_at, first_item_of_chain, gave_at,
-    gives_some, item_continues_previous, in_item_chain, item_vals, kernel_items_isolated,
-    kernel_results_allowed, kernel_may_compute, invocation_addresses_apart, pinned_gives,
-    placing_of, plan_runs, item_isolation_accepts, contract_items_isolated, run_can_call,
-    same_for_item, stays, result_independent_at,
+    launch_digests_of, computed_independently, contract_at, gave_at, gives_some, in_item_chain,
+    item_vals, kernel_items_isolated, kernel_results_allowed, kernel_may_compute,
+    invocation_addresses_apart, pinned_gives, placing_of, plan_runs, item_isolation_accepts,
+    contract_items_isolated, run_can_call, same_for_item, stays, result_independent_at,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::calls_ran::{call_ran, calls_ran, entry_int_pre_holds};
@@ -78,6 +86,7 @@ use vstd::prelude::*;
 
 mod chain;
 mod controls;
+mod no_extended;
 mod overflow_before;
 
 verus! {
@@ -91,11 +100,37 @@ pub open spec fn run_meets_assumptions(t: SessionTrace, w: Served) -> bool {
     &&& kernel_results_allowed(t, w)
 }
 
-/// The measure fits, whatever the kernels do.
+/// The measure fits, whatever the kernels do. Of a server that takes a token on the device it asks
+/// what the library's relation says where the token goes in (`library_joins_tokens`).
 proof fn lemma_item_isolation_accepts_is_substitutable(t: SessionTrace, w: Served)
+    requires
+        library_joins_tokens(t),
     ensures
         fits(t, item_isolation_accepts(t, w)),
 {
+    let (a, d, rel) = (word_place(t.opened), t.opened.d, item_isolation_accepts(t, w));
+    super::run_measure::lemma_joins_use_served_relation(t);
+    reveal(exact_in_rel);
+    reveal(join_right);
+    assert(join_right(sem_with(t.opened.sem, rel), d, a)) by {
+        reveal(item_isolation_accepts);
+        assert forall|join: GraphNodeId, x: Tensor, i: int, y: Tensor, v: Tensor|
+            a.joins.contains(join) && 0 <= i < a.feeds.len() && #[trigger] (sem_with(
+                t.opened.sem,
+                rel,
+            ).policy.rel)(optimized_graph(d).nodes[join].op, from_feed(a, x, i, y), v) implies (
+        sem_with(t.opened.sem, rel).policy.rel)(
+            optimized_graph(d).nodes[join].op,
+            from_leaf(a, y),
+            v,
+        ) by {
+            assert((t.opened.sem.policy.rel)(
+                optimized_graph(d).nodes[join].op,
+                from_feed(a, x, i, y),
+                v,
+            ));
+        }
+    }
     reveal(fits);
     reveal(item_isolation_accepts);
 }
@@ -325,6 +360,7 @@ pub proof fn theorem_one_contract_apart(t: SessionTrace, w: Served, at: (int, in
 pub proof fn theorem_release_items_isolated(t: SessionTrace, w: Served)
     requires
         claimed_by_any(t) && release_claim(t),
+        word_place(t.opened).feeds.len() > 0 ==> exact_in_rel(t.opened.sem.policy),
     ensures
         fits(t, item_isolation_accepts(t, w)) && release_claim(
             judged_by(t, item_isolation_accepts(t, w)),
@@ -338,6 +374,9 @@ pub proof fn theorem_release_items_isolated(t: SessionTrace, w: Served)
             !uses_served_relation(t, op) ==> #[trigger] item_isolation_accepts(t, w)(op, ins, x)
                 == run_accepts(t, w)(op, ins, x),
 {
+    assert(join_right(t.opened.sem, t.opened.d, word_place(t.opened))) by {
+        reveal(release_claim);
+    }
     lemma_item_isolation_accepts_is_substitutable(t, w);
     assert(release_claim(judged_by(t, item_isolation_accepts(t, w)))) by {
         reveal(claimed_by_any);
@@ -478,9 +517,13 @@ pub proof fn lemma_each_number_alone(t: SessionTrace, w: Served, e: ExplanationC
 
 /// **What a client read is its answer by this measure**, in this very run: so each output that is
 /// clean by it has an explanation by it, of which `lemma_each_number_alone` speaks.
+///
+/// `answered_by_any` is what the session gives (`theorem_client_answered`), nothing that a client
+/// has to know.
 pub proof fn theorem_client_item_by_item(t: SessionTrace, w: Served, q: ReqId, items: Seq<ItemV>)
     requires
         answered_by_any(t, q, items) && run_of(t, w),
+        library_joins_tokens(t),
         execution_assumptions(t, w.r) && kernel_assumption(t, w.r),
     ensures
         one_client(
@@ -504,26 +547,6 @@ pub proof fn theorem_client_item_by_item(t: SessionTrace, w: Served, q: ReqId, i
 }
 
 // ---------------------------------------------------------------- The items that one goes on from
-/// From the first of its run up to an item, each goes on.
-proof fn lemma_run_goes_on(c: KernelContract, args: Args, m: Mem, i: int)
-    requires
-        i >= 0,
-    ensures
-        0 <= first_item_of_chain(c, args, m, i) <= i,
-        forall|h: int|
-            first_item_of_chain(c, args, m, i) < h <= i ==> #[trigger] item_continues_previous(
-                c,
-                args,
-                m,
-                h,
-            ),
-    decreases i,
-{
-    if i > 0 && item_continues_previous(c, args, m, i) {
-        lemma_run_goes_on(c, args, m, i - 1);
-    }
-}
-
 /// **The items that an item goes on from are steps of its own past**, by the binding alone and with
 /// no word on what a kernel does: so what an item needs beside its own inputs is never another
 /// request's.
@@ -547,13 +570,8 @@ pub proof fn lemma_goes_on_in_own_past(
             s,
         ),
 {
-    lemma_run_goes_on(k, ev.args, entry(ev), i);
-    assert forall|h: int| j < h <= i implies !#[trigger] starts_here(k, ev, h) by {
-        assert(item_continues_previous(k, ev.args, entry(ev), h));
-        reveal(item_continues_previous);
-        reveal(starts_here);
-    }
-    lemma_run_own_steps(w, k, b, ev, names, j, i);
+    reveal(in_item_chain);
+    lemma_run_own_steps(w, k, b, ev, names, i, j);
 }
 
 } // verus!

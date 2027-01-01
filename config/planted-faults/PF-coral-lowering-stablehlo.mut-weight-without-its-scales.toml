@@ -1,0 +1,8 @@
+# Control: the codes are multiplied with themselves, the spread scales left out. Verus refuses scaled_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-without-its-scales"]
+site = "std/lowerings/stablehlo/src/emit/dense/scaled.rs::scaled_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-without-its-scales".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/scaled.rs"
+fn = "scaled_weight"
+replace = 'wide, spread)?'
+with = 'wide, wide)?'

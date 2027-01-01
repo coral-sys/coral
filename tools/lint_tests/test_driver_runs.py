@@ -32,7 +32,7 @@ class DriverRunsControls(unittest.TestCase):
         self.put("trust/assumptions/other.md", OLD)
         self.put(driver_runs.WITNESSES, "")
         self.put(driver_runs.NVIDIA_DRIVER, f'build = "{BUILD}"\n')
-        self.put(driver_runs.AMD_CARD, 'runtime_files = "rocm-files"\n')
+        self.put(driver_runs.AMD_FILES, 'runtime_files = "rocm-files"\n')
         self.put("rocm-files", FILES)
         self.base = self.commit()
 

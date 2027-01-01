@@ -18,11 +18,12 @@ use coral_runtime_execution::session::control::{CallErr, SessionFault, CallRefus
 use coral_runtime_session::execution_state::names::{
     LetInRequest, InvocationId, GraphShape, RequestEndReason, LetIn, ReqName, StepName, StoreRoom,
 };
+use coral_runtime_table_checks::staged_facts::row_lists::RowLists;
 use coral_runtime_plugin::plugin::backend::{place_at, Fault, FaultAt, FaultKind, FaultOrigin};
 use coral_runtime_requests::{
     StoreIdWire, AdmittedRequestWire, AdmittedWire, CallErrWire, DeviceFaultWire, InvocationIdWire,
-    FaultKindWire, FaultOriginWire, FaultWire, ReqIdWire, ServerEndReason, StepIdWire,
-    StepSchemaWire, StoreSchema, CallRefusalWire, WaitingClient,
+    FaultKindWire, FaultOriginWire, FaultWire, ReqIdWire, RowListsWire, ServerEndReason,
+    StepIdWire, StepSchemaWire, StoreSchema, CallRefusalWire, WaitingClient,
 };
 #[cfg(verus_keep_ghost)]
 use {
@@ -343,7 +344,7 @@ pub(crate) fn req(w: ReqIdWire) -> (n: ReqName)
 }
 
 /// What `f` gives for each of `w`, in their order.
-fn each<A: Copy, B, F: Fn(A) -> B>(w: &[A], f: F) -> (out: Vec<B>)
+pub(crate) fn each<A: Copy, B, F: Fn(A) -> B>(w: &[A], f: F) -> (out: Vec<B>)
     requires
         forall|a: A| #[trigger] f.requires((a,)),
     ensures
@@ -445,6 +446,17 @@ pub(crate) fn shape_out(s: GraphShape) -> (w: StepSchemaWire)
 {
     let GraphShape { edges, chain, feed, stores } = s;
     StepSchemaWire { edges, chain, feed, stores: each(stores.as_slice(), store_out) }
+}
+
+/// The lists of a plan. Nothing is promised of them.
+#[allow(clippy::manual_map, reason = "a closure would need a specification of its own")]
+pub(crate) fn row_lists_out(l: Option<RowLists>) -> Option<RowListsWire> {
+    match l {
+        Some(RowLists { groups, rows, small, small_requests }) => Some(
+            RowListsWire { groups, rows, small, small_requests },
+        ),
+        None => None,
+    }
 }
 
 /// Why the engine refused.
@@ -628,6 +640,25 @@ mod tests {
             (r.edges, r.chain, r.feed, r.stores),
             (vec![50, 60], 1, Some(0), stores.to_vec())
         );
+    }
+
+    /// Two of the four numbers swapped would show here.
+    #[test]
+    fn the_lists_of_a_plan_keep_their_numbers() {
+        let of = |groups, rows, small, small_requests| RowLists {
+            groups,
+            rows,
+            small,
+            small_requests,
+        };
+        let is = row_lists_out(Some(of(6, 256, 1, 32)));
+        let want = RowListsWire {
+            groups: 6,
+            rows: 256,
+            small: 1,
+            small_requests: 32,
+        };
+        assert_eq!((is, row_lists_out(None)), (Some(want), None));
     }
 
     /// Two names swapped in one of the tables above would show here.

@@ -1,0 +1,8 @@
+# Control: The entries that the text makes by one list are taken for those of the list that the store goes by. Verus refuses find_made.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-entries-by-another-list"]
+site = "std/lowerings/stablehlo/src/checked/outputs/entry_runs.rs::find_made"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-entries-by-another-list".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/entry_runs.rs"
+fn = "find_made"
+replace = 's.which.0 != which.0 || s.long != long'
+with = 's.long != long'

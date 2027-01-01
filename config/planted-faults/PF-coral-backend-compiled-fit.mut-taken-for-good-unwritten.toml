@@ -1,0 +1,8 @@
+# Control: What is taken for good need not be written.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-for-good-unwritten"]
+site = "std/backends/compiled-fit/src/taken.rs::check_taken_written"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-for-good-unwritten".edit]]
+file = "std/backends/compiled-fit/src/taken.rs"
+fn = "check_taken_written"
+replace = 'if !is_written_into(e.writes.as_slice(), b) {'
+with = 'if false && !is_written_into(e.writes.as_slice(), b) {'

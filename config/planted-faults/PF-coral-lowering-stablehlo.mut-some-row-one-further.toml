@@ -1,0 +1,8 @@
+# Control: row k of such a value is the row behind the one that entry k names. Verus refuses lemma_made_for_some.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-row-one-further"]
+site = "std/lowerings/stablehlo/src/proofs/for_some.rs::lemma_made_for_some"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-row-one-further".edit]]
+file = "std/lowerings/stablehlo/src/proofs/for_some.rs"
+fn = "gathered"
+replace = 'is_row(all(w), c, i) ==> is_row(v(w), c, k)'
+with = 'is_row(all(w), c, i + 1) ==> is_row(v(w), c, k)'

@@ -1,0 +1,8 @@
+# Control: the count may take away the first position that another token reads, not the one that the port's name says (expected refusal: check_before_record_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-window-of-another-token"]
+site = "plan/units/src/key_forms.rs::check_before_record_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-window-of-another-token".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_before_record_key"
+replace = ''' || !word_eq(&cut[3].1, &index.words[0].1)'''
+with = ''''''

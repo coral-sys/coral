@@ -1,0 +1,8 @@
+# The check no longer asks what the parts are. Refused at the ensures of the check.
+[planted_features.expect."PF-coral-rewrite-dense.mut-one-key-any-part"]
+site = "std/rewrites/dense/src/partition/attention_one_key.rs::check_one_key"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-one-key-any-part".edit]]
+file = "std/rewrites/dense/src/partition/attention_one_key.rs"
+fn = "check_one_key"
+replace = 'if !check_one_key_parts::<A>(x, u, z) {'
+with = 'if u.ops.len() != x.parts.len() {'

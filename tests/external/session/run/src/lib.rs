@@ -26,6 +26,8 @@ use coral::request::{
     EndWire, NamedTensorWire, ReqIdWire, RequestWire, ServerEndReason, StreamItemWire, of_u32s,
     words,
 };
+use coral::author::device::ServedTarget;
+use coral::author::kernel::KernelDeclarations;
 use device::OneSmall;
 use external_session::{start, Refused, Running};
 use kernels::{Declared, Work, ROWS, TARGET};
@@ -181,6 +183,7 @@ fn opens_for(
     let stores = built.stores.iter().map(|s| StoreConfigWire {
         units: s.units,
         reserved_pages: s.reserved_pages,
+        parts: 1,
         cells_per_unit: s.cells,
         table: Some(TableConfigWire {
             requests: ROWS,
@@ -336,8 +339,27 @@ impl Client {
     reason = "a refusal is built once, when the session starts, and ends it"
 )]
 pub fn run(opens: Opens, lookup: Work, asked: &[Ask]) -> Result<Vec<Vec<u32>>, Refused> {
+    run_on::<_, Declared>(OneSmall { lookup }, opens, asked)
+}
+
+/// The same on `target`, whose kernels are declared by `D`.
+///
+/// # Errors
+/// What the start refuses.
+///
+/// # Panics
+/// As [`run`].
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is built once, when the session starts, and ends it"
+)]
+pub fn run_on<T: ServedTarget, D: KernelDeclarations>(
+    target: T,
+    opens: Opens,
+    asked: &[Ask],
+) -> Result<Vec<Vec<u32>>, Refused> {
     let knobs = knobs(&opens.settings);
-    let mut session: Session = start(OneSmall { lookup }, opens.open, opens.settings)?;
+    let mut session: Running<T, D> = start(target, opens.open, opens.settings)?;
     let scheduler = BatchScheduler::new(opens.sizes, knobs, ROWS as u16);
     let mut scheduler = scheduler
         .and_then(|s| s.opened(&mut session))

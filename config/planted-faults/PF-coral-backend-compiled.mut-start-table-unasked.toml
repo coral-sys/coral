@@ -1,0 +1,12 @@
+# Control: What a program takes and gives is taken without a look at its results in place.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-table-unasked"]
+site = "std/backends/compiled/src/seam/programs.rs::checked"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-table-unasked".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "checked"
+replace = '''
+if let Some(why) = program_refusal(wire) {
+        return Err(ProgramWhy::Alone(why));
+    }
+'''
+with = ''

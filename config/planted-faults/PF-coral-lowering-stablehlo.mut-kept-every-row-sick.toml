@@ -1,0 +1,8 @@
+# Control: every row is taken for sick, a healthy one too. Verus refuses coded.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-every-row-sick"]
+site = "std/lowerings/stablehlo/src/emit/coded_rows.rs::coded"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-every-row-sick".edit]]
+file = "std/lowerings/stablehlo/src/emit/coded_rows.rs"
+fn = "coded"
+replace = 'let sick = b.compare(Order::Gt, any, nothing)?;'
+with = 'let sick = b.compare(Order::Ge, any, nothing)?;'

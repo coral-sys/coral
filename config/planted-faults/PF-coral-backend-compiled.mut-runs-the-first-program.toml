@@ -1,0 +1,12 @@
+# Control: A step runs the program that was loaded first.
+[planted_features.expect."PF-coral-backend-compiled.mut-runs-the-first-program"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::execute"
+[[planted_features.expect."PF-coral-backend-compiled.mut-runs-the-first-program".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "execute"
+replace = '''
+        let program = or_refused(held.program(request.program))?;
+'''
+with = '''
+        let program = or_refused(held.program(LoadedProgram { at: 0 }))?;
+'''

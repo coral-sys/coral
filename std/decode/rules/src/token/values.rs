@@ -1,8 +1,11 @@
 //! **What the rule's nodes mean**. The output node's operator is `Sample` (`lemma_op_samples`). A
 //! value there that is known and free of faults is one that the operator accepts on what the node
-//! reads (`lemma_rel_at`).
+//! reads (`lemma_rel_at`). The joining node gives the same token whether it comes from the input
+//! leaf or from the device (`lemma_join_either_at`).
 #[cfg(verus_keep_ghost)]
 use crate::token::rule::*;
+#[cfg(verus_keep_ghost)]
+use coral_op_dense::feed_token::FeedToken;
 #[cfg(verus_keep_ghost)]
 use coral_op_dense::sample::{lemma_sample_wf, Sample};
 #[cfg(verus_keep_ghost)]
@@ -70,6 +73,43 @@ proof fn lemma_op_index<A: OpSpec, O: OpList + At<A, S>, S>()
     } else if O::index_of(A::id()) < p {
         assert(O::id_at(O::index_of(A::id()) as int) == O::id_at(p as int));
     }
+}
+
+/// **The joining node gives the same token from the leaf as from the device**: what
+/// `coral/feed-word` gives from the output `y`, whatever the leaf holds (`x`), it also gives from a
+/// leaf that holds `y` when there is no output to read.
+pub proof fn lemma_join_either_at<O: OpList + At<FeedToken, S>, S>(
+    dd: DeploymentData,
+    n: nat,
+    vocab: nat,
+    x: Tensor,
+    y: Tensor,
+    v: Tensor,
+)
+    requires
+        ids_distinct::<O>(),
+        joins_fed_token(dd, n, vocab),
+        (operator_semantics_of::<O>(dd.policy.ops@).rel)(
+            dd.reference_graph.den().nodes[node(n)].op,
+            seq![seq![x], seq![y]],
+            v,
+        ),
+    ensures
+        (operator_semantics_of::<O>(dd.policy.ops@).rel)(
+            dd.reference_graph.den().nodes[node(n)].op,
+            seq![seq![y], Seq::<Tensor>::empty()],
+            v,
+        ),
+{
+    lemma_node(n);
+    lemma_joins_fed_token(dd, n, vocab);
+    reveal(coral_graph_ir::data::GraphData::den);
+    reveal(operator_semantics_of);
+    lemma_op_index::<FeedToken, O, S>();
+    <O as At<FeedToken, S>>::lemma_at();
+    let w = attr_words(dd.policy.ops@[dd.reference_graph.nodes@[n as int].op as int].attributes@);
+    assert(acceptable::<FeedToken>(w, seq![seq![x], seq![y]], v));
+    assert(acceptable::<FeedToken>(w, seq![seq![y], Seq::<Tensor>::empty()], v));
 }
 
 /// **The operator of the rule's output node is `Sample`**: in a deployment whose op table means

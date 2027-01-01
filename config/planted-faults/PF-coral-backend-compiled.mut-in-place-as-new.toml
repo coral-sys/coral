@@ -1,0 +1,12 @@
+# Control: A result that comes back in place of an argument is taken as a new one.
+[planted_features.expect."PF-coral-backend-compiled.mut-in-place-as-new"]
+site = "std/backends/compiled/src/seam/memory/launch/request.rs::RangeContents::gives_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-in-place-as-new".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/request.rs"
+fn = "gives_of"
+replace = '''
+ResultGoes::Into(lost(array_of(values, chip))?)
+'''
+with = '''
+ResultGoes::New
+'''

@@ -8,14 +8,17 @@
 //! has these facts behind its own (`asks_more`), and this file brings the answer back: **that
 //! contract differs from the unit's own in what its first event asks, and nothing of a binding
 //! reads that, but for the words of a pin.** A pin's words have to be known to an event of the unit
-//! itself (`pin_bound`), so of them the unit's own contract is asked (`lemma_binding_back` takes
-//! `pins_ok` of it). That a port with zero guards has each of their words read by an event
-//! (`port_zero_ok`) speaks of the reads alone, and those are the same.
+//! itself (`pin_bound`), so of them the unit's own contract is asked
+//! (`more_facts_binding::lemma_binding_back` takes `pins_ok` of it). That a port with zero guards
+//! has each of their words read by an event (`port_zero_ok`) speaks of the reads alone, and those
+//! are the same.
 use crate::bind_graph::*;
 #[cfg(verus_keep_ghost)]
 use crate::bindings::*;
 #[cfg(verus_keep_ghost)]
 use crate::carry_forms::*;
+#[cfg(verus_keep_ghost)]
+use crate::more_facts_binding::lemma_binding_back;
 #[cfg(verus_keep_ghost)]
 use crate::pin_loads::*;
 #[cfg(verus_keep_ghost)]
@@ -91,6 +94,7 @@ pub(crate) proof fn lemma_counts_same(k: KernelContract, k2: KernelContract)
             #![trigger operand_words(args, k, o, i)]
             operand_words(args, k2, o, i) == operand_words(args, k, o, i),
 {
+    reveal(operand_words);
     reveal(same_kernel);
     reveal(carry_eval);
 }
@@ -139,7 +143,12 @@ proof fn lemma_out_members_same(k: KernelContract, k2: KernelContract, b: Bindin
 }
 
 /// The operands follow the graph.
-proof fn lemma_follows_same(k: KernelContract, k2: KernelContract, g: OperatorGraph, b: Binding)
+pub(crate) proof fn lemma_follows_same(
+    k: KernelContract,
+    k2: KernelContract,
+    g: OperatorGraph,
+    b: Binding,
+)
     requires
         same_kernel(k, k2),
     ensures
@@ -150,12 +159,14 @@ proof fn lemma_follows_same(k: KernelContract, k2: KernelContract, g: OperatorGr
             #![trigger output_follows(k, b, o)]
             output_follows(k2, b, o) == output_follows(k, b, o),
 {
+    reveal(operand_follows);
     reveal(same_kernel);
     reveal(carry_follows);
+    reveal(extended_follows);
 }
 
 /// The members are the graph's.
-proof fn lemma_members_same(
+pub(crate) proof fn lemma_members_same(
     w: EvaluationContext,
     k: KernelContract,
     k2: KernelContract,
@@ -183,6 +194,7 @@ proof fn lemma_members_same(
     reveal(port_members_exact);
     reveal(port_in_own_past);
     reveal(carry_members_exact);
+    reveal(extended_members_exact);
     lemma_counts_same(k, k2);
 }
 
@@ -208,7 +220,7 @@ proof fn lemma_rests_same(k: KernelContract, k2: KernelContract, bi: int, q: nat
 }
 
 /// A mirror copies its port.
-proof fn lemma_mirrors_same(
+pub(crate) proof fn lemma_mirrors_same(
     ns: IMap<GraphNodeId, GraphNode>,
     kinds: IMap<OpId, OpKind>,
     k: KernelContract,
@@ -239,7 +251,7 @@ proof fn lemma_mirrors_same(
 }
 
 /// Every port is used.
-proof fn lemma_used_same(k: KernelContract, k2: KernelContract)
+pub(crate) proof fn lemma_used_same(k: KernelContract, k2: KernelContract)
     requires
         same_kernel(k, k2) && ports_used(k2),
     ensures
@@ -252,7 +264,7 @@ proof fn lemma_used_same(k: KernelContract, k2: KernelContract)
 }
 
 /// The ports with zero guards: their words are read by an event, and the events read the same.
-proof fn lemma_zeros_same(
+pub(crate) proof fn lemma_zeros_same(
     w: EvaluationContext,
     k: KernelContract,
     k2: KernelContract,
@@ -363,7 +375,7 @@ proof fn lemma_defined_same(k: KernelContract, k2: KernelContract, args: Args, m
 }
 
 /// Coverage.
-proof fn lemma_coverage_same(
+pub(crate) proof fn lemma_coverage_same(
     w: EvaluationContext,
     k: KernelContract,
     k2: KernelContract,
@@ -420,65 +432,6 @@ proof fn lemma_out_cover_same(
 }
 
 // ---------------------------------------------------------------- Back to the unit's own contract
-/// **The binding of the unit's own contract**, from that of the contract that asks for more. Its
-/// pins are asked of the own contract: a fact that no event of the unit asks makes none of their
-/// words known.
-pub proof fn lemma_binding_back(
-    w: EvaluationContext,
-    k: KernelContract,
-    k2: KernelContract,
-    b: Binding,
-    at: (Args, Names, Mem),
-)
-    requires
-        same_kernel(k, k2),
-        binding_ok(w, k2, b, at.0, at.1, at.2),
-        pins_ok(k, b, at.0, at.2),
-    ensures
-        binding_ok(w, k, b, at.0, at.1, at.2),
-{
-    reveal(same_kernel);
-    let (args, names, m) = at;
-    lemma_counts_same(k, k2);
-    lemma_follows_same(k, k2, w.operator_graph, b);
-    lemma_members_same(w, k, k2, b, at);
-    lemma_mirrors_same(w.operator_graph.nodes, w.operator_graph.kinds, k, k2, b);
-    lemma_used_same(k, k2);
-    lemma_zeros_same(w, k, k2, b, at);
-    lemma_coverage_same(w, k, k2, b, at);
-    assert(ports_single(k, args, m)) by {
-        reveal(ports_single);
-    }
-    assert forall|i: int, bi: int, a: int|
-        0 <= i < item_count(m, args, k) && 0 <= bi < k.body.len() && 0 <= a
-            < k.body[bi].args.len() implies #[trigger] members_exact(
-        w,
-        k,
-        b,
-        args,
-        names,
-        m,
-        i,
-        bi,
-        a,
-    ) by {
-        assert(members_exact(w, k2, b, args, names, m, i, bi, a));
-    }
-    assert forall|bi: int, a: int|
-        0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() implies #[trigger] operand_follows(
-        w.operator_graph,
-        k,
-        b,
-        bi,
-        a,
-    ) by {
-        assert(operand_follows(w.operator_graph, k2, b, bi, a));
-    }
-    assert forall|o: int| 0 <= o < k.outputs.len() implies #[trigger] output_follows(k, b, o) by {
-        assert(output_follows(k2, b, o));
-    }
-}
-
 /// The words that a unit's terms load.
 proof fn lemma_unit_words_same(
     k: KernelContract,
@@ -568,6 +521,7 @@ pub proof fn lemma_form_back(
     ensures
         shape_ok(k, b) && graph_ok(ns, kinds, k, b),
 {
+    reveal(operand_follows);
     reveal(same_kernel);
     assert(shape_ok(k, b)) by {
         reveal(shape_ok);
@@ -612,6 +566,7 @@ pub proof fn lemma_form_back(
             a,
         ) by {
             reveal(carry_follows);
+            reveal(extended_follows);
             reveal(operand_ok);
             assert(operand_ok(ns, k2, b, bi, a));
         }
@@ -994,6 +949,7 @@ proof fn lemma_member_same(
     reveal(port_members_exact);
     reveal(port_in_own_past);
     reveal(carry_members_exact);
+    reveal(extended_members_exact);
     lemma_counts_same(k, k2);
 }
 

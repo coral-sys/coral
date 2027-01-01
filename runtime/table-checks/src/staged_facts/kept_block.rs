@@ -9,6 +9,7 @@ pub mod beside;
 pub mod block;
 pub mod aux_inputs;
 pub mod cells;
+pub mod entries;
 pub mod feed;
 pub mod groups;
 pub mod kept;
@@ -19,6 +20,7 @@ pub mod picks;
 pub mod room;
 pub mod rows;
 pub mod step;
+pub mod step_words;
 pub mod tables;
 pub mod tables_written;
 pub mod units;
@@ -27,5 +29,9 @@ mod whole_written;
 pub mod writer;
 pub mod windows;
 
+#[cfg(test)]
+mod closed_tests;
+#[cfg(test)]
+mod entries_tests;
 #[cfg(test)]
 mod whole_tests;

@@ -40,9 +40,14 @@ COST_S: dict[str, int] = {
 OTHER_S = 2
 # Seconds of a package's manual mutants in a kept directory, as each run of coral-main-quick has it but a host's first (three runs of 30 December, the slowest, with the package's
 # share of the start). From nothing coral-oracle takes 264, coral-backend-gpu 172: dealt by those, coral-driver-ffi with 83 mutants stood beside both small ones and the checks of the last
-# shard, and that shard took twice as long as the next. A package not listed counts MANUAL_BUILD_S and MANUAL_EACH_S a mutant.
-MANUAL_S = {"coral-driver-ffi": 220, "coral-oracle": 150, "coral-backend-gpu": 55, "coral-driver-hip": 20, "coral-driver-cuda": 12}
+# shard, and that shard took twice as long as the next. A package not listed counts MANUAL_BUILD_S and MANUAL_EACH_S a mutant. The eight of the TPU's programs: the second of two runs in one
+# directory on a build machine. coral-lowering-stablehlo is built again for each of its 61 mutants, 4.5 s of reading its proofs alone, and twice that where the macros are not optimized.
+MANUAL_S = {"coral-driver-ffi": 220, "coral-oracle": 150, "coral-backend-gpu": 55, "coral-driver-hip": 20, "coral-driver-cuda": 12,
+            "coral-lowering-stablehlo": 851, "coral-backend-compiled": 71, "coral-runtime-session": 37, "coral-device-tpu": 12, "coral-shared-tpu": 10,
+            "coral-backend-pjrt": 6, "coral-backend-compiled-fit": 5, "coral-simulated-programs": 5}
 MANUAL_BUILD_S, MANUAL_EACH_S = 12, 3
+# A package with more seconds than these is dealt in parts, PACKAGE#I/M, each with every M-th of its mutants: whole, it would take longer than a job may.
+MANUAL_PART_S = 300
 
 
 def assign(counts: dict[str, int], n: int) -> list[list[str]]:
@@ -81,15 +86,43 @@ def parked_names() -> list[str]:
     return mod.parked_names(HERE.parent)
 
 
-def manual_shard_packages(mutants: list[dict], packages: list[str], k: int, n: int) -> list[str]:
-    """The packages of shard K of N of these packages, each weighted by its seconds (MANUAL_S, else from its count of these
-    mutants; one with none listed still lands in one shard)."""
+def manual_loads(mutants: list[dict], packages: list[str], n: int) -> dict[str, float]:
+    """The seconds of each of these packages (MANUAL_S, else from its count of these mutants), dealt over N shards. One over
+    MANUAL_PART_S comes as its parts, never more than there are shards or than it has mutants."""
     counts = Counter(m["package"] for m in mutants)
-    return assign({p: MANUAL_S.get(p, MANUAL_BUILD_S + MANUAL_EACH_S * counts[p]) for p in packages}, n)[k - 1]
+    load = {}
+    for p in packages:
+        s = MANUAL_S.get(p, MANUAL_BUILD_S + MANUAL_EACH_S * counts[p])
+        of = min(n, counts[p], -(-s // MANUAL_PART_S))
+        load |= {f"{p}#{i}/{of}": s / of for i in range(1, of + 1)} if of > 1 else {p: s}
+    return load
+
+
+def manual_shard_packages(mutants: list[dict], packages: list[str], k: int, n: int) -> list[str]:
+    """The packages, and the parts of long ones, of shard K of N; one with no mutant listed still lands in one shard."""
+    return assign(manual_loads(mutants, packages, n), n)[k - 1]
+
+
+def part_mutants(mutants: list[dict], part: str) -> list[str]:
+    """The ids of the mutants of a part PACKAGE#I/M. Two neighbours go to two parts, since those of one file often cost the same."""
+    package, _, shard = part.partition("#")
+    i, of = parse_shard(shard)
+    return sorted(m["id"] for m in mutants if m["package"] == package)[i - 1::of]
 
 
 def main(argv: list[str]) -> int:
     packages = None
+    if len(argv) == 2 and argv[0] == "--part":
+        try:
+            ids = part_mutants(json.load(sys.stdin), argv[1])
+        except ValueError as e:
+            print(f"mutate_shard.py: {e}", file=sys.stderr)
+            return 2
+        if not ids:
+            print(f"mutate_shard.py: no mutant is in part {argv[1]}", file=sys.stderr)
+            return 2
+        print("\n".join(ids))
+        return 0
     if len(argv) == 3 and argv[0] == "--packages":
         packages = [p for p in argv[1].split(",") if p]
         argv = argv[2:]
@@ -97,7 +130,7 @@ def main(argv: list[str]) -> int:
             print("mutate_shard.py: --packages needs at least one package", file=sys.stderr)
             return 2
     if len(argv) != 1:
-        print(f"usage: {sys.argv[0]} [--packages A,B,..] K/N < controls.json", file=sys.stderr)
+        print(f"usage: {sys.argv[0]} [--packages A,B,..] K/N < controls.json, or --part PACKAGE#I/M < controls.json", file=sys.stderr)
         return 2
     try:
         k, n = parse_shard(argv[0])

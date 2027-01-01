@@ -1,0 +1,8 @@
+# Control: a pinned kernel is accepted under a name that another kernel of the module has, so the other text runs. Verus refuses with_kernel.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-under-a-taken-name"]
+site = "std/lowerings/stablehlo/src/builder.rs::with_kernel"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-under-a-taken-name".edit]]
+file = "std/lowerings/stablehlo/src/builder.rs"
+fn = "with_kernel"
+replace = 'if at < self.calls.len() && !same_call(&self.calls[at], call) {'
+with = 'if at < self.calls.len() && self.calls.len() == 0 && !same_call(&self.calls[at], call) {'

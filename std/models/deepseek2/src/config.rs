@@ -55,6 +55,23 @@ pub struct DeepSeekConfig {
     pub format: u64,
     /// `eos_token_id`, one or more.
     pub eos: Vec<u64>,
+    /// Where a step's cosines and sines come from. No key of a `config.json` says it: it is the
+    /// form in which a target runs the model.
+    pub angles: Angles,
+}
+
+/// **Where the cosines and sines of a position come from.** Both forms are the authors' angles. The
+/// first is their own way, and the second reads what the first computes from a pinned file.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Angles {
+    /// Every layer computes them from the frequencies, a leaf of `rope / 2` numbers.
+    Computed,
+    /// The step looks them up once, in a table with a row for each of the first positions, a leaf
+    /// of `rope` columns.
+    Table {
+        /// The table's rows. No text is longer.
+        positions: u64,
+    },
 }
 
 /// How YaRN changes the frequencies and the scores for a context longer than the one the model was
@@ -192,7 +209,32 @@ impl DeepSeekConfig {
             max_context_tokens: size(config, "max_position_embeddings")?,
             format,
             eos,
+            angles: Angles::Computed,
         })
+    }
+
+    /// The model whose step looks its cosines and sines up, in a table of `positions` rows. Its
+    /// texts are no longer than the table.
+    ///
+    /// # Errors
+    /// Without a row, or with more rows than the model has positions.
+    pub fn by_table(self, positions: u64) -> Result<DeepSeekConfig, ModelError> {
+        if positions == 0 || positions > self.max_context_tokens {
+            return Err(unsupported("max_position_embeddings", positions));
+        }
+        Ok(DeepSeekConfig {
+            max_context_tokens: positions,
+            angles: Angles::Table { positions },
+            ..self
+        })
+    }
+
+    /// The words of the table of `positions` rows: that number, then
+    /// [`DeepSeekConfig::yarn_words`].
+    pub fn table_words(&self, positions: u64) -> Vec<u64> {
+        std::iter::once(positions)
+            .chain(self.yarn_words())
+            .collect()
     }
 }
 

@@ -1,0 +1,8 @@
+# A number that is made of other inputs than the replaced node let through: the first of the numbers would then be nobody's. Refused at the check of the numbers.
+[planted_features.expect."PF-coral-rewrite-dense.mut-first-of-unequal-numbers"]
+site = "std/rewrites/dense/src/first_of_equals.rs::check_numbers"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-first-of-unequal-numbers".edit]]
+file = "std/rewrites/dense/src/first_of_equals.rs"
+fn = "check_numbers"
+replace = 'return Err(FirstRefusal::NotEqual);'
+with = '{}'

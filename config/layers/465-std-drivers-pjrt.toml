@@ -1,0 +1,14 @@
+# std/drivers/pjrt (coral-driver-pjrt): the binding of the PJRT C interface, trusted, with what each of its calls promises. The promises are said in the words of std/backends/compiled-model, which runs nothing, so this
+# driver may use that crate. Of the drivers' common part it uses what every opening asks of the process: the loader's variables, the watched names and the shared objects. It uses no other driver.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/drivers/pjrt"
+dir = "std/drivers/pjrt"
+report_unused = false
+may_depend_on = [
+  "std/backends/compiled-model",
+  "std/drivers/ffi",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

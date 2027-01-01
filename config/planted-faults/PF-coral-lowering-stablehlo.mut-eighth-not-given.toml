@@ -1,0 +1,8 @@
+# Control: the kernels that keep all statements at once give V4's experts what a recurrent step gives. Verus refuses lemma_it_adds: the eighth statement is not kept.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-eighth-not-given"]
+site = "std/lowerings/stablehlo/src/proofs/known_kernels.rs::lemma_it_adds"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-eighth-not-given".edit]]
+file = "std/lowerings/stablehlo/src/proofs/known_kernels.rs"
+fn = "known_kernels"
+replace = 'known_sum(xs)(chip, i)'
+with = 'known_step(decode, xs, n)(chip, i)'

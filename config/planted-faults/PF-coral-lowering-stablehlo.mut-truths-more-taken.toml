@@ -1,0 +1,9 @@
+# Control: a choice may take more entries than the text has room for. Verus refuses that the words of
+# a row are right.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-truths-more-taken"]
+site = "std/lowerings/stablehlo/src/checked/taken_choice.rs::check_taken_choice"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-truths-more-taken".edit]]
+file = "std/lowerings/stablehlo/src/checked/taken_choice.rs"
+fn = "check_taken_choice"
+replace = 'if s.most != t.most {'
+with = 'if false {'

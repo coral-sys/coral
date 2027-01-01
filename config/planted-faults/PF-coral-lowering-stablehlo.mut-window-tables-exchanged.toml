@@ -1,0 +1,8 @@
+# Control: The check takes the pages that left for the whole lengths. Verus refuses check_reading.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-tables-exchanged"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_reading"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-tables-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_reading"
+replace = 'let front = Front { whole: own.whole, first: own.first };'
+with = 'let front = Front { whole: own.first, first: own.whole };'

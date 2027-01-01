@@ -58,8 +58,16 @@ use coral_spec::serving::session::{
     given_before, goes_on, input_whole, inputs_whole, later_run, resumption_ids_unique_and_fresh,
     put_out_unread, read_run, reads_own, rule_run, request_id_of_attempt, runs_after, segment_ok,
     segments_ok, table_asked, client_output_valid_in_trace, client_output_valid,
-    output_tokens_in_order,
+    fed_by_own_step_before, fed_by_own_steps, tokens_from_own_steps, output_tokens_in_order,
+    one_word_place, word_place,
 };
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::join_right;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::{feed_facts};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::{reads_backed};
+use coral_spec::execution::run::Run;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::session::{
     at_output_stage, outputs_owned, kernel_assumption, computed_items_listed,
@@ -98,6 +106,10 @@ pub proof fn theorem_release_any(t: SessionTrace, pe: SemanticsEnv)
             && seal_physical(t.opened.d),
         exists|w: Served| #[trigger] run_of(t, w),
         forall|w: Served| #[trigger] run_of(t, w) ==> shown(t, w),
+        forall|w: Served| #[trigger]
+            run_of(t, w) && execution_assumptions(t, w.r) && kernel_assumption(t, w.r)
+                ==> feed_facts(t.opened.sem, t.opened.d, read_run(t, w).r, word_place(t.opened)),
+        one_word_place(t.opened) && join_right(t.opened.sem, t.opened.d, word_place(t.opened)),
         session_trace_consistent(t),
         handles_cover_collectives(t.opened.d, t.world.device_handles, t.world.joins),
         device_handles_distinct(t.world.device_handles),
@@ -122,7 +134,11 @@ pub proof fn theorem_release_any(t: SessionTrace, pe: SemanticsEnv)
 /// one back.
 pub proof fn lemma_claimed_by_served(t: SessionTrace)
     requires
-        claimed_by_any(t) && exact_in_rel(t.opened.sem.policy),
+        claimed_by_any(t) && exact_in_rel(t.opened.sem.policy) && join_right(
+            t.opened.sem,
+            t.opened.d,
+            word_place(t.opened),
+        ),
     ensures
         fits(t, t.opened.sem.policy.rel) && release_claim(t),
 {
@@ -149,6 +165,7 @@ pub proof fn lemma_between_fits(t: SessionTrace, rel: Accepts)
         forall|op: OpId, ins: Seq<Seq<Tensor>>, x: Tensor|
             #![trigger rel(op, ins, x)]
             server_computes(t, op) && (t.opened.sem.policy.rel)(op, ins, x) ==> rel(op, ins, x),
+        join_right(sem_with(t.opened.sem, rel), t.opened.d, word_place(t.opened)),
     ensures
         fits(t, rel),
 {
@@ -164,6 +181,10 @@ proof fn lemma_release_by(t: SessionTrace, pe: SemanticsEnv, rel: Accepts)
             && seal_physical(t.opened.d),
         exists|w: Served| #[trigger] run_of(t, w),
         forall|w: Served| #[trigger] run_of(t, w) ==> shown(t, w),
+        forall|w: Served| #[trigger]
+            run_of(t, w) && execution_assumptions(t, w.r) && kernel_assumption(t, w.r)
+                ==> feed_facts(t.opened.sem, t.opened.d, read_run(t, w).r, word_place(t.opened)),
+        one_word_place(t.opened) && join_right(t.opened.sem, t.opened.d, word_place(t.opened)),
         session_trace_consistent(t),
         handles_cover_collectives(t.opened.d, t.world.device_handles, t.world.joins),
         device_handles_distinct(t.world.device_handles),
@@ -207,7 +228,48 @@ proof fn lemma_release_by(t: SessionTrace, pe: SemanticsEnv, rel: Accepts)
         t.opened.d.cert,
     );
     lemma_table_any(t, rel);
+    assert(one_word_place(t2.opened)) by {
+        reveal(one_word_place);
+    }
+    assert forall|w: Served| #[trigger]
+        run_of(t2, w) && execution_assumptions(t2, w.r) && kernel_assumption(
+            t2,
+            w.r,
+        ) implies feed_facts(
+        t2.opened.sem,
+        t2.opened.d,
+        read_run(t2, w).r,
+        word_place(t2.opened),
+    ) by {
+        let w1 = Served { sem: t.opened.sem, ..w };
+        lemma_same_runs(t, rel, w);
+        assert(kernel_assumption(t, w1.r)) by {
+            reveal(kernel_units_ok);
+        }
+        assert(feed_facts(t.opened.sem, t.opened.d, read_run(t, w1).r, word_place(t.opened)));
+        assert(read_run(t2, w).r == read_run(t, w1).r && word_place(t2.opened) == word_place(
+            t.opened,
+        ));
+        lemma_feed_facts_any(t, rel, read_run(t, w1).r);
+    }
+    assert(join_right(t2.opened.sem, t2.opened.d, word_place(t2.opened))) by {
+        reveal(fits);
+    }
     theorem_release(t2, pe2);
+}
+
+/// What the claim asks of a server that takes tokens on the device reads the number formats, and of
+/// the relation that it judges a join alike (`fits`).
+proof fn lemma_feed_facts_any(t: SessionTrace, rel: Accepts, r: Run)
+    requires
+        fits(t, rel),
+        feed_facts(t.opened.sem, t.opened.d, r, word_place(t.opened)),
+    ensures
+        feed_facts(sem_with(t.opened.sem, rel), t.opened.d, r, word_place(t.opened)),
+{
+    reveal(feed_facts);
+    reveal(fits);
+    reveal(reads_backed);
 }
 
 /// What is said of the steps and the requests of the trace names no result.
@@ -445,6 +507,19 @@ proof fn lemma_shown_any(t: SessionTrace, rel: Accepts, w: Served)
             lemma_input_whole_any(rule_run(t, w, k), sem2, x.links, rule_run(t, w, k).m[q]);
         }
     }
+    assert(fed_by_own_steps(t2, w2)) by {
+        reveal(tokens_from_own_steps);
+        reveal(fed_by_own_step_before);
+        let (rules, c2) = (t.opened.rules, read_run(t2, w2));
+        assert(fed_by_own_steps(t, w));
+        assert forall|s: StepId, p: StepId| #[trigger]
+            fed_by_own_step_before(rules, c, s, p) implies fed_by_own_step_before(
+            rules,
+            c2,
+            s,
+            p,
+        ) by {}
+    }
     assert forall|q: ReqId| #[trigger]
         t2.client_outputs.contains_key(q) implies client_output_valid_in_trace(t2, w2, q) by {
         assert(client_output_valid_in_trace(t, w, q));
@@ -639,16 +714,27 @@ pub open spec fn accepting_any_at(sem: Sem, ops: ISet<OpId>) -> Accepts {
 /// It fits, whatever `ops` is, as long as none of them decides.
 pub proof fn lemma_any_at_fits(t: SessionTrace, pe: SemanticsEnv, ops: ISet<OpId>)
     requires
-        policy_env_ok(pe) && env_matches(pe, t.opened.sem),
+        policy_env_ok(pe) && env_matches(pe, t.opened.sem) && join_right(
+            t.opened.sem,
+            t.opened.d,
+            word_place(t.opened),
+        ),
         forall|op: OpId| #[trigger]
             ops.contains(op) && t.opened.d.reference_graph.kinds.contains_key(op) ==> !(
             t.opened.d.reference_graph.kinds[op] is Discrete),
     ensures
         fits(t, accepting_any_at(t.opened.sem, ops)),
 {
-    reveal(fits);
     reveal(exact_in_rel);
     reveal(accepting_any_at);
+    assert(join_right(
+        sem_with(t.opened.sem, accepting_any_at(t.opened.sem, ops)),
+        t.opened.d,
+        word_place(t.opened),
+    )) by {
+        reveal(join_right);
+    }
+    reveal(fits);
 }
 
 /// **Nothing about the numbers of an item at the operators `ops` is a miss by `accepting_any_at`.**

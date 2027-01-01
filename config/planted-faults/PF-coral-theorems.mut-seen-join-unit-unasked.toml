@@ -1,0 +1,8 @@
+# Control: nothing is asked of the operands of a unit that joins; lemma_ready must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-unit-unasked"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_ready"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-unit-unasked".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "unit_apart"
+replace = '''has_join(b, a) ==> forall|bi'''
+with = '''false ==> forall|bi'''

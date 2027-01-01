@@ -1,0 +1,8 @@
+# Control: the start does not ask that the sum that ends a port takes the same first position away as the port's name counts from, so had[t] may be of another window (expected refusal: check_cut_over).
+[planted_features.expect."PF-coral-runtime-execution.mut-names-had-of-another-window"]
+site = "runtime/execution/src/session/names/words.rs::check_cut_over"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-had-of-another-window".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_cut_over"
+replace = 'if from_token_word_x(x) {'
+with = 'if false {'

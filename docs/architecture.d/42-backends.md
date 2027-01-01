@@ -16,6 +16,10 @@ unusable. A wrapper in `runtime/plugin`, proved once for every such device, make
 session opens, one with a collective before a device opens, each by name; nobody falls back by itself. The wrapper sees no abort of another handle. It needs none, since a session has one
 backend type and nothing outside it may abort its work.
 
+**A device that runs compiled programs is such a backend, one for every vendor of such devices.** `std/backends/compiled` (coral-backend-compiled) holds `CompiledDevice<D>`: the session's ranges with whole arrays laid over them, the launches, the record and the ends. `D` is the vendor's driver, a
+`ProgramDriver` that loads a program, sends an array, executes, waits and reads back; for a TPU that is `std/backends/pjrt` over the trusted binding `std/drivers/pjrt`. A launch names its program by the digest of its text. The programs are compiled ahead of time. Those of `tpu-v6e` have texts that `std/lowerings/stablehlo` writes from each unit's
+contract; the seven of `tpu` were written by an earlier form of it that is not in this tree. The attention inside them is the published kernel of vLLM's TPU project. The backend is checked over the driver's promises. **Two targets on such a device are on the served list**, both of Llama 3.1 8B on eight TPU chips. Neither is claimed yet: no TPU has run the server that this tree builds. ([`tpu`](../guarantee/05k-target-tpu.md), [`tpu-v6e`](../guarantee/05k-target-tpu-v6e.md)). How such a server is made says [the design](../designs/compiled-steps.md).
+
 **A device call that failed says why in one type.** Every backend answers with a `Fault` (`runtime/plugin`): whether the call reached the device,
 whose word it is (a rule of the contract, a limit of the backend, or the driver), the cause in words, the launch or copy it is about, and the
 driver's own code when the driver spoke. A proof reads the first alone; the rest is for the operator. The server gets all of it as plain data

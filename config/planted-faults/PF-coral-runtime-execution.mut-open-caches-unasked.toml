@@ -1,0 +1,11 @@
+# Control: a session opens though nobody asked by which store's table each write goes (check_caches_on).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-caches-unasked"]
+site = "runtime/execution/src/session/path/open/tables.rs::check_tabled"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-caches-unasked".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "check_tabled"
+replace = '''
+if let Err(why) = check_caches_on(d, cs, of.as_slice(), ts.as_slice(), events, steps) {
+        return Err(PathRefused::CacheTable(why));
+    }'''
+with = ''

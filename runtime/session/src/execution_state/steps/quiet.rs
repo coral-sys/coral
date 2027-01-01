@@ -54,6 +54,8 @@ use super::super::proved::names::lemma_quiet_names;
 #[cfg(verus_keep_ghost)]
 use super::super::proved::host_quiet::lemma_quiet_sources;
 #[cfg(verus_keep_ghost)]
+use super::super::proved::learned_kept::lemma_learned_turn;
+#[cfg(verus_keep_ghost)]
 use super::super::proved::first::{lemma_quiet_caught_up, lemma_quiet_engine};
 #[cfg(verus_keep_ghost)]
 use super::super::proved::values_kept::lemma_quiet_values;
@@ -135,6 +137,12 @@ pub(in crate::execution_state) open spec fn quiet_beside<
         == h0.steps().step_graph() && h1.steps().requests().steps == h0.steps().requests().steps
         && h1.steps().step_in_unit()
         == h0.steps().step_in_unit()
+    // A step may have learned its token, if that was read.
+    &&& learned_right(
+        h1.steps(),
+        t.w,
+        t.old.links(),
+    )
     // Each registered request is as it was: none takes in its last input token without a step.
     &&& forall|q: ReqId| #[trigger]
         h0.steps().requests().reqs.contains_key(q) ==> h1.steps().requests().reqs.contains_key(q)
@@ -353,6 +361,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_holds<
         reveal(quiet_beside);
         reveal(same_steps_run);
     }
+    lemma_learned_turn::<P, L, R, F, B, K, W>(t);
     super::super::proved::written::lemma_quiet_goes_on::<P, L, R, F, B, K, W>(t);
     super::super::proved::records_upload::past::lemma_turn_kept::<P, L, R, F, B, K, W>(t);
     lemma_quiet_names::<P, L, R, F, B, K, W>(t);

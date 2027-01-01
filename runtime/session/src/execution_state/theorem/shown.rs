@@ -67,7 +67,9 @@ use coral_spec::execution::run::{in_invocation, step_has_invocation};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::written::{BodyValues, written};
 #[cfg(verus_keep_ghost)]
-use coral_spec::model::graph::{step_graph_pads_ok, step_graph_wf, is_pad, pad_stage_ok, StepId};
+use coral_spec::model::graph::{
+    is_pad, pad_stage_ok, padding_ok, step_graph_pads_ok, step_graph_wf, StepId,
+};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::ItemKey;
 #[cfg(verus_keep_ghost)]
@@ -95,8 +97,9 @@ use coral_runtime_plugin::plugin::{
     request_map::reach::{lemma_request_dependencies_and_leaves_valid},
     request_map::resumption::{
         request_inputs::{request_inputs_by_run, lemma_request_inputs_by_run},
-        is_later, later_of, later_right, numbers_of, resumption_premises,
-        client_output::{came_below, lemma_collecting_keeps_runs},
+        is_later, later_of, later_right, numbers_of,
+        as_read::{feed_behind, lemma_collecting_keeps_read, lemma_fed_here, lemma_feed_behind},
+        client_output::came_below,
     },
     serving::seal::rule_served,
     step_rule::client_output_of,
@@ -137,9 +140,26 @@ use coral_spec::execution::session::{
 use coral_spec::serving::session::{
     entry_asked, input_whole, inputs_whole, later_run, resumption_ids_unique_and_fresh, of_rule,
     read_run, reads_own, rule_run, runs_after, table_asked, client_output_valid_in_trace,
+    client_output_valid, word_place, ClientOutput,
 };
 #[cfg(verus_keep_ghost)]
+use super::seen_shown::{
+    lemma_feed_facts_here, lemma_join_right_here, lemma_own_steps_here, lemma_place_here,
+    lemma_reads_here, lemma_tokens_so_here,
+};
+#[cfg(verus_keep_ghost)]
+use coral_theorems::serving::seen_rule::{reads_so, seen_of};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::{feed_facts};
+#[cfg(verus_keep_ghost)]
 use coral_spec::claim::{release_claim, shown};
+
+#[cfg(verus_keep_ghost)]
+use coral_runtime_plugin::plugin::request_map::reach::kept::{lemma_pads_alone, pads_alone};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_plugin::plugin::request_map::resumption::as_read::lemma_graph_read;
+#[cfg(verus_keep_ghost)]
+use coral_theorems::execution::run::read_back::lemma_seen_unfed;
 
 verus! {
 
@@ -210,7 +230,7 @@ proof fn lemma_runs_noted<
     assert(runs_after(s.trace(pins), q) =~= numbers_of(s.later(), q));
 }
 
-/// **The lemmas about a request that was computed again apply to the run that was read**
+/// **What the lemmas about a request that was computed again ask of the rule and the graph**
 /// (`resumption_premises`), if the session has a later run at all: then the rule allows later runs
 /// (`may_resume`).
 proof fn lemma_read_again<
@@ -225,17 +245,11 @@ proof fn lemma_read_again<
 >(s: ExecutionState<'a, P, L, R, F, B, K, W>, c: Served)
     requires
         s.state_holds() && c.d == s.path.startup().served().d(),
-        request_map_ok(c, s.links()) && later_right(c, s.links(), s.later()),
-        links_ok(optimized_graph(c.d), s.links()) && step_graph_wf(c.r.step_graph)
-            && step_graph_pads_ok(optimized_graph(c.d), c.r.step_graph) && emitted_once(
-            c.r.emitted,
-        ),
     ensures
-        (exists|p: ReqId| #[trigger] later_of(s.later(), p).len() > 0) ==> resumption_premises(
-            c,
-            s.links(),
-            s.later(),
-        ),
+        (exists|p: ReqId| #[trigger] later_of(s.later(), p).len() > 0) ==> s.links().fed
+            && s.links().input_first && padding_ok(optimized_graph(c.d)) && optimized_graph(
+            c.d,
+        ).padding.pad is None,
 {
     let (d, l, a) = (c.d, s.links(), s.later());
     if exists|p: ReqId| #[trigger] later_of(a, p).len() > 0 {
@@ -274,7 +288,10 @@ proof fn lemma_one_rule<
             s.path.startup().step_rule(),
         ),
     ensures
-        rule_run(s.trace(pins), w, k) == read_run(s.trace(pins), w),
+        rule_run(s.trace(pins), w, k) == seen_of(
+            read_run(s.trace(pins), w),
+            word_place(s.trace(pins).opened),
+        ),
 {
     let (t, c) = (s.trace(pins), read_run(s.trace(pins), w));
     s.lemma_trace_from(pins);
@@ -337,7 +354,8 @@ proof fn lemma_table_asked<
 /// did. The session keeps the decode rule's log for every run, stitched where a request was
 /// preempted. The log carries over to the run up to the last collected record (`lemma_cut_log`),
 /// and the rule says what its log told a client: tokens of the segments that the runs of its text
-/// gave (`resumption::client_output::lemma_collecting_keeps_runs`).
+/// gave (`resumption::as_read::lemma_collecting_keeps_read`). It is said of the run as it is read,
+/// in which a step that took its token on the device stands like one that the host fed.
 proof fn lemma_session_output_valid_in_trace<
     'a,
     P: PageReusePolicy,
@@ -359,12 +377,18 @@ proof fn lemma_session_output_valid_in_trace<
             request_inputs_by_run(s.submitted(), s.later()),
             s.path.startup().step_rule(),
         ),
+        // The map of the run as it is read: a page of an answer that another request goes on from
+        // has steps that took their token on the device.
+        request_map_ok(
+            seen_of(read_run(s.trace(pins), w), word_place(s.trace(pins).opened)),
+            s.links(),
+        ),
     ensures
         client_output_valid_in_trace(s.trace(pins), w, q),
 {
     let (t, k, v) = (s.trace(pins), last_collected(s), s.path.startup().served());
     let (c, x, h) = (read_run(t, w), s.path.startup().step_rule(), s.delivery.history());
-    let (l, a) = (s.links(), s.later());
+    let (l, a, y) = (s.links(), s.later(), word_place(t.opened));
     lemma_projection(s, pins, w);
     s.lemma_trace_from(pins);
     assert(s.reads.collected() >= 1 && verified(v.d(), v.pe())) by {
@@ -394,15 +418,17 @@ proof fn lemma_session_output_valid_in_trace<
         reveal(startup_facts);
         reveal(coral_runtime_execution::session::premises::rule_checked);
     }
-    assert(request_map_ok(c, l)) by {
-        lemma_session_requests::<P, L, R, F, B, K, W>(s, w, k, checkpoint_of(s));
-        reveal(rule_requests_ok);
-    }
     lemma_read_again(s, c);
     assert(c.m.contains_key(q) ==> x.admits_ok(c.m[q].input)) by {
         reveal(table_admitted);
     }
-    lemma_collecting_keeps_runs::<L::Ops, R>(c, x, h, a, q);
+    lemma_place_here(s, pins);
+    if l.feed is Some {
+        lemma_group_here(s, pins, w);
+        lemma_reads_here(s, pins, w);
+        lemma_feed_behind_here(s, pins, w);
+    }
+    lemma_collecting_keeps_read::<L::Ops, R>(c, y, x, h, a, q);
     lemma_runs_noted(s, pins, q);
     assert(t.asked.contains_key(q) && t.client_outputs[q] == client_output_of(h, q)) by {
         reveal(trace_from);
@@ -413,6 +439,88 @@ proof fn lemma_session_output_valid_in_trace<
     assert(t.opened.rules[n] == rule_served::<L::Ops, R>(x, l)) by {
         reveal(trace_from);
     }
+    assert(client_output_valid(
+        seen_of(c, y),
+        t.opened.rules[n],
+        runs_after(t, q),
+        q,
+        t.client_outputs[q],
+    ));
+}
+
+/// **A step of the run that was read took its token on the device from the step before it**, by the
+/// claim's own clause (`fed_by_own_steps`): the one rule of the trace is that of each request.
+proof fn lemma_feed_behind_here<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W: Send + Sync,
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, pins: PinnedFiles, w: Served)
+    requires
+        s.holds() && run_of(s.trace(pins), w),
+        startup_facts(s, checkpoint_of(s)),
+        s.links().feed is Some,
+        reads_so(read_run(s.trace(pins), w), s.links(), word_place(s.trace(pins).opened)),
+        table_admitted::<L::Ops, R>(
+            read_run(s.trace(pins), w).m,
+            request_inputs_by_run(s.submitted(), s.later()),
+            s.path.startup().step_rule(),
+        ),
+    ensures
+        feed_behind(read_run(s.trace(pins), w), s.links()),
+{
+    let (t, c, l) = (s.trace(pins), read_run(s.trace(pins), w), s.links());
+    let a = word_place(t.opened);
+    lemma_whole_table_asked(s, pins, w);
+    lemma_own_steps_here(s, pins, w);
+    lemma_fed_here(c, l, a);
+    s.lemma_trace_from(pins);
+    assert forall|q: ReqId| #[trigger]
+        c.m.contains_key(q) implies t.opened.rules[c.m[q].input.rule.0 as int].links == l by {
+        reveal(table_admitted);
+        let x = lemma_who_asked(s, pins, q);
+        lemma_asked(s, pins, x);
+        reveal(trace_from);
+        reveal(rule_served);
+    }
+    lemma_feed_behind(t.opened.rules, c, l, a);
+}
+
+/// Steps that are computed together follow each other on the rule's input edge.
+proof fn lemma_group_here<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W: Send + Sync,
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, pins: PinnedFiles, w: Served)
+    requires
+        s.holds(),
+        startup_facts(s, checkpoint_of(s)),
+        run_of(s.trace(pins), w),
+    ensures
+        read_run(s.trace(pins), w).r.step_graph.group == s.links().input_edge,
+{
+    lemma_projection(s, pins, w);
+    lemma_steps_one_run(s, pins, w);
+    lemma_steps_weighted(s, pins, w);
+    s.lemma_trace_from(pins);
+    let t = s.trace(pins);
+    let i = s.path.startup().spec_rule_index().0 as int;
+    assert(t.opened.rules.contains_key(i) && t.opened.rules[i].links == s.links()) by {
+        reveal(trace_from);
+        reveal(rule_served);
+    }
+    reveal(steps_read_loaded_weights);
+    reveal(run_of);
+    lemma_cut_parts(w.r, t.upto);
 }
 
 /// **A right request map gives each request's whole input** (`input_whole`). A step that takes in
@@ -481,6 +589,11 @@ proof fn lemma_own_read<
     ensures
         reads_own(s.trace(pins), w, n),
         inputs_whole(s.trace(pins), w, n),
+        // The map itself, for what a client was told.
+        request_map_ok(
+            seen_of(read_run(s.trace(pins), w), word_place(s.trace(pins).opened)),
+            s.links(),
+        ),
 {
     let (t, k, v) = (s.trace(pins), last_collected(s), s.path.startup().served());
     let (c, x) = (read_run(t, w), s.path.startup().step_rule());
@@ -499,44 +612,48 @@ proof fn lemma_own_read<
         reveal(startup_facts);
         reveal(coral_runtime_execution::session::premises::rule_checked);
     }
-    assert(rule_requests_ok(c, x)) by {
-        lemma_session_requests::<P, L, R, F, B, K, W>(s, w, k, checkpoint_of(s));
+    // The run as it is read: a step that took its token on the device stands there like one that
+    // the host gave it, so an input chain that goes through such steps reads no output.
+    let a = word_place(t.opened);
+    let z = seen_of(c, a);
+    lemma_place_here(s, pins);
+    if l.feed is Some {
+        lemma_group_here(s, pins, w);
+        lemma_reads_here(s, pins, w);
     }
-    assert(request_dependencies_and_leaves_valid(
-        c,
+    lemma_tokens_so_here(s, pins, w);
+    lemma_session_requests::<P, L, R, F, B, K, W>(s, w, k, checkpoint_of(s), a);
+    assert(pads_alone(optimized_graph(z.d), z.r.step_graph)) by {
+        lemma_pads_alone(optimized_graph(c.d), c.r.step_graph);
+        if l.feed is Some {
+            lemma_graph_read(c, l, a);
+        } else {
+            lemma_seen_unfed(c.r, a, c.r.emitted);
+        }
+    }
+    reveal(rule_requests_ok);
+    lemma_request_dependencies_and_leaves_valid(
+        z,
         l,
         rule_place::<L::Ops, R>(x),
         rule_request::<L::Ops, R>(x),
-    )) by {
-        reveal(rule_requests_ok);
-        lemma_request_dependencies_and_leaves_valid(
-            c,
-            l,
-            rule_place::<L::Ops, R>(x),
-            rule_request::<L::Ops, R>(x),
-        );
-    }
+    );
     lemma_one_rule(s, pins, w, n);
     lemma_rule_says::<L::Ops, R>(x);
     assert(t.opened.rules[n] == rule_served::<L::Ops, R>(x, l)) by {
         reveal(trace_from);
     }
+    assert(admissible_data(w.d.reference_graph, w.d.cert)) by {
+        reveal(ExecutionState::state_holds);
+        reveal(leaf_ground);
+    }
+    assert forall|q: ReqId| #[trigger] z.m.contains_key(q) implies input_whole(z, l, z.m[q]) by {
+        lemma_input_whole(z, l, q);
+    }
+    assert(l == s.links());
+    assert(rule_run(t, w, n) == z);
     assert(inputs_whole(t, w, n)) by {
         reveal(inputs_whole);
-        assert(admissible_data(w.d.reference_graph, w.d.cert)) by {
-            reveal(ExecutionState::state_holds);
-            reveal(leaf_ground);
-        }
-        assert(request_map_ok(c, l)) by {
-            reveal(rule_requests_ok);
-        }
-        assert forall|q: ReqId| #[trigger] c.m.contains_key(q) implies input_whole(
-            c,
-            l,
-            c.m[q],
-        ) by {
-            lemma_input_whole(c, l, q);
-        }
     }
 }
 
@@ -623,11 +740,18 @@ pub(super) proof fn lemma_shown<
         t.opened.rules.contains_key(n) implies reads_own(t, w, n) && inputs_whole(t, w, n) by {
         lemma_own_read(s, pins, w, n);
     }
+    let i = o.spec_rule_index().0 as int;
+    assert(t.opened.rules.contains_key(i)) by {
+        reveal(trace_from);
+    }
+    lemma_own_read(s, pins, w, i);
     assert forall|q: ReqId| #[trigger]
         t.client_outputs.contains_key(q) implies client_output_valid_in_trace(t, w, q) by {
         lemma_session_output_valid_in_trace(s, pins, w, q);
     }
     lemma_args_shown(s, w, k);
+    lemma_whole_table_asked(s, pins, w);
+    lemma_own_steps_here(s, pins, w);
     if execution_assumptions(t, w.r) {
         lemma_session_physical::<P, L, R, F, B, K, W>(s, w, k, ck);
         lemma_cut_physical(w.d, w.r, k);
@@ -672,7 +796,7 @@ pub(super) proof fn lemma_shown<
 }
 
 /// The load's stage is neither of the rule's output stages: it has no output.
-proof fn lemma_load_apart(d: Deployment, l: LinksV)
+pub(super) proof fn lemma_load_apart(d: Deployment, l: LinksV)
     requires
         leaf_ground(d, l),
     ensures
@@ -1162,6 +1286,18 @@ pub(in crate::execution_state) proof fn theorem_claim<
         }
     }
     lemma_all_declared(s, pins);
+    lemma_place_here(s, pins);
+    lemma_join_right_here(s, pins);
+    assert forall|w: Served| #[trigger]
+        run_of(t, w) && execution_assumptions(t, w.r) && kernel_assumption(
+            t,
+            w.r,
+        ) implies feed_facts(t.opened.sem, t.opened.d, read_run(t, w).r, word_place(t.opened)) by {
+        assert(shown(t, w));
+        reveal(shown);
+        lemma_group_here(s, pins, w);
+        lemma_feed_facts_here(s, pins, w);
+    }
     theorem_release(t, pe);
     theorem_release_any(t, pe);
 }

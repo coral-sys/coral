@@ -1,0 +1,11 @@
+# Control: After a refusal the donated arrays are not put back, and nobody is told.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-back-nothing"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::give_back"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-back-nothing".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "give_back"
+replace = '''
+            self.swap(value, Contents::Device { array, arrival })?;
+'''
+with = '''
+'''

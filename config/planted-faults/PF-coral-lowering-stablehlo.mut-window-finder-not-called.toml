@@ -1,0 +1,8 @@
+# Control: The check does not ask what the contract says a row sees through its window. Verus refuses check_reading.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-finder-not-called"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_reading"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-finder-not-called".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_reading"
+replace = 'check_window(x.asked.facts, &t, front, &own, z.rows)?;'
+with = ''

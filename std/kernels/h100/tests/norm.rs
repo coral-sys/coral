@@ -86,7 +86,7 @@ fn told(
     let value = |of: &OperandWire, nodes: &[String]| match of {
         OperandWire::Input(n) => of_view(&contract.inputs[*n as usize].view),
         OperandWire::Body(n) => nodes[*n as usize].clone(),
-        OperandWire::Carry { .. } => panic!("{of:?}"),
+        OperandWire::Carry { .. } | OperandWire::Extended { .. } => panic!("{of:?}"),
     };
     for node in &contract.body {
         let (op, words) = &ops[node.op as usize];

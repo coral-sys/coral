@@ -1,0 +1,8 @@
+# Control: a piece may end behind its page. Verus refuses the lemma that a piece lies in the page.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-page-of-too-few-bytes"]
+site = "plan/devices/src/declared/pieces.rs::lemma_in_page"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-page-of-too-few-bytes".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "fits"
+replace = ''' && self.ends(page) <= page_bytes'''
+with = ''''''

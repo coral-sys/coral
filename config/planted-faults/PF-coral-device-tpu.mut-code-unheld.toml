@@ -1,0 +1,8 @@
+# Control: The mesh is said to hold a program that it does not have.
+[planted_features.expect."PF-coral-device-tpu.mut-code-unheld"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::has_code"
+[[planted_features.expect."PF-coral-device-tpu.mut-code-unheld".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::has_code"
+replace = 'V::has_program(b.device(), l.digest.as_slice())'
+with = 'true || V::has_program(b.device(), l.digest.as_slice())'

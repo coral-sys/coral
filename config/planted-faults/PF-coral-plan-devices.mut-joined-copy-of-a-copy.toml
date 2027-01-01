@@ -1,0 +1,8 @@
+# Control: a copy may name another copy. Verus refuses the function that finds the number.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-of-a-copy"]
+site = "plan/devices/src/declared/joining_next.rs::find_copied"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-of-a-copy".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "find_copied"
+replace = ' || k.inputs[of as usize].mirror.is_some()'
+with = ''

@@ -7,8 +7,8 @@
 //!
 //! That each word read of a request was a token of the vocabulary stays a condition
 //! (`tokens_told`), and that no page came back yet (`none_back_yet`). Whether one can come back at
-//! all, the plans' data say too (`sent_back::check_none_sent_back`). Where some host read is not
-//! known, a yes is of sessions that have read nothing yet (`Shown`).
+//! all, the plans' data say too (`check_none_sent_back` of coral-backend-compiled-fit). Where some
+//! host read is not known, a yes is of sessions that have read nothing yet (`Shown`).
 pub use super::names::{NotShown, Shown};
 use super::reads::check_reads;
 use super::steps::HoldsFamilies;

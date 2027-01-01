@@ -11,10 +11,10 @@ use coral_runtime_requests::{
     BatchedRequestResultWire, BatchIndex, CallErrWire, ChunkWire, DeliveredWire, DeviceFaultWire,
     EndWire, InvocationIdWire, FaultKindWire, FaultOriginWire, FaultWire, IntKind, ModelInfo,
     NamedTensorWire, BatchRefusedWire, PageEndWire, PassPositionsWire, PassRunWire, PassStageWire,
-    PassValue, PassWire, ReadbackId, ReadoutIdWire, ReqIdWire, RequestSlot, RequestWire, RowSteps,
-    RuleInfo, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire, StoreIdWire, StoreSchema,
-    StreamItemWire, SubmitErrorWire, TensorCodecWire, TensorDataWire, WaitingClient,
-    CallRefusalWire,
+    PassValue, PassWire, ReadbackId, ReadoutIdWire, ReqIdWire, RequestSlot, RequestWire,
+    RowListsWire, RowSteps, RuleInfo, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire,
+    StoreIdWire, StoreSchema, StreamItemWire, SubmitErrorWire, TensorCodecWire, TensorDataWire,
+    WaitingClient, CallRefusalWire,
 };
 use vstd::prelude::*;
 
@@ -143,6 +143,9 @@ pub struct ExStatesKept(StatesKept);
 
 #[verifier::external_type_specification]
 pub struct ExStepShape(StepSchemaWire);
+
+#[verifier::external_type_specification]
+pub struct ExRowLists(RowListsWire);
 
 #[verifier::external_type_specification]
 pub struct ExWhyWire(CallRefusalWire);

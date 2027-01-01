@@ -1,0 +1,8 @@
+# Control: The distance of two buffers is taken from the wrong one.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-distance-turned-round"]
+site = "std/backends/compiled-fit/src/apart.rs::find_distance"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-distance-turned-round".edit]]
+file = "std/backends/compiled-fit/src/apart.rs"
+fn = "find_distance"
+replace = 'find_buffer_shift(f, BufferIx(a), BufferIx(b))'
+with = 'find_buffer_shift(f, BufferIx(b), BufferIx(a))'

@@ -1,0 +1,8 @@
+# Control: the backend reads the pointer of the first argument for the second and of the second for the first. Verus refuses lemma_one_program: the two do not lie in the same memory.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-slots-exchanged"]
+site = "std/backends/compiled-texts/src/program.rs::lemma_one_program"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-slots-exchanged".edit]]
+file = "std/backends/compiled-fit/src/data.rs"
+fn = "taken_ports"
+replace = 'port_of(wire.takes@[i].slot as int,'
+with = 'port_of(wire.takes@[if wire.takes@.len() == 2 { 1 - i } else { i }].slot as int,'

@@ -1,0 +1,8 @@
+# Control: a value for some items may be made of itself. Verus refuses check_some_operand.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-made-of-a-later-one"]
+site = "std/lowerings/stablehlo/src/checked/for_some/rows.rs::check_some_operand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-made-of-a-later-one".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/rows.rs"
+fn = "check_some_operand"
+replace = 'if j >= n {'
+with = 'if j > n {'

@@ -19,3 +19,10 @@
 "coral/std/devices/h100/src/pins.rs" = ["coral-test-plans/h100_pins=the_manifests_and_tables_are_the_pinned_sets", "coral-test-plans/h100_pins=every_kernel_is_built_for_an_h100", "coral-test-plans/h100_pins=every_struct_of_a_listed_kernel_has_its_table", "coral-test-plans/h100_pins=each_server_opens_its_own_lists_alone"]
 "coral/engines/deepseek4/h100-pins/**" = ["coral-test-plans/h100_pins=the_manifests_and_tables_are_the_pinned_sets", "coral-test-plans/h100_pins=every_kernel_is_built_for_an_h100", "coral-test-plans/h100_pins=every_struct_of_a_listed_kernel_has_its_table", "coral-test-plans/h100_pins=each_server_opens_its_own_lists_alone"]
 "coral/engines/qwen36/h100-fp8-pins/**" = ["coral-test-plans/h100_pins=the_manifests_and_tables_are_the_pinned_sets", "coral-test-plans/h100_pins=every_kernel_is_built_for_an_h100", "coral-test-plans/h100_pins=every_struct_of_a_listed_kernel_has_its_table", "coral-test-plans/h100_pins=each_server_opens_its_own_lists_alone"]
+# A TPU's start takes a program by the digest of its text, and what the program takes and gives by the vendor's table of the same digests. A digest without its row, or a row that no digest names, is refused at the first launch.
+"coral/std/kernels/tpu/src/launch_digests.rs" = ["coral-test-plans/mesh_targets=*", "coral-device-tpu-vendor=table::tests::each_row_is_a_program_of_the_kernel_library_that_the_start_takes", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]
+# The programs of a frozen target: their digests and questions, and the first lines that a start writes from the vendor's rows.
+"coral/std/kernels/tpu/src/programs/rows.rs" = ["coral-test-plans/mesh_targets=*"]
+"coral/std/devices/tpu-vendor/src/wires.rs" = ["coral-test-plans/mesh_targets=*"]
+"coral/plan/program-head/src/head.rs" = ["coral-test-plans/mesh_targets=*"]
+"coral/std/kernels/tpu/src/v6e/**" = ["coral-device-tpu-vendor=table::tests::each_row_is_a_program_of_the_kernel_library_that_the_start_takes", "coral-llama31-tpu=tests::programs_of_another_digest_are_refused_by_their_group"]

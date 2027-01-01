@@ -2,6 +2,7 @@
 //! launch is of one card alone (`copied`, `picked`, `stored_over`), and `sent` is the first of them
 //! as one call of both cards. `alike_places` is right, and says which rows its call writes: two
 //! cards that are alike, each with facts of its own buffers and a library's call of its own.
+//! [`latents`] are two right ones that a test joins.
 use coral_kernel_contract_forms::{kernel_contract, part};
 use tables::{COPY, LIBRARY, OWN, PICK, SEND};
 
@@ -227,4 +228,161 @@ pub fn alike_places<
     at_named_places(listed, moved, io);
     in_ranges![];
     requires![at [listed, moved]: REQS <= MOST];
+}
+
+/// A store of latents and an attention over the same pool, each a launch of its own on one rank. A
+/// test joins the two into one contract.
+pub mod latents {
+    use coral_kernel_contract_forms::kernel_contract;
+    use coral_kernel_contract_parts::latent::{attend_latent, latent_in, PagedLatent};
+    use builds::{ATTEND, STORE};
+
+    /// The two launches, each its parameters in their order.
+    mod builds {
+        use coral_plan_schema::binary::formats::{bf16, f32, i32, i64};
+        use coral_plan_schema::binary::{
+            Binary, BinaryCall, BinaryFormat, BinaryParam, BinaryParamKind,
+        };
+
+        const fn p(name: &'static str, format: BinaryFormat) -> BinaryParam {
+            BinaryParam {
+                name,
+                kind: BinaryParamKind::PtrTo(format),
+                field: None,
+                range32: false,
+                multiple_of: 1,
+            }
+        }
+
+        const fn build(entry: &'static str, params: &'static [BinaryParam]) -> Binary {
+            Binary {
+                entry,
+                call: BinaryCall::Code,
+                block: [1, 1, 1],
+                consts: &[],
+                tune: &[],
+                texts: &[],
+                picks: &[],
+                masks: &[],
+                params,
+                structs: &[],
+            }
+        }
+
+        pub const STORE: Binary = build(
+            "made_up_latent_in",
+            &[
+                p("q", bf16),
+                p("kv", bf16),
+                p("w", bf16),
+                p("freq", f32),
+                p("pos", i64),
+                p("pool", bf16),
+                p("slots", i64),
+            ],
+        );
+
+        pub const ATTEND: Binary = build(
+            "made_up_attend_latent",
+            &[
+                p("q", bf16),
+                p("w", bf16),
+                p("pool", bf16),
+                p("table", i32),
+                p("lens", i32),
+                p("starts", i32),
+                p("out", bf16),
+            ],
+        );
+    }
+    /// Two heads over positions of `cell` numbers, for requests of up to `max_len`.
+    const fn cells(cell: usize, max_len: usize) -> PagedLatent {
+        PagedLatent {
+            HEADS: 2,
+            NOPE: 128,
+            ROPE: 64,
+            LATENT: 512,
+            VALUE: 128,
+            CELL: cell,
+            GAIN_NUM: 1_419_538_855_528_081,
+            GAIN_DEN: 1 << 50,
+            PAGE: 128,
+            PAGE_BYTES: 128 * cell * 2,
+            MAX_LEN: max_len,
+            TABLE_ROW: max_len / 128,
+            MAX_SLOTS: 32,
+            MAX_PAGES: 2_048,
+        }
+    }
+
+    /// 64 pages a request, and the 1,024 of the longest request that is asked for; then positions
+    /// without the 64 numbers of padding.
+    const PADDED: PagedLatent = cells(640, 8_192);
+    const LONG: PagedLatent = cells(640, 131_072);
+    const TIGHT: PagedLatent = cells(576, 8_192);
+
+    /// The store of a rank's latents and turned keys.
+    #[kernel_contract(
+        { binary: STORE, S: PADDED, PAIR: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, on: MADE_UP },
+        { binary: STORE, S: LONG, PAIR: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, on: MADE_UP },
+        { binary: STORE, S: TIGHT, PAIR: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, on: MADE_UP },
+    )]
+    pub fn stores<
+        const S: PagedLatent,
+        const PAIR: usize,
+        const EPS_NUM: usize,
+        const EPS_DEN: usize,
+        rows: Live<ROWS>,
+        requests: Live<REQS>,
+        pages: Live<PAGES, 1>,
+        slots: Param,
+    >(
+        io: latent_in::Buffers<bf16, S, PAIR, EPS_NUM, EPS_DEN, rows, requests, pages, slots>,
+    ) {
+        let l = launch(
+            [1],
+            binary {
+                q: both(io.q),
+                kv: &io.kv,
+                w: &flat(io.w, ROWS),
+                freq: &flat(io.freq, ROWS),
+                pos: &io.pos,
+                pool: io.pool,
+                slots: &io.slots,
+            },
+        );
+        latent_in(l, io);
+        in_ranges![];
+    }
+
+    /// The attention over the same pool.
+    #[kernel_contract(
+        { binary: ATTEND, S: PADDED, on: MADE_UP },
+        { binary: ATTEND, S: LONG, on: MADE_UP },
+        { binary: ATTEND, S: TIGHT, on: MADE_UP },
+    )]
+    pub fn attends<
+        const S: PagedLatent,
+        rows: Live<ROWS>,
+        requests: Live<REQS>,
+        pages: Live<PAGES, 1>,
+        slots: Param,
+    >(
+        io: attend_latent::Buffers<bf16, S, rows, requests, pages, slots>,
+    ) {
+        let l = launch(
+            [1],
+            binary {
+                q: &io.q,
+                w: &flat(io.w, ROWS),
+                pool: io.pool,
+                table: &io.table,
+                lens: &io.lens,
+                starts: &io.starts,
+                out: &mut io.out,
+            },
+        );
+        attend_latent([l], [l], [l], io);
+        in_ranges![];
+    }
 }

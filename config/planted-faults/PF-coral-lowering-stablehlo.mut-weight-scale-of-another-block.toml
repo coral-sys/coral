@@ -1,0 +1,8 @@
+# Control: a row gets the scale of the block that its place in its own block names. Verus refuses scaled_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scale-of-another-block"]
+site = "std/lowerings/stablehlo/src/emit/dense/scaled.rs::scaled_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scale-of-another-block".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/scaled.rs"
+fn = "scaled_weight"
+replace = '&[a, rows, along], &[0, 2])?'
+with = '&[a, rows, along], &[1, 2])?'

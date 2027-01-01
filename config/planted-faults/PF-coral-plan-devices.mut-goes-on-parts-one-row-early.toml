@@ -1,0 +1,8 @@
+# Control: a part of the page may begin where the last row of the part before it still stands. Verus refuses the lemma that two pieces share no byte.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-parts-one-row-early"]
+site = "plan/devices/src/declared/pieces.rs::lemma_pieces_apart"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-parts-one-row-early".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "pieces_apart"
+replace = '''v.ends(page) <= w.at'''
+with = '''v.ends(page - 1) <= w.at'''

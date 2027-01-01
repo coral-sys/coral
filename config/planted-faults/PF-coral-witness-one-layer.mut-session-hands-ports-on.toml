@@ -1,0 +1,8 @@
+# Control: the walk over a session's units takes a unit that computes and hands a port on: a NaN of the port is then stored, and the session wants numbers.
+[planted_features.expect."PF-coral-witness-one-layer.mut-session-hands-ports-on"]
+site = "tests/witness/one-layer/src/units.rs::check_one"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-session-hands-ports-on".edit]]
+file = "tests/witness/one-layer/src/units.rs"
+fn = "check_one"
+replace = "|| !check_stores_own(k)"
+with = ""

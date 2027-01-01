@@ -1,0 +1,12 @@
+# Control: A copy goes back into the table without the arrays that were cut out of it.
+[planted_features.expect."PF-coral-backend-compiled.mut-loses-the-cuts-of-a-copy"]
+site = "std/backends/compiled/src/seam/memory.rs::RangeContents::put_back"
+[[planted_features.expect."PF-coral-backend-compiled.mut-loses-the-cuts-of-a-copy".edit]]
+file = "std/backends/compiled/src/seam/memory.rs"
+fn = "put_back"
+replace = '''
+        self.laid.put_copy(id.0, copy.bytes, copy.cuts);
+'''
+with = '''
+        self.laid.put_copy(id.0, copy.bytes, Vec::new());
+'''

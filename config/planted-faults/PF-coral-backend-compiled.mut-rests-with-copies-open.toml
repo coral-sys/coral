@@ -1,0 +1,12 @@
+# Control: The device is said to rest while a copy to a chip is still on its way.
+[planted_features.expect."PF-coral-backend-compiled.mut-rests-with-copies-open"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::drain"
+[[planted_features.expect."PF-coral-backend-compiled.mut-rests-with-copies-open".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "drain"
+replace = '''
+        let copies = self.copies_over(held, &until);
+'''
+with = '''
+        let copies: Result<bool, OwnerEnd> = Ok(true);
+'''

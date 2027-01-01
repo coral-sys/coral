@@ -679,14 +679,20 @@ pub fn limited_weights<O: OpList>(m: &ModelData, d: &DeploymentData) -> (r: Resu
         decreases ns.expansions@.len() - b,
     {
         let subs = &ns.expansions[b].subs;
-        let mut s: usize = 0;
-        while s < subs.len()
+        let ghost first = v@;
+        // What stands where nothing is kept: no node, and one would be listed too.
+        if let Some(x) = subs.usual_one() {
+            list_node::<O>(m, entries.as_slice(), x, (b, 0), &mut v, Ghost(ops))?;
+        }
+        let mut s: u64 = 0;
+        while s < subs.kept_len()
             invariant
                 b < ns.expansions@.len(),
                 *subs == ns.expansions@[b as int].subs,
-                s <= subs@.len(),
+                s <= subs.kept().len(),
                 ops == d.policy.ops@ && sources == m.weights@,
                 entries@.len() == ops.len(),
+                first.is_prefix_of(v@),
                 forall|j: int|
                     0 <= j < entries@.len() ==> row_entry::<O>(
                         ops,
@@ -695,29 +701,53 @@ pub fn limited_weights<O: OpList>(m: &ModelData, d: &DeploymentData) -> (r: Resu
                     ),
                 forall|k: int|
                     0 <= k < v@.len() ==> (#[trigger] v@[k]).weight_index < sources.len(),
-                forall|n: GraphNodeId| #[trigger]
-                    ns.listed(n) && (n.base < b || n.base == b && n.sub < s) ==> node_listed::<O>(
+                subs.rest() matches Some(x) ==> node_listed::<O>(ops, sources, v@, x.den()),
+                forall|k: int|
+                    0 <= k < s ==> ((#[trigger] subs.kept()[k]).1 matches Some(x) ==> node_listed::<
+                        O,
+                    >(ops, sources, v@, x.den())),
+            decreases subs.kept().len() - s,
+        {
+            let ghost before = v@;
+            let (place, entry) = subs.kept_at(s);
+            if let Some(x) = entry {
+                list_node::<O>(m, entries.as_slice(), x, (b, place as usize), &mut v, Ghost(ops))?;
+                proof {
+                    if let Some(y) = subs.rest() {
+                        lemma_still_listed::<O>(ops, sources, before, v@, y.den());
+                    }
+                    assert forall|k: int| 0 <= k < s implies ((
+                    #[trigger] subs.kept()[k]).1 matches Some(y) ==> node_listed::<O>(
                         ops,
                         sources,
                         v@,
-                        ns.den()[n],
-                    ),
-            decreases subs@.len() - s,
-        {
-            if let Some(x) = &subs[s] {
-                let ghost before = v@;
-                list_node::<O>(m, entries.as_slice(), x, (b, s), &mut v, Ghost(ops))?;
-                proof {
-                    assert forall|n: GraphNodeId| #[trigger]
-                        ns.listed(n) && (n.base < b || n.base == b && n.sub < s
-                            + 1) implies node_listed::<O>(ops, sources, v@, ns.den()[n]) by {
-                        if n.base < b || n.sub < s {
-                            lemma_still_listed::<O>(ops, sources, before, v@, ns.den()[n]);
+                        y.den(),
+                    )) by {
+                        if let Some(y) = subs.kept()[k].1 {
+                            lemma_still_listed::<O>(ops, sources, before, v@, y.den());
                         }
                     }
                 }
             }
             s += 1;
+        }
+        proof {
+            assert forall|n: GraphNodeId| #[trigger]
+                ns.listed(n) && n.base < b + 1 implies node_listed::<O>(
+                ops,
+                sources,
+                v@,
+                ns.den()[n],
+            ) by {
+                if n.base < b {
+                    lemma_still_listed::<O>(ops, sources, first, v@, ns.den()[n]);
+                } else {
+                    if subs@[n.sub as int] != subs.rest() {
+                        let k = subs.lemma_kept(n.sub as int);
+                        assert(subs.kept()[k].1 == subs@[n.sub as int]);
+                    }
+                }
+            }
         }
         b += 1;
     }

@@ -5,7 +5,7 @@
 //!
 //! No server has them: a root names the kernels of its own card.
 #![forbid(unsafe_code)]
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, KernelDeclarations};
+use coral_plan_ir::plugin::kernels::{DeclaredKernel, KernelDeclarations, PartAsked};
 use std::marker::PhantomData;
 use vstd::prelude::*;
 use vstd::slice::slice_to_vec;
@@ -66,6 +66,20 @@ impl<A: From<Question> + Into<MadeUpAnswer> + Send + Sync + 'static> KernelDecla
 
     fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKernel> {
         answer::<A>(name, row, args).kernel
+    }
+
+    /// No answer.
+    // verus-lint: allow(bytes): a digest is bytes
+    closed spec fn program_answered(
+        parts: Seq<PartAsked>,
+        inner: Seq<bool>,
+        digest: Seq<u8>,
+    ) -> bool {
+        false
+    }
+
+    fn program(_parts: &[PartAsked], _inner: &[bool]) -> Option<Vec<u8>> {
+        None
     }
 }
 

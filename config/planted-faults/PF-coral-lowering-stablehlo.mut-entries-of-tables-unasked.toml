@@ -1,0 +1,8 @@
+# Control: The contract need not say whose the rows are, how long the requests are or how many blocks are closed. Verus refuses find_step_tables.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-tables-unasked"]
+site = "std/lowerings/stablehlo/src/checked/step_entries.rs::find_step_tables"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-tables-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/step_entries.rs"
+fn = "find_step_tables"
+replace = 'check_entries_asked(facts, &t, &beside)?;'
+with = 'let _ = check_entries_asked(facts, &t, &beside);'

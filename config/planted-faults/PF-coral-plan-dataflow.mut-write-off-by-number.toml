@@ -1,0 +1,8 @@
+# Control: a write is taken to leave a cache alone because its buffer has another number, though the two may share bytes (check_write_off).
+[planted_features.expect."PF-coral-plan-dataflow.mut-write-off-by-number"]
+site = "plan/dataflow/src/kept_cache_writes.rs::check_write_off"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-write-off-by-number".edit]]
+file = "plan/dataflow/src/kept_cache_writes.rs"
+fn = "check_write_off"
+replace = '!elsewhere_x(f, &e.writes[k], Ghost(e.int_pre@), c.layout.pool, steps)'
+with = 'e.writes[k].write_units.len() == 1 && e.writes[k].write_units[0].buffer.0 == c.layout.pool.0'

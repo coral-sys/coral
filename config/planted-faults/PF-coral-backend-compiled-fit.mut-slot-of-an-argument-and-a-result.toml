@@ -1,0 +1,8 @@
+# Control: A new result stands under a pointer that is an argument already.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-slot-of-an-argument-and-a-result"]
+site = "std/backends/compiled-fit/src/slots.rs::check_named_once"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-slot-of-an-argument-and-a-result".edit]]
+file = "std/backends/compiled-fit/src/slots.rs"
+fn = "check_named_once"
+replace = 'if slot == s { if found { return false; }'
+with = 'if slot == s {'

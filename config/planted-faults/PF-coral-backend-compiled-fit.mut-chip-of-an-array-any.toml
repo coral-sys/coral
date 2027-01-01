@@ -1,0 +1,8 @@
+# Control: An array on one chip counts as one that the chips before it have too.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-an-array-any"]
+site = "std/backends/compiled-fit/src/chips.rs::is_on"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-an-array-any".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_on"
+replace = 'ProgramPlaceWire::OnChip(chip) => k == chip,'
+with = 'ProgramPlaceWire::OnChip(chip) => k <= chip,'

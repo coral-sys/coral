@@ -147,6 +147,7 @@ pub(in crate::execution_state) proof fn lemma_back_quiet<
     assert(new.handle.name() == old.handle.name());
     Emitter::lemma_extends_refl(&old.delivery.emitter());
     lemma_history_later(old.delivery.history());
+    super::learned_kept::lemma_learned_same(t.old, t.new.handle.steps(), t.w);
     assert(quiet(t)) by {
         // The pages were only told of a wait: what the copies hold is as it was.
         reveal(coral_runtime_table_checks::request_cells::RequestSlotPages::same_but_completed);

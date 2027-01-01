@@ -1,0 +1,8 @@
+# Control: The contract lists one entry more than the row has closed blocks, the one that is not made yet. Verus refuses lemma_index_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-one-entry-more"]
+site = "std/lowerings/stablehlo/src/proofs/search_index.rs::lemma_index_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-one-entry-more".edit]]
+file = "std/lowerings/stablehlo/src/proofs/entries_shown.rs"
+fn = "entries_list"
+replace = '((v.closed)(w).at)(c, seq![i])->Int_0)'
+with = '((v.closed)(w).at)(c, seq![i])->Int_0 + 1)'

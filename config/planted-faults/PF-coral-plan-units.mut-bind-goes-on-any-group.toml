@@ -1,0 +1,8 @@
+# Control: an operand that goes on follows a group's edge that leaves out the reader's own step (expected refusal: check_operand).
+[planted_features.expect."PF-coral-plan-units.mut-bind-goes-on-any-group"]
+site = "plan/units/src/bind_graph.rs::check_operand"
+[[planted_features.expect."PF-coral-plan-units.mut-bind-goes-on-any-group".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_operand"
+replace = 'PickData::Group => gi.lo == 0 && own.every == 1,'
+with = 'PickData::Group => own.every == 1,'

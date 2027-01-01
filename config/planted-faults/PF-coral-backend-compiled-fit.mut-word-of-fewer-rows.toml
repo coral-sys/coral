@@ -1,0 +1,11 @@
+# Control: The event may read fewer entries of the table than the plan lets the copy have rows.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-of-fewer-rows"]
+site = "std/backends/compiled-fit/src/named_words.rs::check_word_named"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-of-fewer-rows".edit]]
+file = "std/backends/compiled-fit/src/named_words.rs"
+fn = "check_word_named"
+replace = '''
+        if r.cells.len() == 1 && check_cell_is_word(&r.cells[0], w) && check_plain_rows(r) && limit
+            <= r.bounds[0].constant {'''
+with = '''
+        if r.cells.len() == 1 && check_cell_is_word(&r.cells[0], w) && check_plain_rows(r) {'''

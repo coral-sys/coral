@@ -1,0 +1,8 @@
+# Control: the count of a port from before the record may have the first token of the request's piece more than once (expected refusal: check_before_record_port).
+[planted_features.expect."PF-coral-plan-units.mut-keys-piece-start-twice"]
+site = "plan/units/src/before_record.rs::check_before_record_port"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-piece-start-twice".edit]]
+file = "plan/units/src/before_record.rs"
+fn = "check_before_record_port"
+replace = '''cut.words[2].0 != 1 || '''
+with = ''''''

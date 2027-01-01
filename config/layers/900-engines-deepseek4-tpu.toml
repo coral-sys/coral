@@ -1,0 +1,18 @@
+# engines/deepseek4/tpu (coral-deepseek4-tpu): DeepSeek-V4-Flash on a mesh of eight TPU v6e chips, a trial. Plain Rust: its kernels are that mesh's, and no other model's application is in reach, nor the H100's of this model.
+# server/command is for its tests alone.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "engines/deepseek4/tpu"
+dir = "engines/deepseek4/tpu"
+may_depend_on = [
+  "engines/deepseek4/tpu-session",
+  "plan/schema",
+  "server/command",
+  "server/devices/tpu",
+  "server/startup",
+  "std/kernels/tpu",
+  "std/models",
+  "std/planners",
+]
+external_allow = []
+external_build = true

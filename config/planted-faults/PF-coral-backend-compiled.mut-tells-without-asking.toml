@@ -1,0 +1,12 @@
+# Control: The end of a step is told without any question to the driver.
+[planted_features.expect."PF-coral-backend-compiled.mut-tells-without-asking"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::over_to"
+[[planted_features.expect."PF-coral-backend-compiled.mut-tells-without-asking".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "over_to"
+replace = '''
+            if !self.over(first, until)? {
+'''
+with = '''
+            if false {
+'''

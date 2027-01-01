@@ -1,0 +1,8 @@
+# Control: A read of so many places is held against a port through a window of another size. Verus refuses find_step_seen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-any-window"]
+site = "std/lowerings/stablehlo/src/checked/kept_lines.rs::find_step_seen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-any-window".edit]]
+file = "std/lowerings/stablehlo/src/checked/kept_lines.rs"
+fn = "find_step_seen"
+replace = 'if window.size != n.places || window.size == 0 {'
+with = 'if window.size == 0 {'

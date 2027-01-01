@@ -1,0 +1,8 @@
+# Control: A result in place counts as replacing every argument.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-every-argument-its-own"]
+site = "std/backends/compiled-fit/src/bytes.rs::check_apart_from"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-every-argument-its-own".edit]]
+file = "std/backends/compiled-fit/src/bytes.rs"
+fn = "check_apart_from"
+replace = 'Some(o) => o as usize == i,'
+with = 'Some(_) => true,'

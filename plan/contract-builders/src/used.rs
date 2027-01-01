@@ -31,6 +31,8 @@ pub closed spec fn takes(o: OperandData, x: UsedName) -> bool {
         (OperandData::Body(k), UsedName::Node(n)) => k == n,
         (OperandData::Carry { init, .. }, UsedName::Input(n)) => init == n,
         (OperandData::Carry { body, .. }, UsedName::Node(n)) => body == n,
+        (OperandData::Extended { init, .. }, UsedName::Input(n)) => init == n,
+        (OperandData::Extended { body, .. }, UsedName::Node(n)) => body == n,
         _ => false,
     }
 }
@@ -45,6 +47,8 @@ fn is_taken_by(o: &OperandData, x: UsedName) -> (r: bool)
         (OperandData::Body(k), UsedName::Node(n)) => *k == n,
         (OperandData::Carry { init, .. }, UsedName::Input(n)) => *init == n,
         (OperandData::Carry { body, .. }, UsedName::Node(n)) => *body == n,
+        (OperandData::Extended { init, .. }, UsedName::Input(n)) => *init == n,
+        (OperandData::Extended { body, .. }, UsedName::Node(n)) => *body == n,
         _ => false,
     }
 }
@@ -457,9 +461,32 @@ pub closed spec fn spoken_of(c: ContractData, x: u64) -> bool {
     ||| exists|n: int| 0 <= n < c.events@.len() && in_launch(#[trigger] c.events@[n], x)
 }
 
+/// A port of `c` shows the buffer `x`.
+pub closed spec fn in_a_port(c: ContractData, x: u64) -> bool {
+    exists|i: int| 0 <= i < c.inputs@.len() && shows((#[trigger] c.inputs@[i]).view, x)
+}
+
+/// Whether a port of `c` shows the buffer `x`.
+fn is_in_a_port(c: &ContractData, x: u64) -> (r: bool)
+    ensures
+        !r ==> !in_a_port(*c, x),
+{
+    for i in 0..c.inputs.len()
+        invariant
+            forall|j: int| 0 <= j < i ==> !shows((#[trigger] c.inputs@[j]).view, x),
+    {
+        if is_shown(&c.inputs[i].view, x) {
+            return true;
+        }
+    }
+    false
+}
+
 /// The buffer `b` has what its kind is for: what is only read is spoken of, an output, and what a
-/// launch writes anew, has a value, words that a launch leaves have a fact.
+/// launch writes anew, has a value, words that a launch leaves have a fact. What a launch takes for
+/// nothing is in no port.
 closed spec fn has_use(c: ContractData, b: BufferSaid) -> bool {
+    &&& b.buffer.usage is Idle ==> !in_a_port(c, b.buffer.ix.0)
     &&& b.buffer.usage is Read ==> spoken_of(c, b.buffer.ix.0)
     &&& b.buffer.usage is Write || (b.buffer.usage is Both && written(c, b.buffer.ix.0)) ==> stored(
         c,
@@ -485,6 +512,12 @@ fn unused_buffer(c: &ContractData, buffers: &Vec<BufferSaid>) -> (r: Option<WhyN
                 x,
             ) {
                 return Some("a buffer that no value and no fact speaks of");
+            },
+            Usage::Idle => if is_in_a_port(c, x) || is_in_values(c, x) || is_word_read(&c.items, x)
+                || is_in_launches(c, x) {
+                return Some(
+                    "a value or a fact speaks of a buffer that is taken for nothing: `Idle!`",
+                );
             },
             Usage::Write => if !is_stored(c, x) {
                 return Some("an output buffer without a value");

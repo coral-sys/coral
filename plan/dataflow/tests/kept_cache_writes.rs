@@ -959,7 +959,7 @@ fn spares(
         answers: &SharedAnswers::new(),
         sources: Ghost::assume_new(),
     };
-    check_event_spares_given(frame, e, &given, u, &mut 0)
+    check_event_spares_given(frame, e, false, &given, u, &mut 0)
 }
 
 fn misses_by(

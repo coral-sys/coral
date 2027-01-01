@@ -1,0 +1,8 @@
+# Control: a position behind the last row of the table names a row behind it. Verus refuses row_further_back.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-back-not-held-behind"]
+site = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs::row_further_back"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-back-not-held-behind".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs"
+fn = "row_further_back"
+replace = 'let held = b.binary(BinaryOperation::Minimum, from, last)?;'
+with = 'let held = from;'

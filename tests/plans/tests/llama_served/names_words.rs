@@ -6,10 +6,13 @@ use coral_runtime_execution::session::names::words::{check_words, WordsFault, Wo
 use coral_runtime_table_checks::staged_facts::copy_chains::CopyChains;
 use coral_runtime_table_checks::staged_facts::record_check::InvocationPlaces;
 use coral_runtime_table_checks::staged_facts::record_open::open_places;
-use coral_plan_ir::data::{BindingData, ContractData, DeploymentData};
+use coral_plan_ir::data::{
+    AffineData, BindingData, ContractData, DeploymentData, LinearData, VarData, WordData,
+};
 use coral_plan_ir::ids::UnitIx;
 use coral_plan_ir::refusal::Refusal;
 use coral_plan_dataflow::closed_block_reads::{check_closed_blocks, CAUSE_CLOSED_NO_STORE};
+use coral_plan_units::before_record::find_member_block;
 use coral_test_plans::tiny::{embed, paged::build_paged};
 
 fn places(d: &DeploymentData, q: usize) -> InvocationPlaces {
@@ -122,6 +125,113 @@ fn another_table_or_form_is_refused() {
         let p = port(b);
         k.inputs[p].pin.as_mut().expect("a pin").count.constant += 1;
         b.inputs[p].pin.as_mut().expect("a pin").count.constant += 1;
+    });
+}
+
+/// What a port with its request's positions from before the record is: how many positions a member
+/// stands for, and whether its count is a word of the host and not the sum itself.
+const OLD_ROWS: [(i64, bool); 3] = [(1, false), (1, true), (4, true)];
+
+/// Makes such a port of the unit's pinned one, over the tables that it reads already. Its third
+/// guard ends its members by `lens[r] - starts[r + 1] + starts[r]`, as `change` leaves these words,
+/// and where the count is that sum it has the same words.
+fn rows_before_the_record(
+    k: &mut ContractData,
+    b: &BindingData,
+    (block, by_word): (i64, bool),
+    change: impl Fn(&mut Vec<(i64, WordData)>),
+) {
+    let port = &mut k.inputs[port(b)];
+    let pin = port.pin.as_ref().expect("a pin");
+    let own_start = pin.guards[0].words[0].1.clone();
+    let mut words = port.members.words.clone();
+    assert_eq!(words.iter().map(|w| w.0).collect::<Vec<_>>(), [1, -1]);
+    words.push((1, own_start.clone()));
+    change(&mut words);
+    let sum = |constant, terms, words| AffineData {
+        linear: LinearData {
+            constant,
+            terms,
+            stride_terms: vec![],
+        },
+        words,
+    };
+    let end = sum(-block, vec![(-block, VarData::Dim(1))], words.clone());
+    let guards = &mut port.view.guards;
+    while guards.len() < 2 {
+        guards.push(end.clone());
+    }
+    guards.truncate(2);
+    guards.push(end);
+    let counted = if by_word { vec![(1, own_start)] } else { words };
+    port.members = sum(0, vec![], counted);
+}
+
+/// **A port with the positions from before the record ends them by the session's own tables.** It
+/// is told by its third guard (`before_record::find_member_block`), whether a member is a position
+/// or a block and whether the sum or a word of the host counts them, and with another table, entry
+/// or sign in that guard the plan is refused by the name of that question (`check_cut_over`,
+/// `WordsFault::OldRows`).
+#[test]
+fn the_positions_before_the_record_are_ended_by_the_same_tables() {
+    type Change = fn(&mut Vec<(i64, WordData)>);
+    let wrong: [(&str, Change); 6] = [
+        ("the length out of the table of starts", |w| {
+            w[0].1 = w[2].1.clone()
+        }),
+        ("the start out of the table of lengths", |w| {
+            w[2].1 = w[0].1.clone()
+        }),
+        ("the length out of another buffer", |w| w[0].1.buffer.0 += 1),
+        ("the next request's length", |w| w[0].1.index.constant += 1),
+        ("the next request's start", |w| w[2].1.index.constant += 1),
+        ("the start taken away", |w| w[2].0 = -1),
+    ];
+    for form in OLD_ROWS {
+        let mut d = build_paged().expect("plans").deployment;
+        let po = places(&d, 0);
+        let mut units = d.plans[0].units.iter();
+        let x = units.find(|x| pinned(&x.binding)).expect("such a unit");
+        let k = &mut d.contracts[x.contract.0 as usize];
+        rows_before_the_record(k, &x.binding, form, |_| {});
+        let p = &k.inputs[port(&x.binding)];
+        assert_eq!(
+            find_member_block(&p.view, &p.members),
+            Some(form.0 as u64),
+            "{form:?}: the port has the positions from before the record"
+        );
+        assert_eq!(
+            check_words(&d, 0, &po, &mut CopyChains::of_plan(&d, 0)),
+            Ok(()),
+            "{form:?}"
+        );
+        for (name, change) in wrong {
+            println!("{form:?}: {name}");
+            refused(WordsFault::OldRows, pinned, |k, b| {
+                rows_before_the_record(k, b, form, change);
+                let p = &k.inputs[port(b)];
+                assert_eq!(
+                    find_member_block(&p.view, &p.members),
+                    Some(form.0 as u64),
+                    "{form:?}: {name}"
+                );
+            });
+        }
+    }
+}
+
+/// A port is such a one by all of its form: one member more than the sum, or one more for each
+/// token, and it is of no kind at all.
+#[test]
+fn a_count_beside_the_sum_is_refused() {
+    refused(WordsFault::Form, pinned, |k, b| {
+        rows_before_the_record(k, b, OLD_ROWS[0], |_| {});
+        k.inputs[port(b)].members.linear.constant = 1;
+    });
+    refused(WordsFault::Form, pinned, |k, b| {
+        let own = k.inputs[port(b)].members.linear.terms.clone();
+        rows_before_the_record(k, b, OLD_ROWS[0], |_| {});
+        k.inputs[port(b)].members.linear.terms = own;
     });
 }
 

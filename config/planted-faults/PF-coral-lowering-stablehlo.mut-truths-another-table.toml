@@ -1,0 +1,9 @@
+# Control: the entries that a choice was made of are counted by another table than the attention's.
+# Verus refuses that the list is as long as the table says.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-truths-another-table"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/count.rs::check_counts_by_table"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-truths-another-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/count.rs"
+fn = "check_counts_by_table"
+replace = 'if !same_lies(&g.t.closed, at) {'
+with = 'if false {'

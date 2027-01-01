@@ -1,0 +1,8 @@
+# Control: a row's low words are taken to lie in front of all its high ones, number i in the elements i and i + n in place of 2i and 2i + 1. Verus refuses lookup_in_words.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-in-two-halves"]
+site = "std/lowerings/stablehlo/src/emit/dense/low_words.rs::lookup_in_words"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-in-two-halves".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/low_words.rs"
+fn = "lookup_in_words"
+replace = 'let value = b.reshape(low, &[rows, length])?;'
+with = 'let value = b.slice(found, 1, 0, length)?;'

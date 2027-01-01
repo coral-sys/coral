@@ -1,0 +1,9 @@
+# Control: the fact that comes from the source need not be the one on the first positions, so a batch token
+# may read from before position 0; check_old_rows_read must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-old-rows-any-low"]
+site = "plan/dataflow/src/values_in_window/old_rows.rs::check_old_rows_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-old-rows-any-low".edit]]
+file = "plan/dataflow/src/values_in_window/old_rows.rs"
+fn = "check_old_rows_read"
+replace = 'if said.len() != 3 || !check_same_fact(&said[0], &low_said) ||'
+with = 'if said.len() != 3 ||'

@@ -1,0 +1,8 @@
+# Control: Every array counts as lying in an allocation of which nothing is kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-no-allocation-has-kept-ones"]
+site = "std/backends/compiled-fit/src/two_plans.rs::note_from_kept"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-no-allocation-has-kept-ones".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "note_from_kept"
+replace = 'if a >= common.len() as u64 {'
+with = 'if true {'

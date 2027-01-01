@@ -1010,7 +1010,7 @@ fn cut_pieces(list_json: &str, costs: &ControlCosts) -> Result<Vec<Piece>, Strin
 /// [`shard_plan`] fits ([`ShardPlan::fits`]: each shard within the cost table's budget, or one
 /// piece that alone overruns it). A long piece does not raise what the other shards may hold: they
 /// keep the budget's margin to the job's time limit. GitHub runs at most [`MATRIX_JOBS`] jobs from
-/// one matrix and coral-mutants.yml has two planted matrices, so a plan needing more than
+/// one matrix and coral-mutants.yml has three planted matrices, so a plan needing more than
 /// [`MAX_SHARDS`] is an error, never a silent drop of the shards past it.
 ///
 /// # Errors
@@ -1032,7 +1032,7 @@ pub fn shard_count(list_json: &str, costs: &ControlCosts) -> Result<usize, Strin
     if of > MAX_SHARDS {
         return Err(format!(
             "the planted controls need {of} shards within the {:.0} s budget, more than the {MAX_SHARDS} jobs of \
-             coral-mutants.yml's two planted matrices: shorten the controls or add a matrix",
+             coral-mutants.yml's three planted matrices: shorten the controls or add a matrix",
             costs.budget
         ));
     }
@@ -1065,8 +1065,9 @@ pub fn fitted(list_json: &str, costs: &ControlCosts) -> Result<ControlCosts, Str
 /// The most jobs GitHub Actions runs from one matrix.
 pub const MATRIX_JOBS: usize = 256;
 
-/// The most planted shards: coral-mutants.yml's two planted matrices (`planted`, then `planted-2`).
-pub const MAX_SHARDS: usize = 2 * MATRIX_JOBS;
+/// The most planted shards: coral-mutants.yml's three planted matrices (`planted`, then `planted-2`
+/// and `planted-3`).
+pub const MAX_SHARDS: usize = 3 * MATRIX_JOBS;
 
 /// **The ids of shard `shard` of `of`** ([`shard_plan`]).
 ///

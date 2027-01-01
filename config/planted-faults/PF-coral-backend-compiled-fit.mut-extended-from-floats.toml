@@ -1,0 +1,8 @@
+# Control: An operator that only moves numbers goes on after a port of floats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-extended-from-floats"]
+site = "std/backends/compiled-fit/src/copies.rs::check_operand_whole"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-extended-from-floats".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "check_operand_whole"
+replace = 'check_port_whole(w, l, c, *init) && is_followed(d, c, moved, *body)'
+with = 'is_followed(d, c, moved, *body)'

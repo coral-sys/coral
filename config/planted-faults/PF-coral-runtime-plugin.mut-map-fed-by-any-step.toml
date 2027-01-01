@@ -1,0 +1,8 @@
+# Control: the request map of the run as it is read, where a step may have taken its token on the device from a step that is not the one before it.
+[planted_features.expect."PF-coral-runtime-plugin.mut-map-fed-by-any-step"]
+site = "runtime/plugin/src/plugin/request_map/resumption/as_read/map.rs::lemma_map_read"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-map-fed-by-any-step".edit]]
+file = "runtime/plugin/src/plugin/request_map/resumption/as_read/map.rs"
+fn = "lemma_map_read"
+replace = 'reads_so(w, l, t) && feed_behind(w, l) && l.input_first,'
+with = 'reads_so(w, l, t) && l.input_first,'

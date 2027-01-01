@@ -1,12 +1,8 @@
 # Control: a batch token that goes on may start from a port that has not the state before its piece (expected refusal: check_read_with).
 [planted_features.expect."PF-coral-plan-units.mut-keys-goes-on-any-port"]
-site = "plan/units/src/key_forms.rs::check_read_with"
+site = "plan/units/src/key_reads.rs::check_read_with"
 [[planted_features.expect."PF-coral-plan-units.mut-keys-goes-on-any-port".edit]]
-file = "plan/units/src/key_forms.rs"
+file = "plan/units/src/key_reads.rs"
 fn = "check_read_with"
-replace = '''
-!matches!(r, PortReach::Piece) || !later_token_x(
-                            cont,
-                            &b.inputs[p].index,
-                        )'''
+replace = '!matches!(r, PortReach::Piece) || !later_token_x(cont, &b.inputs[p].index)'
 with = '!later_token_x(cont, &b.inputs[p].index)'

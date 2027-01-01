@@ -1,0 +1,8 @@
+# Control: Scales of a rounding with any least are taken, of which the least has no byte that names it. Verus refuses rounds_to_scales.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scales-below-a-byte"]
+site = "std/lowerings/stablehlo/src/checked/bytes_brought.rs::rounds_to_scales"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scales-below-a-byte".edit]]
+file = "std/lowerings/stablehlo/src/checked/bytes_brought.rs"
+fn = "rounds_to_scales"
+replace = '&& w[3] <= 57'
+with = ''

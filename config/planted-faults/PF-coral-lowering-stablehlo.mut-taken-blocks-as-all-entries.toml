@@ -1,0 +1,9 @@
+# Control: the attention over taken entries stands for the operator that reads them all. Verus refuses the
+# node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-as-all-entries"]
+site = "std/lowerings/stablehlo/src/checked/attend_taken.rs::check_attend_taken"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-as-all-entries".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_taken.rs"
+fn = "check_attend_taken"
+replace = 'ProvedOperator::AttendTakenBlocks,'
+with = 'ProvedOperator::AttendBlocks,'

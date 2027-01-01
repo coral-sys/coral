@@ -1,0 +1,8 @@
+# Control: entry k of the list is stored at the place of item k. Verus refuses lemma_list_lists.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-entry-kept-at-its-own-number"]
+site = "std/lowerings/stablehlo/src/proofs/for_some.rs::lemma_list_lists"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-entry-kept-at-its-own-number".edit]]
+file = "std/lowerings/stablehlo/src/proofs/for_some.rs"
+fn = "listed_slots"
+replace = 'slots[which[k]]'
+with = 'slots[k]'

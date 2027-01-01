@@ -1,0 +1,8 @@
+# Control: A part of a copy of the host's is read from the beginning of the copy.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-part-begins-with-its-copy"]
+site = "std/backends/compiled/src/seam/memory/launch/source.rs::RangeContents::source"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-part-begins-with-its-copy".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/source.rs"
+fn = "source"
+replace = 'offset: span.at - of.at'
+with = 'offset: 0'

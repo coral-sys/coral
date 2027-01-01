@@ -3,7 +3,7 @@
 //! which number the request has. So whoever reports about a request by its number reaches the
 //! client that asked for it, in whichever order clients ask and get their answers.
 use crate::cached::{CachedCountReceiver, CachedPromptTokens};
-use crate::own_text::OwnTextOnly;
+use crate::request_notes::RequestNotes;
 use crate::record_log::RecordLog;
 use crate::shared::{Notify, Published};
 use coral_runtime_requests::RequestWire;
@@ -72,7 +72,20 @@ pub struct RequestReports {
     /// Which requests asked for draft tokens from their own text alone
     /// ([`BatchScheduler::own_text_only`](crate::BatchScheduler::own_text_only)). `None`: the
     /// answers of others are searched for no request.
-    pub own_text: Option<OwnTextOnly>,
+    pub own_text: Option<RequestNotes>,
+    /// How to see of a request that nothing is drawn for it, and where that is noted
+    /// ([`BatchScheduler::with_greedy_twins`](crate::BatchScheduler::with_greedy_twins)). `None`:
+    /// no plan is for such requests alone.
+    pub greedy: Option<GreedyRequests>,
+}
+
+/// How to see of a request that nothing is drawn for it, and where that is noted.
+#[derive(Clone)]
+pub struct GreedyRequests {
+    /// Whether it is so for this request.
+    pub is: fn(&RequestWire) -> bool,
+    /// The notes of those for which it is.
+    pub notes: RequestNotes,
 }
 
 /// How far the request of a client that waits for its answer is.
@@ -141,6 +154,9 @@ impl Labels {
         if let Some(own_text) = own_text {
             own_text.asks(r.label);
         }
+        if let Some(greedy) = self.reports.greedy.as_ref().filter(|g| (g.is)(r)) {
+            greedy.notes.asks(r.label);
+        }
         Labeled {
             of: self,
             label: r.label,
@@ -161,6 +177,9 @@ impl Labels {
         }
         if let Some(own_text) = &self.reports.own_text {
             own_text.admitted(label, number);
+        }
+        if let Some(greedy) = &self.reports.greedy {
+            greedy.notes.admitted(label, number);
         }
     }
 
@@ -211,6 +230,9 @@ impl Drop for Labeled<'_> {
         }
         if let Some(own_text) = &self.of.reports.own_text {
             own_text.refused(self.label);
+        }
+        if let Some(greedy) = &self.of.reports.greedy {
+            greedy.notes.refused(self.label);
         }
     }
 }

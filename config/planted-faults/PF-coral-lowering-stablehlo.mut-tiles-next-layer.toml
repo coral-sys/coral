@@ -1,0 +1,8 @@
+# Control: each tile names an expert one layer further, so one past the arrays for the last layer. Verus refuses expert_of_each.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-next-layer"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::expert_of_each"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-next-layer".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "expert_of_each"
+replace = 'BinaryOperation::Add, expert, s.moved as i64)'
+with = 'BinaryOperation::Add, expert, s.count as i64)'

@@ -1,0 +1,8 @@
+# Control: a launch is asked nothing of its own numbers, so one more live row than the arrays have is a launch too. Verus refuses lemma_placed_for, on which the case of one row too many stands.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-facts-left-out-of-a-launch"]
+site = "std/lowerings/stablehlo/src/proofs/cases/wrong.rs::lemma_placed_for"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-facts-left-out-of-a-launch".edit]]
+file = "std/lowerings/stablehlo/src/meaning/unit.rs"
+fn = "launched"
+replace = ' && ints_hold(k.events[0].int_pre, m, args)'
+with = ''

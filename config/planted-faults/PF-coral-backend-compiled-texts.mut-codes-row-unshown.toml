@@ -1,0 +1,8 @@
+# Control: the list of a model in codes does not show how its row of codes alone is read. Verus refuses lemma_list_reads_made_rows.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-codes-row-unshown"]
+site = "std/backends/compiled-texts/src/readings.rs::lemma_list_reads_made_rows"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-codes-row-unshown".edit]]
+file = "std/backends/compiled-texts/src/readings.rs"
+fn = "lemma_list_reads_made_rows"
+replace = '''lemma_code_is_read(rd, c, words);'''
+with = ''''''

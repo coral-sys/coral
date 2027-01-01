@@ -1,0 +1,8 @@
+# Control: the token of a row counts as known though its port on the step before may have several members: then the operator has no value.
+[planted_features.expect."PF-coral-witness-one-layer.mut-feed-of-many-steps"]
+site = "tests/witness/one-layer/src/steps.rs::check_feed"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-feed-of-many-steps".edit]]
+file = "tests/witness/one-layer/src/steps.rs"
+fn = "check_feed"
+replace = "|| !(ys[1].one || ys[1].few)"
+with = ""

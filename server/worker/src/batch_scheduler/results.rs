@@ -1,6 +1,6 @@
 //! **What comes back**: the oldest batch waited for, its tokens given to their requests and on to
 //! the clients, and a session in which nothing moves.
-use coral_runtime_requests::{EndWire, InvocationIdWire, ServerEndReason};
+use coral_runtime_requests::{BatchRefusedWire, EndWire, InvocationIdWire, ServerEndReason};
 use crate::{BatchExecutor, FollowingSubmission};
 use crate::clients::Clients;
 use super::{BatchScheduler, IDLE, Out, Quiet, STANDS, answer};
@@ -36,6 +36,10 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         );
         let went = answer("a wait for a batch", went)?;
         let back = self.out.pop_front();
+        // Before the batch behind it is noted: with one in flight at most, no two overlap.
+        if let Some(o) = &back {
+            self.events.back(o.invocation);
+        }
         let ns = if back.is_some() {
             self.pace.record_arrival()
         } else {
@@ -44,10 +48,14 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         if back.as_ref().is_some_and(|o| o.sent_at.is_none()) {
             self.completed_untimed();
         }
+        let size = back
+            .as_ref()
+            .and_then(|o| self.plans.get(self.plan_of_size(o.plan) as usize))
+            .copied()
+            .flatten();
         if let (
             Some(t),
             Some(Out {
-                plan,
                 sent_at: Some(went),
                 prompt,
                 before,
@@ -56,7 +64,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         ) = (&mut self.batch_times, &back)
         {
             let took = t.completed(went.at);
-            if let Some(plan) = self.plans.get(*plan as usize).copied().flatten() {
+            if let Some(plan) = size {
                 // Without a prompt token none stands before one.
                 let before = if *prompt > 0 { *before } else { 0 };
                 t.took(&plan, took, (went.read(*prompt), before));
@@ -71,11 +79,17 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         match (went, next) {
             (FollowingSubmission::Attempted(Ok(invocation), how), Some(plan)) => {
                 self.went.ready += 1;
-                self.sent(invocation, plan, how);
+                self.sent(h, invocation, plan, how);
                 self.went_on(&Quiet::Nobody, false, h.lists_busy());
                 self.hold_states(h);
             }
-            (FollowingSubmission::Attempted(Err(why), _), _) => self.did_not_go(&why)?,
+            (FollowingSubmission::Attempted(Err(why), _), next) => {
+                if matches!(why, BatchRefusedWire::Refused(why) if !self.value_left(why)) {
+                    // The batch is picked again, and by the full plan.
+                    next.map(|plan| self.gives_up_greedy_twin(plan));
+                }
+                self.did_not_go(&why)?
+            }
             (FollowingSubmission::Attempted(..) | FollowingSubmission::NotSubmitted, _) => {}
         }
         // `None` if nothing was in flight; then `late` is empty too.
@@ -159,6 +173,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             "the tokens of a batch",
             h.deliver_completed_tokens(s, &mut self.back),
         )?;
+        self.events.texts_lost(h.texts_lost(s));
         let mut back = std::mem::take(&mut self.back);
         let mut answers = 0;
         // A prompt piece that does not end the prompt gives no token, and that is no end.

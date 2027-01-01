@@ -25,7 +25,7 @@ use coral_spec::model::graph::{StepId, ValueId};
 use coral_spec::serving::links::LinksV;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
-    gave, read_run, rule_run, request_id_of_attempt, runs_after, segment_ok, segments_ok,
+    gave, seen_read, rule_run, request_id_of_attempt, runs_after, segment_ok, segments_ok,
     client_output_valid_in_trace, client_output_valid, output_has_token, output_tokens_in_order,
     tokens_placed,
 };
@@ -133,8 +133,8 @@ pub proof fn lemma_release_client_output_values_ok(t: SessionTrace, w: Served) -
         execution_assumptions(t, w.r) && kernel_assumption(t, w.r),
     ensures
         explains(
-            evaluation_context_of(t.opened.sem, t.opened.d, read_run(t, w).r),
-            run_taint(t.opened.sem, t.opened.d, read_run(t, w).r),
+            evaluation_context_of(t.opened.sem, t.opened.d, seen_read(t, w).r),
+            run_taint(t.opened.sem, t.opened.d, seen_read(t, w).r),
             env,
         ),
         forall|q: ReqId| #[trigger]
@@ -150,7 +150,7 @@ pub proof fn lemma_release_client_output_values_ok(t: SessionTrace, w: Served) -
                 )
             },
 {
-    let (sem, d, r) = (t.opened.sem, t.opened.d, read_run(t, w).r);
+    let (sem, d, r) = (t.opened.sem, t.opened.d, seen_read(t, w).r);
     assert(run_serves(t, w)) by {
         reveal(release_claim);
     }

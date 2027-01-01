@@ -1,0 +1,8 @@
+# Control: A new result is added as one that may share its bytes with an argument that is only read.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-new-result-is-not-alone"]
+site = "std/backends/compiled/src/seam/memory/launch/ranges.rs::RangeContents::results"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-new-result-is-not-alone".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/ranges.rs"
+fn = "results"
+replace = 'held.add(span.at, span.len, true)'
+with = 'held.add(span.at, span.len, false)'

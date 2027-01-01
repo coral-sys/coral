@@ -1,0 +1,12 @@
+# Control: The bytes of the oldest read-back are given for another one.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-the-first-read"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::take"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-the-first-read".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "take"
+replace = '''
+        let Some(over) = held.take_read(at) else {
+'''
+with = '''
+        let Some(over) = held.take_read(0) else {
+'''

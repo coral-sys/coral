@@ -1,0 +1,12 @@
+# Control: Every chip gets its results where the first does.
+[planted_features.expect."PF-coral-backend-compiled.mut-all-chips-get-the-first-list"]
+site = "std/backends/compiled/src/seam/memory/launch/request.rs::RangeContents::request"
+[[planted_features.expect."PF-coral-backend-compiled.mut-all-chips-get-the-first-list".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/request.rs"
+fn = "request"
+replace = '''
+            let gives = self.gives_of(chip, program, sources, made)?;
+'''
+with = '''
+            let gives = self.gives_of(0, program, sources, made)?;
+'''

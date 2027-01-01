@@ -1407,6 +1407,68 @@ fn a_learned_token_opens_the_chain_to_another_request() {
     );
 }
 
+/// **Two requests whose texts differ in the learned token alone never share a page's key.** The key
+/// of a page is made of `last_token_ids` of the step at its end: before that step learned its token
+/// there is none, afterwards each request has its own, and what is known is never written again.
+#[test]
+fn a_page_has_no_key_before_its_last_token_is_learned() {
+    let mut s = Lineage::open(feed_schema(), 1);
+    let mut ends = Vec::new();
+    for q in 0..2 {
+        let root = s
+            .register(
+                ReqId(q),
+                vec![1, 0, 0, 0],
+                Ghost::assume_new(),
+                Ghost::assume_new(),
+                Ghost::assume_new(),
+            )
+            .ok()
+            .unwrap();
+        let first = add(
+            &mut s,
+            &link(
+                &[(0, &[&root]), (2, &[&root])],
+                LinkInputs::Input {
+                    root: &root,
+                    lo: 0,
+                    hi: 1,
+                },
+            ),
+        );
+        let n = s.step_number(&first).unwrap();
+        let end = add(
+            &mut s,
+            &link(
+                &[(0, &[&first]), (2, &[&first])],
+                LinkInputs::Fed {
+                    token_count: 1,
+                    token_id: FedToken::FromStep(n),
+                },
+            ),
+        );
+        ends.push((first, end));
+    }
+    let key = |s: &Lineage, k: usize| s.last_token_ids(&ends[k].1, 8);
+    assert_eq!([key(&s, 0), key(&s, 1)], [None, None]);
+    s.outputs_read(Ghost::assume_new());
+    assert_eq!(s.learn(&ends[0].1, &ends[0].0, &[5, 0, 0, 0]), Ok(()));
+    // The other request has none still, though its text is the same so far.
+    assert_eq!(key(&s, 0), Some((0, vec![1, 0, 0, 0, 5, 0, 0, 0])));
+    assert_eq!(key(&s, 1), None);
+    assert_eq!(s.learn(&ends[1].1, &ends[1].0, &[6, 0, 0, 0]), Ok(()));
+    assert_eq!(key(&s, 1), Some((0, vec![1, 0, 0, 0, 6, 0, 0, 0])));
+    // Controls: a known token is not written again, and a step of the other request is no step
+    // before this one.
+    for (t, before) in [(0, 0), (1, 1), (0, 1)] {
+        assert_eq!(
+            s.learn(&ends[t].1, &ends[before].0, &[7, 0, 0, 0]),
+            Err(CallRefusal::BadBinding)
+        );
+    }
+    assert_eq!(key(&s, 0), Some((0, vec![1, 0, 0, 0, 5, 0, 0, 0])));
+}
+
 /// The facts of a step that verified code holds do not change: it learns its tokens before it is
 /// claimed.
 #[test]

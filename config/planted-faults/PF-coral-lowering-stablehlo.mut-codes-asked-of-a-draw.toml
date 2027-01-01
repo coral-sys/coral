@@ -1,0 +1,8 @@
+# Control: the rows of a weight in codes are asked of a text that draws, and not of one that takes codes. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-asked-of-a-draw"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-asked-of-a-draw".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'is_taking_codes(made.module())'
+with = 'is_drawing(made.module())'

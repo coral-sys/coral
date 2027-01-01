@@ -1,0 +1,8 @@
+# Control: the check does not ask that no closed block of a row is missing. Verus refuses asks_closed_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-upper-side-unasked"]
+site = "std/lowerings/stablehlo/src/checked/closed.rs::asks_closed_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-upper-side-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/closed.rs"
+fn = "asks_closed_rows"
+replace = 'if !asks(facts, &high) {'
+with = 'if false {'

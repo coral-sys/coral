@@ -8,7 +8,9 @@
 //! its view is (`one_output`): each element that the graph asks for is stored once, and no two
 //! share a byte. `unit_pairs::pair_fits` says when two outputs may share a buffer, such as column
 //! ranges of the same rows. A unit may run several batch tokens of each request in a layer that
-//! keeps a state: an operand may read what the token before computed (`carry_forms`).
+//! keeps a state: an operand may read what the token before computed (`carry_forms`). One whose
+//! layers attend to the batch's own tokens may read what the request had before, and then what its
+//! tokens up to this one computed.
 //!
 //! What the check has no rule for is refused by name (`Refusal::Unsupported`): a port with
 //! zero-filled points, an index word in the item count or in the length of a body value, and an
@@ -26,6 +28,8 @@ use coral_spec::model::graph::*;
 use coral_spec::optimization::rewrite::*;
 use coral_spec::execution::memory::*;
 use coral_spec::execution::memory::View;
+use crate::before_record::{find_step_past_window, STEP_PAST_WINDOW};
+use crate::own_terms::*;
 use crate::bind_graph::*;
 use crate::bindings::*;
 use crate::carry_forms::*;
@@ -117,6 +121,12 @@ pub const FEATURE_ZERO: &'static str = "a port that takes zeros without a read";
 pub const CARRY: &'static str =
     "an operand reads the item before it by another term than that the item is not the first token of its request's piece, by the pin of the port it starts from";
 
+/// The operand's port is not `before_record::before_record_port`, or the port's count or the
+/// operand's terms are not those that `own_terms::own_terms_ok` asks for.
+#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
+pub const EXTENDED: &'static str =
+    "an operand reads a port and then what the launch computed for its own items, and how many members the port or the operand has, or which items it takes, is not by the port's own tables as the first event states them";
+
 // ---------------------------------------------------------------- Statements
 /// `ls` lists the lengths of the nodes `ns`.
 #[verifier::opaque]
@@ -144,7 +154,7 @@ pub open spec fn one() -> Affine {
 // verus-lint: allow(no-new-open-spec): one match, which every output lemma reads
 pub open spec fn out_members(k: KernelContract, o: int) -> Affine {
     match k.outputs[o].source {
-        Operand::Body(_) | Operand::Carry { .. } => one(),
+        Operand::Body(_) | Operand::Carry { .. } | Operand::Extended { .. } => one(),
         Operand::Input(p) => k.inputs[p as int].members,
     }
 }
@@ -225,7 +235,7 @@ pub open spec fn unit_static_ok(
     &&& shape_ok(kd, bd) && events_ok(kd)
     &&& graph_ok(ns, kinds, kd, bd) && choices_shown(kinds, kd)
     &&& mirrors_ok(ns, kinds, kd, bd)
-    &&& counts_kept(f, k, b)
+    &&& counts_kept(f, k, b) && own_terms_ok(f, k)
     &&& exists|l: UnitLens| #[trigger] lens_static(t, f, k, b, l)
     &&& outs_apart(f, k)
 }
@@ -271,11 +281,8 @@ fn len_at(t: &LensData, n: &NodeIdData) -> (r: Option<u64>)
     if n.base.0 >= t.expansion_lens.len() as u64 {
         return None;
     }
-    let lens = &t.expansion_lens[n.base.0 as usize].subs;
-    if n.sub >= lens.len() as u64 {
-        return None;
-    }
-    Some(lens[n.sub as usize])
+    let l = t.expansion_lens[n.base.0 as usize].subs.get(n.sub)?;
+    Some(*l)
 }
 
 #[allow(clippy::ptr_arg, reason = "the plan data holds Vecs, and their views are what the statements read")]
@@ -489,7 +496,7 @@ fn check_source_free(k: &ContractData, o: usize) -> (ok: bool)
             assert(k.den().inputs[*p as int] == k.inputs@[*p as int].den());
             k.inputs[*p as usize].pin.is_none()
         },
-        OperandData::Carry { .. } => false,
+        OperandData::Carry { .. } | OperandData::Extended { .. } => false,
     }
 }
 
@@ -528,7 +535,9 @@ fn check_output(
             assert(k.den().inputs[*p as int] == k.inputs@[*p as int].den());
             check_out_exact(f, k, b, (o, &k.inputs[*p as usize].members, len), u, asked, steps)
         },
-        OperandData::Carry { .. } => return Err(Refused::Cause(SHAPE)),
+        OperandData::Carry { .. } | OperandData::Extended { .. } => return Err(
+            Refused::Cause(SHAPE),
+        ),
     };
     match passes {
         Ok(()) => Ok(()),
@@ -622,13 +631,14 @@ fn check_lens(
     steps: &mut u64,
 ) -> (r: Result<(), Refusal>)
     requires
-        writes.right(*t.frame, k.events@),
+        writes.right(*t.frame, k.events@) && carries_ok(k.den()),
         b.body_nodes@.len() == k.body@.len(),
         b.inputs@.len() == k.inputs@.len(),
         b.outputs@.len() == k.outputs@.len(),
         k.events@.len() > 0,
     ensures
-        r is Ok ==> exists|l: UnitLens| #[trigger] lens_static(*t.lens, *t.frame, *k, *b, l),
+        r is Ok ==> own_terms_ok(*t.frame, *k) && exists|l: UnitLens| #[trigger]
+            lens_static(*t.lens, *t.frame, *k, *b, l),
 {
     let (bl, pl, ol) = match (
         body_lens(t.lens, &b.body_nodes, steps),
@@ -646,7 +656,15 @@ fn check_lens(
         Some(n) => n,
         None => return Err(refuse(LENGTHS, at, None, Vec::new())),
     };
+    if let Some(p) = find_step_past_window(k, n.1, steps) {
+        return Err(refuse(STEP_PAST_WINDOW, at, Some(p as u64), vec![n.1]));
+    }
+    let mut writes = writes;
+    if !check_own_terms(t.frame, k, &mut writes, steps) {
+        return Err(refuse(EXTENDED, at, None, Vec::new()));
+    }
     // The ports and the outputs of a unit are asked under the same ranges and facts.
+
     let h = asked.points.given(&t.frame.params, &k.events[0].int_pre);
     let mut u = UnitAsked { h, writes };
     check_ports(t.frame, k, b, &mut u, &mut asked.points, (&pl, at), steps)?;
@@ -715,8 +733,13 @@ pub fn check_unit(
     ensures
         r is Ok ==> unit_static_ok(t.nodes.den(), kinds_den(t.kinds@), *t.lens, *t.frame, *k, *b),
 {
-    if !check_carries(k, steps) {
-        return Err(refuse(CARRY, at, None, Vec::new()));
+    if let Some((bi, a)) = find_carry_unfit(k, steps) {
+        let cause = if matches!(k.body[bi].args[a], OperandData::Extended { .. }) {
+            EXTENDED
+        } else {
+            CARRY
+        };
+        return Err(refuse(cause, at, None, Vec::new()));
     }
     if !check_binding_shape(k, b, steps) {
         return Err(refuse(SHAPE, at, None, Vec::new()));
@@ -746,6 +769,9 @@ pub fn check_unit(
     check_mirrors(t.nodes, t.kinds, k, b, at, steps)?;
     let mut writes = WritesSeen::new();
     check_counts_kept(t.frame, k, b, at, &mut writes, steps)?;
+    assert(carries_ok(k.den())) by {
+        reveal(shape_ok);
+    }
     check_lens(t, k, b, asked, writes, at, steps)?;
     check_outputs_apart(t.frame, k, at, &mut asked.apart, steps)?;
     proof {

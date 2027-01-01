@@ -37,7 +37,8 @@ pub const MI210_GEMMA3: Application = Application {
     stand_ins: &[],
     config: BootConfig {
         world: WorldConfig {
-            gpus: 2,
+            devices: 2,
+            ranks: 2,
             // The start counts them, by what the two cards have: `card_memory` of
             // coral-server-device-mi210. With 66 GB of each card, less the 41 MB of the sums of two
             // cards, they are 41,646 over both beside `WINDOW_KEPT_BESIDE_HOST`, and 38,984 beside

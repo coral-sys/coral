@@ -1,0 +1,8 @@
+# Control: An own position is said to be the row behind the one that stands there. Verus refuses lemma_reads_own.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-own-rows-one-late"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_reads_own"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-own-rows-one-late".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "member"
+replace = 'c.start(r) + (j - self.had(r))'
+with = 'c.start(r) + (j - self.had(r)) + 1'

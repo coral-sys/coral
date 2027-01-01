@@ -1,0 +1,8 @@
+# Control: the gate and its value are not cut before the product. Verus refuses cut_gated_silu.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-cut-gate-behind-the-product"]
+site = "std/lowerings/stablehlo/src/emit/dense/cut_gate.rs::cut_gated_silu"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-cut-gate-behind-the-product".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/cut_gate.rs"
+fn = "cut_gated_silu"
+replace = 'let (own, cut) = ([length, stored], [OperatorInput::Rows(gate), OperatorInput::Rows(up)]);'
+with = 'let (own, cut) = ([length, stored], [inputs[0], inputs[1]]);'

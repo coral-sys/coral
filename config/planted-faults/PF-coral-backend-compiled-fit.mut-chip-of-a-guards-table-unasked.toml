@@ -1,0 +1,8 @@
+# Control: The same of a table that says whether a number is read.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-a-guards-table-unasked"]
+site = "std/backends/compiled-fit/src/chips.rs::is_read_from"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-a-guards-table-unasked".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_read_from"
+replace = 'if is_word_of(&v.guards[j], b) {'
+with = 'if false && is_word_of(&v.guards[j], b) {'

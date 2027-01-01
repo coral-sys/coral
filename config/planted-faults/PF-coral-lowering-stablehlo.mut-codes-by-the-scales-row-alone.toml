@@ -1,0 +1,8 @@
+# Control: the row of the scales is enough for a text that takes codes. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-by-the-scales-row-alone"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-by-the-scales-row-alone".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'has_code_row(codecs.as_slice())'
+with = 'true'

@@ -17,6 +17,14 @@ coral-runtime-submission = { path = "CORAL_ROOT/runtime/submission" }
 coral-spec = { path = "CORAL_ROOT/core/spec" }
 
 [dev-dependencies]
+coral-backend-compiled = { path = "CORAL_ROOT/std/backends/compiled" }
+coral-backend-compiled-driver = { path = "CORAL_ROOT/std/backends/compiled-driver" }
+coral-driver-ffi = { path = "CORAL_ROOT/std/drivers/ffi" }
+coral-kernel-tpu = { path = "CORAL_ROOT/std/kernels/tpu" }
+coral-device-tpu = { path = "CORAL_ROOT/std/devices/tpu" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-device-tpu-vendor = { path = "CORAL_ROOT/std/devices/tpu-vendor" }
+coral-tcb = { path = "CORAL_ROOT/support/sha256" }
 coral-collections = { path = "CORAL_ROOT/support/collections" }
 
 [lints.rust]

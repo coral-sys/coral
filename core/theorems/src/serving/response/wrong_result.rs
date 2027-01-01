@@ -32,7 +32,11 @@ use coral_spec::serving::links::LinksV;
 use coral_spec::serving::response::clean_outputs;
 use coral_spec::execution::session::SessionTrace;
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::session::{read_run, rule_run};
+use coral_spec::serving::session::{read_run, rule_run, seen_read, word_place};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::join_right;
+#[cfg(verus_keep_ghost)]
+use crate::serving::seen_rule::lemma_seen_taint;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::session::run_of;
 use coral_spec::serving::request::Served;
@@ -137,6 +141,13 @@ proof fn lemma_all_but_fits(
         policy_env_ok(pe) && env_matches(pe, t.opened.sem),
         (t.opened.sem.policy.exact)(op, ins) matches Some(z) && z != x,
         !server_computes(t, op),
+        // The result is not one that goes in where a token does, or the same token from the leaf is
+        // refused too.
+        join_right(
+            sem_with(t.opened.sem, refusing_one_result(t.opened.sem, op, ins, x)),
+            t.opened.d,
+            word_place(t.opened),
+        ),
     ensures
         fits(t, refusing_one_result(t.opened.sem, op, ins, x)),
 {
@@ -218,7 +229,15 @@ pub proof fn lemma_wrong_result_leaves_out(
     requires
         policy_env_ok(pe) && env_matches(pe, t.opened.sem) && run_of(t, w),
         wrong_result(t, w, a, v),
-        read_path(optimized_graph(t.opened.d), read_run(t, w).r.step_graph, o.p) && o.p[0] == (
+        ({
+            let (op, ins, x) = result_of(t, w, a);
+            join_right(
+                sem_with(t.opened.sem, refusing_one_result(t.opened.sem, op, ins, x)),
+                t.opened.d,
+                word_place(t.opened),
+            )
+        }),
+        read_path(optimized_graph(t.opened.d), seen_read(t, w).r.step_graph, o.p) && o.p[0] == (
         ValueId { step: o.s[o.j as int], node: o.l.output }) && o.p.last() == v,
     ensures
         fits(t, rel),
@@ -243,10 +262,11 @@ pub proof fn lemma_wrong_result_leaves_out(
     lemma_refused_is_lost(t, rel, w, a, v);
     let (t2, w2) = (judged_by(t, rel), Served { sem: sem_with(t.opened.sem, rel), ..w });
     let c = rule_run(t2, w2, o.rule);
-    assert(c.sem == sem_with(t.opened.sem, rel) && c.r == read_run(t, w).r && c.d == t.opened.d)
+    assert(c.sem == sem_with(t.opened.sem, rel) && c.r == seen_read(t, w).r && c.d == t.opened.d)
         by {
         reveal(run_of);
     }
+    lemma_seen_taint(c.sem, c.d, read_run(t, w).r, word_place(t.opened));
     let (world, taint) = (evaluation_context_of(c.sem, c.d, c.r), run_taint(c.sem, c.d, c.r));
     let out = ValueId { step: o.s[o.j as int], node: o.l.output };
     if clean_outputs(c, o.l, o.s).contains(o.j) {

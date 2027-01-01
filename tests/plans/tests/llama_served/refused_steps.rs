@@ -5,18 +5,19 @@ use crate::records::{
     back, in_one, key_parts, listed, value, Given, PlanRecords, KNOWN, PLACE, SETTINGS, TABLE_ROWS,
     TOKEN,
 };
+use coral_plan_dataflow::with_writers::NoWriter;
+use coral_planner_lm::plan::PlanRole;
 use coral_runtime_execution::session::control::FedToken;
 use coral_runtime_table_checks::batch::{Batch, BatchEntry, OutputSteps};
 use coral_runtime_table_checks::frame_names::kind::InvocationKind;
 use coral_runtime_table_checks::staged_facts::kept_block::step::BlockBuilder;
 use coral_runtime_table_checks::staged_facts::owned_rows::{OwnedPages, OwnedStores};
+use coral_runtime_table_checks::staged_facts::record_aux_inputs::TokenAuxiliaryInput;
 use coral_runtime_table_checks::staged_facts::record_group::CheckedStep;
 use coral_runtime_table_checks::staged_facts::record_keys::InvocationKeys;
 use coral_runtime_table_checks::staged_facts::record_uploads::BlockUploads;
 use coral_runtime_table_checks::staged_facts::written::block::{open_written, ready, PlanBlockProof};
 use coral_runtime_table_checks::staged_facts::written::rows_give::{PageMarks, StepFault};
-use coral_plan_dataflow::with_writers::NoWriter;
-use coral_planner_lm::plan::PlanRole;
 use coral_test_plans::llama::{pages, plans};
 use vstd::prelude::Ghost;
 
@@ -51,6 +52,17 @@ fn sized(
     marks: &mut PageMarks,
     rows: &[Row],
     store: OwnedPages,
+) -> Result<(), StepFault> {
+    told(o, plan, marks, rows, (store, &[]))
+}
+
+/// The same, where the session says of each batch token with which others it is computed.
+fn told(
+    o: &PlanRecords<'_>,
+    plan: &PlanBlockProof,
+    marks: &mut PageMarks,
+    rows: &[Row],
+    (store, groups): (OwnedPages, &[TokenAuxiliaryInput]),
 ) -> Result<(), StepFault> {
     let (mut batch, mut first) = (
         Batch {
@@ -90,6 +102,7 @@ fn sized(
                 pages: &[store],
                 units: 0,
             },
+            aux_inputs: groups,
             ..*x
         };
         ready(plan, &o.writer, &x, &params, marks)
@@ -215,6 +228,45 @@ fn a_step_is_refused_by_name_and_by_its_row() -> Result<(), String> {
             Err(StepFault::Room),
             "{what}"
         );
+    }
+    // This plan has no tables of groups, so it is for tokens that are each alone in their group:
+    // two of one group in one step, and one of a group without the others, are refused by name.
+    let token = |(req, pos, first, last)| TokenAuxiliaryInput {
+        unit: None,
+        at: 0,
+        first,
+        last,
+        req,
+        pos,
+    };
+    let old = cells as u32 - 1;
+    let end = |group: [u32; 2]| {
+        let own = |pos| (1, pos, group[0].min(pos), group[1].max(pos));
+        let all = [
+            (0, 3, 3, 3),
+            own(old),
+            own(old + 1),
+            (3, 0, 0, 0),
+            (3, 1, 1, 1),
+        ];
+        all.map(token)
+    };
+    let alone = [(0, 3), (1, old), (1, old + 1), (3, 0), (3, 1)].map(|(r, p)| token((r, p, p, p)));
+    let mut lone = alone;
+    lone[4].last = 2;
+    for (what, groups, want) in [
+        ("each alone", alone, Ok(())),
+        (
+            "two of one group",
+            end([old, old + 1]),
+            Err(StepFault::NoAuxTables),
+        ),
+        ("one without the others", lone, Err(StepFault::NoAuxTables)),
+        ("each alone, behind them", alone, Ok(())),
+    ] {
+        let said = told(&o, &plan, &mut marks, &right, (made_for, &groups));
+        println!("GROUPS {what}: {said:?}");
+        assert_eq!(said, want, "{what}");
     }
     // The row that is the reason is told where there is one.
     assert_eq!(

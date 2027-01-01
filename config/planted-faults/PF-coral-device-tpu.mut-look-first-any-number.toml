@@ -1,0 +1,8 @@
+# Control: A process that asks for several devices goes on before a file is read.
+[planted_features.expect."PF-coral-device-tpu.mut-look-first-any-number"]
+site = "std/devices/tpu/src/target.rs::look_first"
+[[planted_features.expect."PF-coral-device-tpu.mut-look-first-any-number".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "look_first"
+replace = 'if devices == 1 {'
+with = 'if devices >= 1 {'

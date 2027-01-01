@@ -1,0 +1,8 @@
+# Control: the first row of a request is taken for one of the request before. Verus refuses requests_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-request-before"]
+site = "std/lowerings/stablehlo/src/emit/lists.rs::requests_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-request-before".edit]]
+file = "std/lowerings/stablehlo/src/emit/lists.rs"
+fn = "requests_of"
+replace = 'b.compare(Order::Le, ends, row)?'
+with = 'b.compare(Order::Lt, ends, row)?'

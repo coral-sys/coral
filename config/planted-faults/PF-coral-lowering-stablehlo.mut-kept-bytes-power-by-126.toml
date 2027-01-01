@@ -1,0 +1,8 @@
+# Control: a kept power of two is counted from 126 and not from 127. Verus refuses powers_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-power-by-126"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::powers_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-power-by-126".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "powers_of"
+replace = 'let two = b.constant(Number::Int(2), Element::Bf16, &shape)?;'
+with = 'let two = b.constant(Number::Int(4), Element::Bf16, &shape)?;'

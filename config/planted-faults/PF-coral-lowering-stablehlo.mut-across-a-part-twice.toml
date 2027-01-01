@@ -1,0 +1,8 @@
+# Control: the contract adds rank 0's part twice and rank 1's never, the text each chip's part once. Verus refuses that operand p is on chip p.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-across-a-part-twice"]
+site = "std/lowerings/stablehlo/src/proofs/cases/across.rs::lemma_the_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-across-a-part-twice".edit]]
+file = "std/lowerings/stablehlo/src/proofs/cases/across.rs"
+fn = "ranks_body"
+replace = 'node_of(0, seq![Operand::Body(0), Operand::Body(1)], 1),'
+with = 'node_of(0, seq![Operand::Body(0), Operand::Body(0)], 1),'

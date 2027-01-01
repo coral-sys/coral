@@ -1,0 +1,8 @@
+# Control: a step that verified code holds learns too, and with it its name would be free. Verus refuses Lineage::learn.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-held-step"]
+site = "runtime/session-tables/src/lineage/learn.rs::Lineage::learn"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-held-step".edit]]
+file = "runtime/session-tables/src/lineage/learn.rs"
+fn = "learn"
+replace = 'if self.claimed[t.slot] {'
+with = 'if self.claimed[t.slot] && !self.claimed[t.slot] {'

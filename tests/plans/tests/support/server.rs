@@ -118,6 +118,7 @@ where
         StoreConfigWire {
             units: s.units,
             reserved_pages: s.reserved_pages,
+            parts: 1,
             cells_per_unit: s.cells,
             table,
             steps_read: s.back,

@@ -135,6 +135,24 @@ proof fn lemma_members_kept(
                 reveal(carry_members_exact);
             }
         }
+        if k.body[bi].args[a] is Extended {
+            let o = k.body[bi].args[a];
+            let x = ItemContext { args, names, m, i, s };
+            assert forall|h: int|
+                #![trigger item_step(m, args, names, b, h)]
+                #![trigger item_step(m, args, names, b2, h)]
+                item_step(m, args, names, b2, h) == item_step(m, args, names, b, h) by {}
+            assert(extended_members_exact(w, gi, k, b2, x, o) == extended_members_exact(
+                w,
+                gi,
+                k,
+                b,
+                x,
+                o,
+            )) by {
+                reveal(extended_members_exact);
+            }
+        }
     }
 }
 

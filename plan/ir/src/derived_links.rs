@@ -1386,6 +1386,44 @@ proof fn lemma_device_feed_on_optimized_graph(g1: OperatorGraph, cert: RewriteCe
     }
 }
 
+/// **A node of the optimized graph that takes a word in over the feed edge has the op of the node
+/// that the links name in the reference graph** (`join`): it is that node or a copy of it on
+/// another rank, since the certificate keeps or copies that node, and a slice of it reads at its
+/// own step alone.
+pub proof fn lemma_feeding_op(g1: OperatorGraph, cert: RewriteCert, l: LinksV, n: GraphNodeId)
+    requires
+        links_ok(g1, l),
+        words_kept(g1, cert, l),
+        links_ok(derive(g1, cert), l),
+        derive(g1, cert).nodes.contains_key(n),
+        feeds(derive(g1, cert).nodes[n].inputs, l),
+    ensures
+        l.feed matches Some(f) && g1.nodes.contains_key(f.join) && derive(g1, cert).nodes[n].op
+            == g1.nodes[f.join].op,
+{
+    reveal(links_ok);
+    reveal(device_feed_ok);
+    let j = l.feed->0.join;
+    let x = derive(g1, cert).nodes[n];
+    assert(l.feed is Some) by {
+        reveal(feeds);
+    }
+    assert(base_id(n) == j && joins_in_order(x.inputs, l)) by {
+        assert(word_node_ok(derive(g1, cert), l, n));
+        reveal(word_node_ok);
+    }
+    assert(kept_or_copied(cert, j)) by {
+        reveal(words_kept);
+        assert(g1.nodes[j].inputs[0].source == l.input_node);
+    }
+    reveal(expand);
+    reveal(expand_base);
+    if !expand_base(g1, cert, j).contains_key(n) {
+        assert(x == slice_node(j, slice_op_of(cert, j, n)));
+        assert(x.inputs.len() == 1);
+    }
+}
+
 /// **The decode rule's place, checked on the reference graph, fits the optimized graph**
 /// (`request_dependencies_and_leaves_valid`'s premise): for every admissible certificate whose
 /// derived graph has no copy, part, law node or slice of the rule's output, which keeps the output

@@ -1,0 +1,8 @@
+# Control: The first operand of a value may be on another chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-an-operand-unasked"]
+site = "std/backends/compiled-fit/src/chips.rs::chips_of_node"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-an-operand-unasked".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "chips_of_node"
+replace = 'if !is_operand_on(w, l, c, &ports.chips, made, &args[j], k) {'
+with = 'if j > 0 && !is_operand_on(w, l, c, &ports.chips, made, &args[j], k) {'

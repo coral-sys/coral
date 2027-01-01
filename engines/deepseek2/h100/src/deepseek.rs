@@ -104,7 +104,8 @@ pub const H100_DEEPSEEK: Application = Application {
     stand_ins: &[],
     config: BootConfig {
         world: WorldConfig {
-            gpus: 1,
+            devices: 1,
+            ranks: 1,
             // Counted at startup: as many as the plans leave room for under the card's limit
             // (`DEVICE_LIMIT` of coral-device-h100). In 32 starts on 29 December 2026, with 29 to
             // 31 plans on an H100, at most 0.75 GB lay beside the plans.

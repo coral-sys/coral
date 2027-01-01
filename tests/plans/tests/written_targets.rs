@@ -16,6 +16,7 @@ mod as_started;
 
 use as_started::TARGETS;
 use coral_decode_rules::token::rule::token_links_exec;
+use coral_cli::GEMMA_PICTURES_ON_TPU;
 use coral_gemma3_mi210::MI210_GEMMA3_PICTURES;
 use coral_server_scheduling_policy::Knobs;
 use coral_plan_schema::token_step::vocab_of;
@@ -40,6 +41,29 @@ const PROGRAMS: [&str; 5] = [
     include_str!("written_qwen36_fp8.rs"),
 ];
 
+/// A target that a program of its own asks, by what that program calls it.
+struct AskedAlone {
+    name: &'static str,
+    call: &'static str,
+    asked_in: &'static str,
+}
+
+/// **The targets that no row of `asked!` asks, since their session has a library of its own** and
+/// what a start asks of their plans stands in a program beside them: whether each plan opens for
+/// its writer's theorem, and whether its block has a column for every word, among them.
+const ASKED_ALONE: [AskedAlone; 1] = [AskedAlone {
+    name: "tpu-deepseek4",
+    call: "tpu_deepseek4()",
+    asked_in: include_str!("v4_start_gates.rs"),
+}];
+
+impl AskedAlone {
+    /// Whether the program asks it.
+    fn is_asked(&self) -> bool {
+        self.asked_in.contains(self.call)
+    }
+}
+
 /// The rows of `asked!` in the program `text`: each target by its name, and a number of GPUs. A
 /// program without them, or a row that is not one line, is an error.
 fn rows_of(text: &str) -> Result<Vec<(String, usize)>, String> {
@@ -55,6 +79,13 @@ fn rows_of(text: &str) -> Result<Vec<(String, usize)>, String> {
     let rows = rows.lines().filter(|l| l.trim() != "TARGETS;");
     rows.map(|l| one(l).ok_or_else(|| format!("no target and number of GPUs in `{l}`")))
         .collect()
+}
+
+/// The targets that the program `text` asks over all layers, in tests that run once a day.
+fn whole_of(text: &str) -> Vec<String> {
+    let calls = text.split("asks::ask(WHOLE, \"").skip(1);
+    let names = calls.filter_map(|s| s.split_once('"'));
+    names.map(|(name, _)| name.to_string()).collect()
 }
 
 /// Each target with its policy.
@@ -246,6 +277,7 @@ fn every_policy_deals_no_step_over_its_plan() {
         let may_sit_out = SIT_OUT.0.contains(&target.name);
         let (mut sat_out, mut sat_out_before) = (0, false);
         let (mut draw, mut beside) = (7u64, 0);
+        let mut widest = 0;
         let mut pick = |n: u64| {
             draw = draw
                 .wrapping_mul(6_364_136_223_846_793_005)
@@ -271,8 +303,10 @@ fn every_policy_deals_no_step_over_its_plan() {
                         ..RequestAsk::default()
                     })
             };
+            // A policy may leave a step more room while few write.
+            let writing = asks.iter().filter(|(at, len)| at >= len).count();
             let dealing = Dealing {
-                most_beside_answers: policy.most_beside_answers(),
+                most_beside_answers: policy.most_beside_answers(writing),
                 long_prompts: policy.long_prompts(),
                 ..knobs.into()
             };
@@ -296,6 +330,7 @@ fn every_policy_deals_no_step_over_its_plan() {
                 "{}, step {step}: {dealt:?}",
                 target.name
             );
+            widest = widest.max(rows);
             let prompts = asks.iter().filter(|(at, len)| at < len).count();
             let sits_out = may_sit_out && prompts > SIT_OUT.1 && !sat_out_before;
             for ((at, len), n) in asks.iter().zip(&dealt) {
@@ -310,8 +345,7 @@ fn every_policy_deals_no_step_over_its_plan() {
                 .zip(&dealt)
                 .any(|((at, len), n)| at >= len && *n == 0);
             sat_out += usize::from(sat_out_before);
-            let writes = asks.iter().filter(|(at, len)| at >= len).count();
-            beside += usize::from(writes > 0 && rows as usize > writes);
+            beside += usize::from(writing > 0 && rows as usize > writing);
             policy.observe_step_time(of, 2_000 + 150 * of.max_steps, 9_000);
         }
         assert_eq!(
@@ -325,22 +359,32 @@ fn every_policy_deals_no_step_over_its_plan() {
             "{}: only {beside} steps had both kinds",
             target.name
         );
+        println!("DEALT {}: {widest} rows at the most", target.name);
+        // Where few writers set no limit, the largest step is among those that were dealt.
+        assert!(
+            policy.most_beside_answers(1).is_some() || widest == knobs.chunk,
+            "{}: {widest} rows at the most, and nothing limits a step beside one writer",
+            target.name
+        );
     }
 }
 
-/// **One target alone takes pictures**: the server of every other one refuses a chat with a picture
+/// **Two targets alone take pictures**: the server of every other one refuses a chat with a picture
 /// (`a_chat_with_a_picture_is_answered` and `unserved_options_are_refused_by_name` of
 /// coral-frontend-openai have both servers). What its frontend sends is what the engine's own
 /// reader of the rule takes: the input's name, a picture's shape and bytes, and the words of its
 /// places.
 #[test]
-fn one_target_alone_takes_pictures() -> Result<(), String> {
+fn two_targets_alone_take_pictures() -> Result<(), String> {
     let has: Vec<_> = TARGETS
         .iter()
         .filter_map(|t| Some((t.0, t.1, t.0.pictures?)))
         .collect();
     let names: Vec<&str> = has.iter().map(|t| t.0.name).collect();
-    assert_eq!(names, [MI210_GEMMA3_PICTURES.name]);
+    assert_eq!(
+        names,
+        [MI210_GEMMA3_PICTURES.name, GEMMA_PICTURES_ON_TPU.name]
+    );
     for (target, text, of) in has {
         let model = target
             .model
@@ -371,7 +415,8 @@ fn one_target_alone_takes_pictures() -> Result<(), String> {
 }
 
 /// The names of the targets that the sources of `engines` declare: each `pub const X: Application`,
-/// with its name on the same line or the next.
+/// with its name on the same line or the next, and each `pub const fn x() -> Application`, as those
+/// on a mesh are ([`names_by_functions`]). A target that nobody serves yet is among them.
 fn declared() -> Result<BTreeSet<String>, String> {
     let mut out = BTreeSet::new();
     let entries = |p: &Path| -> Result<Vec<_>, String> {
@@ -385,23 +430,108 @@ fn declared() -> Result<BTreeSet<String>, String> {
     )))? {
         // A page may stand beside the folders.
         for card in entries(&model)?.into_iter().filter(|p| p.is_dir()) {
+            let mut sources = vec![];
             for file in entries(&card.join("src"))?
                 .into_iter()
                 .filter(|f| f.extension().is_some_and(|e| e == "rs"))
             {
-                out.extend(names_in(
-                    &std::fs::read_to_string(&file)
+                sources.push(
+                    std::fs::read_to_string(&file)
                         .map_err(|e| format!("{}: {e}", file.display()))?,
-                )?);
+                );
             }
+            for source in &sources {
+                out.extend(names_in(source)?);
+            }
+            let by_functions = names_by_functions(&sources);
+            out.extend(by_functions.map_err(|e| format!("{}: {e}", card.display()))?);
+        }
+    }
+    // And what the command lists, wherever it is declared.
+    out.extend(
+        coral_cli::SERVED
+            .iter()
+            .chain(coral_cli::WITHDRAWN)
+            .chain(coral_cli::UNFINISHED)
+            .map(|t| t.name().to_string()),
+    );
+    Ok(out)
+}
+
+/// `source` as one line, wherever its lines break.
+fn one_line(source: &str) -> String {
+    source.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// What stands between the first brace of `text` and the one that closes it.
+fn in_braces(text: &str) -> Option<&str> {
+    let from = text.find('{')?;
+    let mut open = 0;
+    for (at, c) in text[from..].char_indices() {
+        match c {
+            '{' => open += 1,
+            '}' => open -= 1,
+            _ => {}
+        }
+        if open == 0 {
+            return Some(&text[from + 1..from + at]);
+        }
+    }
+    None
+}
+
+/// The text up to the next quote behind the one place of `text` that begins with `key`.
+fn quoted<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    Some(text.split_once(key)?.1.split_once('"')?.0)
+}
+
+/// The names of the targets that the public functions of a crate give, by its `sources`: each
+/// `pub const fn x() -> Application`. An application is a function where its card asks the program
+/// how it ends, and the list that serves it makes the constant. The name stands in the function, or
+/// it is the `NAME` of the type that the function hands on (`on_the_mesh::<Tpu>()`), in whichever
+/// file that has its `impl`. A public function whose name cannot be read so is an error, and no
+/// silence.
+fn names_by_functions(sources: &[String]) -> Result<Vec<String>, String> {
+    let texts: Vec<String> = sources.iter().map(|s| one_line(s)).collect();
+    let mut out = vec![];
+    for text in &texts {
+        for (at, _) in text.match_indices("-> Application {") {
+            let (before, of) = text[..at].rsplit_once("fn ").ok_or("no function")?;
+            if !(before.ends_with("pub ") || before.ends_with("pub const ")) {
+                continue;
+            }
+            let of = of.trim();
+            let refused = |why: &str| format!("`pub fn {of} -> Application`: {why}");
+            if !of.ends_with("()") || of.contains('<') {
+                return Err(refused("it takes something, so it is no one target"));
+            }
+            let body = in_braces(&text[at..]).ok_or_else(|| refused("no end"))?;
+            let own = quoted(body, "Application { name: \"");
+            let by_type = || {
+                let handed = body.split_once("::<")?.1.split_once(">()")?.0;
+                let has = format!(" for {handed} {{");
+                texts.iter().find_map(|t| {
+                    let impls = t
+                        .match_indices(&has)
+                        .filter_map(|(i, _)| in_braces(&t[i..]));
+                    impls
+                        .filter_map(|of| quoted(of, "const NAME: &'static str = \""))
+                        .next()
+                })
+            };
+            let name = own.or_else(by_type);
+            out.push(
+                name.ok_or_else(|| refused("no name of it is found"))?
+                    .to_string(),
+            );
         }
     }
     Ok(out)
 }
 
-/// The names of the targets that `source` declares, wherever its lines break.
+/// The names of the targets that are constants of `source`, wherever its lines break.
 fn names_in(source: &str) -> Result<Vec<String>, String> {
-    let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = one_line(source);
     let parts: Vec<&str> = text.split(": Application = ").collect();
     let public = |before: &str| {
         let mut words = before.rsplit(' ').skip(1);
@@ -429,8 +559,39 @@ fn names_in(source: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
-/// **Every target is asked.** What `coral serve` lists is among the declared ones. Planted: a
-/// target more in a source, and one without a name after it.
+/// Where the three lists of targets part, a line for each target that one of them lacks: those
+/// that `engines` declares or `coral serve` lists or listed, those that the rows of the programs
+/// ask, and the entries of [`TARGETS`].
+fn apart(
+    declared: &BTreeSet<String>,
+    asked: &BTreeSet<String>,
+    entries: &BTreeSet<String>,
+) -> Vec<String> {
+    let lacks = |of: &BTreeSet<String>, by: &BTreeSet<String>, what: &str| -> Vec<String> {
+        of.difference(by)
+            .map(|name| format!("{name}: {what}"))
+            .collect()
+    };
+    [
+        lacks(
+            declared,
+            asked,
+            "a target, and no row of `asked!` asks it",
+        ),
+        lacks(
+            declared,
+            entries,
+            "a target without an entry in `TARGETS` of support/as_started.rs, so no test over that list asks it",
+        ),
+        lacks(asked, declared, "a row of `asked!`, and no such target"),
+        lacks(entries, declared, "an entry of `TARGETS`, and no such target"),
+    ]
+    .concat()
+}
+
+/// **Every target is asked**, one that nobody serves yet too, and one that is not is named.
+/// Planted: each served target taken out of each list, one of a crate that no list has, a target
+/// more in a source, and one without a name after it.
 #[test]
 fn every_target_is_asked() -> Result<(), String> {
     let mut here = BTreeSet::new();
@@ -442,27 +603,57 @@ fn every_target_is_asked() -> Result<(), String> {
     {
         here.insert(name);
     }
+    // Some have no quick form, and are asked once a day alone.
+    here.extend(PROGRAMS.iter().flat_map(|text| whole_of(text)));
     // DeepSeek-V4's two are asked in a file of their own, by the names that its tests give.
     // The name may stand on the line below the call.
     let after_call = include_str!("written_v4.rs").split(">(").skip(1);
     let there = after_call.filter_map(|s| s.trim_start().strip_prefix('"')?.split_once('"'));
     let there: BTreeSet<String> = there.map(|(name, _)| name.to_string()).collect();
     assert!(here.is_disjoint(&there), "one is asked twice");
-    let here = &here | &there;
-    assert_eq!(
-        declared()?,
-        here,
-        "engines on the left, the rows of the programs on the right: a new target needs one"
-    );
-    for served in coral_cli::SERVED {
-        assert!(
-            here.contains(served.name()),
-            "{} is served and not asked",
-            served.name()
-        );
+    let mut here = &here | &there;
+    let entries: BTreeSet<String> = TARGETS.iter().map(|(t, _)| t.name.to_string()).collect();
+    let all = declared()?;
+    for alone in ASKED_ALONE {
+        // Planted: a program that asks another.
+        let other = AskedAlone {
+            call: "tpu_planted()",
+            ..alone
+        };
+        assert!(alone.is_asked() && !other.is_asked(), "{}", alone.name);
+        assert!(here.insert(alone.name.into()), "{}: twice", alone.name);
     }
-    let named: BTreeSet<String> = TARGETS.iter().map(|(t, _)| t.name.to_string()).collect();
-    assert_eq!(named, here, "the list of `as_started` on the left");
+    let wrong = apart(&all, &here, &entries);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+    let without = |of: &BTreeSet<String>, name: &str| {
+        let mut less = of.clone();
+        assert!(less.remove(name), "{name} is in the list");
+        less
+    };
+    for name in coral_cli::SERVED.iter().map(|t| t.name()) {
+        let said = apart(&all, &here, &without(&entries, name));
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with(&format!("{name}: a target without an entry")));
+        let said = apart(&all, &without(&here, name), &entries);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with(&format!("{name}: a target, and no row")));
+        assert_eq!(apart(&without(&all, name), &here, &entries).len(), 2);
+    }
+    let mut new = all.clone();
+    new.insert("tpu-planted".into());
+    let said = apart(&new, &here, &entries);
+    assert!(
+        said.len() == 2 && said.iter().all(|s| s.starts_with("tpu-planted: ")),
+        "{said:?}"
+    );
+    println!(
+        "TARGETS {} declared, {} of them served; each served one taken out is named",
+        all.len(),
+        coral_cli::SERVED.len()
+    );
+    the_reader_sees_functions()?;
+
     let more = "pub const MORE: Application = Application {\n    name: \"more\",\n";
     assert_eq!(names_in(more)?, ["more"]);
     let short = "pub const MORE: Application = Application { name: \"more\", ..H100 };\n";
@@ -484,4 +675,48 @@ fn every_target_is_asked() -> Result<(), String> {
         "a row over two lines"
     );
     Ok(())
+}
+
+/// [`names_by_functions`] over planted sources: the name in the function, the name of a type in
+/// another file, a private function, which is no target of its own, and the ones that it refuses.
+fn the_reader_sees_functions() -> Result<(), String> {
+    let own = "pub const fn one() -> Application {\n    let t = Application {\n        name: \"one\",\n    };\n    t\n}\n";
+    let by_type = "pub const fn two()\n    -> Application {\n    on_the_mesh::<Two>()\n}\nconst fn on_the_mesh<F: Form>() -> Application {\n    let t = Application {\n        name: F::NAME,\n    };\n    t\n}\n";
+    let forms = "impl Pins for Two {\n    const KIND: u8 = 1;\n}\nimpl Form for Two {\n    const NAME: &'static str = \"two\";\n}\n";
+    let of = |all: &[&str]| {
+        let all: Vec<String> = all.iter().map(|s| (*s).to_string()).collect();
+        names_by_functions(&all)
+    };
+    assert_eq!(of(&[own, by_type, forms])?, ["one", "two"]);
+    let nameless = of(&[by_type]).expect_err("the type's name is in no file");
+    assert!(
+        nameless.contains("`pub fn two() -> Application`: no name"),
+        "{nameless}"
+    );
+    let taking = "pub const fn of(n: u32) -> Application {\n    X\n}\n";
+    let taking = of(&[taking]).expect_err("it takes a number");
+    assert!(taking.contains("it takes something"), "{taking}");
+    let private = "const fn own() -> Application {\n    X\n}\npub(crate) const fn near() -> Application {\n    X\n}\n";
+    assert_eq!(of(&[private])?, Vec::<String>::new());
+    Ok(())
+}
+
+/// **A start adds up the memory of single chips where the device is several, and nowhere else**: a
+/// GPU's target is asked nothing of them. The mesh has as many chips as its plans have ranks.
+#[test]
+fn only_a_mesh_is_asked_chip_by_chip() {
+    let mut meshes = vec![];
+    for (target, _) in TARGETS {
+        let chips = target.card.chips.map(|c| c.count);
+        let due = target
+            .name
+            .starts_with("tpu")
+            .then_some(target.config.world.ranks);
+        assert_eq!(chips, due, "{}", target.name);
+        if chips.is_some() {
+            meshes.push(target.name);
+        }
+    }
+    as_started::none_left_out("tpu", &meshes).expect("each listed mesh is asked");
+    assert!(meshes.len() < TARGETS.len(), "no GPU is asked");
 }

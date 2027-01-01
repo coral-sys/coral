@@ -20,7 +20,7 @@ pub(crate) use crate::deploy::{
     load_name, load_no, logits_place, look_code, node_id, num, one_by_one, one_devices, pick_code,
     pick_names, pick_slots, picked_place, plain, position_place, read_names, reads_node, row_count,
     row_name, row_names, settings_place, start_of, table_names, table_place, term, terms,
-    token_place, unit_of_contract, value_cell,
+    token_place, unit_of_contract,
 };
 use super::data::ValuePlace;
 #[cfg(verus_keep_ghost)]
@@ -43,6 +43,21 @@ use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
 
 verus! {
+
+/// The cell of the value at `p`: coordinate 0 is the item, 2 the number. A row of one number is
+/// placed by the row alone, the form in which the session's startup reads the promise of a token
+/// that a later step takes on the GPU.
+pub open spec fn value_cell(p: ValuePlace) -> Cell {
+    if p.stride != 0 && p.count == 1 {
+        Cell {
+            buffer: BufferId(p.buffer as nat),
+            offset: plain(term(p.first as int, p.stride as int, dim(0))),
+            dtype: DType { width: p.width as nat },
+        }
+    } else {
+        crate::deploy::value_cell(p)
+    }
+}
 
 // ---------------------------------------------------------------- Contracts
 /// What the lookup's call gets: the table, the block, the logits and the kept output, each by its
@@ -68,12 +83,15 @@ pub open spec fn look_event() -> AtomicEvent {
 
 /// The sampler's event: logits and block to the token.
 pub open spec fn pick_event() -> AtomicEvent {
-    kernel_event(
-        4,
-        pick_code(),
-        pick_slots(),
-        seq![block_view(6, 2, 4, 0, false), block_view(3, 12, 4, 0, false)],
-        block_view(4, 1, 8, 1, true),
+    stating(
+        kernel_event(
+            4,
+            pick_code(),
+            pick_slots(),
+            seq![block_view(6, 2, 4, 0, false), block_view(3, 12, 4, 0, false)],
+            block_view(4, 1, 8, 1, true),
+        ),
+        token_facts(),
     )
 }
 

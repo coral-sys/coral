@@ -12,8 +12,8 @@
 use coral_runtime_requests::{
     BatchIndex, StoreIdWire, AuxiliaryInputKind, AdmittedWire, CallErrWire, InvocationIdWire,
     FaultWire, ModelInfo, BatchRefusedWire, PageEndWire, BatchedRequestResultWire, PassWire,
-    ReqIdWire, RequestSlot, RequestWire, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire,
-    StreamItemWire, SubmitErrorWire, WaitingClient,
+    ReqIdWire, RequestSlot, RequestWire, RowListsWire, ServerEndReason, StatesKept, StepIdWire,
+    StepSchemaWire, StreamItemWire, SubmitErrorWire, WaitingClient,
 };
 use vstd::prelude::*;
 
@@ -578,6 +578,13 @@ pub trait BatchExecutor: Executor {
         cells: u32,
     ) -> Option<Self::ActiveRequests>;
 
+    /// By plan, how many groups of rows and how many requests with few rows a step may have, where
+    /// the plan has lists of them; fewer entries than plans, or none, where the last ones have no
+    /// lists. A scheduler deals out no more than they hold. Nothing rests on the answer: the
+    /// session counts each step again before a launch and refuses one with more. `Err`: the lists
+    /// of a plan do not fit each other, so nobody can go by them.
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str>;
+
     /// **Waits for the oldest batch in flight, reads its tokens, and may submit the next batch
     /// right after it**, in which each request goes on from its own token. So the devices do not
     /// wait for the clients: the tokens reach them in [`Self::deliver_completed_tokens`], which has
@@ -826,6 +833,13 @@ pub trait BatchExecutor: Executor {
         _came: &mut Vec<(RequestSlot, bool)>,
     ) -> CopiesInFlight {
         CopiesInFlight { offloads: 0, restores: 0 }
+    }
+
+    /// How often a request went on without a step's token being known here, though the devices gave
+    /// it, so that no later page of the request can be reused. A session that always learns its
+    /// tokens says 0.
+    fn texts_lost(&self, _s: &Self::ActiveRequests) -> u64 {
+        0
     }
 
     /// How many copies of one page may be in flight at once in each direction, or one copy of as

@@ -1,0 +1,8 @@
+# Control: Every argument counts as having the format of the first one.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-formats-of-the-first-argument"]
+site = "std/backends/compiled-fit/src/formats.rs::arrays_taken"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-formats-of-the-first-argument".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "arrays_taken"
+replace = 'w.takes[elements.len()].array.element'
+with = 'w.takes[0].array.element'

@@ -1,0 +1,8 @@
+# Control: the sum that each score is divided by is of all experts, and not of the chosen ones. Verus refuses routed_weights.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-shares-of-all-experts"]
+site = "std/lowerings/stablehlo/src/emit/experts/routed.rs::routed_weights"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-shares-of-all-experts".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/routed.rs"
+fn = "routed_weights"
+replace = 'let shares = shares_of_scores(b, own, factor, Ghost(s))?;'
+with = 'let every = scores(b, logits)?; let whole = b.reduce(Fold::Add, every, &[1])?; let whole = b.broadcast(whole, &[rows, chosen], &[0])?; let shares = b.binary(BinaryOperation::Divide, own, whole)?; let by = b.constant(Number::Ratio(factor.0, factor.1), Element::F32, &[rows, chosen])?; let shares = b.binary(BinaryOperation::Multiply, shares, by)?;'

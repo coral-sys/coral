@@ -11,7 +11,7 @@
 //! The refusals are made at run time, so they hold for a plain caller too. Each has a name, below.
 //! The machine takes a call whole or not at all, so no call is ever half taken
 //! (`FaultKind::MaybeEnqueued`), and `record_in_flight` has nothing to say.
-use crate::kernels::COPY;
+use crate::kernels::{COPY, KERNELS};
 use crate::machine::{Call, Machine, NOTHING, PAST_BUFFER, QUEUES, Work};
 use coral_runtime_plugin::plugin::arena::AllocPermit;
 use coral_runtime_plugin::plugin::backend::{
@@ -130,6 +130,11 @@ impl HoldsSubmitted for Ticket {
 }
 
 impl Simulator {
+    /// Whether the device holds the kernel of digest `code`.
+    pub fn has_kernel(&self, code: &[u8]) -> bool {
+        KERNELS.iter().any(|k| k.digest == code)
+    }
+
     /// The steps that `waits` names, for queue `queue`, or why the device refuses the call.
     fn admitted(&self, queue: u32, waits: &Waits<'_, Self>) -> Result<Vec<usize>, Fault> {
         if !self.usable {

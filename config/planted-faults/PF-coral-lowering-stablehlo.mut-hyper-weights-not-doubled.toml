@@ -1,0 +1,8 @@
+# Control: The second weights are the sigmoid, and not twice the sigmoid. Verus refuses doubled_weights.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-weights-not-doubled"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::doubled_weights"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-weights-not-doubled".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "doubled_weights"
+replace = 'Number::Int(2)'
+with = 'Number::Int(1)'

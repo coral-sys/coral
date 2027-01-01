@@ -1,0 +1,8 @@
+# Control: nothing is asked of the first unit of a plan; lemma_ready must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-first-unit-unasked"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_ready"
+[[planted_features.expect."PF-coral-theorems.mut-seen-first-unit-unasked".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "join_apart"
+replace = '''0 <= u < d.plans[q as int].units.len()'''
+with = '''0 < u < d.plans[q as int].units.len()'''

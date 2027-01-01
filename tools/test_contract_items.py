@@ -172,6 +172,7 @@ class Judge(unittest.TestCase):
         for what, new in {"unbalanced": BASE + "\npub fn broken( {\n",
                           "macro invocation": BASE + "\nmy_macro! { pub fn made() {} }\n",
                           "global": BASE + "\nverus! { global size_of usize == 8; }\n",
+                          "outside functions": BASE + '\nextern "C" { fn kill(p: i32, s: i32) -> i32; }\n',
                           "unknown item": BASE + "\nverus! { pub mystery thing; }\n"}.items():
             with self.subTest(what=what):
                 self.assertIsNone(self.j(new))
@@ -188,6 +189,12 @@ class Judge(unittest.TestCase):
                          {"fits"})
         self.assertEqual(ci.changed_contracts("use crate::r::{a};\n", "use crate::r::{a, b};\n"), set())
         self.assertIsNone(ci.changed_contracts("pub use crate::r::*;\n", "pub use crate::q::*;\n"))
+
+    def test_an_unchanged_block_of_outside_functions_is_fine(self):  # the rest of its file is judged as any other
+        src = BASE + '\nunsafe extern "C" {\n    fn kill(p: i32, s: i32) -> i32;\n}\nextern "C" fn heard(_: i32) {}\n'
+        self.assertEqual(ci.changed_contracts(src, edit("let x = n + 1;", "let x = n + 2;", src)), set())
+        self.assertEqual(ci.changed_contracts(src, src.replace("pub trait Launch", "fn extra() {}\npub trait Launch")), set())
+        self.assertIsNone(ci.changed_contracts(src, src.replace("s: i32) -> i32;", "s: u32) -> i32;")))
 
     def test_unchanged_macro_is_fine(self):
         src = BASE + "\nmy_macro! { pub fn made() {} }\n"
@@ -914,11 +921,7 @@ class Live(unittest.TestCase):
                                check=True).stdout.split()
         with concurrent.futures.ProcessPoolExecutor() as ex:  # every bar that changes a .rs file runs it: 15 s on one core
             bad = [f for f, ok in zip(files, ex.map(parses, [ws / f for f in files], chunksize=32)) if not ok]
-        # Each has an `extern "C" {` block, which the reader does not know, and fails closed when edited. No verified crate depends on those of the fakes.
-        known = [f"std/drivers/ffi/src/{f}.rs" for f in ("lib", "one_copy", "pinned_tree", "process_end", "signal")]
-        known += [f"tests/ffi-fakes/src/{f}.rs" for f in ("ground", "mapped")]
-        known += [f"tests/fake-driver/tests/{f}/card.rs" for f in ("graph_order", "graph_order_h100")]
-        self.assertEqual(sorted(set(bad) - set(known)), [])
+        self.assertEqual(bad, [])
 
     def test_no_crate_with_verus_code_can_invoke_a_proc_macro(self):
         # A proc-macro crate of the workspace keeps the removal bound live only while this holds: were a crate

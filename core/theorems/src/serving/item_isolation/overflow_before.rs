@@ -15,6 +15,7 @@
 //!   of row 0, since a result of row 0 is no finite number. So the premise read row by row
 //!   (`results_alone_allowed`) is false of every run with this call. The premise asks nothing of
 //!   row 1, whose chain is not whole.
+//! - [`key_taken`]: the same where row 1 takes the key of row 0 (`Operand::Extended`).
 //! - [`lemma_a_right_kernel_is_so`], [`lemma_such_a_trace`]: what the control asks is true of a
 //!   right kernel, and of some trace all at once.
 #[cfg(verus_keep_ghost)]
@@ -29,8 +30,8 @@ use crate::execution::kernel_contract::miss::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::item_isolation::{
-    first_item_of_chain, gave_at, gives_some, in_item_chain, item_continues_previous, item_vals,
-    kernel_may_compute, kernel_results_allowed, launch_digests_of, pinned_gives,
+    gave_at, gives_some, in_item_chain, item_takes_from, item_vals, kernel_may_compute,
+    kernel_results_allowed, launch_digests_of, pinned_gives,
 };
 use coral_spec::execution::item_isolation::Gives;
 #[cfg(verus_keep_ghost)]
@@ -72,6 +73,8 @@ use coral_spec::serving::request::Served;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::read_run;
 use vstd::prelude::*;
+
+mod key_taken;
 
 verus! {
 
@@ -228,6 +231,7 @@ proof fn lemma_the_run_is_right(launches: Seq<Launch>, said: Option<Tensor>)
         output_nonfinite(meaning().codecs, two_rows(launches), call(said), 0),
         !item_whole(meaning().codecs, two_rows(launches), call(said), 0),
 {
+    reveal(in_item_chain);
     let (k, ev, sem) = (two_rows(launches), call(said), meaning());
     lemma_goes_on(launches, entry(ev));
     lemma_row_0(launches, said);
@@ -303,6 +307,7 @@ proof fn lemma_whole_and_not_given(
             &&& !kernel_may_compute(c, ev.args, entry(ev), 1, item_vals(c, ev, 1))
         }),
 {
+    reveal(in_item_chain);
     let (k, ev) = (two_rows(launches), call(said));
     let g = pinned_gives(launch_digests_of(k));
     lemma_the_run_is_right(launches, said);
@@ -790,11 +795,11 @@ proof fn lemma_goes_on(launches: Seq<Launch>, m: Mem)
     assert(k.inputs[0].pin == no_pin());
     reveal(carry_eval);
     assert(carry_eval(m, args, k, 0, row_before(), 1) == Some(0int));
-    assert(item_continues_previous(k, args, m, 1)) by {
-        reveal(item_continues_previous);
+    assert(item_takes_from(k, args, m, 1, 0)) by {
+        reveal(item_takes_from);
         assert(k.body[0].args[1] == Operand::Carry { init: 0, body: 0, cont: row_before() });
     }
-    reveal_with_fuel(first_item_of_chain, 2);
+    reveal_with_fuel(in_item_chain, 2);
     lemma_two_item_terms(m, args, Seq::empty());
 }
 
@@ -969,6 +974,84 @@ proof fn lemma_written(ev: UnitEvent, o: Output, b: nat)
     }
 }
 
+/// Node `b` of item `i` has a value, as long as it is said to be, and right by the inputs `ins`.
+#[verifier::opaque]
+spec fn node_right(
+    sem: Sem,
+    k: KernelContract,
+    ev: UnitEvent,
+    ins: Seq<Seq<Tensor>>,
+    i: int,
+    b: int,
+) -> bool {
+    ev.body_values.contains_key((i, b)) && body_len(entry(ev), ev.args, k, i, b) == Some(
+        ev.body_values[(i, b)].len() as int,
+    ) && (sem.policy.rel)(k.body[b].op, body_ins(k, ev, ins, i, b), ev.body_values[(i, b)])
+}
+
+/// Output `o` holds what its source is for item `i`, and the call stored it.
+#[verifier::opaque]
+spec fn output_left(
+    cx: CodecEnv,
+    k: KernelContract,
+    ev: UnitEvent,
+    ins: Seq<Seq<Tensor>>,
+    i: int,
+    o: int,
+) -> bool {
+    output_stored(
+        cx,
+        exit(ev),
+        ev.args,
+        k.outputs[o],
+        i,
+        operand_vals(k, ev, ins, i, k.outputs[o].source),
+    ) && output_written(ev, k.outputs[o], i)
+}
+
+/// An item of two nodes and two outputs, all of them so, is right and whole.
+proof fn lemma_two_nodes_two_outputs(
+    sem: Sem,
+    k: KernelContract,
+    ev: UnitEvent,
+    ins: Seq<Seq<Tensor>>,
+    i: int,
+)
+    requires
+        item_inputs(sem.codecs, entry(ev), ev.args, k, i) == Some(ins),
+        k.body.len() == 2 && node_right(sem, k, ev, ins, i, 0) && node_right(sem, k, ev, ins, i, 1),
+        k.outputs.len() == 2 && output_left(sem.codecs, k, ev, ins, i, 0) && output_left(
+            sem.codecs,
+            k,
+            ev,
+            ins,
+            i,
+            1,
+        ),
+    ensures
+        item_ok(sem, k, ev, i) && item_whole(sem.codecs, k, ev, i),
+{
+    assert forall|b: int| 0 <= b < k.body.len() implies #[trigger] ev.body_values.contains_key(
+        (i, b),
+    ) && body_len(entry(ev), ev.args, k, i, b) == Some(ev.body_values[(i, b)].len() as int) && (
+    sem.policy.rel)(k.body[b].op, body_ins(k, ev, ins, i, b), ev.body_values[(i, b)]) by {
+        assert(b == 0 || b == 1);
+        reveal(node_right);
+    }
+    assert forall|o: int| 0 <= o < k.outputs.len() implies output_stored(
+        sem.codecs,
+        exit(ev),
+        ev.args,
+        #[trigger] k.outputs[o],
+        i,
+        operand_vals(k, ev, ins, i, k.outputs[o].source),
+    ) && output_written(ev, k.outputs[o], i) by {
+        assert(o == 0 || o == 1);
+        reveal(output_left);
+    }
+    lemma_right_is_whole(sem, k, ev, i);
+}
+
 /// What row 1 stored in buffer `o + 1` is the value of node `o`, and the call stored it.
 proof fn lemma_row_1_stored(launches: Seq<Launch>, said: Option<Tensor>, o: int)
     requires
@@ -1050,16 +1133,7 @@ proof fn lemma_row_1_value(launches: Seq<Launch>, said: Option<Tensor>, b: int)
     requires
         b == 0 || b == 1,
     ensures
-        ({
-            let (k, ev) = (two_rows(launches), call(said));
-            ev.body_values.contains_key((1int, b)) && body_len(entry(ev), ev.args, k, 1, b) == Some(
-                ev.body_values[(1int, b)].len() as int,
-            ) && (meaning().policy.rel)(
-                k.body[b].op,
-                body_ins(k, ev, seq![seq![seq![1real]]], 1, b),
-                ev.body_values[(1int, b)],
-            )
-        }),
+        node_right(meaning(), two_rows(launches), call(said), seq![seq![seq![1real]]], 1, b),
 {
     let ev = call(said);
     lemma_nodes(launches);
@@ -1067,118 +1141,37 @@ proof fn lemma_row_1_value(launches: Seq<Launch>, said: Option<Tensor>, b: int)
     lemma_two_item_terms(entry(ev), ev.args, seq![1int]);
     lemma_row_1_takes(launches, said);
     lemma_row_1_exact();
+    reveal(node_right);
 }
 
-/// An item whose inputs, values and outputs are right is right, and whole.
-proof fn lemma_item_right(sem: Sem, k: KernelContract, ev: UnitEvent, i: int, ins: Seq<Seq<Tensor>>)
+/// Output `o` holds it, and the call stored it.
+proof fn lemma_row_1_left(launches: Seq<Launch>, said: Option<Tensor>, o: int)
     requires
-        item_inputs(sem.codecs, entry(ev), ev.args, k, i) == Some(ins),
-        forall|b: int|
-            0 <= b < k.body.len() ==> #[trigger] ev.body_values.contains_key((i, b)) && body_len(
-                entry(ev),
-                ev.args,
-                k,
-                i,
-                b,
-            ) == Some(ev.body_values[(i, b)].len() as int) && (sem.policy.rel)(
-                k.body[b].op,
-                body_ins(k, ev, ins, i, b),
-                ev.body_values[(i, b)],
-            ),
-        forall|o: int|
-            0 <= o < k.outputs.len() ==> output_stored(
-                sem.codecs,
-                exit(ev),
-                ev.args,
-                #[trigger] k.outputs[o],
-                i,
-                operand_vals(k, ev, ins, i, k.outputs[o].source),
-            ) && output_written(ev, k.outputs[o], i),
+        o == 0 || o == 1,
     ensures
+        output_left(
+            meaning().codecs,
+            two_rows(launches),
+            call(said),
+            seq![seq![seq![1real]]],
+            1,
+            o,
+        ),
+{
+    lemma_outputs(launches);
+    lemma_row_1_stored(launches, said, o);
+    reveal(output_left);
+}
+
+/// A right item whose computed outputs the call stored is whole.
+proof fn lemma_right_is_whole(sem: Sem, k: KernelContract, ev: UnitEvent, i: int)
+    requires
         item_ok(sem, k, ev, i),
+        forall|o: int| 0 <= o < k.outputs.len() ==> output_written(ev, #[trigger] k.outputs[o], i),
+    ensures
         item_whole(sem.codecs, k, ev, i),
 {
     reveal(item_whole);
-}
-
-/// Row 1's number is what it takes from outside.
-proof fn lemma_row_1_inputs(launches: Seq<Launch>, said: Option<Tensor>)
-    ensures
-        item_inputs(meaning().codecs, entry(call(said)), call(said).args, two_rows(launches), 1)
-            == Some(seq![seq![seq![1real]]]),
-{
-    lemma_input(launches, 1);
-    assert(before()[1] == 1);
-}
-
-/// Each node's value at row 1 is there, as long as it is said to be, and right.
-proof fn lemma_row_1_values(launches: Seq<Launch>, said: Option<Tensor>)
-    ensures
-        forall|b: int|
-            0 <= b < two_rows(launches).body.len() ==> #[trigger] call(
-                said,
-            ).body_values.contains_key((1int, b)) && body_len(
-                entry(call(said)),
-                call(said).args,
-                two_rows(launches),
-                1int,
-                b,
-            ) == Some(call(said).body_values[(1int, b)].len() as int) && (meaning().policy.rel)(
-                two_rows(launches).body[b].op,
-                body_ins(two_rows(launches), call(said), seq![seq![seq![1real]]], 1int, b),
-                call(said).body_values[(1int, b)],
-            ),
-{
-    lemma_nodes(launches);
-    assert forall|b: int| 0 <= b < two_rows(launches).body.len() implies #[trigger] call(
-        said,
-    ).body_values.contains_key((1int, b)) && body_len(
-        entry(call(said)),
-        call(said).args,
-        two_rows(launches),
-        1,
-        b,
-    ) == Some(call(said).body_values[(1int, b)].len() as int) && (meaning().policy.rel)(
-        two_rows(launches).body[b].op,
-        body_ins(two_rows(launches), call(said), seq![seq![seq![1real]]], 1, b),
-        call(said).body_values[(1int, b)],
-    ) by {
-        lemma_row_1_value(launches, said, b);
-    }
-}
-
-/// Each output holds row 1's value of its node.
-proof fn lemma_row_1_outputs(launches: Seq<Launch>, said: Option<Tensor>)
-    ensures
-        forall|o: int|
-            0 <= o < two_rows(launches).outputs.len() ==> output_stored(
-                meaning().codecs,
-                exit(call(said)),
-                call(said).args,
-                #[trigger] two_rows(launches).outputs[o],
-                1int,
-                operand_vals(
-                    two_rows(launches),
-                    call(said),
-                    seq![seq![seq![1real]]],
-                    1int,
-                    two_rows(launches).outputs[o].source,
-                ),
-            ) && output_written(call(said), two_rows(launches).outputs[o], 1int),
-{
-    lemma_outputs(launches);
-    let (k, ev) = (two_rows(launches), call(said));
-    assert forall|o: int| 0 <= o < k.outputs.len() implies output_stored(
-        meaning().codecs,
-        exit(ev),
-        ev.args,
-        #[trigger] k.outputs[o],
-        1,
-        operand_vals(k, ev, seq![seq![seq![1real]]], 1, k.outputs[o].source),
-    ) && output_written(ev, k.outputs[o], 1) by {
-        assert(o == 0 || o == 1);
-        lemma_row_1_stored(launches, said, o);
-    }
 }
 
 /// Row 1 is right by its own number and row 0's state, and whole.
@@ -1187,10 +1180,21 @@ proof fn lemma_row_1(launches: Seq<Launch>, said: Option<Tensor>)
         item_ok(meaning(), two_rows(launches), call(said), 1),
         item_whole(meaning().codecs, two_rows(launches), call(said), 1),
 {
-    lemma_row_1_inputs(launches, said);
-    lemma_row_1_values(launches, said);
-    lemma_row_1_outputs(launches, said);
-    lemma_item_right(meaning(), two_rows(launches), call(said), 1, seq![seq![seq![1real]]]);
+    lemma_input(launches, 1);
+    assert(before()[1] == 1);
+    lemma_outputs(launches);
+    lemma_nodes(launches);
+    lemma_row_1_value(launches, said, 0);
+    lemma_row_1_value(launches, said, 1);
+    lemma_row_1_left(launches, said, 0);
+    lemma_row_1_left(launches, said, 1);
+    lemma_two_nodes_two_outputs(
+        meaning(),
+        two_rows(launches),
+        call(said),
+        seq![seq![seq![1real]]],
+        1,
+    );
 }
 
 // ---------------------------------------------------------------- The bytes of the call

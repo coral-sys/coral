@@ -1,0 +1,8 @@
+# Control: only the first manifest of the set is asked for which kind of chip its program was compiled; check_all_made_for must not verify.
+[planted_features.expect."PF-coral-device-tpu.mut-kind-first-alone"]
+site = "std/devices/tpu/src/programs.rs::check_all_made_for"
+[[planted_features.expect."PF-coral-device-tpu.mut-kind-first-alone".edit]]
+file = "std/devices/tpu/src/programs.rs"
+fn = "check_all_made_for"
+replace = 'if !check_made_for(manifests[j].1.as_slice(), chip.as_bytes()) {'
+with = 'if j == 0 && !check_made_for(manifests[j].1.as_slice(), chip.as_bytes()) {'

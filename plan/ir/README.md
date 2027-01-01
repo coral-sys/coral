@@ -6,13 +6,14 @@ A part of the plan verifier (`plan/verifier`): the plan data types a builder wri
 
 ## Trust
 
-Verified plain code over `coral-spec`'s types; no trusted code.
+Verified plain code over `coral-spec`'s types; no trusted code. `program_types` has transparent `external_type_specification` lines alone, which state nothing.
 
 ## Entry points
 
 - `data`, `model`, `ids`: the plan and the model that the plan verifier takes, and their meaning
 - `plugin`: `plugin::Library`, and the traits of number formats and decode rules
 - `refusal`: why a plan is refused
+- `program_types`: none to call. It tells Verus, once, which fields and cases the program types of `coral-plan-schema` have, so that crates which speak of a program can be joined: Verus takes one description of a type
 
 A caller names this crate for them. To verify a plan, use `coral-plan-verifier`.
 

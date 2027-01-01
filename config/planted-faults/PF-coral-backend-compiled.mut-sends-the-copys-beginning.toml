@@ -1,0 +1,10 @@
+# Control: An argument is made of the first bytes of a copy, wherever its pointer points.
+[planted_features.expect."PF-coral-backend-compiled.mut-sends-the-copys-beginning"]
+site = "std/backends/compiled/src/seam/memory/launch/source.rs::RangeContents::source"
+[[planted_features.expect."PF-coral-backend-compiled.mut-sends-the-copys-beginning".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/source.rs"
+fn = "source"
+replace = '''
+part(bytes.as_slice(), inside.offset, span.len)'''
+with = '''
+part(bytes.as_slice(), 0, span.len)'''

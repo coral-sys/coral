@@ -1,0 +1,12 @@
+# Control: The host held evidence of ends, and the log says that it held none.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-forgets-what-the-host-held"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_saw"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-forgets-what-the-host-held".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_saw"
+replace = '''
+record_saw(&mut self.book.log, dones);
+'''
+with = '''
+record_saw(&mut self.book.log, Tracked(Seq::tracked_empty()));
+'''

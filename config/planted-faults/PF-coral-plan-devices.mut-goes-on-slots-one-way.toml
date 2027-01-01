@@ -1,0 +1,8 @@
+# Control: that a slot is the place of its own position is asked in one direction alone. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-slots-one-way"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-slots-one-way".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "store_asks"
+replace = ' && asked(a, slots_own(x, slots, -1))'
+with = ''

@@ -5,6 +5,8 @@
 //! and this crate do not know each other; an application puts them together.
 #![forbid(unsafe_code)]
 
+pub mod merge;
 pub mod plan;
+pub mod twins;
 pub mod walk;
 pub mod with_drafter;

@@ -1,0 +1,8 @@
+# Control: the words of a recurrent call give the convolution's weight one input too few a channel. Verus refuses that the convolution has a value.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-weight-of-another-length"]
+site = "std/lowerings/stablehlo/src/proofs/recurrent_rows.rs::lemma_mixed_fits"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-weight-of-another-length".edit]]
+file = "std/lowerings/stablehlo/src/proofs/recurrent_call.rs"
+fn = "weight"
+replace = 'let some = self.z.taps + 1;'
+with = 'let some = self.z.taps;'

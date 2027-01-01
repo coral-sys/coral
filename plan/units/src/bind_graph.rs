@@ -30,13 +30,9 @@ pub fn node_at<'a>(ns: &'a NodesData, n: &NodeIdData) -> (r: Option<&'a NodeData
     if n.base.0 >= ns.expansions.len() as u64 {
         return None;
     }
-    let nodes = &ns.expansions[n.base.0 as usize].subs;
-    if n.sub >= nodes.len() as u64 {
-        return None;
-    }
-    match &nodes[n.sub as usize] {
-        Some(x) => Some(x),
-        None => None,
+    match ns.expansions[n.base.0 as usize].subs.get(n.sub) {
+        Some(Some(x)) => Some(x),
+        _ => None,
     }
 }
 
@@ -56,6 +52,7 @@ pub open spec fn operand_ok(
             && gi.window.hi == Some(1nat) && gi.window.pick is Each,
         Operand::Input(p) => p < k.inputs.len() && gi.source == b.inputs[p as int].node,
         Operand::Carry { init, body, cont } => carry_follows(gi, k, b, init, body, cont),
+        Operand::Extended { .. } => extended_follows(gi, k, b, bi, k.body[bi].args[a]),
     }
 }
 
@@ -102,6 +99,7 @@ pub proof fn lemma_graph_ok(g: OperatorGraph, k: KernelContract, b: Binding)
                 a,
             ),
 {
+    reveal(operand_follows);
     reveal(body_ok);
     reveal(graph_ok);
     reveal(operand_ok);
@@ -118,11 +116,12 @@ pub proof fn lemma_graph_ok(g: OperatorGraph, k: KernelContract, b: Binding)
     }
 }
 
-/// The operand is the value of body node `bi`, of this item or of the one before.
+/// The operand is the value of body node `bi`, of this item or of one before.
 closed spec fn reads_node(a: Operand, bi: nat) -> bool {
     match a {
         Operand::Body(c) => c == bi,
         Operand::Carry { body, .. } => body == bi,
+        Operand::Extended { body, .. } => body == bi,
         Operand::Input(_) => false,
     }
 }
@@ -182,6 +181,9 @@ fn check_operand(
         r ==> operand_ok(ns@, k.den(), b.den(), bi as int, a as int),
 {
     proof {
+        reveal(operand_follows);
+    }
+    proof {
         reveal(operand_ok);
     }
     proof {
@@ -230,6 +232,29 @@ fn check_operand(
             });
             back && gi.pick.is_each() && node_eq(&gi.source, &b.body_nodes[body as usize])
                 && node_eq(&gi.source, &b.inputs[init as usize].node)
+        },
+        OperandData::Extended { init, body, ref own, .. } => {
+            if init >= k.inputs.len() as u64 || body >= bi as u64 || !check_carry(
+                k,
+                &k.body[bi].args[a],
+            ) {
+                return false;
+            }
+            proof {
+                reveal(carry_ok);
+                reveal(extended_follows);
+            }
+            assert(db.inputs[init as int] == b.inputs@[init as int].den());
+            assert(db.body_nodes[body as int] == b.body_nodes@[body as int].den());
+            let steps = match gi.pick {
+                PickData::Each => own.every == 1,
+                PickData::Group => gi.lo == 0 && own.every == 1,
+                PickData::Ends(block) => block >= 1 && own.every == block,
+            };
+            steps && node_eq(&gi.source, &b.body_nodes[body as usize]) && node_eq(
+                &gi.source,
+                &b.inputs[init as usize].node,
+            )
         },
     }
 }
@@ -351,6 +376,7 @@ fn is_read(k: &ContractData, bi: usize, steps: &mut u64) -> (r: bool)
             let reads = match &args[a] {
                 OperandData::Body(b) => *b == bi as u64,
                 OperandData::Carry { body, .. } => *body == bi as u64,
+                OperandData::Extended { body, .. } => *body == bi as u64,
                 OperandData::Input(_) => false,
             };
             if reads {

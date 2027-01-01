@@ -1,0 +1,15 @@
+# Control: A backend reads the result of a program whose end it did not wait for, and tells the end of the read.
+[planted_features.expect."PF-coral-compiled-backends.mut-reads-an-unended-result"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::step"
+[[planted_features.expect."PF-coral-compiled-backends.mut-reads-an-unended-result".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "step"
+replace = '''
+        if self.over(&run.event, Tracked(run.ticket.borrow()), limit).is_none() {
+            return None;
+        }
+'''
+with = '''
+        proof {
+        }
+'''

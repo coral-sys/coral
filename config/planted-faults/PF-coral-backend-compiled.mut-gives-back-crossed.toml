@@ -1,0 +1,12 @@
+# Control: After a refusal the arrays go back in the opposite order, so two values have each other's bytes.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-back-crossed"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::give_back"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-back-crossed".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "give_back"
+replace = '''
+            let Some(WasDonated { value, arrival }) = was.pop_front() else {
+'''
+with = '''
+            let Some(WasDonated { value, arrival }) = was.pop_back() else {
+'''

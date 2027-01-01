@@ -1,0 +1,8 @@
+# Control: What a row sees is joined by AND with whether it counts, so a dead row, whose position nobody knows, has unknown truths and takes the numbers of its whole group. Verus refuses where_it_counts.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-pages-a-dead-row-unknown"]
+site = "std/lowerings/stablehlo/src/emit/reads.rs::where_it_counts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-pages-a-dead-row-unknown".edit]]
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "where_it_counts"
+replace = 'b.select(counts, sees, no)'
+with = 'b.binary(BinaryOperation::And, sees, counts)'

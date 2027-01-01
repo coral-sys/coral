@@ -223,6 +223,7 @@ fn paged(pages: &[i64]) -> Target {
     Target {
         pool: Pool {
             regions: (0..).zip(&PAGES_OF[..pages.len()]).map(region).collect(),
+            once: false,
         },
         pages: pages.iter().map(|n| (*n, *n)).collect(),
         ..toy(vec![1])

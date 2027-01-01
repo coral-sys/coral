@@ -65,7 +65,8 @@
 //!   authors' `fp4_gemm` does.
 //! - The matrices of two products that one kernel computes together are one weight: `wkv` after
 //!   `wq_a`, an entry's `wgate` after its `wkv`, and the shared expert's `w3` after its `w1`. Each
-//!   product cuts out its own.
+//!   product cuts out its own. A target whose kernels read each matrix by itself has each as a
+//!   weight of its own ([`DeepSeek4::chips`]).
 //!
 //! **Left out here**: the drafter (`mtp.*`), which proposes draft tokens and changes no token of
 //! the model. It has graphs of its own ([`drafter`]).
@@ -131,6 +132,23 @@ pub mod own {
     /// turn, in runs of `each`. The result is the numbers of `chosen` entries, then the scores by
     /// which they were chosen.
     pub const BLOCK_CHOICE_PART: &str = "coral/block-choice-part";
+    /// The score of every entry of one part of the closed entries: words `[heads, width, block,
+    /// group, run, parts, part, places]`, and the inputs of [`BLOCK_CHOICE_PART`]. The result is a
+    /// score for each of the part's places, 0 where it has no more entries.
+    pub const BLOCK_SCORES: &str = "coral/block-scores";
+    /// The index of its word `part`.
+    pub const SCORES_PART_WORD: usize = 6;
+    /// How many of the closed entries belong to one part: words `[run, parts, part, places]`.
+    pub const ENTRIES_OF_PART: &str = "coral/entries-of-part";
+    /// The index of its word `part`.
+    pub const ENTRIES_PART_WORD: usize = 2;
+    /// The best entries by the scores of all parts: words `[parts, chosen, run, places]`. A part is
+    /// given as the row of its scores and, last, how many entries it has. The
+    /// result has a truth for each entry of the text, 32 in a whole number.
+    pub const CHOICE_BY_SCORES: &str = "coral/choice-by-scores";
+    /// [`ATTEND_BLOCKS`] over the entries that such truths say: the word `chosen` is how many whole
+    /// numbers there are.
+    pub const ATTEND_TAKEN_BLOCKS: &str = "coral/attend-taken-blocks";
     /// The index of the word `part`.
     pub const PART_WORD: usize = 7;
     /// The numbers of the best entries among the results of all parts, by the scores in those
@@ -183,12 +201,15 @@ pub const WINDOW_ANGLES: &str = "rope.angles.window";
 /// The rotation angles of the other layers.
 pub const ENTRY_ANGLES: &str = "rope.angles.entries";
 
-/// The number of parts in which the entries of a sequence are searched. It says how the entries are
-/// divided, not how many GPUs there are: the graph is the same on any number of them, and up to
-/// this many can share the search.
+/// The number of parts in which the entries of a sequence are searched, unless a target says
+/// another ([`DeepSeek4::chips`]). It says how the entries are divided, not how many GPUs
+/// there are: the graph is the same on any number of them, and up to this many can share the
+/// search.
 pub const INDEX_PARTS: usize = 4;
 /// The number of consecutive entries that belong to one part: those of one page.
-const INDEX_RUN: u64 = 32;
+pub(crate) const INDEX_RUN: u64 = 32;
+/// The truths that one whole number of a choice by scores holds.
+const TRUTHS_IN_A_NUMBER: u64 = 32;
 
 /// The format word of 32-bit floats. The other results are in the model's own format.
 const F32: u64 = 1;
@@ -338,10 +359,29 @@ pub struct IndexNodes {
     pub query: NodeIxWire,
     /// A weight for each head.
     pub weights: NodeIxWire,
-    /// The best entries of each part, with their scores.
-    pub parts: [NodeIxWire; INDEX_PARTS],
-    /// The numbers of the chosen entries.
+    /// What the search of the first part gives. The other parts follow it.
+    pub first_part: NodeIxWire,
+    /// Behind what the search of a part gives stand the number of its entries and the row of both.
+    pub counted: bool,
+    /// The chosen entries, right behind the last part: their numbers, or truths.
     pub choice: NodeIxWire,
+}
+
+impl IndexNodes {
+    /// What the search of each part gives.
+    pub fn parts(&self) -> impl Iterator<Item = NodeIxWire> {
+        let turn = if self.counted { 3 } else { 1 };
+        (self.first_part.0..self.choice.0)
+            .step_by(turn)
+            .map(NodeIxWire)
+    }
+
+    /// How many entries each part has, where nodes of their own say so.
+    pub fn counts(&self) -> impl Iterator<Item = NodeIxWire> {
+        let counted = self.counted;
+        let parts = self.parts().filter(move |_| counted);
+        parts.map(|part| NodeIxWire(part.0 + 1))
+    }
 }
 
 /// The nodes of a layer's attention.
@@ -500,6 +540,21 @@ fn stacked<const N: usize>(width: u64, all: [(String, u64); N], stored: LeafForm
     }
 }
 
+/// The matrices of two products of one row: [`stacked`], or each a leaf of its own, as `c` says.
+fn of_two_products(
+    c: &DeepSeek4Config,
+    width: u64,
+    two: [(String, u64); 2],
+    stored: LeafForm,
+) -> Vec<NamedLeaf> {
+    if c.chips.is_some() {
+        two.map(|(name, rows)| one(name, &[rows, width], stored))
+            .into()
+    } else {
+        vec![stacked(width, two, stored)]
+    }
+}
+
 /// The leaves as a checkpoint in the format of `c` stores them.
 fn in_format(c: &DeepSeek4Config, mut w: Vec<NamedLeaf>) -> Vec<NamedLeaf> {
     if c.format == 1 {
@@ -527,18 +582,11 @@ fn layer_tensors(c: &DeepSeek4Config, p: &str, sight: EntrySight, named: bool) -
     // An entry of `width` numbers, whose raw rows are `rows` times as long.
     let entry = |at: &str, block: u64, rows: u64, width: u64| {
         let raw = rows * width;
-        [
-            one(format!("{at}.ape"), &[block, raw], F32),
-            stacked(
-                h,
-                [
-                    (format!("{at}.wkv.weight"), raw),
-                    (format!("{at}.wgate.weight"), raw),
-                ],
-                Bf16,
-            ),
-            one(format!("{at}.norm.weight"), &[width], Bf16),
-        ]
+        let two = ["wkv", "wgate"].map(|part| (format!("{at}.{part}.weight"), raw));
+        let mut leaves = vec![one(format!("{at}.ape"), &[block, raw], F32)];
+        leaves.extend(of_two_products(c, h, two, Bf16));
+        leaves.push(one(format!("{at}.norm.weight"), &[width], Bf16));
+        leaves
     };
     let mut w = vec![];
     let a = format!("{p}.attn");
@@ -548,15 +596,12 @@ fn layer_tensors(c: &DeepSeek4Config, p: &str, sight: EntrySight, named: bool) -
         w.push(one(format!("{p}.hc_{half}_base"), &[mix], F32));
         w.push(one(format!("{p}.{half}_norm.weight"), &[h], Bf16));
     }
+    let two = [
+        (format!("{a}.wq_a.weight"), c.q_rank),
+        (format!("{a}.wkv.weight"), c.head_dim),
+    ];
+    w.extend(of_two_products(c, h, two, Fp8));
     w.extend([
-        stacked(
-            h,
-            [
-                (format!("{a}.wq_a.weight"), c.q_rank),
-                (format!("{a}.wkv.weight"), c.head_dim),
-            ],
-            Fp8,
-        ),
         one(format!("{a}.q_norm.weight"), &[c.q_rank], Bf16),
         one(
             format!("{a}.wq_b.weight"),
@@ -611,14 +656,8 @@ fn layer_tensors(c: &DeepSeek4Config, p: &str, sight: EntrySight, named: bool) -
     });
     w.extend(experts_tensors(p, c));
     let shared = |part: &str| format!("{p}.ffn.shared_experts.{part}.weight");
-    w.push(stacked(
-        h,
-        [
-            (shared("w1"), c.shared_expert_dim),
-            (shared("w3"), c.shared_expert_dim),
-        ],
-        Fp8,
-    ));
+    let two = ["w1", "w3"].map(|part| (shared(part), c.shared_expert_dim));
+    w.extend(of_two_products(c, h, two, Fp8));
     w.push(one(shared("w2"), &[h, c.shared_expert_dim], Fp8));
     w
 }
@@ -934,21 +973,31 @@ impl Builder<'_> {
         self.products([(&values, raw), (&gates, raw)], x, self.c.hidden, F32)
     }
 
-    /// `Compressor.forward` from its products to its norm: the raw rows that are kept, the entry of
-    /// the last `block` of them, and that entry normalized. With `before` 1 the entry is also made
-    /// of the block before them, and a raw row has numbers for both uses.
+    /// The raw rows that a compressor keeps, of `raw` numbers: its values, and its gates with the
+    /// numbers of the token's place in its block.
+    fn placed(
+        &mut self,
+        at: &str,
+        [rows, gates]: [NodeIxWire; 2],
+        [block, raw]: [u64; 2],
+    ) -> Result<[NodeIxWire; 2], String> {
+        // `score += self.ape[start_pos % ratio]`: this sum is what the authors keep, not the gate
+        // alone.
+        let of = [self.position, self.weight(&format!("{at}.ape"))?];
+        let place = self.node(own::LOOKUP_IN_BLOCK, &[block, raw], &of, raw)?;
+        let gates = self.node(ops::ADD, &[raw, 2, F32], &[gates, place], raw)?;
+        Ok([rows, gates])
+    }
+
+    /// `Compressor.forward` from the raw rows that are kept to its norm: the entry of the last
+    /// `block` of them, and that entry normalized. With `before` 1 the entry is also made of the
+    /// block before them, and a raw row has numbers for both uses.
     fn entry(
         &mut self,
         at: &str,
         [rows, gates]: [NodeIxWire; 2],
         [block, before, width]: [u64; 3],
     ) -> Result<RawEntry, String> {
-        let raw = (1 + before) * width;
-        // `score += self.ape[start_pos % ratio]`: this sum is what the authors keep, not the gate
-        // alone.
-        let of = [self.position, self.weight(&format!("{at}.ape"))?];
-        let place = self.node(own::LOOKUP_IN_BLOCK, &[block, raw], &of, raw)?;
-        let gates = self.node(ops::ADD, &[raw, 2, F32], &[gates, place], raw)?;
         let back = self.back((1 + before) * block);
         let inputs = [(rows, back), (gates, back)];
         let made = self.reading(
@@ -966,8 +1015,9 @@ impl Builder<'_> {
     }
 
     /// `Indexer.forward`, with vLLM's rounding of the query and of the entry: once rotated, to FP8
-    /// with one scale for each row. `rows` are the two products of its compressor, `weights` one
-    /// number a head, and `low` is the low-rank query, rounded.
+    /// with one scale for each row. `rows` are the two products of its compressor, or, on chips
+    /// that share one program, the raw rows that it keeps; `weights` one number a head, and `low`
+    /// is the low-rank query, rounded.
     fn index(
         &mut self,
         at: &str,
@@ -979,8 +1029,13 @@ impl Builder<'_> {
         let (heads, width) = (c.index_heads, c.index_head_dim);
 
         // The step's entry, rotated by the position of the first token of its block.
-        let RawEntry { raw, made, normed } =
-            self.entry(&format!("{at}.compressor"), rows, [block, 1, width])?;
+        let compressor = format!("{at}.compressor");
+        let rows = if c.chips.is_some() {
+            rows
+        } else {
+            self.placed(&compressor, rows, [block, 2 * width])?
+        };
+        let RawEntry { raw, made, normed } = self.entry(&compressor, rows, [block, 1, width])?;
         let angles = self.angles(ENTRY_ANGLES, Some(block - 1))?;
         let row = self.turned(normed, [1, width], angles, false)?;
         let words = [width, width, 8, LEAST_FP8];
@@ -1001,38 +1056,52 @@ impl Builder<'_> {
         // best of all entries, by `lemma_choice_of_parts` beside the two operators.
         let mut inputs = vec![(query, Reach::Now), (weights, Reach::Now)];
         inputs.extend(entry.map(|part| (part, Reach::Ends(block))));
-        let mut parts = [query; INDEX_PARTS];
-        for (k, part) in (0..).zip(&mut parts) {
-            let words = [
-                heads,
-                width,
-                block,
-                c.index_chosen,
-                width,
-                INDEX_RUN,
-                INDEX_PARTS as u64,
-                k,
-            ];
-            let op_ix = self
-                .g
-                .op_index(own::BLOCK_CHOICE_PART, &words, Kind::Discrete)?;
-            *part = self.g.node(op_ix, &inputs, 2 * c.index_chosen)?;
-        }
-        let op_ix = self.g.op_index(
-            own::CHOICE_OF_PARTS,
-            &[INDEX_PARTS as u64, c.index_chosen],
-            Kind::Discrete,
-        )?;
-        let choice = self
-            .g
-            .node(op_ix, &parts.map(|part| (part, Reach::Now)), c.index_chosen)?;
+        let (mut parts, mut first_part) = (vec![], None);
+        let chosen = c.index_chosen;
+        let (op_ix, len) = match c.chips {
+            None => {
+                let count = INDEX_PARTS as u64;
+                for k in 0..count {
+                    let words = [heads, width, block, chosen, width, INDEX_RUN, count, k];
+                    let op = own::BLOCK_CHOICE_PART;
+                    let op_ix = self.g.op_index(op, &words, Kind::Discrete)?;
+                    let part = self.g.node(op_ix, &inputs, 2 * chosen)?;
+                    first_part.get_or_insert(part);
+                    parts.push((part, Reach::Now));
+                }
+                let (op, words) = (own::CHOICE_OF_PARTS, [count, chosen]);
+                (self.g.op_index(op, &words, Kind::Discrete)?, chosen)
+            }
+            Some(count) => {
+                let count = count as u64;
+                let places = c.places_of_a_part(block, count);
+                for k in 0..count {
+                    let words = [heads, width, block, width, INDEX_RUN, count, k, places];
+                    let scores = self.reading(own::BLOCK_SCORES, &words, &inputs, places)?;
+                    let scales = (entry[1], Reach::Ends(block));
+                    let words = [INDEX_RUN, count, k, places];
+                    let counted = self.reading(own::ENTRIES_OF_PART, &words, &[scales], 1)?;
+                    let of_part = [scores, counted];
+                    let list = self.node(own::CONCAT, &[1, places, 1], &of_part, places + 1)?;
+                    first_part.get_or_insert(scores);
+                    parts.push((list, Reach::Now));
+                }
+                let op = own::CHOICE_BY_SCORES;
+                let words = [count, chosen, INDEX_RUN, places];
+                let truths = count * places / TRUTHS_IN_A_NUMBER;
+                (self.g.op_index(op, &words, Kind::Discrete)?, truths)
+            }
+        };
+        let first_part = first_part.ok_or("an index is searched in no part")?;
+        let choice = self.g.node(op_ix, &parts, len)?;
         Ok(IndexNodes {
             raw,
             made,
             entry,
             query,
             weights,
-            parts,
+            first_part,
+            counted: c.chips.is_some(),
             choice,
         })
     }
@@ -1080,7 +1149,14 @@ impl Builder<'_> {
             heads * head,
         )?;
         let query = self.turned(query, [heads, head], angles, false)?;
-        let kept = self.kept(row, angles)?;
+        // Chips that share one program store what lies in a row by one kernel, which looks its
+        // angles up itself; and what both compressors keep lies in one row, so that is made before
+        // the entries.
+        let chips = c.chips.is_some();
+        let mut kept = None;
+        if !chips {
+            kept = Some(self.kept(row, angles)?);
+        }
 
         // The entries, rotated by the position of the first token of their block.
         let (mut entry, mut index, mut reach) = (None, None, Reach::Now);
@@ -1097,8 +1173,10 @@ impl Builder<'_> {
         if let EntrySight::Every(block) | EntrySight::Chosen(block) = sight {
             let before = u64::from(sight == EntrySight::Chosen(block));
             // The five products of the row `x` come next to each other: one kernel covers them.
-            let rows = self.raw_rows(&format!("{at}.compressor"), x, (1 + before) * head)?;
-            let of_index = if before == 1 && c.leaves_entries_out(block) {
+            let compressor = format!("{at}.compressor");
+            let raw_width = (1 + before) * head;
+            let mut rows = self.raw_rows(&compressor, x, raw_width)?;
+            let mut of_index = if before == 1 && c.leaves_entries_out(block) {
                 let at = format!("{at}.indexer");
                 let two = 2 * c.index_head_dim;
                 let raw = self.raw_rows(&format!("{at}.compressor"), x, two)?;
@@ -1107,8 +1185,17 @@ impl Builder<'_> {
             } else {
                 None
             };
+            if chips {
+                let angles = self.angles(table, None)?;
+                kept = Some(self.kept(row, angles)?);
+            }
+            rows = self.placed(&compressor, rows, [block, raw_width])?;
+            if let Some((raw, _)) = of_index.as_mut().filter(|_| chips) {
+                let at = format!("{at}.indexer.compressor");
+                *raw = self.placed(&at, *raw, [block, 2 * c.index_head_dim])?;
+            }
             let RawEntry { raw, made, normed } =
-                self.entry(&format!("{at}.compressor"), rows, [block, before, head])?;
+                self.entry(&compressor, rows, [block, before, head])?;
             let angles = self.angles(table, Some(block - 1))?;
             entry = Some(EntryNodes {
                 raw,
@@ -1119,9 +1206,17 @@ impl Builder<'_> {
             reach = Reach::Ends(block);
             if let Some(row) = of_index {
                 index = Some(self.index(&format!("{at}.indexer"), row, low, block)?);
-                words[6] = c.index_chosen;
+                words[6] = index.map_or(0, |i: IndexNodes| self.g.nodes[i.choice.0 as usize].len);
             }
         }
+
+        let kept = match kept {
+            Some(kept) => kept,
+            None => {
+                let angles = self.angles(table, None)?;
+                self.kept(row, angles)?
+            }
+        };
 
         let sink = self.weight(&format!("{at}.attn_sink"))?;
         let mut inputs = vec![(query, Reach::Now), (sink, Reach::Now)];
@@ -1138,7 +1233,11 @@ impl Builder<'_> {
             inputs.extend(kept.map(|part| (part, self.back(c.window))));
             inputs.extend(entry.iter().flat_map(|e| e.entry).map(|part| (part, reach)));
             inputs.extend(index.map(|i| (i.choice, Reach::Now)));
-            self.reading(own::ATTEND_BLOCKS, &words, &inputs, heads * head)?
+            let op = match (c.chips, index) {
+                (Some(_), Some(_)) => own::ATTEND_TAKEN_BLOCKS,
+                _ => own::ATTEND_BLOCKS,
+            };
+            self.reading(op, &words, &inputs, heads * head)?
         };
         // The angles once more: the kernel that rotates the result back looks them up itself.
         let angles = self.angles(table, None)?;
@@ -1489,6 +1588,19 @@ pub struct DeepSeek4 {
     /// Which steps the graph names for the rows that only the last steps need. This decides in how
     /// many stores a server keeps them.
     pub reads: WindowReads,
+    /// **The chips that share one program**, if a target has such. The graph is then the one that
+    /// their program computes:
+    /// - an index is searched in as many parts, each of which gives the scores of its entries, and
+    ///   one operator chooses by them, so there is one choice. The attention reads it as truths.
+    ///   Without this each of [`INDEX_PARTS`] parts chooses, and one operator the best of these;
+    /// - each matrix of the checkpoint is a weight of its own, and not one with that of another
+    ///   product of the same row;
+    /// - the codes of a kept row, with their scales and its mark, lie in one array, and its turned
+    ///   numbers in another; so do the codes and the scales of the index's entries; the raw rows of
+    ///   a layer's two compressors lie in one;
+    /// - what lies in one row of a store is computed in one stretch, with a look at the table of
+    ///   angles of its own.
+    pub chips: Option<usize>,
     /// Whether a checkpoint that has only 32-bit floats is accepted, as a test's device needs it.
     /// No target accepts one: in that form a scale is any float, and no number format says which
     /// scales the experts can represent.
@@ -1516,6 +1628,7 @@ impl DeepSeek4 {
             max_context_tokens: context,
             max_request_tokens: texts,
             reads: self.reads,
+            chips: self.chips,
             ..c
         })
     }

@@ -232,7 +232,7 @@ proof fn lemma_kept_terms(m: Mem, args: Args, q: Point)
     ensures
         forall|k: int|
             0 <= k < 3 ==> eval_affine(m, args, q, #[trigger] feed_guards()[k]) == Some(0int),
-        eval_affine(m, args, q, of_word(term(0, 8, dim(2)), 8, 11)) == Some(0int),
+        eval_affine(m, args, q, of_word(num(0), 8, 11)) == Some(0int),
         eval_linear(args, q, row_count()) == Some(1int),
 {
     reveal(feed_one);
@@ -248,11 +248,10 @@ proof fn lemma_kept_terms(m: Mem, args: Args, q: Point)
     lemma_num(args, q, -1);
     lemma_term(args, q, 0, 1, Var::Param(ParamId(0)), 1);
     lemma_term(args, q, -1, 1, prev(), 1);
-    lemma_term(args, q, 0, 8, dim(2), 0);
     lemma_of_word(m, args, q, num(-1), 1, 10, -1, 1);
     lemma_of_word(m, args, q, num(0), 1, 11, 0, 0);
     lemma_of_word(m, args, q, term(-1, 1, prev()), -1, 11, 0, 0);
-    lemma_of_word(m, args, q, term(0, 8, dim(2)), 8, 11, 0, 0);
+    lemma_of_word(m, args, q, num(0), 8, 11, 0, 0);
 }
 
 /// `q` is the one point of element 0 of member 0 of item 0.
@@ -328,13 +327,13 @@ proof fn lemma_one_member(cx: CodecEnv, m: Mem, args: Args, p: Port, q: Point, t
 proof fn lemma_kept_cell(m: Mem, args: Args, q: Point, bs: Seq<u8>)
     requires
         q == seq![0int, 0int, 0int],
-        eval_affine(m, args, q, of_word(term(0, 8, dim(2)), 8, 11)) == Some(0int),
+        eval_affine(m, args, q, of_word(num(0), 8, 11)) == Some(0int),
         8 <= bs.len() && bytes_there(m, args, 4, bs),
     ensures
-        cell_value(m, args, q, kept_cell(term(0, 8, dim(2)))) == Some(bs.subrange(0, 8)),
+        cell_value(m, args, q, kept_cell(num(0))) == Some(bs.subrange(0, 8)),
 {
     reveal(bytes_there);
-    let (c, a) = (kept_cell(term(0, 8, dim(2))), addr_plus(args.base[BufferId(4)], 0));
+    let (c, a) = (kept_cell(num(0)), addr_plus(args.base[BufferId(4)], 0));
     assert(cell_addr(m, args, q, c) == Some(a));
     assert forall|i: int| 0 <= i < 8 implies #[trigger] m.bytes.contains_key(addr_plus(a, i))
         && m.bytes[addr_plus(a, i)] == bs[i] by {
@@ -456,7 +455,7 @@ pub open spec fn outputs_right(
             && match k.outputs[o].source {
             Operand::Input(p) => p < ins.len() && ins[p as int] == seq![ys[o]],
             Operand::Body(b) => b < k.body.len() && ys[o] == ev.body_values[(0, b as int)],
-            Operand::Carry { .. } => false,
+            Operand::Carry { .. } | Operand::Extended { .. } => false,
         }
 }
 

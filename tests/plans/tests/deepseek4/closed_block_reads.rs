@@ -12,10 +12,13 @@ use coral_runtime_table_checks::staged_facts::copy_chains::CopyChains;
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 use coral_runtime_table_checks::staged_facts::record_check::{InvocationPlaces, StoreCells};
 use coral_runtime_table_checks::staged_facts::record_open::open_places;
-use coral_plan_ir::data::{DeploymentData, ProofHint, PieceData, ValSrcData};
+use coral_plan_ir::data::{
+    AffineData, DeploymentData, LinearData, PieceData, ProofHint, ValSrcData, VarData, ViewData,
+};
 use coral_plan_ir::ids::{BufferIx, UnitIx};
 use coral_plan_ir::refusal::Refusal;
 use coral_plan_units::key_forms::check_by_blocks;
+use coral_plan_units::own_pages::check_older_blocks;
 use coral_plan_units::paged_read::TableAt;
 use coral_plan_dataflow::closed_block_reads::*;
 use coral_test_plans::deepseek4::Tiny;
@@ -213,5 +216,106 @@ fn of_two_stores_startup_takes_the_slots_of_the_one_that_is_read() {
             refused,
             "the pages are said to be the other store's, at {at}"
         );
+    }
+}
+
+/// The first read's port with the blocks of `block` places from before the record alone, as a unit
+/// has it that runs the whole step: the guard that ends its members counts by the request's length
+/// and its first tokens, and the number of its members stays a word.
+fn with_older_alone(
+    d: &DeploymentData,
+    at: Read,
+    places: &InvocationPlaces,
+    block: i64,
+) -> DeploymentData {
+    let mut d = d.clone();
+    let contract = d.plans[at.0].units[at.1].contract.0 as usize;
+    let port = &mut d.contracts[contract].inputs[at.2];
+    let own = places.cells[0].at;
+    assert_eq!(own.lens.buf, own.starts.buf, "one block has both tables");
+    // The unit reads its device's copy of the block, where the tables lie as they do here.
+    let starts = port.view.guards[0].words[0].1.clone();
+    let (mut ends, mut lens) = (starts.clone(), starts.clone());
+    ends.index.constant += 1;
+    lens.index.constant += own.lens.at - own.starts.at;
+    port.view.guards[2] = AffineData {
+        linear: LinearData {
+            constant: -block,
+            terms: vec![(-block, VarData::Dim(1))],
+            stride_terms: vec![],
+        },
+        words: vec![(1, lens), (-1, ends), (1, starts)],
+    };
+    d
+}
+
+/// **Startup takes a port with the older blocks alone by what its own guards say.** With a guard of
+/// the page, of the length or of the block changed, it is refused by a name of its own; with the
+/// lengths of another table, as every read is whose tables are not the session's.
+#[test]
+fn a_port_with_the_older_blocks_alone_is_held_to_its_guards() {
+    let d = Tiny::of(8).plans().expect("plans").deployment;
+    let at = reads(&d)[0];
+    let places = open_places(&d, at.0, &mut 0).expect("places");
+    let asked = |d: &DeploymentData| {
+        let r = check_words(d, at.0, &places, &mut CopyChains::of_plan(d, at.0));
+        r.map_err(|e| (e.unit, e.why))
+    };
+    let older = with_older_alone(&d, at, &places, 8);
+    assert_eq!(asked(&older), Ok(()));
+    let changed = |change: fn(&mut ViewData)| {
+        let mut d = older.clone();
+        let contract = d.plans[at.0].units[at.1].contract.0 as usize;
+        change(&mut d.contracts[contract].inputs[at.2].view);
+        asked(&d)
+    };
+    let blocks = Err((at.1, WordsFault::Blocks));
+    assert_eq!(changed(|v| v.guards[4].linear.constant += 1), blocks);
+    assert_eq!(changed(|v| v.guards[1].linear.constant += 1), blocks);
+    assert_eq!(asked(&with_older_alone(&d, at, &places, 4)), blocks);
+    let other = changed(|v| v.guards[2].words[0].1.index.constant += 1);
+    assert_eq!(other, Err((at.1, WordsFault::OldRows)));
+}
+
+/// **The guard and the pin of such a port go by one store's tables.** Beside the plan's store
+/// stands a second one, with tables of its own. A guard over the second one's lengths, under a pin
+/// over the first one's starts, has the form that is asked (`check_older_blocks`), since the form
+/// names no store; startup refuses it, for neither store has both tables. With all its words of one
+/// store the port is taken, whichever stands first.
+#[test]
+fn a_guard_over_another_stores_lengths_is_refused_at_startup() {
+    let d = Tiny::of(8).plans().expect("plans").deployment;
+    let (q, u, p) = reads(&d)[0];
+    let one: InvocationPlaces = open_places(&d, q, &mut 0).expect("places");
+    let own = one.cells[0].at;
+    let further = |t: TableAt| TableAt { at: t.at + 1, ..t };
+    let second = CellTables {
+        starts: further(own.starts),
+        lens: further(own.lens),
+        ..own
+    };
+    let older = with_older_alone(&d, (q, u, p), &one, 8);
+    let mut mixed = older.clone();
+    let contract = mixed.plans[q].units[u].contract.0 as usize;
+    let view = &mut mixed.contracts[contract].inputs[p].view;
+    view.guards[2].words[0].1.index.constant += 1;
+    let requests = one.requests_param.expect("the requests' parameter");
+    assert!(check_older_blocks(view, 8, requests), "the form is right");
+    for first in [0, 1] {
+        let mut places: InvocationPlaces = open_places(&d, q, &mut 0).expect("places");
+        places.cells.insert(
+            first,
+            StoreCells {
+                at: second,
+                blocks: vec![BufferIx(u64::MAX)],
+            },
+        );
+        let asked = |d: &DeploymentData| {
+            let r = check_words(d, q, &places, &mut CopyChains::of_plan(d, q));
+            r.map_err(|e| (e.unit, e.why))
+        };
+        assert_eq!(asked(&older), Ok(()), "the second store at {first}");
+        let refused = Err((u, WordsFault::OldRows));
+        assert_eq!(asked(&mixed), refused, "the second store at {first}");
     }
 }

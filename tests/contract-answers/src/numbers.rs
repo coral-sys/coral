@@ -218,6 +218,18 @@ fn operand(x: &mut OperandWire, f: Visit) {
             f(Number::Unsigned(body));
             affine(cont, f);
         }
+        OperandWire::Extended {
+            init,
+            body,
+            count,
+            own: OwnItemsWire { last, every },
+        } => {
+            f(Number::Unsigned(init));
+            f(Number::Unsigned(body));
+            affine(count, f);
+            affine(last, f);
+            f(Number::Unsigned(every));
+        }
     }
 }
 

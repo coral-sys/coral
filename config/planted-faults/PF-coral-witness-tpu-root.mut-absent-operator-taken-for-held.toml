@@ -1,0 +1,8 @@
+# Control: an operator that V4's list has not, coral/rotate, is taken for one that it has, beside coral/rotate-pairs. No place of the list gives it, and Verus refuses lemma_plain_rows.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-absent-operator-taken-for-held"]
+site = "tests/witness/tpu-root/src/deepseek4.rs::lemma_plain_rows"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-absent-operator-taken-for-held".edit]]
+file = "tests/witness/tpu-root/src/deepseek4.rs"
+fn = "lemma_plain_rows"
+replace = 'rows_are::<RotatePairs>(p, ops),'
+with = 'rows_are::<RotatePairs>(p, ops), rows_are::<Rotate>(p, ops),'

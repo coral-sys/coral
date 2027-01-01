@@ -1,0 +1,12 @@
+# Control: A launch is written down by the number of another call than the one that waits to be written.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-a-launch-names-another-call"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_launch"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-a-launch-names-another-call".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_launch"
+replace = '''
+e@.note matches EntryNote::Launch(l) && l.call == old(self).calls().len() - 1,
+'''
+with = '''
+e@.note is Launch,
+'''

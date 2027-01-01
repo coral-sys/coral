@@ -27,7 +27,7 @@ help = "let the target's crate (engines/<model>/<card>) give the value, the func
 [ast.rules.gpu-count-compared]
 kind = "quarantined_syntax"
 level = "deny"
-include = ["server/**", "std/backends/**", "std/devices/**", "cli/**", "engines/shared/**"]
+include = ["server/**", "std/backends/**", "std/devices/**", "plan/program-head/**", "cli/**", "engines/shared/**"]
 tests = false
 patterns = [
   "gpus == $NONZERO", "gpus == $CONST", "gpus != $NONZERO", "gpus != $CONST",

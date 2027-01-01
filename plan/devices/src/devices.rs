@@ -122,6 +122,9 @@ pub struct Fail {
     pub event: Option<u64>,
     /// The frame buffer.
     pub buffer: Option<BufferIx>,
+    /// The read and the write of an event at which the check found its last buffer: it looks for
+    /// the next one from there on.
+    pub near: (usize, usize),
 }
 
 /// A launch names a peer in a contract with a body: only a copy touches another device.
@@ -906,8 +909,38 @@ fn check_view_touches(v: &ViewData, b: u64, steps: &mut u64) -> (r: bool)
     false
 }
 
+/// Number `i` of `n` places, counted from place `near` on and round again.
+pub(crate) fn from_near(near: usize, i: usize, n: usize) -> (r: usize)
+    requires
+        i < n,
+    ensures
+        r < n,
+{
+    let from = if near < n {
+        near
+    } else {
+        0
+    };
+    if i < n - from {
+        from + i
+    } else {
+        i - (n - from)
+    }
+}
+
 /// Some event of `k` reads `b`.
 fn check_events_read(k: &ContractData, b: u64, steps: &mut u64) -> (r: bool)
+    ensures
+        r ==> events_read(k.den(), BufferId(b as nat)),
+{
+    let mut near: usize = 0;
+    check_events_read_near(k, b, &mut near, steps)
+}
+
+/// The same, looked for from the read `near` on, which becomes the one that is found: who asks for
+/// one buffer after the other in the order of the reads finds each at once. Nothing rests on
+/// `near`.
+fn check_events_read_near(k: &ContractData, b: u64, near: &mut usize, steps: &mut u64) -> (r: bool)
     ensures
         r ==> events_read(k.den(), BufferId(b as nat)),
 {
@@ -918,14 +951,15 @@ fn check_events_read(k: &ContractData, b: u64, steps: &mut u64) -> (r: bool)
         decreases k.events@.len() - j,
     {
         let rs = &k.events[j].reads;
-        let mut r: usize = 0;
-        while r < rs.len()
+        let mut i: usize = 0;
+        while i < rs.len()
             invariant
-                r <= rs@.len(),
+                i <= rs@.len(),
                 *rs == k.events@[j as int].reads,
                 j < k.events@.len(),
-            decreases rs@.len() - r,
+            decreases rs@.len() - i,
         {
+            let r = from_near(*near, i, rs.len());
             if check_view_touches(&rs[r], b, steps) {
                 proof {
                     lemma_contract_den(*k);
@@ -933,17 +967,18 @@ fn check_events_read(k: &ContractData, b: u64, steps: &mut u64) -> (r: bool)
                 }
                 assert(k.den().events[j as int] == k.events@[j as int].den());
                 assert(k.den().events[j as int].reads[r as int] == rs@[r as int].den());
+                *near = r;
                 return true;
             }
-            r += 1;
+            i += 1;
         }
         j += 1;
     }
     false
 }
 
-/// Some event of `k` writes `b` through a write unit.
-fn check_events_write(k: &ContractData, b: u64, steps: &mut u64) -> (r: bool)
+/// Some event of `k` writes `b` through a write unit; looked for as `check_events_read_near` does.
+fn check_events_write(k: &ContractData, b: u64, near: &mut usize, steps: &mut u64) -> (r: bool)
     ensures
         r ==> events_write(k.den(), BufferId(b as nat)),
 {
@@ -954,14 +989,15 @@ fn check_events_write(k: &ContractData, b: u64, steps: &mut u64) -> (r: bool)
         decreases k.events@.len() - j,
     {
         let ws = &k.events[j].writes;
-        let mut r: usize = 0;
-        while r < ws.len()
+        let mut i: usize = 0;
+        while i < ws.len()
             invariant
-                r <= ws@.len(),
+                i <= ws@.len(),
                 *ws == k.events@[j as int].writes,
                 j < k.events@.len(),
-            decreases ws@.len() - r,
+            decreases ws@.len() - i,
         {
+            let r = from_near(*near, i, ws.len());
             if check_cells_in_buffer(&ws[r].write_units, b, steps) {
                 proof {
                     lemma_contract_den(*k);
@@ -977,9 +1013,10 @@ fn check_events_write(k: &ContractData, b: u64, steps: &mut u64) -> (r: bool)
                     k.den().events[j as int].writes[r as int].write_units,
                     BufferId(b as nat),
                 ));
+                *near = r;
                 return true;
             }
-            r += 1;
+            i += 1;
         }
         j += 1;
     }
@@ -1428,6 +1465,7 @@ pub fn check_plan_on_devices(
             unit: Some(UnitIx(u as u64)),
             event: None,
             buffer: None,
+            near: (0, 0),
         };
         if !check_unit_on_devices(&p.frame, &cs[c as usize], steps, &mut fail) {
             let mut values = Vec::new();

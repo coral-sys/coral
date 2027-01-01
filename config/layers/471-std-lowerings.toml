@@ -1,0 +1,33 @@
+# std/lowerings/ (plugin kind `lowerings`): what turns a checked plan into the program text of a compiler, for a device that runs whole compiled steps. It reads the plan as plain data.
+# It knows no model, no kernel library and no device: the text is compiled offline, and a server loads what was compiled.
+# What a program means is stated against a kernel contract (core/spec) and the operators' own meanings (std/ops, graph/ir), over the real numbers (support/math, support/real-axioms). So the crate is checked,
+# though most of what it proves is of its builder yet: its operators that are plain Rust still are outside the proof.
+# It reads a contract's plain types as the plan's verifier describes them to Verus (plan/verifier): two descriptions of one type in a build are refused, and those lines stay where they are.
+# Its proofs use two lemmas of the core's (core/theorems, `lemma_last_is_reader` and `lemma_one_apart`, on the rows of the step that an operand goes on with). That edge is for proofs/ alone:
+# the word itself, `up_to_reader`, stands in core/spec, and meaning/ says what a text means, so its reader opens no proof for it. A word that meaning/ needs is spelled out there or
+# stands in core/spec (config/lint-rules/emitter-meaning-names-no-proof.toml).
+# Its tests hash the texts of the pinned kernels (support/sha256).
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/lowerings"
+dir = "std/lowerings"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/ir",
+  "plan/ir",
+  "plan/program-head",
+  "plan/schema",
+  "plan/verifier",
+  "std/ops",
+  "std/ops/hyper-connections",
+  "std/ops/quant",
+  "std/ops/shaped",
+  "std/ops/sparse-attention",
+  "support/math",
+  "support/real-axioms",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

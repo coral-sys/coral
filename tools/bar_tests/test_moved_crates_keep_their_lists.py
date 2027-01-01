@@ -51,7 +51,7 @@ READ = (
 # Every folder of std/ that holds crates, and the folder it goes with: each list that names that one names this one too. None: its code is of a kind of its own, and a list names it for what it is.
 # A new folder answers here first. One that was split off another (drafters, off models) goes with it.
 GOES_WITH = {
-    "backends": None, "decode": None, "devices": None, "drivers": None, "executors": None, "formats": None, "kernels": None, "models": None, "ops": None, "planners": None, "policies": None, "rewrites": None,
+    "backends": None, "decode": None, "devices": None, "drivers": None, "formats": None, "kernels": None, "lowerings": None, "models": None, "ops": None, "planners": None, "policies": None, "rewrites": None,
     "memory": None,
     "drafters": "models",
 }
@@ -73,8 +73,13 @@ def guards() -> dict[str, str]:
     return {claim_reach.as_today(p.relative_to(WS.parent).as_posix()): p.read_text(encoding="utf-8") for p in found}
 
 
+A_CRATE_THAT_NEVER_WAS = "nowhere/at-all/Cargo.toml"
+
+
 def read_by(lists: move_rights.Lists, file: str) -> set[str]:
-    return {name for name, some in lists.items() if any(not x.spares and x.names(file) for x in some)}
+    """The lists that name `file`'s place. A table of strata.toml for every folder names none (`dir = "*"`): no crate can fall out of it, and it does
+    not stand in for the row of a crate's own."""
+    return {name for name, some in lists.items() if any(not x.spares and x.names(file) and not x.names(A_CRATE_THAT_NEVER_WAS) for x in some)}
 
 
 def folders() -> dict[str, list[str]]:
@@ -86,9 +91,13 @@ def folders() -> dict[str, list[str]]:
 
 
 def leaves_out(lists: move_rights.Lists, folder: str, other: str, files: dict[str, list[str]]) -> set[str]:
-    """The lists that read a file of `other` and none of `folder`."""
-    reads = lambda some, at: any(not x.spares and x.names(f) for x in some for f in files[at])  # noqa: E731
-    return {name for name, some in lists.items() if reads(some, other) and not reads(some, folder)}
+    """The lists that read a file of `other` and none of `folder`. Where the two have crates of one name (a card's, as std/devices/h100 and std/tuning/h100), `other`
+    is asked by those alone: what a list says of a card without a crate in `folder` (the TPU has no band table) says nothing of `folder`."""
+    crate = lambda f: f.split("/")[2]  # noqa: E731
+    both = {crate(f) for f in files[folder]} & {crate(f) for f in files[other]}
+    of_other = [f for f in files[other] if not both or crate(f) in both]
+    reads = lambda some, all_of: any(not x.spares and x.names(f) for x in some for f in all_of)  # noqa: E731
+    return {name for name, some in lists.items() if reads(some, of_other) and not reads(some, files[folder])}
 
 
 def say_nothing(reasons: dict[tuple[str, str], str]) -> list[tuple[str, str]]:

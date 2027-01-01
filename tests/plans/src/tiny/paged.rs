@@ -12,6 +12,8 @@ use coral_plan_schema::data::PolicyWire;
 use coral_plan_ir::plugin::Library;
 use coral_plan_schema::kernel::BatchBucketWire;
 use coral_plan_schema::config::reference_of;
+use coral_plan_schema::ids::NodeIxWire;
+use coral_plan_schema::model::ReferenceModelWire;
 use coral_plan_ir::data::{
     AffineData, AssertData, DeploymentData, LaunchData, LinearData, SrcData, VarData,
 };
@@ -73,21 +75,7 @@ pub fn build_for_rule(layers: i64, width: std::num::NonZeroU64) -> Result<Plans,
         laws: vec![],
         parts: vec![],
     };
-    let target = Target {
-        device_kind: TARGET.to_string(),
-        backend: TARGET.to_string(),
-        ranks: vec![DEVICE],
-        classes: CLASSES.to_vec(),
-        pool: pool(&model, PAGE_ROWS, 1),
-        pages: vec![(PAGES as i64, PAGES as i64)],
-        slots: 32,
-        width,
-        silent_steps: false,
-        copy_digest: COPY_DIGEST.to_vec(),
-        host_copy_digest: HOST_COPY_DIGEST.to_vec(),
-        host_read_digest: HOST_READ_DIGEST.to_vec(),
-        host_slice_digest: vec![6; 32],
-    };
+    let target = target(&model, width);
     let layer = layer_of(&model);
     let layout = PlanLayout::one_device(
         &model.graph,
@@ -99,6 +87,49 @@ pub fn build_for_rule(layers: i64, width: std::num::NonZeroU64) -> Result<Plans,
     layout
         .and_then(|layout| build(layout, &catalog(), &target))
         .map_err(|e| format!("{e:?}"))
+}
+
+/// The model whose steps may take their token from the step before on the device, as it is read,
+/// and its plans.
+pub fn build_fed() -> Result<(ReadPlans, ReferenceModelWire), String> {
+    let model = Config::read(&mut config_of(2))
+        .map_err(|e| format!("{e:?}"))
+        .and_then(Model::new)?;
+    let reference = reference_of(&Llama31, &mut config_of(2)).map_err(|e| format!("{e:?}"))?;
+    let fed = model.token_model(reference).fed()?;
+    let data = fed.reference.data.clone();
+    let policy = PolicyWire {
+        ops: data.ops,
+        codecs: fed.reference.codecs.clone(),
+        decode: data.decode,
+        laws: vec![],
+        parts: vec![],
+    };
+    let layer = |n: NodeIxWire| fed.region_of[n.0 as usize];
+    let target = target(&model, std::num::NonZeroU64::MIN);
+    let plans = PlanLayout::one_device(&fed.graph, data.graph, policy, data.leaves, &layer)
+        .and_then(|layout| build(layout, &catalog(), &target))
+        .map_err(|e| format!("{e:?}"))?;
+    Ok((plans.into(), fed.reference))
+}
+
+/// The CPU, and what lies there of `model`.
+fn target(model: &Model, width: std::num::NonZeroU64) -> Target {
+    Target {
+        device_kind: TARGET.to_string(),
+        backend: TARGET.to_string(),
+        ranks: vec![DEVICE],
+        classes: CLASSES.to_vec(),
+        pool: pool(model, PAGE_ROWS, 1),
+        pages: vec![(PAGES as i64, PAGES as i64)],
+        slots: 32,
+        width,
+        silent_steps: false,
+        copy_digest: COPY_DIGEST.to_vec(),
+        host_copy_digest: HOST_COPY_DIGEST.to_vec(),
+        host_read_digest: HOST_READ_DIGEST.to_vec(),
+        host_slice_digest: vec![6; 32],
+    }
 }
 
 /// Adds to the contract of each kernel of `d` the range of each of its launch's parameters, over

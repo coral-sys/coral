@@ -26,6 +26,14 @@ class ServingShows(Base):
         self.t.edit(CONFIG, "[ast.rules.serving-shows.shown]\n", '[ast.rules.serving-shows.shown]\n"signature planted CheckedExecution" = "planted"\n')
         self.only_vla(RULE, "the line `signature planted CheckedExecution` shows nothing any more")
 
+    def test_the_invariants_promise_shows_by_its_line_alone(self):
+        """The engine's `invariant_says` shows in serving for the theorem of a claim. With its line taken out, it is refused."""
+        shown = "body RunningSession::known_by_invariant_says invariant_says"
+        lines = [x for x in (self.t.root / CONFIG).read_text().splitlines(keepends=True) if x.startswith(f'"{shown}" = ')]
+        self.assertEqual(len(lines), 1)
+        self.t.edit(CONFIG, lines[0], "")
+        self.only_vla(RULE, f"has no line `{shown}`")
+
     def test_what_the_crate_keeps_to_itself_passes(self):
         """Positive control."""
         self.t.append(ROOT, f"\npub(crate) fn planted(h: &{HELD}) {{}}\npub struct PlantedShut {{ held: {HELD} }}\n")

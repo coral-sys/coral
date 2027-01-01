@@ -1,0 +1,3 @@
+# Whose card this is: the word by which its backend (std/backends/<vendor>) and a driver of its own (std/drivers/<vendor>) are named. The rule own-vendor of tools/hygiene.py
+# lets no other vendor's code into what opens this card, and tools/replay_sources.py leaves it out of what this card's compared replays rest on. tests/vendor_file.rs holds the word to what is opened.
+vendor = "cuda"

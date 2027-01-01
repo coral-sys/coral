@@ -29,6 +29,12 @@ event of the unit writes such a word (`port_quiet`). It does not say whose eleme
 value that the port names is the value rules', and that the name is the step that the graph asks for is checked of each step's
 record (`invocation_names_ok`).
 
+**An operand takes values of the call's own items, and of none behind the reader** (`operands_within`; `check_operands_within` in
+`plan/units/src/operands_within.rs`, asked by the plan verifier). A kernel may go on from values that it computed for earlier items of
+the same call. Which items those are may hang on words of a table, so the contract's own facts have to bound them, in every memory in
+which these facts hold and not only in those of a run. A plan whose contract leaves that open is refused. What is believed of a kernel
+that keeps its items apart rests on it.
+
 **What it means to be an instance of a declaration** (`instance_of`, `plan/devices/src/declared.rs`). The declarations belong to the target's root
 (`KernelDeclarations`), and a plan has no part in them. Beside each contract the plan says where it comes from (`OriginData`): the kernel's name, a variant and
 sizes, and one place in the plan's buffers for each role that the kernel has. Checked code asks the root's function for the contract of that
@@ -49,6 +55,8 @@ that they are the same: a launch speaks of its own GPU's memory alone (`event_on
 
 What is trusted is that the declaration is right: that the pinned code does what the text says, at every size that it allows (assumption
 `kernel-declarations`). The plan builders take their contracts from the same texts, so this check finds what a plan binds wrongly, and no mistake of a text.
+A unit may be several kernels merged into one program (on the TPU alone). Its contract is computed from the declared contracts of its parts, by checked code (`joined`,
+`plan/devices/src/declared/joined.rs`). That the program does what its parts do one after the other, wired as the plan has them, is trusted by the same assumption, as a sentence of its own.
 Owner: the plan verifier. That a kernel meets its contract is not proved: the lines `device_safe` and `device_ok` of
 assumption `kernel-contracts` trust it, and they trust the vendor's copy call. They speak of the units of an accepted
 deployment. A target names its GPU by the instruction set and nothing
@@ -68,6 +76,21 @@ they are written. So the verified startup asks one thing of the plan: the writer
 or states, and the form in which the plan says where a client's tokens stand
 (`runtime/table-checks/src/staged_facts/kept_block`). If it does not, the start is refused with the plan's number. So a
 right plan can be refused, and no wrong one gets in by this. Every plan that a target serves passes.
+
+**A token that a step takes on the device is asked about too** (`check_fed_token`,
+`runtime/execution/src/session/startup/fed_token.rs`). A decode rule may have a feed edge: a step then takes its token from the
+output of the step before it, before the host has read that output. Of the plans of such a rule the start asks two things:
+
+- *Whatever else a program computes, it sees the token through one value* (`check_join_apart`, `plan/ir/src/word_join.rs`). The node
+  that takes the token in, from the host or from the step before, reads both from memory as the program found it. No other node of
+  that program reads either of the two, and a program that computes something without such a node does not read the host's token.
+  A plan that breaks this is refused as `Join`, with the plan, the unit and the body node or the port.
+- *The program that computes the token leaves one number for it, in one place, whatever its inputs were*
+  (`check_fed_outputs_promised`, `plan/dataflow/src/fed_outputs_promised.rs`). **So a start refuses a plan whose sampler promises
+  nothing of its token**, though the plan verifier takes it. It is refused as `FedOutput`, with the plan, the unit and the output.
+
+A rule without a feed edge is asked neither. That a kernel uses the token as its contract says is trusted, not checked here
+(`kernel-contracts`, and of a compiled program also `xla-reads-what-is-named`).
 
 The plan's contracts also state facts of the block's words. Those that follow from a law that the engine has (`written`,
 beside it) cost a step nothing. Any other is worked out from the words at every step, before the block goes out. A step for

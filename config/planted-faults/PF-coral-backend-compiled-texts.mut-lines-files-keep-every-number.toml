@@ -1,0 +1,8 @@
+# Control: The files are said to hold what the modules say in the lines' own reading, also a number that only the lines have. Verus refuses theorem_lines_keep_texts.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-lines-files-keep-every-number"]
+site = "std/backends/compiled-texts/src/program_lines.rs::theorem_lines_keep_texts"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-lines-files-keep-every-number".edit]]
+file = "std/backends/compiled-texts/src/program_lines.rs"
+fn = "theorem_lines_keep_texts"
+replace = 'files_keep_texts(w, files, modules, known(rd), file_ran)'
+with = 'files_keep_texts(w, files, modules, rd, file_ran)'

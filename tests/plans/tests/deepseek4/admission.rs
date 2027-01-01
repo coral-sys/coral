@@ -46,6 +46,7 @@ fn front(of: &Tiny, model: &TokenModel) -> ServedModel {
     let store = StoreConfigWire {
         units: of.pages,
         reserved_pages: 0,
+        parts: 1,
         cells_per_unit: of.page_rows,
         table,
         steps_read: None,

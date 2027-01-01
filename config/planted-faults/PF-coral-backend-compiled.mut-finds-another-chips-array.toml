@@ -1,0 +1,12 @@
+# Control: Asked for the array of one chip, the list gives that of a later chip.
+[planted_features.expect."PF-coral-backend-compiled.mut-finds-another-chips-array"]
+site = "std/backends/compiled/src/seam/memory.rs::on_chip"
+[[planted_features.expect."PF-coral-backend-compiled.mut-finds-another-chips-array".edit]]
+file = "std/backends/compiled/src/seam/memory.rs"
+fn = "on_chip"
+replace = '''
+if on == chip {
+'''
+with = '''
+if on >= chip {
+'''

@@ -1,0 +1,8 @@
+# Control: the kernel is given the row as it was, not rounded. Verus refuses lemma_first_type.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-over-rows-as-they-were"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs::lemma_first_type"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-summed-over-rows-as-they-were".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_row.rs"
+fn = "operands"
+replace = 'self.rows.1,'
+with = 'self.rows.0,'

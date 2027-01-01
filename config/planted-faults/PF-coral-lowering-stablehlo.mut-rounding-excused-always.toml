@@ -1,0 +1,8 @@
+# Control: the statement excuses every rounding in groups, not those of a number that no float holds alone. Verus refuses that a row up to 2^127 is asked.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-excused-always"]
+site = "std/lowerings/stablehlo/src/proofs/cases/rounding.rs::a_row_with_two_to_the_127_is_asked"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-excused-always".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "rounding_asked"
+replace = '    !(0 <= a < ins.len() && has_number_past_all_floats(ins[a]))'
+with = '    false && !(0 <= a < ins.len() && has_number_past_all_floats(ins[a]))'

@@ -1,0 +1,8 @@
+# Control: The note says of the rounded value itself that it is the sum before. Verus refuses add.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-rounded-sum-noted-as-the-sum"]
+site = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs::add"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-rounded-sum-noted-as-the-sum".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs"
+fn = "add"
+replace = 'sum, value: made }'
+with = 'sum: made, value: made }'

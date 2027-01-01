@@ -14,7 +14,12 @@
 "coral/engines/llama31/h100/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch"]
 "coral/engines/qwen36/h100/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch"]
 "coral/engines/deepseek2/h100/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch"]
-"coral/std/planners/lm/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-test-plans/served=h100_lists::deepseek_v4_with_drafts_opens_what_its_plans_launch", "coral-test-plans/served=h100_lists::fp8_opens_what_its_plans_launch", "coral-test-plans/served=h100_lists::fp8_with_drafts_opens_what_its_plans_launch"]
+"coral/std/planners/lm/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-test-plans/served=h100_lists::deepseek_v4_with_drafts_opens_what_its_plans_launch", "coral-test-plans/served=h100_lists::fp8_opens_what_its_plans_launch", "coral-test-plans/served=h100_lists::fp8_with_drafts_opens_what_its_plans_launch", "coral-test-plans/mesh=start::a_start_accepts_the_plans"]
 "coral/cli/src/lib.rs" = ["coral-test-plans/served=h100_lists::every_served_target_is_asked"]
 # What a person types of the card's builds: a start refuses a plan whose build has a constant that stands neither in its files nor here.
 "coral/std/kernels/h100/src/typed.rs" = ["coral-test-plans/card_rows_h100=every_build_is_what_its_files_say", "coral-test-plans/card_rows_h100=a_typed_constant_is_needed_and_another_is_refused", "coral-test-plans/card_rows_h100=a_wrong_table_is_refused_by_its_field"]
+# The plans of the mesh of TPU chips are held against the table of its kernels, as a start does it: a contract that the table does not declare is refused there.
+"coral/std/kernels/tpu/src/**" = ["coral-test-plans/mesh=start::a_start_accepts_the_plans", "coral-test-plans/mesh=deepseek::a_start_accepts_the_plans"]
+"coral/engines/gemma3/tpu/src/**" = ["coral-test-plans/mesh_gemma=gemma::the_plan_verifier_takes_the_plan_in_eight_parts"]
+"coral/engines/llama31/tpu/src/**" = ["coral-test-plans/mesh=start::a_start_accepts_the_plans"]
+"coral/engines/deepseek2/tpu/src/**" = ["coral-test-plans/mesh=deepseek::a_start_accepts_the_plans"]

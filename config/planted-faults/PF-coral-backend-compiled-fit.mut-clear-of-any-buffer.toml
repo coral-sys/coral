@@ -1,0 +1,8 @@
+# Control: An array counts as clear of a number by its place alone, whatever its buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-clear-of-any-buffer"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_clear"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-clear-of-any-buffer".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_clear"
+replace = 'let Some(s) = find_distance(f, p.buffer, b) else {'
+with = 'let Some(s) = find_distance(f, b, b) else {'

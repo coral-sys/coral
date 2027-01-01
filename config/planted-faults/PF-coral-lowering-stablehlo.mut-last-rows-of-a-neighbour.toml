@@ -1,0 +1,8 @@
+# Control: The text takes the page out of the list of the request behind the row's own, so a row reads what another request said. Verus refuses lemma_one_place.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-of-a-neighbour"]
+site = "std/lowerings/stablehlo/src/proofs/last_rows.rs::lemma_one_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-of-a-neighbour".edit]]
+file = "std/lowerings/stablehlo/src/proofs/last_rows.rs"
+fn = "finds_lines"
+replace = 'seq![q->Int_0, j / z.page]'
+with = 'seq![q->Int_0 + 1, j / z.page]'

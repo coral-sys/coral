@@ -1,0 +1,12 @@
+# Control: A new array that covers only a part of a piece takes the place of the whole piece.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-in-place-over-a-part"]
+site = "std/backends/compiled-ranges/src/pieces.rs::Pieces::lay"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-in-place-over-a-part".edit]]
+file = "std/backends/compiled-ranges/src/pieces.rs"
+fn = "lay"
+replace = '''
+        if i < self.list.len() && self.list[i].from == piece.from && self.list[i].to == piece.to {
+'''
+with = '''
+        if i < self.list.len() && self.list[i].from == piece.from && self.list[i].to >= piece.to {
+'''

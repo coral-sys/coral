@@ -1,0 +1,8 @@
+# Control: the position of a row is counted from the start of its own request, not of the next. Verus refuses closed_fact.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-start-of-the-request-itself"]
+site = "std/lowerings/stablehlo/src/checked/closed.rs::closed_fact"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-start-of-the-request-itself".edit]]
+file = "std/lowerings/stablehlo/src/checked/closed.rs"
+fn = "closed_fact"
+replace = 'let (own, next) = (of(0, 0, 1, 0, 0), of(1, 0, 1, 0, 0));'
+with = 'let (own, next) = (of(0, 0, 1, 0, 0), of(0, 0, 1, 0, 0));'

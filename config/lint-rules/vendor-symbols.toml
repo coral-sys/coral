@@ -14,9 +14,11 @@ exclude = [
   "std/drivers/hip/**",
   "std/drivers/cuda/**",
   "std/drivers/ffi/**",
+  "std/drivers/pjrt/**",
   # each vendor's backend: the calls that open its GPUs and its libraries. The shared one, std/backends/gpu, names no vendor
   "std/backends/cuda/**",
   "std/backends/hip/**",
+  "std/backends/pjrt/**",
   # the MI210 kernel plugin: the vendor kernels, their libraries (hipBLASLt, RCCL) and the device are named as data in its
   # contracts and catalog (kernel ids, manifest paths, library digests); it reaches no device and depends on the plan
   # verifier only (config/layers/471-std-kernels.toml)
@@ -36,11 +38,15 @@ exclude = [
   # card (plan/kernel-declarations) names none
   "std/kernels/h100-declarations/src/lib.rs",
   "std/kernels/mi210-declarations/src/lib.rs",
+  "std/kernels/tpu-declarations/src/lib.rs",
   # the MI210's device initialization, in checked code: its vendor calls, constants and the pins of its files; it names no session
   "std/devices/**",
   # the H100's, the same
   # the root that picks the MI210, its one file: names of crates, types and constants
   "engines/shared/mi210/src/lib.rs",
+  # the roots that pick the TPU mesh, one file for each kind of chip: the same names
+  "engines/shared/tpu/src/lib.rs",
+  "engines/shared/tpu-v6e/src/lib.rs",
   # the root that picks the MI210 for Gemma 3 with pictures, its one file: the same names
   "engines/gemma3/mi210-session/src/lib.rs",
   # the root that picks the H100: the same, and the lists of the H100's files
@@ -50,9 +56,12 @@ exclude = [
   "engines/qwen36/h100-fp8-session/src/lib.rs",
   # the root that picks H100s for DeepSeek-V4, its one file: the same names
   "engines/deepseek4/h100-session/src/lib.rs",
+  # the root that picks the TPU mesh for DeepSeek-V4, its one file: the same names
+  "engines/deepseek4/tpu-session/src/lib.rs",
   # what every application on the MI210 takes of the card: its driver's list, its files and its root, by their names; no session or serving code
   "server/devices/mi210/**",
   "server/devices/h100/**",
+  "server/devices/tpu/**",
   # the same for the H100
   # what a server of one model opens on the H100: names of files, types and constants
   "engines/deepseek4/h100-pins/**",
@@ -61,12 +70,16 @@ exclude = [
   # (engines/qwen36/defaults: numbers of the H100's kernels)
   "engines/deepseek2/h100/**",
   "engines/deepseek4/h100/**",
+  "engines/deepseek4/tpu/**",
   "engines/gemma3/mi210/**",
+  "engines/gemma3/tpu/**",
   "engines/llama31/h100/**",
   "engines/llama31/mi210/**",
+  "engines/llama31/tpu/**",
   "engines/qwen36/defaults/**",
   "engines/qwen36/h100/**",
   "engines/qwen36/h100-fp8/**",
+  "engines/deepseek2/tpu/**",
   "engines/deepseek4/h100-kernels/**",
   "engines/qwen36/h100-kernels/**",
   # the `coral` binary's list of its applications, each named by its crate

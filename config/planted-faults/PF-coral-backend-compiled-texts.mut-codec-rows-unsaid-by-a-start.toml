@@ -1,0 +1,8 @@
+# Control: a start does not hand on that each codec spec is a format of its list. Verus refuses lemma_served_tables.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-codec-rows-unsaid-by-a-start"]
+site = "std/backends/compiled-texts/src/whole_plan.rs::lemma_served_tables"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-codec-rows-unsaid-by-a-start".edit]]
+file = "plan/verifier/src/verify.rs"
+fn = "library_facts"
+replace = '''codecs_ok::<L::Codecs>(d) && '''
+with = ''''''

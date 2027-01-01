@@ -1,0 +1,17 @@
+# Control: The first array that a launch was given is out of the memory once the launch has run, so one that came back in place is lost.
+[planted_features.expect."PF-coral-backend-compiled.mut-leaves-out-what-came-back"]
+site = "std/backends/compiled/src/seam/memory/settle/after.rs::RangeContents::settle"
+[[planted_features.expect."PF-coral-backend-compiled.mut-leaves-out-what-came-back".edit]]
+file = "std/backends/compiled/src/seam/memory/settle/after.rs"
+fn = "settle"
+replace = '''
+        self.note_long(launch)?;
+'''
+with = '''
+        self.note_long(launch)?;
+        if launch.sources.len() > 0 {
+            if let Source::Laid(id) = launch.sources[0] {
+                let _gone = self.laid.remove(&id.0);
+            }
+        }
+'''

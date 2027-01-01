@@ -1,0 +1,8 @@
+# Control: a launch may have more items than the value has rows. Verus refuses that every item has a row.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-more-items-than-rows"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::check_head"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-more-items-than-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "check_head"
+replace = 'if most > rows {'
+with = 'if rows == 0 {'

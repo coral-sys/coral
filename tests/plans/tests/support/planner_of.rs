@@ -1,6 +1,6 @@
-//! The function by which each served target has its plans made, for a test that asks more of them
-//! than a start does: a start gets the plans of `Application::plans`, without the planner's roles,
-//! homes and kernels. `tests/planners_are_the_targets.rs` holds the two to the same plans.
+//! The function by which each served target on GPUs has its plans made, for a test that asks more
+//! of them than a start does: a start gets the plans of `Application::plans`, without the planner's
+//! roles, homes and kernels. `tests/planners_are_the_targets.rs` holds the two to the same plans.
 use coral_deepseek4_h100::LINES;
 use coral_plan_schema::config::ConfigReader;
 use coral_plan_schema::kernel::KernelCatalogWire;

@@ -1,0 +1,8 @@
+# Control: a program of two results of one type gives each in the place of the other. Verus refuses finished: the module is not the program that its caller named.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-results-exchanged"]
+site = "std/lowerings/stablehlo/src/builder.rs::finished"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-results-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/builder.rs"
+fn = "finished"
+replace = 'self.whole_are_one(&outputs, &gives)?;'
+with = 'self.whole_are_one(&outputs, &gives)?; let mut outputs = outputs; if outputs.len() == 2 && same_type(self.ty(outputs[0]), self.ty(outputs[1])) { let (a, b) = (outputs[0], outputs[1]); outputs.set(0, b); outputs.set(1, a); }'

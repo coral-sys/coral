@@ -144,6 +144,10 @@ impl CodecSpec for Half {
         w.is_empty()
     }
 
+    #[allow(
+        clippy::manual_is_multiple_of,
+        reason = "Verus specifies %, which the proofs read"
+    )]
     fn all_finite(w: &[u64], bytes: &[u8]) -> (r: Finite) {
         if bytes.len() % 2 != 0 {
             proof {

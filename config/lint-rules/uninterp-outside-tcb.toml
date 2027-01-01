@@ -11,6 +11,7 @@ kind = "quarantined_syntax"
 unseen_spec_items = true
 exclude = [
   "std/drivers/hip/**",
+  "std/drivers/pjrt/**",
   "std/drivers/cuda/**",
   "std/drivers/ffi/**",
   "support/sha256/**",
@@ -26,6 +27,8 @@ allow = [
   # What a card's declarations answered.
   { file = "std/kernels/h100-declarations/src/lib.rs", item = "answered" },  # assumption kernel-declarations
   { file = "std/kernels/mi210-declarations/src/lib.rs", item = "answered" },  # assumption kernel-declarations
+  { file = "std/kernels/tpu-declarations/src/lib.rs", item = "answered" },  # assumption kernel-declarations
+  { file = "std/kernels/tpu-declarations/src/lib.rs", item = "program_answered" },  # assumption kernel-declarations
   # The builds of a card's contracts as data, which a start holds against their files.
   { file = "std/kernels/h100-declarations/src/lib.rs", item = "the_card" },  # assumption kernel-declarations
   { file = "std/kernels/mi210-declarations/src/lib.rs", item = "the_card" },  # assumption kernel-declarations

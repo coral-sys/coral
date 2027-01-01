@@ -37,7 +37,8 @@
      `[package]`, which cargo builds and no other check here sees).
   9. trust-lists: in every config/lint-rules rule of kind `tcb_boundary`, each `include` and `exclude` list is one entry per
      line, sorted, each entry followed by a `# ` comment giving its reason (its trust assumption where it has one), and the
-     rule's `reason` names no listed path. What is trusted (tcb-inventory) is named in the forms alone that needs_sign.py reads. Adding or dropping one trusted path then edits one line of its own, so two
+     rule's `reason` names no listed path. What is trusted (tcb-inventory) is named in the forms alone that needs_sign.py reads. The rules
+     that ask whether Verus checks all of a file that the count leaves out (uncounted-is-verified, plain-beside-trusted, plain-exec-fns) have that list itself. Adding or dropping one trusted path then edits one line of its own, so two
      independent edits conflict only when their entries are neighbors.
  10. pdl-wait-first: no committed kernel manifest (`*.manifest`) has a `pdl` line (`pdl wait-first`, trust assumption
      `pdl-wait-first`) unless tools/pdl_wait_first_evidence.toml lists it with a receipt file that exists. The line
@@ -204,7 +205,7 @@
      (`by hand: ..`). Code behind a cfg that no job sets is compiled by nobody, and a change of what it calls breaks it unseen.
      The file must write the name outside a comment, and the workflow the command. A line for a cfg that
      nothing declares is refused. Not seen: code that needs two cfgs at once, or one without the other.
-39. card-links: no symbolic link in one card's folder points into another card's. A folder is a card's when a part of its path is the card's name (release/replays/<card>/vendor.toml), or begins with it
+39. card-links: no symbolic link in one card's folder points into another card's. A folder is a card's when a part of its path is the card's name (std/devices/<card>/vendor.toml), or begins with it
      and a dash; what both take stands where no card owns it.
 Rust and Verus source rules are verus-lint rule instances (config/lint-rules/), never checks here.
  36. witness-assumptions: every recorded card run that a trust assumption rests on (a `[witness.<name>]` of release/hardware-witnesses.toml) names in
@@ -212,7 +213,7 @@ Rust and Verus source rules are verus-lint rule instances (config/lint-rules/), 
      Also witness-drivers: each run on an NVIDIA card names the driver build that servers open, or says that it is not shown on that one.
  35. own-vendor: what opens a GPU holds no other vendor's code. In the whole dependency tree of each std/devices/<card>, server/devices/<card> and application (engines/<model>/<card>), manifest
      by manifest, a vendor's backend (std/backends/<v>) or driver (std/drivers/<v>) is only of the vendor that the card's
-     release/replays/<card>/vendor.toml says, and an application is of the one server/devices/<card> that it uses: two are refused. A tree with vendors' code and no vendor.toml is refused too; a vendor's own crate holds that vendor's alone. A new vendor, card or application adds its own files and edits nothing here. The `coral` binary (cli) links every target, so it
+     std/devices/<card>/vendor.toml says, and an application is of the one server/devices/<card> that it uses: two are refused. A tree with vendors' code and no vendor.toml is refused too; a vendor's own crate holds that vendor's alone. A new vendor, card or application adds its own files and edits nothing here. The `coral` binary (cli) links every target, so it
      is not asked. What serves one vendor and links the other's driver loads it, and nobody compared its replays with that.
  37. plain-data: a crate at a place of plain data (tools/api_safety.py, LAYER_1), whose types a root may show, is judged as plain data: the rule wire-data-only
      (config/lint-rules/) names its folder, and its layer in config/layers/ stands at such a place, uses only layers that do, and takes no outside crate.
@@ -263,7 +264,7 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from claim_ledger import PREMISES_DIR, ROW_RULE, ASSUMPTIONS_DIR, _load_toml, check_premises_ledger, trust_assumption_names, workspace_crates  # noqa: E402
+from claim_ledger import PREMISES_DIR, ROW_RULE, ASSUMPTIONS_DIR, _load_toml, built_with, check_premises_ledger, reached, trust_assumption_names, workspace_crates  # noqa: E402
 import rust_items  # noqa: E402
 import trust_sign  # noqa: E402
 from wall_clock import check_wall_clock  # noqa: E402 (its own directory, however this file is loaded)
@@ -1039,11 +1040,34 @@ def check_trust_lists_text(rel: str, text: str) -> list[str]:
     return errs
 
 
-def check_trust_lists(ws: Path) -> list[str]:
+def check_trust_lists_watched(rules: dict[str, dict]) -> list[str]:
+    """A file that the trusted count leaves out is looked at by the three rules that ask whether Verus checks all of it: their lists are
+    tcb-inventory's own. verus-lint reads each rule's list from its own file, so they are held alike here, where every lint asks."""
+    inv, tests = rules.get("tcb-inventory"), rules.get("tcb-test-inventory") or {}
+    if inv is None:
+        return [f"trust-lists: config/lint-rules/{name}.toml: there is no rule tcb-inventory to hold its list against"
+                for name in ("uncounted-is-verified", "plain-beside-trusted", "plain-exec-fns") if name in rules]
+    out, counted = inv.get("exclude") or [], [*inv["include"], *(tests.get("include") or [])]
+    of_out, of_counted = "`exclude`", "`include` and then tcb-test-inventory's"
     errs = []
-    for f in sorted((ws / "config/lint-rules").glob("*.toml")):
-        errs += check_trust_lists_text(f.relative_to(ws).as_posix(), f.read_text(encoding="utf-8"))
+    for name, key, want, of in (("uncounted-is-verified", "include", out, of_out), ("plain-beside-trusted", "uncounted", out, of_out),
+                                ("plain-exec-fns", "uncounted", out, of_out), ("plain-beside-trusted", "counted", counted, of_counted),
+                                ("plain-exec-fns", "counted", counted, of_counted)):
+        have = (rules.get(name) or {}).get(key) or []
+        if have != want:
+            unseen, more = sorted(set(want) - set(have)), sorted(set(have) - set(want))
+            errs.append(f"trust-lists: config/lint-rules/{name}.toml: `{key}` is not tcb-inventory's {of}: {len(unseen)} file(s) that do not stand "
+                        f"there {unseen[:3]}, {len(more)} that the inventory does not name {more[:3]}, or another order; make it the same list")
     return errs
+
+
+def check_trust_lists(ws: Path) -> list[str]:
+    errs, rules = [], {}
+    for f in sorted((ws / "config/lint-rules").glob("*.toml")):
+        text = f.read_text(encoding="utf-8")
+        errs += check_trust_lists_text(f.relative_to(ws).as_posix(), text)
+        rules.update((tomllib.loads(text).get("ast") or {}).get("rules") or {})
+    return errs + check_trust_lists_watched(rules)
 
 
 # rule-refs: a config/lint-rules rule names live files. RULE_REFS_KNOWN holds (rule file, reference) pairs that are dead today
@@ -2064,19 +2088,27 @@ def check_no_exceptions(ws: Path) -> list[str]:
 # layer's list is its file in config/layers/, and nothing here names a layer for a new crate's sake.
 CHECKED_ROOT = re.compile(r"engines/(?:shared|[^/*{}]+/[^/*{}]+-session)(?=/|\Z)")  # a root by its place: api_safety.py and claim_reach.py ask the same, and test_checked_roots.py holds them together
 KIND_BORDER = (
-    ("std/backends", "std/drivers"), ("std/backends", "std/drivers/*"), ("std/backends/gpu", "std/drivers/ffi"),  # the devices on the vendors' calls
+    ("std/backends", "std/drivers"), ("std/backends", "std/drivers/*"), ("std/backends/gpu", "std/drivers/ffi"), ("std/backends/compiled", "std/drivers/ffi"),  # the devices on the vendors' calls; the last for its watch alone, which ends the process
+    ("std/backends/compiled", "tests/driver-arguments"),  # for its tests alone: what their drivers ask of an execution's arguments (strata.toml denies it through normal dependencies)
     ("std/drivers", "support/sha256"), ("std/drivers/*", "support/sha256"),
     ("std/drivers", "std/drivers/ffi"), ("cli", "std/drivers/ffi"), ("std/drivers/ffi", "tests/control-evidence"),  # trusted, with what it decides before a vendor call checked; the last for its tests alone
-    *((f"std/kernels/{card}-declarations", x) for card in ("h100", "mi210") for x in (f"std/kernels/{card}", "plan/kernel-declarations")),  # what a card's kernels are said to do, trusted
+    *((f"std/kernels/{card}-declarations", x) for card in ("h100", "mi210", "tpu") for x in (f"std/kernels/{card}", "plan/kernel-declarations")),  # what a card's kernels are said to do, trusted
     ("plan/kernel-declarations", "plan/schema"),  # what is declared, which it hands to a startup, proved
-    *((f"std/kernels/{x}", "plan/contract-builders") for x in ("contract-parts", "h100", "h100-attention", "h100-entries", "h100-experts", "h100-experts-fp8", "h100-products", "h100-recurrent", "h100-rows", "mi210")),  # a contract's text is plain, and each word that it calls is proved to say what it promises
+    ("runtime/plugin", "plan/schema"),  # the programs that a handle was opened with, as plain data
+    ("std/lowerings", "plan/schema"),  # the plan that is lowered, as plain data
+    ("plan/ir", "plan/schema"),  # the types of a compiled program, which it describes to Verus and does nothing else with: rule plan-schema-at-home holds it to one file
+    ("plan/program-head", "plan/schema"),  # what a program takes and gives, as plain data, which the first lines of its text say
+    *((f"std/kernels/{x}", "plan/contract-builders") for x in ("contract-parts", "h100", "h100-attention", "h100-entries", "h100-experts", "h100-experts-fp8", "h100-products", "h100-recurrent", "h100-rows", "mi210", "tpu")),  # a contract's text is plain, and each word that it calls is proved to say what it promises
     ("std/backends/gpu-init", "plan/schema"), ("std/backends/gpu", "plan/schema"),  # the rows of a card's tables, held by checked code against the opened manifests; the second for one type that Verus sees none of
+    ("std/backends/compiled", "plan/schema"), ("std/backends/compiled-driver", "plan/schema"), ("std/backends/compiled-fit", "plan/schema"),  # what a program takes and gives, as plain data
+    ("std/backends/compiled-texts", "plan/schema"),  # the same data, which its lemma says that the two sides share
     ("std/devices/h100", "plan/schema"), ("std/devices/mi210", "plan/schema"), ("std/devices/h100", "runtime/requests"), ("std/devices/mi210", "runtime/requests"),
+    ("std/devices/tpu", "plan/schema"), ("std/devices/tpu-vendor", "plan/schema"),
+    ("std/devices/tpu-vendor", "std/kernels/tpu"),  # for its tests alone: they ask the vendor's table for the programs of the served list
     ("std/devices", "plan/schema"), ("engines/shared/*", "plan/schema"), ("engines/*/*-session", "plan/schema"), ("runtime/root-session", "plan/schema"),  # Layer 1 is plain data
     ("std/devices", "runtime/requests"), ("engines/shared/*", "runtime/requests"), ("engines/*/*-session", "runtime/requests"), ("runtime/root-session", "runtime/requests"),
     ("server/worker", "runtime/executor"),
-    ("std/executors", "runtime/requests"),  # an executor of its own answers in plain data, as a root does
-    ("server/devices/h100", "engines/shared/h100"), ("server/devices/mi210", "engines/shared/mi210"),  # what a card gives its applications calls the card's root
+    ("server/devices/h100", "engines/shared/h100"), ("server/devices/mi210", "engines/shared/mi210"), ("server/devices/tpu", "engines/shared/tpu"), ("server/devices/tpu", "engines/shared/tpu-v6e"),  # what a card gives its applications calls the card's root
 )
 
 
@@ -2116,7 +2148,7 @@ def check_plugin_kinds(ws: Path) -> list[str]:
     for rel, layer in layers:
         name, at = layer.get("name", "?"), str(layer.get("dir"))
         # By the folder too: a layer of std/ under another name is one all the same. So is plan/schema, plain data as runtime/requests is, and plan/kernel-declarations, which reads it.
-        kind_of_std = any(x.startswith(("runtime/root-session", "std/", "tests/block-diffusion-plugins", "tests/simulated-backend", "tests/simulated-driver", "plan/schema", "plan/kernel-declarations", "runtime/requests", "engines/")) and (not x.startswith("engines/") or CHECKED_ROOT.match(x)) for x in (name, at))  # the session that the roots fill in is judged as they are
+        kind_of_std = any(x.startswith(("runtime/root-session", "std/", "tests/block-diffusion-plugins", "tests/simulated-backend", "tests/simulated-driver", "plan/schema", "plan/program-head", "plan/kernel-declarations", "runtime/requests", "engines/")) and (not x.startswith("engines/") or CHECKED_ROOT.match(x)) for x in (name, at))  # the session that the roots fill in is judged as they are
         if not kind_of_std and "report_unused" in layer:
             errs.append(f"plugin-kinds: {rel}: layer `{name}` sets report_unused; only the plugin-kind layers may")
         if not kind_of_std and not any(re.match(r"(engines|cli|server)(/|\Z)", x) for x in (name, at)):
@@ -2152,7 +2184,10 @@ def check_plugin_kinds(ws: Path) -> list[str]:
 
 # Where a vendor's crates stand, `{}` its word, and who stands at the same places and is no vendor's.
 VENDOR_HOMES = (re.compile(r"std/(?:backends|drivers)/([^/]+)"), re.compile(r"tests/(simulated-(?:backend|driver))"))
-NO_VENDOR = {"common", "ffi", "gpu", "gpu-init", "simulated-backend", "simulated-driver"}
+# `compiled` drives any device that runs compiled programs, by the trait of `compiled-driver`, its check of a program against a launch (`compiled-fit`), its map of ranges (`compiled-ranges`) and its one writer of records (`compiled-records`); `compiled-model`, `compiled-skeleton` and `compiled-texts` are what is proved of any such device and of its programs. `pjrt` binds an interface that is published for every vendor's plugin: whose plugin it opens, the vendor's backend says.
+# A vendor's backend that is called after the interface that it drives, and its vendor: std/backends/pjrt opens libtpu.
+VENDOR_OF = {"std/backends/pjrt": "tpu"}
+NO_VENDOR = {"common", "compiled", "compiled-driver", "compiled-fit", "compiled-model", "compiled-ranges", "compiled-records", "compiled-skeleton", "compiled-texts", "ffi", "gpu", "gpu-init", "pjrt", "simulated-backend", "simulated-driver"}
 
 
 def model_pins(ws: Path) -> set[str]:
@@ -2164,26 +2199,15 @@ def model_pins(ws: Path) -> set[str]:
 def check_own_vendor(ws: Path) -> list[str]:
     pins = model_pins(ws)
     by_folder = lambda at: bool(CHECKED_ROOT.match(at)) or at in pins  # noqa: E731
-    crates, name_of = {}, {}
-    for rel, p in walk_files(ws, {".toml"}):
-        if rel.endswith("/Cargo.toml") and (pkg := _load_toml(p).get("package")):
-            given, at = _load_toml(p), rel.removesuffix("/Cargo.toml")
-            tables = [t.get(k) or {} for t in (given, *(given.get("target") or {}).values()) for k in ("dependencies", "build-dependencies", "build_dependencies")]
-            crates[at] = {d.get("package", n) if isinstance(d, dict) else n for t in tables for n, d in t.items()}
-            name_of[pkg.get("name")] = at
-    vendor = lambda at: next((m[1] for r in VENDOR_HOMES if (m := r.fullmatch(at)) and m[1] not in NO_VENDOR), None)  # noqa: E731
+    crates = built_with({rel.removesuffix("/Cargo.toml"): given for rel, p in walk_files(ws, {".toml"}) if rel.endswith("/Cargo.toml") and (given := _load_toml(p)).get("package")})
+    vendor = lambda at: VENDOR_OF.get(at) or next((m[1] for r in VENDOR_HOMES if (m := r.fullmatch(at)) and m[1] not in NO_VENDOR), None)  # noqa: E731
     errs = []
-    vendor_file = lambda at: ws / "release/replays" / (at.rsplit("/", 1)[1].split("-")[0] if by_folder(at) else at.rsplit("/", 1)[1]) / "vendor.toml"  # noqa: E731
+    vendor_file = lambda at: ws / "std/devices" / (at.rsplit("/", 1)[1].split("-")[0] if by_folder(at) else at.rsplit("/", 1)[1]) / "vendor.toml"  # noqa: E731
     cards = {at for at in crates if at.startswith("server/") and vendor_file(at).is_file()}
     if not cards and any(vendor(at) for at in crates):
-        errs.append("own-vendor: no release/replays/<card>/vendor.toml says whose GPU a card is, so no opening and no application can be judged")
-    for start in sorted(at for at in crates if vendor(at) or re.fullmatch(r"std/backends/gpu-init|tests/(simulated-(backend|driver)|block-diffusion-plugins)|std/(devices|open)/[^/]+|server/(devices/)?[^/]+|engines/[^/]+/[^/]+", at)):
-        came, todo = {start: None}, [start]
-        for at in todo:
-            for to in sorted(name_of[d] for d in crates[at] if d in name_of):
-                if to not in came:
-                    came[to] = at
-                    todo.append(to)
+        errs.append("own-vendor: no std/devices/<card>/vendor.toml says whose GPU a card is, so no opening and no application can be judged")
+    for start in sorted(at for at in crates if vendor(at) or re.fullmatch(r"std/backends/gpu-init|tests/(simulated-(backend|driver)|block-diffusion-plugins)|std/(devices|open)/[^/]+|plan/program-head|server/(devices/)?[^/]+|engines/[^/]+/[^/]+", at)):
+        came = reached(crates, start)
         # An application is of the card that it uses, and of one alone.
         used = sorted(cards & came.keys()) if start.startswith("engines/") else []
         if len(used) > 1:
@@ -2204,7 +2228,7 @@ def check_own_vendor(ws: Path) -> list[str]:
 
 
 def check_card_links(ws: Path) -> list[str]:
-    cards = sorted(p.parent.name for p in ws.glob("release/replays/*/vendor.toml"))
+    cards = sorted(p.parent.name for p in ws.glob("std/devices/*/vendor.toml"))
     of = lambda rel: next((c for part in rel.split("/") for c in cards if part == c or part.startswith(c + "-")), None)  # noqa: E731
     ls = subprocess.run(["git", "-C", str(ws), "ls-files", "-s", "-z", "."], capture_output=True)
     if ls.returncode == 0 and ls.stdout:
@@ -2257,11 +2281,14 @@ def check_crate_sources(ws: Path) -> list[str]:
     return errs
 
 
+# The facade's folder (std/Cargo.toml, check_crate_features), and what stands there beside the crates below it: a folder, or with `/**` below it too. cargo-strata counts such a file as the facade's, and its `[files]` judges none.
+FACADE_HOME = (("std/",), ("std/kernels", "std/kernels/cpu-ref/**", "std/kernels/receipts/**", "std/kernels/stand-ins/**", "std/models/configs"))
+
+
 def check_crate_features(ws: Path) -> list[str]:
     errs: list[str] = []
     of_facade = "std/Cargo.toml"  # the one crate with features of its own: it holds names of other crates and no code
-    # What stands in its folder beside the crates below it, for cargo-strata counts such a file as this crate's, and its `[files]` judges none: a folder, or with `/**` below it too.
-    beside_facade = ("std/kernels", "std/kernels/cpu-ref/**", "std/kernels/receipts/**", "std/kernels/stand-ins/**", "std/models/configs")
+    home, beside_facade = FACADE_HOME
 
     def facade(manifest: dict) -> list[str]:
         """What the facade (of_facade) says that it may not: its features, its dependencies, its one source file and what lies beside it."""
@@ -2291,7 +2318,7 @@ def check_crate_features(ws: Path) -> list[str]:
         out += [f"it has a table `{t}`; it has a library and optional dependencies alone" for t in tables if t in manifest]
         out += [f"it names `{k}` for its {t}; its one source file stands where cargo looks for it" for t, k in (("lib", "path"), ("package", "build")) if k in (manifest.get(t) or {})]
         below = tuple(f"{d.parent.relative_to(ws).as_posix()}/" for d in at.rglob("Cargo.toml") if d.parent != at)
-        own = [rel for rel, _ in walk_files(ws, None) if rel.startswith("std/") and not rel.startswith(below)]
+        own = [rel for rel, _ in walk_files(ws, None) if rel.startswith(home) and not rel.startswith(below)]
         out += rust_items.facade_findings(ws, own, {d.replace("-", "_") for d in deps})  # its source is read there, by the one reader of Rust that this file asks
         out += [f"{rel} stands in no crate below it and in no folder that is named here" for rel in own
                 if rel not in ("std/Cargo.toml", "std/LICENSE", "std/README.md") and not rust_items.is_source(rel)
@@ -2556,6 +2583,7 @@ _VENDOR = "a name of the vendor's, which the row describes and no code of ours w
 VENDOR_NAMES = {
     "CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE": _VENDOR, "EnqueueBatchCommands": _VENDOR, "LD_DEBUG": "a variable of the system's loader", "RCCL_TREES": _VENDOR, "WidthInBytes": _VENDOR,
     "hipblasLtHandle_t": _VENDOR, "hipblasLtMatmulDesc_t": _VENDOR, "hipblasLtMatrixLayout_t": _VENDOR,
+    "result_index": "a word of StableHLO's specification of `scatter`, in a sentence quoted from it",
 }
 ARCHIVE_PATH = "archive/pre-v11-cutover:"
 _CODE_LIKE = re.compile(r"(?=\w{4,}$)(?!\d)(?:\w*_\w*|[A-Z]+[a-z0-9]+[A-Z]\w*|[A-Z]{2,}[a-z]\w*)", re.ASCII)
@@ -2832,7 +2860,7 @@ def check_plain_data(ws: Path) -> list[str]:
 
 # trusted-counted: the trusted crates whose files are not all trusted, each with the folders and files that hold no trusted text, how many more files nobody counts, and why.
 TRUSTED_IN_PART: dict[str, tuple[tuple[str, ...], int, str]] = {
-    "plan/schema": ((), 48, "the wire types beside the trusted texts: checked code judges what a plan says in them"),
+    "plan/schema": ((), 49, "the wire types beside the trusted texts: checked code judges what a plan says in them"),
     "std/kernels/h100": (("src/catalog.*", "src/catalog/**"), 3, "the catalog proposes kernels and checked code judges them, so a new file of it asks nobody; of the three more two say where a kernel's files are, and one is the generated launch digests: a start holds each that a plan uses against the pinned manifest (std/backends/gpu-init/src/tables.rs)"),
     "std/kernels/h100-attention": ((), 0, "a piece of std/kernels/h100, trusted whole: no file of it stands uncounted"),
     "std/kernels/h100-builds": ((), 4, "a piece of std/kernels/h100; the four are its generated tables and lists: a start holds each row that a plan uses against the pinned manifest (std/backends/gpu-init/src/tables.rs)"),
@@ -2843,6 +2871,7 @@ TRUSTED_IN_PART: dict[str, tuple[tuple[str, ...], int, str]] = {
     "std/kernels/h100-recurrent": ((), 0, "a piece of std/kernels/h100, trusted whole: no file of it stands uncounted"),
     "std/kernels/h100-rows": ((), 0, "a piece of std/kernels/h100, trusted whole: no file of it stands uncounted"),
     "std/kernels/mi210": (("src/catalog.*", "src/catalog_tests.*", "src/catalog/**"), 5, "the same for the MI210; of the five more one has the rules that its lists share, and the four others are its generated tables, lists and launch digests: a start holds each row that a plan uses against the pinned manifest (std/backends/gpu-init/src/tables.rs)"),
+    "std/kernels/tpu": (("src/catalog.*", "src/catalog_tests.*", "src/catalog/**"), 0, "the catalog proposes programs and checked code judges them, as for the MI210; every other file is counted"),
 }
 
 

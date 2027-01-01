@@ -46,6 +46,7 @@ pub mod launch_refusal;
 pub mod model;
 pub mod place;
 pub mod plugin;
+pub mod program_types;
 pub mod refusal;
 pub mod plain_splits;
 pub mod served_rewrite;

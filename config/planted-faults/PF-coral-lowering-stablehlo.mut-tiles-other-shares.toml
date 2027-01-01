@@ -1,0 +1,8 @@
+# Control: the shares stay as they were given while the choices are sorted. The list is in order, but its places have others' shares. Verus refuses by_their_keys.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-other-shares"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::by_their_keys"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-other-shares".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "by_their_keys"
+replace = 'Ok((made[1], made[2]))'
+with = 'Ok((made[1], shares))'

@@ -6,6 +6,7 @@
 //!   its largest size. One that a launch fills once in a step is shared by role and kernel.
 //!
 //! Buffers of one plan invocation alone share storage when no unit needs both (`Frame::share`).
+//! On a device whose arrays cannot share storage it is not asked (`PlanLayout::whole_arrays`).
 //! Every other buffer has storage of its own, or a tile of the buffer that it is a part of
 //! (`Frame::in_one`).
 use super::arena::{places, Life};
@@ -73,6 +74,10 @@ pub struct PoolRegion {
 pub struct Pool {
     /// The regions, as the model lists them.
     pub regions: Vec<PoolRegion>,
+    /// Whether the first rank alone has them, for all ranks of its device
+    /// ([`Parallelism::made_once`](super::halves::Parallelism::made_once)). Else each rank has
+    /// them.
+    pub once: bool,
 }
 
 impl Pool {
@@ -467,7 +472,9 @@ impl Frame {
     ///
     /// The pool's regions come first, each an allocation of one tile, which grows with the page
     /// count or has the fixed length of its units: region `g` of rank `r` is allocation `r *
-    /// regions + g` in every plan. A region's buffer holds all its kept values, at offsets that the
+    /// regions + g` in every plan. It is empty on a rank that has no buffer of a region which
+    /// another rank has: such a rank keeps nothing there, in any plan, since all plans have the
+    /// same buffers of what lasts. A region's buffer holds all its kept values, at offsets that the
     /// contracts state, so no unit names two buffers on that storage. Every other buffer has an
     /// allocation of its own, of one tile, or of one a member for an upload block and one a part
     /// for a buffer of `Frame::in_one`. The parts themselves and the buffers in shared storage are
@@ -489,11 +496,15 @@ impl Frame {
             },
         };
         let device = |r: u64| devices.get(r as usize).copied().unwrap_or(0);
-        let mut allocs: Vec<AllocWire> = (0..devices.len() as u64)
-            .flat_map(|rank| p.regions.iter().map(move |r| (rank, r)))
-            .map(|(rank, r)| AllocWire {
+        let has = |rank: u64, g: u64| self.homes.contains_key(&(rank, Home::Pool(g)));
+        let others =
+            |rank: u64, g: u64| !has(rank, g) && (0..devices.len() as u64).any(|r| has(r, g));
+        let keep = if p.once { 1 } else { devices.len() as u64 };
+        let mut allocs: Vec<AllocWire> = (0..keep)
+            .flat_map(|rank| (0..).zip(&p.regions).map(move |(g, r)| (rank, g, r)))
+            .map(|(rank, g, r)| AllocWire {
                 device: device(rank),
-                tiles: vec![whole(r)],
+                tiles: vec![if others(rank, g) { konst(0) } else { whole(r) }],
             })
             .collect();
         // Each rank's shared storage, cut at the edges of its buffers, so that each buffer is whole
@@ -672,6 +683,7 @@ mod tests {
         };
         let pool = Pool {
             regions: vec![recurrent_states(12), paged(64), recurrent_states(20)],
+            once: false,
         };
         assert_eq!([0, 1, 2].map(|g| pool.place(g)), [0, 0, 1]);
         let mut f = Frame::new(pool);
@@ -688,15 +700,35 @@ mod tests {
             (0, vec![(64, VarWire::Param(ParamIxWire(0)))]),
             (100, vec![]),
         ];
-        assert_eq!([0, 1, 2].map(tile), want);
         assert_eq!([3, 4, 5].map(tile), want);
+        // What the second rank alone has takes nothing of the first.
+        assert_eq!([0, 1].map(tile), want[..2]);
+        assert_eq!(tile(2), (0, vec![]));
         assert_eq!(d.buffers[last.0 as usize].alloc, 5);
+    }
+
+    /// What all ranks of a device keep once has an allocation once, and what comes behind the pools
+    /// stands right behind it.
+    #[test]
+    fn a_pool_that_is_kept_once_has_one_allocation_a_region() {
+        let allocs = |once| {
+            let regions = vec![paged(64); 3];
+            let mut f = Frame::new(Pool { regions, once });
+            let kv = f.buffer(RankIx(0), Home::Pool(2), 0);
+            let q = f.buffer(RankIx(5), Home::Value(9, 0), 100);
+            let d = f.data(&[1; 8], 0, vec![(4, 4)]);
+            assert_eq!(d.buffers[kv.0 as usize].alloc, 2);
+            (d.allocs.len(), d.buffers[q.0 as usize].alloc)
+        };
+        assert_eq!(allocs(true), (4, 3));
+        assert_eq!(allocs(false), (25, 24));
     }
 
     #[test]
     fn values_share_a_buffer_and_a_layer_has_a_region() {
         let pool = Pool {
             regions: vec![paged(65_536); 32],
+            once: false,
         };
         let mut f = Frame::new(pool);
         let kv = f.buffer(RankIx(0), Home::Pool(3), 0);
@@ -706,6 +738,7 @@ mod tests {
         assert_eq!(f.buffer(RankIx(0), Home::Pool(3), 7), kv);
         // Rank 1's buffer of the same home is its own, on its own device.
         let q1 = f.buffer(RankIx(1), Home::Value(9, 0), 100);
+        f.buffer(RankIx(1), Home::Pool(3), 0);
         assert_ne!(q1, q);
         let d = f.data(&[1, 2], 0, vec![(8193, 8193)]);
         assert_eq!(d.allocs[d.buffers[q1.0 as usize].alloc as usize].device, 2);
@@ -740,6 +773,7 @@ mod tests {
     fn parts_of_one_buffer_are_its_tiles() {
         let mut f = Frame::new(Pool {
             regions: vec![paged(2048)],
+            once: false,
         });
         let parts = [(Home::Value(7, 0), 512), (Home::Value(8, 0), 32)];
         f.in_one(RankIx(0), Home::DraftTokens, &parts);
@@ -774,6 +808,7 @@ mod tests {
     fn an_upload_block_is_one_buffer_a_side_with_its_members_at_aligned_offsets() {
         let pool = Pool {
             regions: vec![paged(2048); 2],
+            once: false,
         };
         let members = vec![(Home::Shared("lens".into()), 16), (Home::Value(3, 0), 300)];
         let mut f = Frame::with_blocks(pool, &[(0, false, members)]);

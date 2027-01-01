@@ -6,6 +6,7 @@
 use coral_graph_ir::data::*;
 use coral_graph_ir::ids::*;
 use coral_graph_rewrites::derived::{ExpansionNodes, NodesData};
+use coral_graph_rewrites::places::Places;
 use coral_plan_analysis::shared_answers::SharedAnswers;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
@@ -438,16 +439,19 @@ fn asked(
     let mut steps = 0;
     let ns = NodesData {
         expansions: vec![ExpansionNodes {
-            subs: vec![Some(NodeData {
-                op: 0,
-                inputs: vec![InputData {
-                    source: node(),
-                    edge: 0,
-                    lo: 0,
-                    hi: None,
-                    pick: PickData::Each,
-                }],
-            })],
+            subs: Places::of(
+                vec![Some(NodeData {
+                    op: 0,
+                    inputs: vec![InputData {
+                        source: node(),
+                        edge: 0,
+                        lo: 0,
+                        hi: None,
+                        pick: PickData::Each,
+                    }],
+                })],
+                None,
+            ),
         }],
     };
     let read = ReadAt {
@@ -676,5 +680,325 @@ fn a_link_is_looked_for_once_a_plan() {
             first.1,
             again.1
         );
+    }
+}
+
+// ---------------------------------------------------------------- A unit that stores the step's
+// tokens itself
+/// The positions of the request from before the step, `lens[s] - starts[s + 1] + starts[s]`, `more`
+/// than that, and the terms beside.
+fn before_the_step(t: Tables, more: i64, beside: Vec<(i64, VarData)>) -> AffineData {
+    let mut a = up_to_token(t, more, vec![]);
+    a.linear.terms = beside;
+    a.words.push((1, word(t.starts, STARTS_AT, 3)));
+    a
+}
+
+/// [`attention`] whose port ends before the step; its argument goes on from there with the unit's
+/// own values, `count` members in all.
+fn goes_on(t: Tables, count: AffineData) -> ContractData {
+    let mut k = attention(t);
+    let port = &mut k.inputs[0];
+    port.view.guards[2] = before_the_step(t, -1, vec![(-1, Dim(1))]);
+    port.members = before_the_step(t, 0, vec![]);
+    k.body[0].args = vec![OperandData::Extended {
+        init: 0,
+        body: 0,
+        count,
+        own: OwnItemsData::up_to_reader(),
+    }];
+    k
+}
+
+/// Whether the link is shown before the unit `k`, which stands behind the two copies, before the
+/// unit behind it, and at the plan's end; `change` is made to the unit first.
+fn own_is_shown(k: ContractData, change: fn(&mut BindingData)) -> [bool; 3] {
+    let t = in_one(TABLES[0]);
+    let mut units = served(0);
+    units[SHOWS] = k;
+    let mut d = plan(units, t, 0);
+    change(&mut d.plans[0].units[SHOWS].binding);
+    [SHOWS, READS, END].map(|c| is_shown(&d, c, &link(t)))
+}
+
+#[test]
+fn an_operand_that_goes_on_up_to_the_token_shows_the_link() {
+    let t = in_one(TABLES[0]);
+    let k = || goes_on(t, up_to_token(t, 1, vec![]));
+    assert_eq!(own_is_shown(k(), |_| ()), [true; 3]);
+    let mut units = served(0);
+    units[SHOWS] = k();
+    assert!(second_is_shown(units, END), "in the other GPU's table");
+}
+
+/// One member short, the last one is the step before the token's own.
+#[test]
+fn an_operand_with_another_count_shows_no_link() {
+    let t = in_one(TABLES[0]);
+    for more in [0, 2] {
+        let k = goes_on(t, up_to_token(t, more, vec![]));
+        assert_eq!(own_is_shown(k, |_| ()), [false; 3], "{more}");
+    }
+}
+
+#[test]
+fn an_operand_whose_port_names_another_request_shows_no_link() {
+    let t = in_one(TABLES[0]);
+    let k = || goes_on(t, up_to_token(t, 1, vec![]));
+    let changes: [fn(&mut BindingData); 3] = [
+        |b| b.inputs[0].group.linear.constant = 1,
+        |b| b.inputs[0].index.linear.constant = 1,
+        |b| b.item_index.linear.constant = 1,
+    ];
+    for (i, change) in changes.into_iter().enumerate() {
+        assert_eq!(own_is_shown(k(), change), [false; 3], "change {i}");
+    }
+}
+
+/// The operand reads a port that ends before the step, exactly there; and a port that ends there is
+/// no whole read by itself.
+#[test]
+fn an_operand_goes_on_from_the_length_before_the_step_alone() {
+    let t = in_one(TABLES[0]);
+    let count = || up_to_token(t, 1, vec![]);
+    let mut today = attention(t);
+    today.body[0].args = goes_on(t, count()).body[0].args.clone();
+    assert_eq!(own_is_shown(today, |_| ()), [false; 3], "today's port");
+    for more in [-1, 1] {
+        let mut k = goes_on(t, count());
+        k.inputs[0].members = before_the_step(t, more, vec![]);
+        assert_eq!(own_is_shown(k, |_| ()), [false; 3], "{more} more");
+    }
+    let mut alone = goes_on(t, count());
+    alone.body[0].args = vec![OperandData::Input(0)];
+    assert_eq!(own_is_shown(alone, |_| ()), [false; 3], "no operand");
+}
+
+// ---------------------------------------------------------------- The same behind a window
+/// The step's other tables, behind the block: the first position that each token reads, the first
+/// page that each request still lists, and how many positions it lists.
+const LOW_AT: i64 = 16;
+const FIRST_AT: i64 = 26;
+const LISTED_AT: i64 = 30;
+/// The most members of a token.
+const WINDOW: i64 = 6;
+
+/// `sum`, less the first position that the token reads.
+fn from_low(t: Tables, sum: AffineData) -> AffineData {
+    let mut a = sum;
+    a.words.push((-1, word(t.lens, LOW_AT, 0)));
+    a
+}
+
+/// What a read through a window asks of its tables, beside the facts of [`attention`].
+fn window_facts(t: Tables) -> Vec<AssertData> {
+    let live = |p| lin(0, vec![(1, Param(p))]);
+    let start = |more| word(t.starts, STARTS_AT + more, 1);
+    let (low, first) = (|| word(t.lens, LOW_AT, 0), |d| word(t.lens, FIRST_AT, d));
+    let len = |d| word(t.lens, LENS_AT, d);
+    let of_token = |more: Vec<AffineData>, conclusion| {
+        let mut guards = vec![
+            aff(lin(0, vec![(1, Dim(0))]), vec![(-1, start(0))]),
+            aff(lin(-1, vec![(-1, Dim(0))]), vec![(1, start(1))]),
+        ];
+        guards.extend(more);
+        AssertData::AllHold {
+            rank: 2,
+            bounds: vec![live(TOKENS), live(REQUESTS)],
+            guards,
+            conclusion,
+        }
+    };
+    let kept = |linear, k: i64| aff(linear, vec![(k, len(1)), (-k, start(1)), (-k, low())]);
+    vec![
+        each(live(REQUESTS), aff(lin(0, vec![]), vec![(1, first(0))])),
+        each(live(TOKENS), aff(lin(0, vec![]), vec![(1, low())])),
+        each(
+            live(REQUESTS),
+            aff(
+                lin(LONGEST, vec![]),
+                vec![(-1, len(0)), (PER_PAGE, first(0))],
+            ),
+        ),
+        each(
+            live(REQUESTS),
+            aff(
+                lin(0, vec![]),
+                vec![
+                    (1, word(t.lens, LISTED_AT, 0)),
+                    (-1, len(0)),
+                    (PER_PAGE, first(0)),
+                ],
+            ),
+        ),
+        of_token(
+            vec![],
+            aff(lin(0, vec![]), vec![(1, low()), (-PER_PAGE, first(1))]),
+        ),
+        of_token(vec![], kept(lin(WINDOW - 1, vec![(-1, Dim(0))]), -1)),
+        of_token(
+            vec![aff(lin(-1, vec![]), vec![(1, low())])],
+            kept(lin(1 - WINDOW, vec![(1, Dim(0))]), 1),
+        ),
+    ]
+}
+
+/// [`goes_on`] behind a window: the port has the positions from the first one that the token reads
+/// up to the step, and the argument goes on from there to the token's own.
+fn goes_on_in_window(t: Tables) -> ContractData {
+    let mut k = goes_on(t, from_low(t, up_to_token(t, 1, vec![])));
+    k.events[0].int_pre.extend(window_facts(t));
+    let port = &mut k.inputs[0];
+    port.members = from_low(t, before_the_step(t, 0, vec![]));
+    port.view.bounds[1] = lin(WINDOW, vec![]);
+    let g = &mut port.view.guards;
+    g[2] = from_low(t, before_the_step(t, -1, vec![(-1, Dim(1))]));
+    for (at, k) in [(3, 1), (4, -1)] {
+        g[at].words = vec![
+            (k, word(t.lens, LOW_AT, 0)),
+            (-k * PER_PAGE, word(t.lens, FIRST_AT, 3)),
+        ];
+    }
+    g.push(aff(
+        lin(-1, vec![(-PER_PAGE, Dim(4)), (-1, Dim(5))]),
+        vec![(1, word(t.lens, LISTED_AT, 3))],
+    ));
+    k
+}
+
+/// Member `j` is the position `j` behind the first one that the token reads.
+fn named_from_low(b: &mut BindingData) {
+    let low = word(TABLES[0], LOW_AT, 0);
+    b.inputs[0].index.words = vec![(1, low)];
+}
+
+#[test]
+fn an_operand_that_goes_on_through_a_window_shows_the_link() {
+    let k = goes_on_in_window(in_one(TABLES[0]));
+    assert_eq!(own_is_shown(k, named_from_low), [true; 3]);
+}
+
+/// One change of the unit, and what it says.
+type Told = (&'static str, fn(&mut ContractData));
+
+/// Each differs from the honest unit in one thing.
+#[test]
+fn an_operand_that_goes_on_through_another_window_shows_no_link() {
+    let t = in_one(TABLES[0]);
+    let changes: [Told; 12] = [
+        ("the first position not taken away", |k| {
+            k.inputs[0].members.words.pop();
+        }),
+        ("the request's first token twice", |k| {
+            k.inputs[0].members.words[2].0 = 2
+        }),
+        ("the first position of the token before, in the port", |k| {
+            k.inputs[0].members.words[3].1.index.constant -= 1
+        }),
+        ("the first position of the token before, in both", |k| {
+            k.inputs[0].members.words[3].1.index.constant -= 1;
+            count_of_all(k).words[2].1.index.constant -= 1;
+        }),
+        (
+            "the first position of the token before, in the guard",
+            |k| k.inputs[0].view.guards[2].words[3].1.index.constant -= 1,
+        ),
+        ("the first position not taken away in the guard", |k| {
+            k.inputs[0].view.guards[2].words.pop();
+        }),
+        ("the first position not taken away in either", |k| {
+            k.inputs[0].members.words.pop();
+            k.inputs[0].view.guards[2].words.pop();
+        }),
+        ("one member less", |k| count_of_all(k).linear.constant = 0),
+        ("one member more", |k| count_of_all(k).linear.constant = 2),
+        ("the first position not in the count", |k| {
+            count_of_all(k).words.pop();
+        }),
+        ("a window that moved and is not full", |k| {
+            k.events[0].int_pre.pop();
+        }),
+        ("the port alone", |k| {
+            k.body[0].args = vec![OperandData::Input(0)]
+        }),
+    ];
+    for (what, change) in changes {
+        let mut k = goes_on_in_window(t);
+        change(&mut k);
+        assert_eq!(own_is_shown(k, named_from_low), [false; 3], "{what}");
+    }
+    let k = || goes_on_in_window(t);
+    assert_eq!(
+        own_is_shown(k(), |_| ()),
+        [false; 3],
+        "the member's number alone"
+    );
+    let before: fn(&mut BindingData) = |b| {
+        named_from_low(b);
+        b.inputs[0].index.words[0].1.index.constant -= 1;
+    };
+    assert_eq!(
+        own_is_shown(k(), before),
+        [false; 3],
+        "the name of the token before"
+    );
+}
+
+/// The first of the host's words for how many positions of its window a token has from before the
+/// step: none, where the window begins in the step.
+const HAD_AT: i64 = 40;
+
+/// [`goes_on_in_window`] whose port counts by the host's word.
+fn goes_on_past_window(t: Tables) -> ContractData {
+    let mut k = goes_on_in_window(t);
+    k.inputs[0].members = aff(lin(0, vec![]), vec![(1, word(t.lens, HAD_AT, 0))]);
+    k
+}
+
+/// The operand's count is held against the port's guard, whatever the port counts by.
+#[test]
+fn an_operand_goes_on_from_a_port_that_counts_by_the_hosts_word() {
+    let t = in_one(TABLES[0]);
+    assert_eq!(
+        own_is_shown(goes_on_past_window(t), named_from_low),
+        [true; 3]
+    );
+    let changes: [Told; 8] = [
+        ("the word twice", |k| k.inputs[0].members.words[0].0 = 2),
+        ("one more than the word", |k| {
+            k.inputs[0].members.linear.constant = 1
+        }),
+        ("the word and the token's number", |k| {
+            k.inputs[0].members.linear.terms = vec![(1, Dim(0))]
+        }),
+        ("no word", |k| k.inputs[0].members.words.clear()),
+        (
+            "the first position of the token before, in the guard",
+            |k| k.inputs[0].view.guards[2].words[3].1.index.constant -= 1,
+        ),
+        ("a guard that ends at the token", |k| {
+            k.inputs[0].view.guards[2]
+                .linear
+                .terms
+                .insert(0, (1, Dim(0)));
+            k.inputs[0].view.guards[2].words.remove(2);
+        }),
+        ("one member less", |k| count_of_all(k).linear.constant = 0),
+        ("the operand counts by the word too", |k| {
+            *count_of_all(k) = k.inputs[0].members.clone()
+        }),
+    ];
+    for (what, change) in changes {
+        let mut k = goes_on_past_window(t);
+        change(&mut k);
+        assert_eq!(own_is_shown(k, named_from_low), [false; 3], "{what}");
+    }
+}
+
+/// The count of the operand that goes on.
+fn count_of_all(k: &mut ContractData) -> &mut AffineData {
+    match &mut k.body[0].args[0] {
+        OperandData::Extended { count, .. } => count,
+        _ => unreachable!("the argument goes on from the port"),
     }
 }

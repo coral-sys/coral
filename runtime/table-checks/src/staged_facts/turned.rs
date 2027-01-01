@@ -387,38 +387,43 @@ fn names_dim(l: &LinearData, d: u64) -> bool {
     false
 }
 
-/// Whether a guard loads a word whose index names coordinate `d`.
-fn loads_by(gs: &[AffineData], d: u64) -> bool {
+/// Whether guard `g` loads a word whose index names coordinate `d`.
+fn loads_by(g: &AffineData, d: u64) -> bool {
+    let mut j: usize = 0;
+    while j < g.words.len()
+        decreases g.words@.len() - j,
+    {
+        if names_dim(&g.words[j].1.index, d) {
+            return true;
+        }
+        j += 1;
+    }
+    false
+}
+
+/// Whether some guard bounds coordinate `d` by words that go by the other one, `by`, alone.
+fn bounds_by(gs: &[AffineData], d: u64, by: u64) -> bool {
     let mut i: usize = 0;
     while i < gs.len()
         decreases gs@.len() - i,
     {
-        let ws = &gs[i].words;
-        let mut j: usize = 0;
-        while j < ws.len()
-            decreases ws@.len() - j,
-        {
-            if names_dim(&ws[j].1.index, d) {
-                return true;
-            }
-            j += 1;
+        if names_dim(&gs[i].linear, d) && loads_by(&gs[i], by) && !loads_by(&gs[i], d) {
+            return true;
         }
         i += 1;
     }
     false
 }
 
-/// Whether exchanging the coordinates helps: some guard loads a word by the last coordinate, none
-/// by the first, and no bound names a coordinate. Then the guards narrow the first coordinate and
-/// not the last.
+/// Whether exchanging the coordinates helps: a guard bounds the first coordinate by words that go
+/// by the last one, none bounds the last one so, and no bound names a coordinate. Then the guards
+/// narrow the first coordinate and not the last.
 fn gains(bs: &[LinearData], gs: &[AffineData]) -> (r: bool)
     ensures
         r ==> bs@.len() == 2,
 {
-    bs.len() == 2 && loads_by(gs, 1) && !loads_by(gs, 0) && !names_dim(&bs[0], 0) && !names_dim(
-        &bs[0],
-        1,
-    ) && !names_dim(&bs[1], 0) && !names_dim(&bs[1], 1)
+    bs.len() == 2 && bounds_by(gs, 0, 1) && !bounds_by(gs, 1, 0) && !names_dim(&bs[0], 0)
+        && !names_dim(&bs[0], 1) && !names_dim(&bs[1], 0) && !names_dim(&bs[1], 1)
 }
 
 // ---------------------------------------------------------------- Making it

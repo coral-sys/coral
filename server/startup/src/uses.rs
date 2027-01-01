@@ -4,7 +4,7 @@
 use coral_plan_schema::data::{DeploymentWire, DeviceKindWire, LinearWire, PlanWire, VarWire};
 use coral_plan_schema::ids::BufferIxWire;
 use coral_plan_schema::planned::{
-    fact_buffers, BufferContent, PagedStore, PlanPurpose, PlanUse, PlanUses,
+    fact_buffers, BufferContent, PagedStore, PlanPurpose, PlanUse, PlanUses, StepLimits,
 };
 use coral_server_worker::wire::PlanLimits;
 use std::collections::{BTreeMap, BTreeSet};
@@ -130,6 +130,40 @@ fn limits_of(u: &PlanUse, auxiliary: bool) -> Option<PlanLimits> {
 /// that read an auxiliary input.
 pub fn sizes(uses: &PlanUses) -> Vec<Option<PlanLimits>> {
     uses.plans.iter().map(|u| limits_of(u, false)).collect()
+}
+
+/// **Each plan that has a greedy twin, and that twin**, for a target whose step plans come in
+/// twins: two that take the very same batches, first the one that takes any request, behind it the
+/// one for steps whose every token is the likeliest. Nothing in the plans' words says which is
+/// which, so a target's test has to hold its order. With the two the wrong way round the session
+/// refuses who draws, by what the greedy plan's contract asks of the settings, and no wrong token
+/// comes of it. Steps that read an auxiliary input come in twins of their own.
+///
+/// # Errors
+/// A plan of steps that is alone, or a third one, with the same limits.
+pub(crate) fn greedy_twins(uses: &PlanUses) -> Result<Vec<(u32, u32)>, String> {
+    let mut alike: Vec<((bool, StepLimits), Vec<u32>)> = vec![];
+    for (q, u) in (0..).zip(&uses.plans) {
+        let of = match u.purpose {
+            PlanPurpose::Steps(l) => (false, l),
+            PlanPurpose::StepsWithAuxiliaryInput(l) => (true, l),
+            _ => continue,
+        };
+        match alike.iter_mut().find(|(had, _)| *had == of) {
+            Some((_, plans)) => plans.push(q),
+            None => alike.push((of, vec![q])),
+        }
+    }
+    let twins = alike.into_iter().map(|((_, l), plans)| match plans[..] {
+        [any, greedy] => Ok((any, greedy)),
+        _ => Err(format!(
+            "the target's plans come in twins, and there are {} for steps of {} requests and {} tokens: plans {plans:?}",
+            plans.len(),
+            l.requests,
+            l.steps
+        )),
+    });
+    twins.collect()
 }
 
 /// The same for the plans whose steps read an auxiliary input.

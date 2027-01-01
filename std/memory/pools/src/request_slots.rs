@@ -669,13 +669,14 @@ impl Stores {
             s.names_none(),
     {
         let none: [u32; 0] = [];
-        Stores::with_reserved_pages(pages, &none, request_slots, most, units)
+        Stores::with_reserved_pages(pages, &none, &none, request_slots, most, units)
     }
 
     /// Stores with the given numbers of pages. The first ones of each store, as many as
     /// `reserved_pages_by_store` says, are given to no request; a store that it does not name has
-    /// none. There are `request_slots` empty request slots, with room for `most` pages in each
-    /// store.
+    /// none. The memory of each store is in as many equal parts as `parts_by_store` says, and pages
+    /// are given out from each in turn; a store that it does not name is one part. There are
+    /// `request_slots` empty request slots, with room for `most` pages in each store.
     ///
     /// `units`, if the model keeps states: how many units there are, how many steps a batched
     /// request may have that may not all count, and how many such steps the batched requests of one
@@ -683,6 +684,7 @@ impl Stores {
     pub fn with_reserved_pages(
         pages: &[u32],
         reserved_pages_by_store: &[u32],
+        parts_by_store: &[u32],
         request_slots: usize,
         most: usize,
         units: Option<(usize, usize, usize)>,
@@ -771,11 +773,17 @@ impl Stores {
             } else {
                 0
             };
+            let parts = if e < parts_by_store.len() {
+                parts_by_store[e]
+            } else {
+                1
+            };
             assert(reserved_pages_of(reserved_pages_by_store@, e as int) <= pages@[e as int]);
             stores.push(
                 RequestSlotStore::new(
                     pages[e],
                     reserved_pages,
+                    parts,
                     request_slots,
                     most,
                     Ghost(e as int),

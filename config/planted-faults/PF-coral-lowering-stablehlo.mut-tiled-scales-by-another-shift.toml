@@ -1,0 +1,8 @@
+# Control: the scales of V4's experts are said to be held where the operator takes them by another shift. Verus refuses lemma_scales_are_held.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-scales-by-another-shift"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_call.rs::lemma_scales_are_held"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-scales-by-another-shift".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_call.rs"
+fn = "lemma_scales_are_held"
+replace = 'words[12] == 0 && words[13] == 117,'
+with = 'words[12] == 0 && words[13] == 130,'

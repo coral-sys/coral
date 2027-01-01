@@ -1,0 +1,8 @@
+# Control: a row that ends a block is named by the row behind it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-closing-row-behind"]
+site = "runtime/table-checks/src/staged_facts/kept_block/entries.rs::find_entry_row"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-closing-row-behind".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/entries.rs"
+fn = "find_entry_row"
+replace = 'next * k as u64 - 1 - old as u64'
+with = 'next * k as u64 - old as u64'

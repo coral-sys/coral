@@ -1,0 +1,8 @@
+# Control: a number may be as large as the table has rows. Verus refuses that it names one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-row-behind-the-table"]
+site = "std/lowerings/stablehlo/src/checked/named.rs::says"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-row-behind-the-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/named.rs"
+fn = "says"
+replace = '(l.constant as u64) < rows)'
+with = '(l.constant as u64) <= rows)'

@@ -1,0 +1,12 @@
+# Control: A copy to a chip that failed is taken as arrived.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-failed-copy-has-come"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::copies_over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-failed-copy-has-come".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "copies_over"
+replace = '''
+                Err(why) => return Err(OwnerEnd::CopyFailed { array: held.first_asked(), why }),
+'''
+with = '''
+                Err(_) => {},
+'''

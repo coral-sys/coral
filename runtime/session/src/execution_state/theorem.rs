@@ -21,7 +21,8 @@
 //!
 //! | Lemma called by name | Where | What it gives here |
 //! | --- | --- | --- |
-//! | `steps_took::lemma_steps_serve` | B | the request map and the rule's leaves of the cut run (`rule_requests_ok`), `other_leaves_fit` |
+//! | `steps_took::lemma_steps_serve` | B | the request map and the rule's leaves of the cut run as it is read (`rule_requests_ok`) |
+//! | `steps_took::lemma_steps_leaves` | B | `other_leaves_fit` |
 //! | `serves::lemma_physical_sets` | the join | `unfinished_physical`, before anything is known of a value |
 //! | `request_inputs::lemma_table_by_runs` | a request computed again | the table, a later run's row by its request's (`lemma_table_right`) |
 //! | `serves::lemma_session_serves` | the join | by `theorem_e2e`, the reference link and the checkpoint |
@@ -39,6 +40,7 @@ pub mod by_model;
 pub mod fault_attribution;
 pub mod retained;
 mod rows_shown;
+mod seen_shown;
 mod shown;
 
 #[cfg(verus_keep_ghost)]
@@ -136,7 +138,13 @@ use coral_runtime_plugin::plugin::request_map::resumption::{
     later_right,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::steps_took::{lemma_steps_serve, steps_right};
+use coral_runtime_execution::session::steps_took::{lemma_steps_leaves, lemma_steps_serve, steps_right};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::read_requests::reads_tokens_so;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::TokenSources;
+#[cfg(verus_keep_ghost)]
+use coral_theorems::serving::seen_rule::{seen_of, unfed_depths};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::{
     readouts::emit::outputs_right,
@@ -160,6 +168,10 @@ use coral_spec::serving::any_relation::claimed_by_any;
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::release_claim;
 use coral_spec::execution::session::PinnedFiles;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::session::run_of;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::startup_gives::sem_of;
 use coral_spec::serving::request::ReqId;
 use coral_spec::execution::plan_verifier::Deployment;
 #[cfg(verus_keep_ghost)]
@@ -237,8 +249,9 @@ pub(in crate::execution_state) proof fn lemma_session_physical<
     reveal(e2e_physical);
 }
 
-/// **The requests of the cut run are placed right**, by the engine's `lemma_steps_serve`: it takes
-/// no trust assumption about the world.
+/// **The requests of the cut run are placed right in the run as it is read**, by the engine's
+/// `lemma_steps_serve`: it takes no trust assumption about the world. `a` is where the steps of the
+/// rule take a token on the device, and `reads_tokens_so` what the session keeps of such steps.
 proof fn lemma_session_requests<
     'a,
     P: PageReusePolicy,
@@ -248,13 +261,18 @@ proof fn lemma_session_requests<
     B: Backend,
     K: HostKernel<B>,
     W,
->(s: ExecutionState<'a, P, L, R, F, B, K, W>, w: Served, k: nat, ck: Checkpoint<F>)
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, w: Served, k: nat, ck: Checkpoint<F>, a: TokenSources)
     requires
         read_at(s, w, k),
         startup_facts(s, ck),
+        reads_tokens_so(s.handle.steps(), w, s.links(), k, a),
+        s.links().feed is Some ==> unfed_depths(
+            a,
+            rule_place::<L::Ops, R>(s.path.startup().step_rule()),
+            rule_request::<L::Ops, R>(s.path.startup().step_rule()),
+        ),
     ensures
-        rule_requests_ok(cut_served(w, k), s.path.startup().step_rule()),
-        coral_runtime_execution::session::input_ingress::other_leaves_fit(w.d, w.r, s.links()),
+        rule_requests_ok(seen_of(cut_served(w, k), a), s.path.startup().step_rule()),
 {
     let (o, v) = (s.path.startup(), s.path.startup().served());
     lemma_session_lines::<P, L, R, F, B, K, W>(s, w, k, ck);
@@ -281,13 +299,46 @@ proof fn lemma_session_requests<
         reveal(steps_right);
     }
     lemma_cut_whole(s.handle.steps(), w.r, k);
-    lemma_steps_serve::<L::Ops, R>(
+    lemma_steps_serve::<L::Ops, R>(s.handle.steps(), w, v.pe(), o.step_rule(), k, a);
+}
+
+/// **Every other leaf that the run took in has its length**, from what the session keeps of its
+/// steps.
+proof fn lemma_session_leaves<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, w: Served, k: nat, ck: Checkpoint<F>)
+    requires
+        read_at(s, w, k),
+        startup_facts(s, ck),
+    ensures
+        coral_runtime_execution::session::input_ingress::other_leaves_fit(w.d, w.r, s.links()),
+{
+    let (o, v) = (s.path.startup(), s.path.startup().served());
+    lemma_session_lines::<P, L, R, F, B, K, W>(s, w, k, ck);
+    lemma_leaves_ground::<P, L, R, F, B, K, W>(s, w, k, ck);
+    reveal(startup_facts);
+    assert(requests_right(s.handle.steps(), w, o.step_rule())) by {
+        reveal(ExecutionState::run_holds);
+    }
+    reveal(requests_right);
+    assert(s.handle.inv()) by {
+        reveal(ExecutionState::state_holds);
+        reveal(engine_right);
+    }
+    s.handle.lemma_steps();
+    lemma_steps_leaves::<L::Ops, R>(
         s.handle.steps(),
         w,
         v.pe(),
         o.step_rule(),
         o.opened_from().row_shape,
-        k,
     );
 }
 
@@ -319,7 +370,7 @@ pub(in crate::execution_state) proof fn lemma_session_values_facts<
     lemma_record_inputs_right::<P, L, R, F, B, K, W>(s, w, k, ck);
     lemma_host_values_right::<P, L, R, F, B, K, W>(s, w, k, ck);
     lemma_backed_lines::<P, L, R, F, B, K, W>(s, w, k, ck);
-    lemma_session_requests::<P, L, R, F, B, K, W>(s, w, k, ck);
+    lemma_session_leaves::<P, L, R, F, B, K, W>(s, w, k, ck);
     assert(open_serving(h, w.d, w.r, k)) by {
         reveal(open_serving);
     }
@@ -921,6 +972,36 @@ pub(in crate::execution_state) proof fn lemma_emitter_kept<
         s.handle.steps().schema(),
         s.stitched(w),
     );
+}
+
+/// **What the session shows of each run that its trace can be** (`shown`), and what the operators
+/// and the number formats of the trace mean: for a proof beside this module.
+pub(in crate::execution_state) proof fn lemma_each_run_shown<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W: Send + Sync,
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, pins: PinnedFiles)
+    requires
+        s.holds(),
+        startup_facts(s, checkpoint_of(s)),
+    ensures
+        s.trace(pins).opened.d == s.path.startup().served().d(),
+        s.trace(pins).opened.sem == sem_of(s.path.startup().served().pe()),
+        forall|w: Served| #[trigger]
+            run_of(s.trace(pins), w) ==> coral_spec::claim::shown(s.trace(pins), w),
+{
+    shown::lemma_meanings_opened(s, pins);
+    assert forall|w: Served| #[trigger] run_of(s.trace(pins), w) implies coral_spec::claim::shown(
+        s.trace(pins),
+        w,
+    ) by {
+        shown::lemma_shown(s, pins, w);
+    }
 }
 
 /// What verified startup gives, of the session's own startup and checkpoint: for a method that

@@ -17,6 +17,16 @@ use vstd::prelude::*;
 
 verus! {
 
+/// Line `b` is line `a`, or what `a` did not say of the tokens is filled in.
+// verus-lint: allow(no-new-open-spec): the last part of [`Lineage::is_later_lineage_of`], by name
+pub open spec fn line_filled_in(a: StepLine, b: StepLine) -> bool {
+    if a.took is Some {
+        b == a
+    } else {
+        b == (StepLine { token: b.token, took: b.took, ..a })
+    }
+}
+
 impl Lineage {
     /// The record says that the chain of step `n` took in exactly `token_ids`, a whole number of
     /// input tokens.
@@ -140,12 +150,43 @@ impl Lineage {
     }
 
     /// **The run went on from `old`**: it is the same run over the same graph, with every step that
-    /// it had and all that the record said of each.
+    /// it had, and each line that said what its step's chain took in is as it was. A line that did
+    /// not say it may be filled in: its step took a token on the GPU, and the host has read it
+    /// since ([`Lineage::outputs_read`], [`Lineage::learn`]). All else of that line is as it was,
+    /// so it is still the line of that request.
     #[verifier::opaque]
     pub open spec fn is_later_lineage_of(self, old: Lineage) -> bool {
         &&& self.name() == old.name() && self.schema() == old.schema()
         &&& old.step_graph().steps.is_prefix_of(self.step_graph().steps)
-            && old.known_requests().steps.is_prefix_of(self.known_requests().steps)
+            && old.known_requests().steps.len() <= self.known_requests().steps.len()
+        &&& forall|n: int|
+            0 <= n < old.known_requests().steps.len() ==> line_filled_in(
+                #[trigger] old.known_requests().steps[n],
+                self.known_requests().steps[n],
+            )
+    }
+
+    /// A run that went on twice, one after the other, went on.
+    pub proof fn lemma_went_on_twice(first: Lineage, old: Lineage, new: Lineage)
+        requires
+            old.is_later_lineage_of(first) && new.is_later_lineage_of(old),
+        ensures
+            new.is_later_lineage_of(first),
+    {
+        reveal(Lineage::is_later_lineage_of);
+        lemma_prefix_trans(
+            first.step_graph().steps,
+            old.step_graph().steps,
+            new.step_graph().steps,
+        );
+        let (a, b, c) = (
+            first.known_requests().steps,
+            old.known_requests().steps,
+            new.known_requests().steps,
+        );
+        assert forall|n: int| 0 <= n < a.len() implies line_filled_in(#[trigger] a[n], c[n]) by {
+            assert(line_filled_in(b[n], c[n]));
+        }
     }
 
     /// A run went on from itself.
@@ -181,7 +222,6 @@ impl Lineage {
         ensures
             new.is_later_lineage_of(first),
     {
-        reveal(Lineage::is_later_lineage_of);
         lemma_push_all_lines(
             old.known_requests(),
             old.step_graph_after(l),
@@ -189,7 +229,7 @@ impl Lineage {
             old.news(l),
         );
         Lineage::lemma_linked_grows(old, new, l, o);
-        assert(old.known_requests().steps.is_prefix_of(new.known_requests().steps));
+        Lineage::lemma_went_on_grown(first, old, new);
     }
 
     /// What the record said of a step, it still says after the run went on.
@@ -200,7 +240,10 @@ impl Lineage {
             new.says(n, token_ids),
     {
         reveal(Lineage::is_later_lineage_of);
-        assert(new.known_requests().steps[n as int] == old.known_requests().steps[n as int]);
+        assert(line_filled_in(
+            old.known_requests().steps[n as int],
+            new.known_requests().steps[n as int],
+        ));
     }
 
     /// What the record said of a step, it still says after every move that writes no line: a step

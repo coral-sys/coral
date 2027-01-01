@@ -1,0 +1,8 @@
+# Control: a row may read one position more than the window has. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-one-longer"]
+site = "plan/devices/src/declared/goes_on_step.rs::Step::lemma_window_left"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-one-longer".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "window_left"
+replace = 'number(s.window - 1)'
+with = 'number(s.window)'

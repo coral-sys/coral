@@ -1,0 +1,8 @@
+# Control: A range may lie in a piece that one has which must be alone.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-one-may-lie-where-another-is-alone"]
+site = "std/backends/compiled-ranges/src/launch.rs::LaunchRanges::put"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-one-may-lie-where-another-is-alone".edit]]
+file = "std/backends/compiled-ranges/src/launch.rs"
+fn = "put"
+replace = 'Mark::Alone => false,'
+with = 'Mark::Alone => true,'

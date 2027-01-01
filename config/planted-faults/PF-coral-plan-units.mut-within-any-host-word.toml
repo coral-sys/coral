@@ -1,0 +1,8 @@
+# Control: the host's word that counts a port's rows may be any word, with no fact of what it is (expected refusal: check_counted).
+[planted_features.expect."PF-coral-plan-units.mut-within-any-host-word"]
+site = "plan/units/src/operands_within.rs::check_counted"
+[[planted_features.expect."PF-coral-plan-units.mut-within-any-host-word".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_counted"
+replace = 'check_word_said(k, p, steps) && '
+with = ''

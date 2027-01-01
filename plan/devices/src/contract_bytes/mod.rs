@@ -325,6 +325,11 @@ pub closed spec fn tree_event(e: EventData) -> KeyTree {
     )
 }
 
+pub closed spec fn tree_own_items(o: OwnItemsData) -> KeyTree {
+    let OwnItemsData { last, every } = o;
+    KeyTree::Node(seq![tree_affine(last), KeyTree::Number(every)])
+}
+
 pub closed spec fn tree_operand(o: OperandData) -> KeyTree {
     match o {
         OperandData::Input(p) => KeyTree::Node(seq![KeyTree::Number(0), KeyTree::Number(p)]),
@@ -335,6 +340,15 @@ pub closed spec fn tree_operand(o: OperandData) -> KeyTree {
                 KeyTree::Number(init),
                 KeyTree::Number(body),
                 tree_affine(cont),
+            ],
+        ),
+        OperandData::Extended { init, body, count, own } => KeyTree::Node(
+            seq![
+                KeyTree::Number(3),
+                KeyTree::Number(init),
+                KeyTree::Number(body),
+                tree_affine(count),
+                tree_own_items(own),
             ],
         ),
     }

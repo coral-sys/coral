@@ -1,0 +1,8 @@
+# Control: each number of the run is repeated where it stands, not the run as a whole. Verus refuses repeat_slice.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-repeat-slice-each-number-again"]
+site = "std/lowerings/stablehlo/src/emit/dense/moves.rs::repeat_slice"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-repeat-slice-each-number-again".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "repeat_slice"
+replace = 'let all = b.broadcast(part, &[rows, copies, length], &[0, 2])?;'
+with = 'let all = b.broadcast(part, &[rows, length, copies], &[0, 1])?;'

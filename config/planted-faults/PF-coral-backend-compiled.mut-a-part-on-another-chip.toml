@@ -1,0 +1,12 @@
+# Control: The part of an array is made on the first chip.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-part-on-another-chip"]
+site = "std/backends/compiled/src/seam/memory/launch/fresh.rs::fill"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-part-on-another-chip".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/fresh.rs"
+fn = "fill"
+replace = '''
+        let answer = owner.declare(chip, of);
+'''
+with = '''
+        let answer = owner.declare(0, of);
+'''

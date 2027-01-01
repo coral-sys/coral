@@ -1,0 +1,8 @@
+# Control: an engine need not show whose token a step took on the device; lemma_run_serves must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-feed-unsaid"]
+site = "core/theorems/src/end_to_end/release_claim.rs::lemma_run_serves"
+[[planted_features.expect."PF-coral-theorems.mut-release-feed-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "shown"
+replace = '&&& fed_by_own_steps(t, w)'
+with = '&&& true'

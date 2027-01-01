@@ -1,0 +1,579 @@
+# Provenance of the pinned texts in calls/. JAX and Pallas wrote each out of the kernel that its entry names, by `python -m tpubuild.lower` (tools/tpubuild), and its digest is pinned, so the origin
+# stands here and not in the text. Copyright Google LLC, 2025 and 2026, as the heads of upstream's files say. A text that is not listed (scaled sums, experts) has a body of Coral's alone.
+# tools/tpubuild/tests/test_provenance.py holds this list to the folder.
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r1024q256m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r1024q32m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r128q128m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r2048q256m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r2048q32m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r256q256m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r32q32m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r512q256m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r512q32m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_part_h16n128e64l512v128_c256r64q64m512p20480x8_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "a body of Coral's own (tools/tpubuild/kernels/latent_part/kernel.py); it keeps v1's arithmetic and its order of loads, waits and stores"
+
+[[file]]
+path = "calls/attend_latent_read_h2n128e64l512v128_c128r32q32m1024p5120_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/latent/kernel.py), with two products by the operator's weight around it"
+
+[[file]]
+path = "calls/attend_latent_read_h2n128e64l512v128_c128r512q32m1024p5120_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/latent/kernel.py), with two products by the operator's weight around it"
+
+[[file]]
+path = "calls/attend_paged_h4g1d128_c256r1024q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g1d128_c256r2048q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g1d128_c256r512q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r1024q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r128q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r128q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r256q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r256q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r512q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h2g1d256_c128r32q32m64p1536_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h2g1d256_c128r32q32m64p2048_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h2g1d256_c128r512q32m64p1536_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h2g1d256_c128r512q32m64p2048_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c128r32q32m64p2048_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c128r512q32m64p2048_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r1024q256m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r1024q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r128q128m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r2048q256m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r2048q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r256q256m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r256q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r32q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r512q256m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r512q32m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g1d128_c256r64q64m512p6400_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r1024q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r1024q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r128q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r128q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r128q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r256q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r256q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r256q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r32q32m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r32q32m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r32q32m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r512q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r512q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r64q64m1024p11264s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r64q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h4g2d128_c128r64q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h8g1d256_c128r32q32m64p1024_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_paged_read_h8g1d256_c128r512q32m64p1024_bf16_v5e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_runs_read_h4g2d128_c128r1024q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_runs_read_h4g2d128_c128r1024q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_runs_read_h4g2d128_c128r512q64m1024p6144s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"
+
+[[file]]
+path = "calls/attend_runs_read_h4g2d128_c128r512q64m32p1408w1024s168_bf16_v6e.mlir"
+kind = "ported"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+changes = "the kernel's body as JAX and Pallas write it for these sizes, called from Coral's tables (tools/tpubuild/kernels/attention/kernel.py): the pages are whole numbers and are cast inside the body"

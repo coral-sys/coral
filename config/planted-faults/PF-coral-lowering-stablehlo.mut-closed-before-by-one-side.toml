@@ -1,0 +1,8 @@
+# Control: of the blocks before the step the one side is asked twice and the other never. Verus refuses asks_closed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-before-by-one-side"]
+site = "std/lowerings/stablehlo/src/checked/closed.rs::asks_closed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-before-by-one-side".edit]]
+file = "std/lowerings/stablehlo/src/checked/closed.rs"
+fn = "asks_closed"
+replace = 'if !asks_line(facts, requests, before_fact(t, c, true)) {'
+with = 'if !asks_line(facts, requests, before_fact(t, c, false)) {'

@@ -1,0 +1,17 @@
+# Control: A result that comes back in place of an argument that the program does not have is taken.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-back-to-none"]
+site = "std/backends/compiled/src/start_check.rs::wrong_in_place"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-back-to-none".edit]]
+file = "std/backends/compiled/src/start_check.rs"
+fn = "wrong_in_place"
+replace = '''
+if place >= program.takes.len() {
+                return Some(InPlaceWrong::Missing { at, argument });
+            }
+'''
+with = '''
+if place >= program.takes.len() {
+                at += 1;
+                continue;
+            }
+'''

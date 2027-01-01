@@ -1,0 +1,8 @@
+# Control: Bytes that name powers of two are read by any codec of the contract. Verus refuses lemma_powers_before.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-powers-of-any-codec"]
+site = "std/lowerings/stablehlo/src/checked/run_behind.rs::lemma_powers_before"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-powers-of-any-codec".edit]]
+file = "std/lowerings/stablehlo/src/checked/run_behind.rs"
+fn = "is_read"
+replace = 'KeptAs::Power => self.run.array.element is U8 && reads_by('
+with = 'KeptAs::Power => self.run.array.element is U8 || reads_by('

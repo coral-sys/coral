@@ -16,6 +16,7 @@ include = [
   "std/drivers/ffi/**",
   "std/drivers/cuda/**",
   "std/drivers/hip/**",
+  "std/drivers/pjrt/**",
   "std/backends/gpu/src/backend/vendor/raw.rs",
   "std/backends/gpu/src/backend/vendor/raw/comm.rs",
   "std/backends/gpu/src/backend/vendor/raw/launch.rs",
@@ -26,6 +27,7 @@ include = [
   "std/backends/hip/src/vendor/raw.rs",
   "std/kernels/h100-declarations/**",
   "std/kernels/mi210-declarations/**",
+  "std/kernels/tpu-declarations/**",
 ]
 registry = { dir = "trust/assumptions", kind = "md", columns = ["Items", "Function"] }
 baseline = [

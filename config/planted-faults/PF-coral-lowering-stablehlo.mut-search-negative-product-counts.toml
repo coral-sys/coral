@@ -1,0 +1,8 @@
+# Control: of each head the products below 0 count and not those above it. Verus refuses above_none.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-negative-product-counts"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::above_none"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-negative-product-counts".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "above_none"
+replace = 'b.binary(BinaryOperation::Maximum, found, nothing)'
+with = 'b.binary(BinaryOperation::Minimum, found, nothing)'

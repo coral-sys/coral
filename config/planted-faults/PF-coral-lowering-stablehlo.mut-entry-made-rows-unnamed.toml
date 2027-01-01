@@ -1,0 +1,8 @@
+# Control: a made row need not go by the slot of the row that the list names. Verus refuses lemma_stores_the_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-made-rows-unnamed"]
+site = "std/lowerings/stablehlo/src/checked/entry_stores.rs::lemma_stores_the_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-made-rows-unnamed".edit]]
+file = "std/lowerings/stablehlo/src/checked/entry_stores.rs"
+fn = "lemma_stores_the_step"
+replace = '    lemma_goes_by_which(e, (p, rd, k), (f, of), run);'
+with = ''

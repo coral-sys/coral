@@ -1,0 +1,8 @@
+# Control: verified startup opens a deployment whose rule has a feed edge without the two checks of the token; open_by must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-opening-token-unasked"]
+site = "runtime/execution/src/session/startup.rs::open_by"
+[[planted_features.expect."PF-coral-runtime-execution.mut-opening-token-unasked".edit]]
+file = "runtime/execution/src/session/startup.rs"
+fn = "open_by"
+replace = 'check_fed_token::<L, R, I>(&deployment, &links, Ghost(rule), rule_index)?;'
+with = ''

@@ -5,4 +5,4 @@ site = "core/theorems/src/serving/item_isolation.rs::lemma_run_stays"
 file = "core/spec/src/execution/item_isolation.rs"
 fn = "gave_at"
 replace = '&& item_chain_whole('
-with = '&& first_item_of_chain(c, ev.args, entry(ev), i) == i && item_chain_whole('
+with = '&& (forall|h: int| !#[trigger] item_takes_from(c, ev.args, entry(ev), i, h)) && item_chain_whole('

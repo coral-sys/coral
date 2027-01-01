@@ -1,0 +1,15 @@
+# Control: the check reads the bounds of every such format as 0 and 255, so a scale byte of 117 or 130 is taken for a number where the scales' format, 118 to 129, gives none. Verus refuses bounds_of_bytes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounded-by-wider-bounds"]
+site = "std/lowerings/stablehlo/src/checked/ports/bounded.rs::bounds_of_bytes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounded-by-wider-bounds".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/bounded.rs"
+fn = "bounds_of_bytes"
+replace = '''
+    byte_bounds(&asked.codecs[view.codec as usize])
+'''
+with = '''
+    match byte_bounds(&asked.codecs[view.codec as usize]) {
+        Some(_) => Some((0, 255)),
+        None => None,
+    }
+'''

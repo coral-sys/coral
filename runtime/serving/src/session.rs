@@ -78,7 +78,22 @@ impl<
         ensures
             r matches Ok(s) ==> s.whole() && s.opened_for(c) && s.target() == target,
     {
-        Ok(ServingSession { held: Guarded::new(open::<L, R, F, T, K, I, J>(c, target, kernel)?) })
+        Self::open_with::<I, J>(c, None, target, kernel)
+    }
+
+    /// [`open`](Self::open) for a card whose device says what a load takes of the host's memory at
+    /// once: `takes` is compared with what the host has, in place of the load plan's own sum.
+    pub fn open_with<I, J: 'static>(c: OpenConfig, takes: Option<u64>, target: T, kernel: K) -> (r:
+        Result<Self, TargetNotOpened>) where
+        L::Decodes: DecodeAt<L::Ops, R, I>,
+        F: Send + 'static,
+        K: HostKernelIn<T::B, L::Ops, L::Codecs, J>,
+
+        ensures
+            r matches Ok(s) ==> s.whole() && s.opened_for(c) && s.target() == target,
+    {
+        let opened_target = open::<L, R, F, T, K, I, J>(c, takes, target, kernel)?;
+        Ok(ServingSession { held: Guarded::new(opened_target) })
     }
 
     /// **What it was opened with.** `None` after a fault.

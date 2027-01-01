@@ -34,7 +34,8 @@ pub(crate) const LLAMA: Application = Application {
     stand_ins: STAND_INS,
     config: BootConfig {
         world: WorldConfig {
-            gpus: 1,
+            devices: 1,
+            ranks: 1,
             max_pages: Some(21_056),
             page_rows: HEADS_32_8.PAGE as u64,
             max_in_flight_batches: 1,
@@ -66,7 +67,8 @@ pub(crate) const LLAMA: Application = Application {
 
 /// How it runs on two of the cards: each holds the half of a page.
 pub(crate) const ON_TWO: WorldConfig = WorldConfig {
-    gpus: 2,
+    devices: 2,
+    ranks: 2,
     page_rows: HEADS_16_4.PAGE as u64,
     ..LLAMA.config.world
 };

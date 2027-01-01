@@ -1,0 +1,30 @@
+[package]
+name = "coral-backend-compiled-records"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The one place that writes the log of a device that runs compiled programs: an entry only with what the driver was asked, and the end of one only once the driver told of it and of all before it."
+
+[lib]
+name = "coral_backend_compiled_records"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-compiled-model = { path = "../compiled-model", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-runtime-submission = { path = "../../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

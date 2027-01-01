@@ -1,0 +1,8 @@
+# Control: The device reports a target that its chips are not.
+[planted_features.expect."PF-coral-backend-pjrt.mut-chips-target-not-theirs"]
+site = "std/backends/pjrt/src/objects/driver.rs::TpuDriver::target"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-chips-target-not-theirs".edit]]
+file = "std/backends/pjrt/src/objects/driver.rs"
+fn = "TpuDriver::target"
+replace = 'Some(open) => open.target.to_owned(),'
+with = 'Some(_) => "tpu:v6e".to_owned(),'

@@ -1,0 +1,13 @@
+# std/backends/compiled-model (coral-backend-compiled-model): the model of a device that runs compiled programs. Memory as arrays laid over ranges, one program run, and the trace that a history of calls tells. Proofs alone, which the backend of such a device states its invariant with.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/compiled-model"
+dir = "std/backends/compiled-model"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "std/backends/compiled-ranges",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

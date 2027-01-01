@@ -1,0 +1,8 @@
+# Control: the scales of a weight may lie in another buffer than the port's second cell. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-of-another-buffer"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-of-another-buffer".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = ' || view.cells[1].buffer.0 != from.0.0'
+with = ''

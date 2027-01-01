@@ -1,0 +1,8 @@
+# Control: The smaller of two is that of the constant and itself, and the clamp's operand is read by nobody. Verus refuses lemma_result_of_clamp.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-smaller-of-one-constant"]
+site = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs::lemma_result_of_clamp"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-smaller-of-one-constant".edit]]
+file = "std/lowerings/stablehlo/src/meaning/lines.rs"
+fn = "are_clamp_lines"
+replace = 'Operation::Binary(BinaryOperation::Minimum), seq![Val(0), Val(1)], of)'
+with = 'Operation::Binary(BinaryOperation::Minimum), seq![Val(1), Val(1)], of)'

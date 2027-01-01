@@ -1,0 +1,8 @@
+# Control: Nobody asks on which chip a result lies.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-results-chips-unasked"]
+site = "std/backends/compiled-fit/src/chips.rs::check_chips"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-results-chips-unasked".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "check_chips"
+replace = 'if !check_comes_out(w, l, c, &ports.chips, &made, &c.outputs[o], r) {'
+with = 'if false && !check_comes_out(w, l, c, &ports.chips, &made, &c.outputs[o], r) {'

@@ -521,7 +521,7 @@ pub closed spec fn none_spoiled(es: Seq<EventData>, buffers: Seq<BufferSaid>, of
 
 /// The text says of the buffer, GPU `q`'s as any other's, that it is only read.
 spec fn is_read_only(b: BufferSaid, q: int) -> bool {
-    b.buffer.usage is Read || b.buffer.usage is Fact
+    b.buffer.usage is Read || b.buffer.usage is Fact || b.buffer.usage is Idle
 }
 
 /// Computes `none_spoiled`.
@@ -547,7 +547,7 @@ pub(crate) fn check_spoiled(events: &Vec<EventData>, buffers: &Vec<BufferSaid>, 
             Some(n) => n,
             None => return Err("the contract has more buffers than numbers"),
         };
-        let read_only = matches!(buffers[p].buffer.usage, Usage::Read | Usage::Fact);
+        let read_only = matches!(buffers[p].buffer.usage, Usage::Read | Usage::Fact | Usage::Idle);
         for q in 0..of
             invariant
                 p < buffers@.len() && at == p * of && at + of <= u64::MAX,
@@ -671,13 +671,13 @@ pub fn check_read(events: &Vec<EventData>, inputs: &Vec<PortData>) -> (r: Result
 }
 
 /// The launches read buffer `b` as its use says: one that nobody reads is read by none (`unread`),
-/// and scratch by one at least.
+/// and scratch, and one that a launch takes for nothing, by one at least.
 #[verifier::opaque]
 pub closed spec fn is_read_as(es: Seq<EventData>, b: u64, usage: Usage, unread: bool) -> bool {
     if unread {
         usage is Unread ==> !is_read(es, b)
     } else {
-        usage is Scratch ==> is_read(es, b)
+        usage is Scratch || usage is Idle ==> is_read(es, b)
     }
 }
 
@@ -697,7 +697,8 @@ spec fn are_read_as(
             ==> is_read_as(es, (p * of + q) as u64, buffers[p].buffer.usage, unread)
 }
 
-/// **A buffer that nobody reads, by the text, is read by no launch, and scratch by one at least.**
+/// **A buffer that nobody reads, by the text, is read by no launch, and scratch, and one that is
+/// taken for nothing, by one at least.**
 pub closed spec fn all_read_as(
     es: Seq<EventData>,
     buffers: Seq<BufferSaid>,
@@ -731,6 +732,9 @@ pub fn check_use(events: &Vec<EventData>, b: u64, usage: Usage, unread: bool) ->
     }
     if !unread && matches!(usage, Usage::Scratch) && !reads_it(events, b) {
         return Err("no launch reads a buffer that is scratch");
+    }
+    if !unread && matches!(usage, Usage::Idle) && !reads_it(events, b) {
+        return Err("no launch takes a buffer that is said to be taken for nothing: `Idle!`");
     }
     Ok(())
 }

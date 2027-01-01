@@ -1,0 +1,8 @@
+# Control: a join for some items goes by a list of which each chip may have its own, so a part may be of another closing row. Verus refuses check_join_node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-by-each-chips-list"]
+site = "std/lowerings/stablehlo/src/checked/for_some/joined.rs::check_join_node"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-join-by-each-chips-list".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/joined.rs"
+fn = "check_join_node"
+replace = 'check_one_list(x, s.which)?;'
+with = ''

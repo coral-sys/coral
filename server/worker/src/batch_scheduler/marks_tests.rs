@@ -153,6 +153,8 @@ struct Made {
     none: bool,
     /// How many batches may be in flight at once.
     depth: usize,
+    /// Behind a multiple of how many tokens a prompt is cut: where a page ends, or inside one.
+    grain: u32,
     /// Full pages also go into the cache if a batch took one of their tokens, or an earlier one,
     /// directly from the GPU, once the host has it. The engine offers no page of that request from
     /// there on.
@@ -195,6 +197,15 @@ struct Made {
     did: Vec<Did>,
     /// The plan of each batch that went.
     went: Vec<u32>,
+    /// Each piece of a prompt that went: the request, where it began, and its tokens.
+    pieces: Vec<(u64, usize, usize)>,
+    /// The plans that are for greedy requests alone, the requests for which something is drawn,
+    /// and how many batches were refused since one of these was in such a plan.
+    greedy_plans: Vec<u32>,
+    draws: BTreeSet<u64>,
+    drawn_in_twins: usize,
+    /// To whom each batch that went gives a token, behind its plan.
+    gives: Vec<(u32, Vec<u64>)>,
     /// The parts that read a kept state and wrote another one: the request, the place where the
     /// part began, and its steps.
     parted: Vec<(u64, usize, usize)>,
@@ -484,6 +495,7 @@ impl Made {
             cannot: false,
             none: false,
             depth: 1,
+            grain: PAGE as u32,
             keeps_fed: true,
             in_front: 0,
             on_the_way: false,
@@ -502,6 +514,11 @@ impl Made {
             window: None,
             did: vec![],
             went: vec![],
+            pieces: vec![],
+            greedy_plans: vec![],
+            draws: BTreeSet::new(),
+            drawn_in_twins: 0,
+            gives: vec![],
             steps: 0,
             parted: vec![],
             found: BTreeMap::new(),
@@ -544,7 +561,7 @@ impl Made {
                 .max()
                 .expect("a plan of prompts"),
             page: PAGE as u32,
-            grain: PAGE as u32,
+            grain: self.grain,
             steps_per_batch: if self.passes > 0 { 2 } else { 1 },
             pages_at_once: 2,
             token_from_host: true,
@@ -1016,6 +1033,11 @@ impl Executor for Made {
 impl BatchExecutor for Made {
     type ActiveRequests = MadeActiveRequests;
 
+    /// Its batches have room for any split of their rows.
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str> {
+        Ok(vec![])
+    }
+
     fn new_active_requests(
         &self,
         _: usize,
@@ -1186,6 +1208,21 @@ impl BatchExecutor for Made {
                 && size.max_steps >= takes.iter().map(|t| u64::from(*t)).sum(),
             "{size:?} {takes:?}"
         );
+        // As in the engine: the values that a plan asks for are looked at before anything goes.
+        let gives: Vec<u64> = s
+            .order
+            .iter()
+            .zip(takes)
+            .take(running)
+            .filter_map(|(slot, take)| {
+                let o = s.active_requests[slot.index()].as_ref()?;
+                (o.ran + *take as usize >= self.asked[&o.q].tokens()).then_some(o.q)
+            })
+            .collect();
+        if self.greedy_plans.contains(&plan) && gives.iter().any(|q| self.draws.contains(q)) {
+            self.drawn_in_twins += 1;
+            return Err(BatchRefusedWire::Refused(CallRefusalWire::BadBinding));
+        }
         // As in the engine: it reserves the places for the tokens before anything goes, and checks
         // each client for that.
         if let Some((who, times @ 1..)) = self.has_list {
@@ -1205,6 +1242,15 @@ impl BatchExecutor for Made {
             }
         }
         self.went.push(plan);
+        for (slot, take) in s.order.iter().zip(takes).take(running) {
+            let o = s.active_requests[slot.index()]
+                .as_ref()
+                .expect("it has a request slot");
+            if o.ran < self.asked[&o.q].prompt.len() {
+                self.pieces.push((o.q, o.ran, *take as usize));
+            }
+        }
+        self.gives.push((plan, gives));
         let (mut flight, mut uses) = (vec![], BTreeSet::new());
         let mut leave = 0;
         for (request_slot, take) in s.order.iter().zip(takes).take(running) {
@@ -4494,6 +4540,7 @@ fn windowed(steps: u32, kept: u32, pages: usize) -> Made {
         request_slots: 4,
         places: 160,
         ahead: 1,
+        batches: 1,
         steps: 32,
         kept,
     };
@@ -4515,6 +4562,7 @@ fn many_prompts_lack_no_more_than_one_batch_takes() {
         request_slots: 8,
         places: 160,
         ahead: 1,
+        batches: 1,
         steps: 32,
         kept: 24,
     };
@@ -5226,3 +5274,7 @@ mod way;
 mod admission_order;
 #[path = "first_in_line_tests.rs"]
 mod first_in_line;
+#[path = "cut_tests.rs"]
+mod cut;
+#[path = "greedy_tests.rs"]
+mod greedy;

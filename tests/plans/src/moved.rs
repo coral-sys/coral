@@ -34,6 +34,17 @@ fn target(t: &mut TargetData, sum: OnSum<'_>) {
     pin(&mut t.pin, sum);
 }
 
+fn term(o: &mut OperandData, sum: OnSum<'_>) {
+    match o {
+        OperandData::Input(_) | OperandData::Body(_) => (),
+        OperandData::Carry { cont, .. } => sum(cont),
+        OperandData::Extended { count, own, .. } => {
+            sum(count);
+            sum(&mut own.last);
+        }
+    }
+}
+
 fn fact(f: &mut AssertData, at: OnPlace<'_>, sum: OnSum<'_>) {
     match f {
         AssertData::Stores {
@@ -108,16 +119,12 @@ pub fn places(c: &mut ContractData, at: OnPlace<'_>, sum: OnSum<'_>) {
     for b in &mut c.body {
         sum(&mut b.len);
         for a in &mut b.args {
-            if let OperandData::Carry { cont, .. } = a {
-                sum(cont);
-            }
+            term(a, sum);
         }
     }
     for o in &mut c.outputs {
         view(&mut o.view, at, sum);
-        if let OperandData::Carry { cont, .. } = &mut o.source {
-            sum(cont);
-        }
+        term(&mut o.source, sum);
         o.live.iter_mut().for_each(&mut *sum);
         pin(&mut o.pin, sum);
     }

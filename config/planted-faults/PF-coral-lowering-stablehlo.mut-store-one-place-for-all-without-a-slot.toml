@@ -1,0 +1,8 @@
+# Control: Rows without a slot all stay at -1, one place for many. Verus refuses each_its_own.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-place-for-all-without-a-slot"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::each_its_own"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-place-for-all-without-a-slot".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "each_its_own"
+replace = 'b.select(is_none, own, at)?'
+with = 'b.select(is_none, none, at)?'

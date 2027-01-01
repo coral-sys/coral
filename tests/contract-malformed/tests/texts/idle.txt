@@ -1,0 +1,46 @@
+# What a launch takes and needs nothing of: `Idle!`.
+text takes_one_for_nothing with one_build
+pub const IN: Binary = of_(&[ptr_("x"), ptr_("beside1"), ptr_("w")]);
+#[part]
+pub fn p<const W: usize, n: Live<N>>(l: Launch, x: In![i32; n], beside1: Idle![i32; W], w: Out![i32; n]) {
+    requires![at l: 0 <= x[0]];
+    reads![at l: beside1[size(i32) * e][t < 1, e < W]];
+    items![n];
+    let [v] = ports![x];
+    w = op("o/f", [], [v]);
+}
+#[kernel_contract({ binary: IN, W: 8, on: ONE },)]
+pub fn c<const W: usize, rows: Live<N>>(io: p::Buffers<W, rows>) {
+    let l = launch([1], binary { x: &io.x, beside1: &io.beside1, w: &mut io.w });
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/a_value_of_what_is_taken_for_nothing of takes_one_for_nothing
+-     let [v] = ports![x];
++     let v = port![beside1[size(i32) * e][t < n, _ < 1, e < 1] members 1];
+says a value or a fact speaks of a buffer that is taken for nothing
+fault beside/nobody_takes_what_is_taken_for_nothing of takes_one_for_nothing
+-     reads![at l: beside1[size(i32) * e][t < 1, e < W]];
++
+- beside1: &io.beside1
++ beside1: &io.x
+says no launch is given a buffer, and no fact speaks of it
+fault beside/a_launch_writes_what_is_taken_for_nothing of takes_one_for_nothing
+-     items![n];
++     writes![at l: beside1[size(i32) * e][t < 1, e < W]];
++     items![n];
+says a launch writes a buffer that the contract only reads
+fault beside/a_fact_about_what_is_taken_for_nothing of takes_one_for_nothing
+- 0 <= x[0]
++ 0 <= x[0] && 0 <= beside1[0]
+says a value or a fact speaks of a buffer that is taken for nothing
+fault beside/another_array_is_taken_for_nothing of takes_one_for_nothing
+- beside1: Idle![i32; W]
++ pages: Idle![i32; W]
+-     reads![at l: beside1[size(i32) * e][t < 1, e < W]];
++     reads![at l: pages[size(i32) * e][t < 1, e < W]];
+- beside1: &io.beside1
++ beside1: &io.pages
+says only an array beside the last picks may be taken for nothing

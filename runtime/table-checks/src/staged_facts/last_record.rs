@@ -185,9 +185,11 @@ fn write_leaf(
     write_steps(block, spec, values, steps_of_request(last, spec.picked_only), &mut from)
 }
 
-/// Fills `block`, whatever it held, with the block of the request `last`: `w.block_len` bytes, zero
-/// where nothing is written. A refusal gives the block back, and its content is then not to be
-/// used.
+/// Fills `block`, whatever it held, with the block of the request `last`. It writes zeros where no
+/// table says a word; promised is the length alone, and what the block says is the record check's
+/// to find (`check_block`). Who needs that a row without a token reads 0 takes it from the writer
+/// for batches (`leaf_is`, `feed_are`). A refusal gives the block back, and its content is then not
+/// to be used.
 pub(super) fn write_block(
     last: &OneRequestEntry,
     leaves: &LeafInputs<'_>,

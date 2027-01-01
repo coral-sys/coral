@@ -1,0 +1,8 @@
+# Control: a unit that computes something may store a fed output that it only copied; lemma_sources_left must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-copy-beside-a-body"]
+site = "core/theorems/src/execution/run/read_back/left.rs::lemma_sources_left"
+[[planted_features.expect."PF-coral-theorems.mut-seen-copy-beside-a-body".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "sources_apart"
+replace = ''') ==> contract_of(d, q, u).body.len() == 0'''
+with = ''') ==> true'''

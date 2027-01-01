@@ -4,6 +4,7 @@
 //! The settings and tensors of the checkpoint's drafter (`num_nextn_predict_layers`, `dspark_*`,
 //! the tensors `mtp.*`) are not part of this configuration: the drafter proposes tokens and changes
 //! none. [`crate::graph::drafter`] reads them.
+use crate::graph::INDEX_RUN;
 use coral_plan_schema::config::{ConfigReader, ConfigValue, ModelError};
 use coral_plan_schema::rope::yarn_frequencies;
 
@@ -135,6 +136,9 @@ pub struct DeepSeek4Config {
     pub format: u64,
     /// Not in the file: [`WindowReads::AllSteps`] when it is read.
     pub reads: WindowReads,
+    /// Not in the file: the chips that share one program
+    /// ([`DeepSeek4::chips`](crate::graph::DeepSeek4::chips)), and `None` when it is read.
+    pub chips: Option<usize>,
 }
 
 impl DeepSeek4Config {
@@ -156,6 +160,13 @@ impl DeepSeek4Config {
     /// entry: 512 entries of 4 tokens are all entries of a sequence of up to 2,051 tokens.
     pub fn leaves_entries_out(&self, block: u64) -> bool {
         self.max_request_tokens / block > self.index_chosen
+    }
+
+    /// The most entries, each of `block` tokens, that one of `parts` parts of a text has: whole
+    /// runs of the longest text.
+    pub fn places_of_a_part(&self, block: u64, parts: u64) -> u64 {
+        let entries = self.max_request_tokens.div_ceil(block);
+        entries.div_ceil(INDEX_RUN * parts) * INDEX_RUN
     }
 
     /// The configuration that `config` holds.
@@ -248,6 +259,7 @@ impl DeepSeek4Config {
                 None => return Err(ModelError::Missing("torch_dtype".into())),
             },
             reads: WindowReads::AllSteps,
+            chips: None,
         };
         // The authors read a limit of 0 as no limit, and this graph always clamps.
         if c.limit.0 == 0 {

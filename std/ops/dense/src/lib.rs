@@ -40,6 +40,9 @@
 //! | `coral/block-choice` | heads, width, block, chosen, group | queries; a weight a head; codes and scales, one of each a closed block |
 //! | `coral/block-choice-part` | those of `coral/block-choice`, then each, parts, part | those of `coral/block-choice` |
 //! | `coral/choice-of-parts` | parts, chosen | each part's result |
+//! | `coral/block-scores` | heads, width, block, group, run, parts, part, places | those of `coral/block-choice` |
+//! | `coral/entries-of-part` | run, parts, part, places | the codes or the scales of `coral/block-choice` |
+//! | `coral/choice-by-scores` | parts, chosen, run, places | each part's scores, and its count last |
 //! | `coral/routed-choice` | experts, chosen | logits; a bias an expert |
 //! | `coral/routed-weights` | experts, chosen, factor as numerator and denominator, format | logits; the chosen experts' numbers |
 //! | `coral/expert-product` | experts, chosen, in, out, own, from, count, parts, format | a row, or one a chosen expert; their numbers; `parts` weights |
@@ -90,6 +93,7 @@ pub mod attention_rows;
 pub mod attention_scaled;
 pub mod bound_examples;
 pub mod choice;
+pub mod choice_by_scores;
 pub mod choice_in_parts;
 pub mod choice_names;
 pub mod copy;

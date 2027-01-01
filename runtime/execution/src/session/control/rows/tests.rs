@@ -55,6 +55,7 @@ fn judged(g: &StepSchema) -> (Vec<u32>, bool) {
     let shapes = [StoreShape {
         units: 2,
         reserved_pages: 0,
+        parts: 1,
         rows: 1,
         width: 2,
         cells: 4,
@@ -97,6 +98,7 @@ fn the_window_is_the_farthest_read_of_the_store() {
         StoreShape {
             units: 2,
             reserved_pages: 0,
+            parts: 1,
             rows: 1,
             width: 2,
             cells: 4,
@@ -106,6 +108,7 @@ fn the_window_is_the_farthest_read_of_the_store() {
         StoreShape {
             units: 2,
             reserved_pages: 0,
+            parts: 1,
             rows: 1,
             width: 2,
             cells: 4,

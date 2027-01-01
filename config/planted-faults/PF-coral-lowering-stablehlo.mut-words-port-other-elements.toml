@@ -1,0 +1,8 @@
+# Control: an array of any elements is taken for one of 32-bit words. Verus refuses check_words.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-other-elements"]
+site = "std/lowerings/stablehlo/src/checked/ports/words.rs::check_words"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-other-elements".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/words.rs"
+fn = "check_words"
+replace = '!same_element(at.element, Element::I32)'
+with = 'false'

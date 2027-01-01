@@ -1,0 +1,8 @@
+# Control: rows that the chips do not divide are shared out, so that a row has no one owner and a second chip makes it again. Verus refuses runs.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-made-by-a-second-chip"]
+site = "std/lowerings/stablehlo/src/emit/shared_out.rs::runs"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-made-by-a-second-chip".edit]]
+file = "std/lowerings/stablehlo/src/emit/shared_out.rs"
+fn = "runs"
+replace = ' || !rows.is_multiple_of(chips)'
+with = ''

@@ -88,9 +88,12 @@ pub fn run(
 }
 
 /// The operators, by their numbers.
-const IDS: [&str; 4] = [
+const IDS: [&str; 7] = [
     "coral/block-entry",
     "coral/attend-blocks",
     "coral/block-choice",
     "coral/block-choice-part",
+    "coral/block-scores",
+    "coral/attend-taken-blocks",
+    "coral/entries-of-part",
 ];

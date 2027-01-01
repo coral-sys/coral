@@ -1,0 +1,8 @@
+# Control: the attention over taken entries may have no operand of truths. Verus refuses the node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-of-eight-operands"]
+site = "std/lowerings/stablehlo/src/checked/attend_taken.rs::check_attend_taken"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-of-eight-operands".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_taken.rs"
+fn = "check_attend_taken"
+replace = 'args.len() != 9'
+with = 'args.len() != 8'

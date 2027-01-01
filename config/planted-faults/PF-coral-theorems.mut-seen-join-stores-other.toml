@@ -1,8 +1,0 @@
-# Control: GPU 1's unit says that its result is GPU 0's join; lemma_made_apart must not verify.
-[planted_features.expect."PF-coral-theorems.mut-seen-join-stores-other"]
-site = "core/theorems/src/execution/run/read_back/two_gpus.rs::lemma_made_apart"
-[[planted_features.expect."PF-coral-theorems.mut-seen-join-stores-other".edit]]
-file = "core/theorems/src/execution/run/read_back/two_gpus.rs"
-fn = "join_unit"
-replace = '''let stored = node(2, g);'''
-with = '''let stored = node(2, 0);'''

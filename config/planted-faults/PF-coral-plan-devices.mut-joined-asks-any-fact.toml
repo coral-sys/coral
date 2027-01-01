@@ -1,0 +1,8 @@
+# Control: any fact that a part asks for behind another that asks for one counts as asked already, so the joined contract would leave it out. check_asks_it must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-asks-any-fact"]
+site = "plan/devices/src/declared/joining_next.rs::check_asks_it"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-asks-any-fact".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "check_asks_it"
+replace = 'if check_fact_same(f, j.asks[i]) {'
+with = 'if check_fact_same(f, f) {'

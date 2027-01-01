@@ -1,0 +1,8 @@
+# Control: Two buffers of one allocation count as beginning at one byte.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-shift-between-buffers-left-out"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_agree"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-shift-between-buffers-left-out".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_agree"
+replace = 'a.place.from as i128 + s as i128'
+with = 'a.place.from as i128'

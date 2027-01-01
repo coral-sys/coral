@@ -1,0 +1,8 @@
+# Control: the contract adds rank 1's other projection, a node of the same shape on the same chip, the text what chip 1 has of the first one. Verus refuses that operand p is on chip p.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-across-another-projection"]
+site = "std/lowerings/stablehlo/src/proofs/cases/across.rs::lemma_the_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-across-another-projection".edit]]
+file = "std/lowerings/stablehlo/src/proofs/cases/across.rs"
+fn = "ranks_body"
+replace = 'node_of(0, seq![Operand::Body(0), Operand::Body(1)], 1),'
+with = 'node_of(0, seq![Operand::Body(0), Operand::Body(3)], 1),'

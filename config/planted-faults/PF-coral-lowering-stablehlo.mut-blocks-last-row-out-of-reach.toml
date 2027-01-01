@@ -1,0 +1,8 @@
+# Control: The rows of a group are held to all rows but the last one, which then gets what the row before it reads. Verus refuses in_groups.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-last-row-out-of-reach"]
+site = "std/lowerings/stablehlo/src/emit/blocks/groups.rs::in_groups"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-last-row-out-of-reach".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/groups.rs"
+fn = "in_groups"
+replace = 'let row = held(b, row, 0, last)?;'
+with = 'let row = held(b, row, 0, last - 1)?;'

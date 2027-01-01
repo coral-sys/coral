@@ -102,7 +102,7 @@ pub(super) fn shows_inputs(c: &ContractWire, binding: &BindingWire, b: BufferIxW
     let of_port = |p: u64| usize::try_from(p).ok().and_then(|p| binding.inputs.get(p));
     let shown = |source: &OperandWire, t: &TargetWire| match source {
         OperandWire::Input(p) => of_port(*p).is_some_and(|i| i.node == t.node),
-        OperandWire::Body(_) | OperandWire::Carry { .. } => false,
+        OperandWire::Body(_) | OperandWire::Carry { .. } | OperandWire::Extended { .. } => false,
     };
     !read && there.peek().is_some() && there.all(|(o, t)| shown(&o.source, t))
 }

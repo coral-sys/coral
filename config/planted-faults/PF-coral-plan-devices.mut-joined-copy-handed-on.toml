@@ -1,0 +1,8 @@
+# Control: a port that says it is a copy may be handed its value, and its word is lost. Verus refuses the function that gives the ports.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-handed-on"]
+site = "plan/devices/src/declared/joining_next.rs::take_port"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-handed-on".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "take_port"
+replace = 'if q.mirror.is_some() {'
+with = 'if false {'

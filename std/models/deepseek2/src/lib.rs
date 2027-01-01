@@ -5,15 +5,16 @@
 
 pub mod config;
 pub mod graph;
+pub mod ranks;
 pub mod with_drafter;
 
-pub use config::DeepSeekConfig;
-pub use graph::{DeepSeek, DeepSeekModel};
+pub use config::{Angles, DeepSeekConfig};
+pub use graph::{DeepSeek, DeepSeekByTable, DeepSeekModel};
 
 use coral_plan_schema::config::{reference_of, ConfigReader, ConfigValue, ModelError};
-use coral_plan_schema::rope::{check_yarn_frequencies, yarn_frequencies};
+use coral_plan_schema::rope::{check_yarn_frequencies, made_yarn_table, yarn_frequencies};
 use coral_plan_schema::token_step::{
-    MadeTable, PromptForm, RegionWire, StoreWire, TokenFamily, TokenModel,
+    MadeTable, PromptForm, RegionWire, StoreWire, TokenFamily, TokenModel, ROPE_TABLE,
 };
 use graph::FREQUENCIES;
 
@@ -24,17 +25,38 @@ impl TokenFamily for DeepSeek {
     fn read(&self, mut source: ConfigReader) -> Result<TokenModel, ModelError> {
         // This refuses a key that nobody reads.
         reference_of(self, &mut source.clone())?;
-        let m = DeepSeekModel::new(DeepSeekConfig::read(&mut source)?);
-        m.and_then(DeepSeekModel::token_model)
-            .map_err(|e| ModelError::Unsupported(e, ConfigValue::Null))
+        served(DeepSeekConfig::read(&mut source)?)
     }
 
-    fn tables(&self, mut source: ConfigReader) -> Result<Vec<MadeTable>, String> {
-        let config = DeepSeekConfig::read(&mut source).and_then(|c| source.finish().map(|()| c));
-        Ok(vec![config
-            .map_err(|e| format!("config.json: {e:?}"))?
-            .frequencies()?])
+    fn tables(&self, source: ConfigReader) -> Result<Vec<MadeTable>, String> {
+        Ok(vec![read_whole(source)?.frequencies()?])
     }
+}
+
+/// The same with the table of angles as the one file beside the checkpoint.
+impl TokenFamily for DeepSeekByTable {
+    fn read(&self, mut source: ConfigReader) -> Result<TokenModel, ModelError> {
+        reference_of(self, &mut source.clone())?;
+        served(DeepSeekConfig::read(&mut source)?.by_table(self.positions)?)
+    }
+
+    fn tables(&self, source: ConfigReader) -> Result<Vec<MadeTable>, String> {
+        let words = read_whole(source)?.table_words(self.positions);
+        Ok(vec![made_yarn_table(ROPE_TABLE, &words)?])
+    }
+}
+
+fn served(config: DeepSeekConfig) -> Result<TokenModel, ModelError> {
+    DeepSeekModel::new(config)
+        .and_then(DeepSeekModel::token_model)
+        .map_err(|e| ModelError::Unsupported(e, ConfigValue::Null))
+}
+
+/// The configuration of a file that has no key which nobody reads.
+fn read_whole(mut source: ConfigReader) -> Result<DeepSeekConfig, String> {
+    DeepSeekConfig::read(&mut source)
+        .and_then(|c| source.finish().map(|()| c))
+        .map_err(|e| format!("config.json: {e:?}"))
 }
 
 impl DeepSeekConfig {

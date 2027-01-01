@@ -22,6 +22,8 @@ pub mod offers;
 mod places;
 
 pub mod contracts;
+pub mod firsts;
+pub mod hold;
 pub mod offered;
 mod sizes;
 mod wire;
@@ -37,7 +39,8 @@ use coral_plan_schema::declared::{CardKernel, DeclaredFn, DeclaredWire};
 use coral_plan_schema::normal::normal;
 use offers::Offers;
 use sizes::AskedAt;
-use std::collections::BTreeSet;
+pub use sizes::SearchStart;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -45,6 +48,14 @@ use std::sync::{Mutex, PoisonError};
 /// A contract: its card, its name, the function that its attribute writes beside it, how many rows
 /// its text has, and the digest of all that it says ([`digest_of`]).
 pub type ContractText = (&'static str, &'static str, DeclaredFn, u64, &'static str);
+
+/// Where the search for a contract's sizes begins ([`SearchStart`]): its name with its card, the
+/// first size that each of its rows takes, and the builds that it never launches.
+pub type StartLine = (
+    &'static str,
+    &'static [&'static [i64]],
+    &'static [&'static str],
+);
 
 /// What a card has beside the texts.
 struct Card {
@@ -68,6 +79,11 @@ fn card(name: &str) -> Card {
             kernels: listed(coral_kernel_mi210::declared::KERNELS),
             digest_of: coral_kernel_mi210::declared::table_digest_of,
             all: coral_kernel_mi210::contracts::ALL,
+        },
+        "TPU" => Card {
+            kernels: listed(coral_kernel_tpu::declared::KERNELS),
+            digest_of: coral_kernel_tpu::declared::table_digest_of,
+            all: coral_kernel_tpu::contracts::ALL,
         },
         _ => Card {
             kernels: vec![],
@@ -230,13 +246,10 @@ pub fn digest_of(said: &SaidContract) -> String {
     digest(&all)
 }
 
-/// The builds that the answers of `text` launch, at the sizes of [`said`]; and those that its
-/// card's list has for it.
-pub fn builds_of(text: &ContractText) -> [BTreeSet<&'static str>; 2] {
-    let own = card(text.0);
-    let launched = AskedAt::of(text, &own.kernels, own.all).builds;
-    let named = sizes::builds_of(own.all, text.1).map(|b| b.entry);
-    [launched, named.collect()]
+/// The builds that the list of its card has for `text`.
+pub fn named_by(text: &ContractText) -> BTreeSet<&'static str> {
+    let named = sizes::builds_of(card(text.0).all, text.1);
+    named.map(|b| b.entry).collect()
 }
 
 /// The names of the contracts that the crate of `card_name` lists.
@@ -245,29 +258,64 @@ pub fn listed(card_name: &str) -> Vec<String> {
     all.map(|c| format!("{card_name}/{}", c.0)).collect()
 }
 
+/// All that a contract said, and what was learned on the way.
+#[derive(Clone, Debug)]
+pub struct SearchedContract {
+    /// What it said.
+    pub said: SaidContract,
+    /// The builds that its answers launch.
+    pub launched: BTreeSet<&'static str>,
+    /// The builds that its card's list has for it.
+    pub named: BTreeSet<&'static str>,
+    /// The first size that each row takes, by the row.
+    pub firsts: BTreeMap<u64, Vec<i64>>,
+    /// The builds of `named` that no answer launches.
+    pub never: BTreeSet<&'static str>,
+    /// Where each row can be built and where not, of the sizes that were tried.
+    pub known: Offers,
+}
+
+/// Where the search for the sizes of the contract `name` begins by this tree's list
+/// ([`firsts::ALL`]). Empty: it has no line.
+pub fn start_of(name: &str) -> SearchStart<'static> {
+    let line = firsts::ALL.iter().find(|l| l.0 == name);
+    line.map_or(SearchStart::default(), |l| SearchStart {
+        firsts: l.1,
+        never: l.2,
+    })
+}
+
+/// What `text` says ([`asked`]), from the first sizes of this tree's list on.
+///
+/// # Errors
+/// As [`asked`].
+pub fn said(text: &ContractText) -> Result<SaidContract, String> {
+    asked(text, start_of(&name_of(text))).map(|a| a.said)
+}
+
 /// Asks `text` at every row, on both sides of each end of what the row and its builds take
 /// (`sizes.rs`), and at sizes that no step has: a size below 1, one past 32 bits, one too few and
-/// one too many.
+/// one too many. The search for them begins at `start`.
 ///
 /// # Errors
 /// A row that takes no size that was tried, or a size at which the contract panics.
-pub fn said(text: &ContractText) -> Result<SaidContract, String> {
+pub fn asked(text: &ContractText, start: SearchStart<'_>) -> Result<SearchedContract, String> {
     let (own, name) = (card(text.0), name_of(text));
-    let sizes = AskedAt::of(text, &own.kernels, own.all);
+    let sizes = AskedAt::of(text, &own.kernels, own.all, start);
     if !sizes.without.is_empty() || text.3 == 0 {
         return Err(format!(
             "{name}: rows {:?} of {} take no size that was tried",
             sizes.without, text.3
         ));
     }
-    let mut asked = sizes.asked.clone();
+    let mut asked = sizes.asked;
     asked.extend(odd(&asked, &sizes.most, text));
     let answers = asked.into_iter().map(|(row, args)| {
         let answer = ask(text, row, &args)
             .map_err(|Panicked| format!("{name}: panics at row {row}, {args:?}"))?;
         Ok(AskedRow { row, args, answer })
     });
-    Ok(SaidContract {
+    let said = SaidContract {
         rows: text.3,
         text: text_of(&name),
         most: own
@@ -278,6 +326,14 @@ pub fn said(text: &ContractText) -> Result<SaidContract, String> {
         asked: answers.collect::<Result<_, String>>()?,
         offers: Offers::new(),
         name,
+    };
+    Ok(SearchedContract {
+        said,
+        launched: sizes.builds,
+        named: named_by(text),
+        firsts: sizes.firsts,
+        never: sizes.never,
+        known: sizes.known,
     })
 }
 

@@ -270,4 +270,30 @@ pub(in crate::execution_state) proof fn lemma_emitted_lines<
     }
 }
 
+/// No output of a run of the state is written down twice.
+pub(in crate::execution_state) proof fn lemma_run_written_once<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, w: Served)
+    requires
+        s.state_holds() && s.is_run(w),
+    ensures
+        emitted_once(w.r.emitted),
+{
+    assert(readouts_holds(s.reads)) by {
+        reveal(ExecutionState::state_holds);
+    }
+    assert(w.r.emitted == s.reads.emitted()) by {
+        reveal(ExecutionState::is_run);
+    }
+    lemma_written_once(s.reads);
+    reveal(emitted_once);
+}
+
 } // verus!

@@ -1,0 +1,8 @@
+# Control: the rows of a window that were there before the step are counted with one of the step's own.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-had-counts-the-steps-own"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::find_had"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-had-counts-the-steps-own".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "find_had"
+replace = '(old - (next - back as usize)) as i64'
+with = '(old - (next - back as usize) + 1) as i64'

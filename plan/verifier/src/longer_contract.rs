@@ -113,6 +113,12 @@ fn copy_operand(o: &OperandData) -> (r: OperandData)
             body: *body,
             cont: copy_affine(cont),
         },
+        OperandData::Extended { init, body, count, own } => OperandData::Extended {
+            init: *init,
+            body: *body,
+            count: copy_affine(count),
+            own: OwnItemsData { last: copy_affine(&own.last), every: own.every },
+        },
     }
 }
 

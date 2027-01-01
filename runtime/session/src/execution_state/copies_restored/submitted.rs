@@ -200,29 +200,27 @@ pub(super) proof fn lemma_restore_numbers(
     requires
         restores_one(x, p, b, of) && restore_record_matches_moves(b, c, m),
     ensures
+        c.said(b.plan as int).ints.contains_key(ParamId(b.position_params.device_unit as nat))
+            && number_at(c.said(b.plan as int), b.position_params.device_unit)
+            == m.moves[0].device_place,
+        c.said(b.plan as int).ints.contains_key(ParamId(b.position_params.row as nat)) && number_at(
+            c.said(b.plan as int),
+            b.position_params.row,
+        ) == 0,
+        c.said(b.plan as int).ints.contains_key(ParamId(b.position_params.first as nat))
+            && number_at(c.said(b.plan as int), b.position_params.first) == m.steps - b.positions,
         ({
             let s = c.said(b.plan as int);
-            &&& s.ints.contains_key(ParamId(b.position_params.device_unit as nat)) && number_at(
-                s,
-                b.position_params.device_unit,
-            ) == m.moves[0].device_place
-            &&& s.ints.contains_key(ParamId(b.position_params.row as nat)) && number_at(
-                s,
-                b.position_params.row,
-            ) == 0
-            &&& s.ints.contains_key(ParamId(b.position_params.first as nat)) && number_at(
-                s,
-                b.position_params.first,
-            ) == m.steps - b.positions
-            &&& forall|j: int|
+            forall|j: int|
                 0 <= j < m.steps ==> #[trigger] s.names.contains_key(ItemKey { group: 0, index: j })
                     && s.names[ItemKey { group: 0, index: j }] == m.text[j]
         }),
 {
+    lemma_restore_names(b, c, m);
     lemma_back_numbers(x, p, b, of);
     reveal(restore_record_matches_moves);
     reveal(back_ints);
-    let (s, d) = (c.said(b.plan as int), c.batch.den());
+    let s = c.said(b.plan as int);
     // Each of the three is a parameter of the plan, and the record's list is as long as the plan's.
     assert(s.ints == ints_den(c.ints) && c.ints.len() == b.rest@.len());
     assert(s.ints.contains_key(ParamId(b.position_params.device_unit as nat)) && number_at(
@@ -238,6 +236,26 @@ pub(super) proof fn lemma_restore_numbers(
         s,
         b.position_params.row,
     ) == c.ints[b.position_params.row as int]);
+    // Each of the three, as it is asked for.
+    assert(number_at(s, b.position_params.device_unit) == m.moves[0].device_place);
+    assert(number_at(s, b.position_params.row) == 0);
+    assert(number_at(s, b.position_params.first) == m.steps - b.positions);
+}
+
+/// The record names the steps of the request's text.
+proof fn lemma_restore_names(b: RestorePlan, c: CopyOf, m: RestoreContents)
+    requires
+        restore_record_matches_moves(b, c, m),
+    ensures
+        ({
+            let s = c.said(b.plan as int);
+            forall|j: int|
+                0 <= j < m.steps ==> #[trigger] s.names.contains_key(ItemKey { group: 0, index: j })
+                    && s.names[ItemKey { group: 0, index: j }] == m.text[j]
+        }),
+{
+    reveal(restore_record_matches_moves);
+    let (s, d) = (c.said(b.plan as int), c.batch.den());
     assert(d[0].wf()) by {
         c.batch.lemma_batch();
         assert(c.batch.den()[0].wf());

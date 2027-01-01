@@ -4,5 +4,5 @@ site = "plan/devices/src/devices/cites.rs::check_cells_cite"
 [[planted_features.expect."PF-coral-plan-devices.mut-cites-values-unread".edit]]
 file = "plan/devices/src/devices/cites.rs"
 fn = "check_cells_cite"
-replace = 'if all && !check_events_read(k, cs[x].buffer.0, steps) {'
-with = 'if all && !check_events_read(k, cs[x].buffer.0, steps) && !check_events_ask(k, cs[x].buffer.0, steps) {'
+replace = 'if all && !check_events_read_near(k, cs[x].buffer.0, &mut fail.near.0, steps) {'
+with = 'if all && !check_events_read_near(k, cs[x].buffer.0, &mut fail.near.0, steps) && !check_events_ask(k, cs[x].buffer.0, steps) {'

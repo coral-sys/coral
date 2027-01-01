@@ -8,8 +8,9 @@ use coral_runtime_table_checks::staged_facts::record_aux_inputs::GroupTables;
 use coral_runtime_table_checks::staged_facts::record_open::{open_places, PlanPlacesFault};
 use coral_planner_lm::plan::PlanRole;
 use coral_graph_ir::data::PickData;
-use coral_plan_ir::data::{AssertData, DeploymentData};
+use coral_plan_ir::data::{AffineData, AssertData, DeploymentData, TargetData};
 use coral_plan_ir::ids::ContractIx;
+use coral_plan_units::key_forms::check_steps_alone;
 use coral_test_plans::gemma3_27b::PAGES;
 use coral_test_plans::picture_plan::{model, plans, with_layers, LeafNamed, TextBeside, WITH_PICTURES};
 use coral_test_plans::read::ReadPlans;
@@ -123,6 +124,50 @@ fn a_port_that_counts_by_another_table_is_refused() -> Result<(), String> {
         .index
         .constant += 1;
     assert_eq!(tables(d, q).err(), Some(PlanPlacesFault::GroupTables));
+    Ok(())
+}
+
+/// **A unit that says of its rows that each is alone in its group stands in no plan with tables of
+/// groups**, whose rows need not be. The unit says so by its names: a read by positions, and no
+/// port by the row's place. Such a unit may read a whole group for the row alone, and a row of a
+/// picture would then be given too little. Planted: one unit's port by the row's place is named by
+/// the row's own step instead. The plan's tables are still found, by the units that have the name.
+#[test]
+fn a_unit_of_lone_rows_in_a_plan_with_groups_is_refused() -> Result<(), String> {
+    let p = built()?;
+    for q in using(&p) {
+        let mut d = p.deployment.clone();
+        let by_place = |t: &TargetData| {
+            let alone = |a: &AffineData| a.linear.terms.is_empty() && a.words.len() == 1;
+            t.pin.is_none() && alone(&t.group) && alone(&t.index)
+        };
+        let units = &d.plans[q].units;
+        let named: Vec<(usize, usize)> = units
+            .iter()
+            .enumerate()
+            .filter_map(|(u, x)| Some((u, x.binding.inputs.iter().position(by_place)?)))
+            .collect();
+        assert!(named.len() > 1, "plan {q}: one unit alone has the name");
+        assert!(
+            units.iter().all(|u| !check_steps_alone(&u.binding)),
+            "plan {q} has such a unit already"
+        );
+        assert!(tables(&d, q).is_ok(), "plan {q} as it is");
+        let (u, port) = named[0];
+        let b = &mut d.plans[q].units[u].binding;
+        let (group, index) = (b.item_group.clone(), b.item_index.clone());
+        let t = &mut b.inputs[port];
+        (t.group, t.index) = (group, index);
+        assert!(
+            check_steps_alone(&d.plans[q].units[u].binding),
+            "plan {q}, unit {u}: the change does not say it"
+        );
+        assert_eq!(
+            tables(&d, q).err(),
+            Some(PlanPlacesFault::GroupTables),
+            "plan {q}, unit {u}"
+        );
+    }
     Ok(())
 }
 

@@ -958,6 +958,32 @@ sign = ["coral/std/engine/src/session"]
         read_by_them = [f"coral/plan/schema/src/{x}.rs" for x in ("declared", "once", "binary", "normal", "normal/names", "contract_form", "data", "ids")]
         self.assertEqual([f for f in read_by_them if not ((HERE.parent.parent / f).is_file() and needs_sign.in_lock(f))], [])
 
+    def test_what_writes_the_text_of_a_program_asks(self):
+        """A TPU runs the text that the emitter writes, and nothing proves that it computes what its contract says. An edit of the emitter asks, and of a kernel's text that it takes whole; one of its tests or of another lowering does not."""
+        at = "std/lowerings/stablehlo/"
+        texts = {at + "Cargo.toml": '[package]\nname = "coral-lowering-stablehlo"\n', at + "src/lib.rs": "mod emit;\npub use emit::product;\n",
+                 at + "src/emit.rs": "pub fn product(b: &mut B) { b.dot(X, W) }\n", at + "src/emit/pages.rs": "pub fn keep(b: &mut B) { b.scatter(POOL, SLOTS) }\n",
+                 at + "calls/attend.mlir": "func.func private @attend(%q: tensor<32x4x128xbf16>) { return %q }\n",
+                 at + "src/tests.rs": "fn t() {}\n", at + "src/emit/pages/tests.rs": "fn t() {}\n", at + "src/emit/pages/tests/runs.rs": "fn t() {}\n",
+                 "std/lowerings/other/Cargo.toml": '[package]\nname = "coral-lowering-other"\n', "std/lowerings/other/src/lib.rs": "pub fn f() -> u32 { 1 }\n"}
+        base = self.commit(texts)
+
+        def ask(edits):
+            asks, _, read = needs_sign.measure(self.d, base, self.commit({**texts, **edits}))
+            return set(asks), read
+        for f, a, b in ((at + "src/emit.rs", "X, W", "W, X"), (at + "src/emit/pages.rs", "POOL, SLOTS", "POOL, ROWS"), (at + "calls/attend.mlir", "return %q", "return %k")):
+            with self.subTest(f):
+                self.assertIn(a, texts[f])
+                asks, read = ask({f: texts[f].replace(a, b)})
+                self.assertEqual(asks, {"coral/" + f})
+                self.assertIn(f"coral/{f}: what writes the text of a program", read)
+        still = {f: "fn u() {}\n" for f in texts if "tests" in f}
+        self.assertEqual(len(still), 3)
+        self.assertEqual(ask({**still, "std/lowerings/other/src/lib.rs": "pub fn f() -> u32 { 2 }\n"})[0], set())
+        there = [f"coral/{f}" for f in subprocess.run(["git", "-C", str(HERE.parent), "ls-files", "--", at + "src/*.rs"], capture_output=True, text=True, check=True).stdout.split() if "tests" not in f]
+        self.assertGreater(len(there), 20)
+        self.assertEqual([f for f in there if not needs_sign.in_lock(f)], [])
+
     def test_an_edit_of_the_lock_asks(self):
         """What decides whether the server opens without its flag is Core's to sign: a planted edit of each file, a new file, one that goes."""
         for f, a, b in ((self.SERVER + "Cargo.toml", 'build = "build/main.rs"\n', ""), (self.SERVER + "build/main.rs", "premises", "empty.d"),
@@ -1271,12 +1297,12 @@ pub fn open(c: C) -> (r: W)
         self.assertNotIn(needs_sign.REPLAY_ASK, read)
 
     def test_the_compared_replays_ask_at_their_place_and_across_the_move_to_it(self):
-        """The lists, the judged lines and the card's vendor file are the lock's. A move from a card's crate to release/replays asks nothing; one that is altered, lost or
+        """The lists, the judged lines and the card's list of runtime files are the lock's, and so is its vendor.toml. A move from a card's crate to release/replays asks nothing; one that is altered, lost or
         made executable in the same change asks."""
         was_judged = "judged.d/"
         here = {card: f"release/replays/{card}/" for card in ("mi210", "h100")}
         there = {card: f"server/devices/{card}/replays/" for card in here}
-        files = {"one.txt": "gpus 1\n8 8 9 aa compared 5 bb\n", "vendor.toml": '# whose\nvendor = "hip"\n', "README.md": "words\n", was_judged + "a__b.rs.txt": "judged a/b.rs 1 as 2 by me: #1\n",
+        files = {"one.txt": "gpus 1\n8 8 9 aa compared 5 bb\n", "runtime-files.toml": '# whose\nruntime_files = "a"\n', "README.md": "words\n", was_judged + "a__b.rs.txt": "judged a/b.rs 1 as 2 by me: #1\n",
                  "compared/aa.txt": "a/b.rs 2\n"}
         old = {there[card] + f: t for card in here for f, t in files.items()}
         new = {here[card] + f.replace(was_judged, "judged/"): t for card in here for f, t in files.items()}
@@ -1297,7 +1323,7 @@ pub fn open(c: C) -> (r: W)
             return sorted(asks), sorted(listed)
         self.assertEqual(ask(old, new), ([], []))
         at = here["mi210"]
-        for f, a, b in (("one.txt", "8 8 9", "8 8 7"), ("vendor.toml", '"hip"', '"cuda"'), ("judged/a__b.rs.txt", "by me", "by you"), ("compared/aa.txt", "rs 2", "rs 3")):
+        for f, a, b in (("one.txt", "8 8 9", "8 8 7"), ("runtime-files.toml", '"a"', '"b"'), ("judged/a__b.rs.txt", "by me", "by you"), ("compared/aa.txt", "rs 2", "rs 3")):
             changed = {**new, at + f: new[at + f].replace(a, b)}
             for was in (old, new):  # in the commit that moves them, and in any later one
                 with self.subTest(f, moves=was is old):
@@ -1308,7 +1334,8 @@ pub fn open(c: C) -> (r: W)
                 self.assertEqual(ask(new, less), (["coral/" + at + f], []))
         self.assertEqual(ask(old, new, at + "one.txt"), (["coral/" + at + "one.txt"], []))
         self.assertEqual(ask(old, {**new, at + "two.txt": "gpus 2\n"}), (["coral/" + at + "two.txt"], []))
-        self.assertEqual(ask(old, {**new, at + "vendor.toml": '# whose GPU\nvendor = "hip"\n', at + "README.md": "more\n"}), ([], ["coral/" + at + "vendor.toml"]))
+        self.assertEqual(ask(old, {**new, at + "runtime-files.toml": '# whose files\nruntime_files = "a"\n', at + "README.md": "more\n"}), ([], ["coral/" + at + "runtime-files.toml"]))
+        self.assertTrue(needs_sign.in_lock("coral/std/devices/mi210/vendor.toml"))
 
     def test_the_files_that_make_a_graph_are_where_the_list_says(self):
         there = subprocess.run(["git", "-C", str(HERE), "ls-files", "-z", "--full-name", "--", ".."], capture_output=True, text=True, check=True).stdout.split("\0")

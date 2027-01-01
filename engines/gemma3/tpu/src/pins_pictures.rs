@@ -1,0 +1,10 @@
+//! **The pin of the programs of Gemma 3 27B with pictures on eight v6e chips.** A constant of that
+//! application alone: nothing else can name it, and a start prints it.
+
+/// The SHA-256 of the list of the programs' manifests, a line `<file> <sha256>` for each.
+/// `std/devices/tpu-vendor/make_wires.py <texts> <the folder built of them> gemma3-pictures-v6e`
+/// writes it.
+pub(crate) const KERNEL_MANIFESTS: [u8; 32] = [
+    0xd7, 0x84, 0xbe, 0xc2, 0xb1, 0x62, 0x53, 0x78, 0x74, 0x1f, 0xbc, 0xdd, 0xf5, 0xd2, 0xf6, 0x62,
+    0xb5, 0x8d, 0xd7, 0x5a, 0x2c, 0x96, 0x09, 0xbb, 0xa3, 0x91, 0x61, 0x75, 0xae, 0x12, 0xf7, 0x3f,
+];

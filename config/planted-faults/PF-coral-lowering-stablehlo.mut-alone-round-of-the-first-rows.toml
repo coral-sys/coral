@@ -1,0 +1,9 @@
+# Control: every round is said to have the first rows of all. Verus refuses that the slices are
+# such a round.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-round-of-the-first-rows"]
+site = "std/lowerings/stablehlo/src/proofs/block_fours.rs::lemma_is_cut"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-round-of-the-first-rows".edit]]
+file = "std/lowerings/stablehlo/src/proofs/block_fours.rs"
+fn = "is_cut"
+replace = 'told_at((l.row)(w), c, (from + m, p))'
+with = 'told_at((l.row)(w), c, (m, p))'

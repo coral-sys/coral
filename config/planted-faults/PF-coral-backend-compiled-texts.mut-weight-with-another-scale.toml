@@ -1,0 +1,8 @@
+# Control: a weight's row is the one whose block has a scale of one byte, a power of two, and its number is still said to be code times an f32. Verus refuses lemma_list_reads_made_rows.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-weight-with-another-scale"]
+site = "std/backends/compiled-texts/src/readings.rs::lemma_list_reads_made_rows"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-weight-with-another-scale".edit]]
+file = "std/lowerings/stablehlo/src/meaning/readings.rs"
+fn = "names_reading"
+replace = 'words == seq![0nat]'
+with = 'words == seq![1nat]'

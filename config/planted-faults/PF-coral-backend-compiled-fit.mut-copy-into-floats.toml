@@ -1,0 +1,8 @@
+# Control: A copy gives 16-bit floats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-copy-into-floats"]
+site = "std/backends/compiled-fit/src/copies.rs::check_copies"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-copy-into-floats".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "check_copies"
+replace = 'if !check_port_whole(w, l, c, *p) || !check_stored_whole(w, l, output) {'
+with = 'if !check_port_whole(w, l, c, *p) {'

@@ -1,0 +1,25 @@
+[package]
+name = "coral-kernel-tpu-declarations"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The TPU's kernels as the verified startup asks for them: one trusted function over the mesh's own declarations."
+
+[lib]
+name = "coral_kernel_tpu_declarations"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-plan-kernel-declarations = { path = "../../../plan/kernel-declarations", version = "0.1.0" }
+coral-kernel-tpu = { path = "../tpu", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

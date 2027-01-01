@@ -1,7 +1,7 @@
 //! **The plans of every target that `coral serve` lists**, on each number of its GPUs, as a start
 //! builds them ([`as_started`]): for the tests of the launched objects and of the vendors' grids.
-//! Those that were withdrawn (`coral_cli::WITHDRAWN`) with them, so that nothing else is missing
-//! when they come back.
+//! Those that were withdrawn (`coral_cli::WITHDRAWN`) or are being built (`coral_cli::UNFINISHED`)
+//! with them, so that nothing else is missing when they come back.
 use coral_plan_ir::data::DeploymentData;
 use coral_plan_verifier::from_wire::deployment_of;
 use coral_planner_lm::plan::Plans;
@@ -35,7 +35,7 @@ pub struct SharedTarget(&'static Application);
 pub fn started_once(SharedTarget(target): SharedTarget, config: &str) -> Result<Arc<Once>, String> {
     type Built = Arc<OnceLock<Result<Arc<Once>, String>>>;
     static ALL: Mutex<BTreeMap<(&'static str, usize, String), Built>> = Mutex::new(BTreeMap::new());
-    let of = (target.name, target.config.world.gpus, config.to_string());
+    let of = (target.name, target.config.world.devices, config.to_string());
     let one = ALL
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -57,7 +57,7 @@ pub fn started_once(SharedTarget(target): SharedTarget, config: &str) -> Result<
 /// has to build the plans of its copy by [`started`], or it gets those of the target.
 pub fn the(like: &Application) -> Result<SharedTarget, String> {
     for (t, _) in TARGETS {
-        if (t.name, t.config.world.gpus) == (like.name, like.config.world.gpus) {
+        if (t.name, t.config.world.devices) == (like.name, like.config.world.devices) {
             return Ok(SharedTarget(t));
         }
     }
@@ -81,7 +81,7 @@ impl ServedPlans {
     fn of(target: &'static Application, built: Arc<Plans>) -> Self {
         ServedPlans {
             target,
-            gpus: target.config.world.gpus,
+            gpus: target.config.world.devices,
             deployment: deployment_of(built.deployment.clone()),
             built,
         }
@@ -142,6 +142,7 @@ fn listed(
 ) -> Result<Vec<(&'static Application, String)>, String> {
     let mut listed: Vec<(&'static Application, &str)> = vec![];
     let all = coral_cli::SERVED.iter().chain(coral_cli::WITHDRAWN);
+    let all = all.chain(coral_cli::UNFINISHED);
     for name in all.map(|t| t.name()) {
         let before = listed.len();
         // One name may stand for several applications, each for its own number of GPUs.
@@ -155,6 +156,22 @@ fn listed(
         .into_iter()
         .map(|(t, config)| Ok((t, quick(config)?)))
         .collect()
+}
+
+/// The same of the target `name` with all layers of its published model, whatever [`quick`] has in
+/// their place. Refused: a name that no target has.
+#[allow(
+    dead_code,
+    reason = "one of the tests that share this file asks a target with all its layers"
+)]
+pub fn whole(name: &str) -> Result<Vec<Arc<ServedPlans>>, String> {
+    let all = TARGETS.iter().filter(|(t, _)| t.name == name);
+    let all: Vec<_> = all.map(|(t, text)| (*t, text.to_string())).collect();
+    if all.is_empty() {
+        Err(format!("{name}: no such target"))
+    } else {
+        built(&all)
+    }
 }
 
 /// The same for each target on an H100 whose name begins with `name`, listed or not, with the
@@ -180,7 +197,7 @@ fn built(targets: &[(&'static Application, String)]) -> Result<Vec<Arc<ServedPla
     type One = Arc<OnceLock<ServedOrWhy>>;
     static ALL: Mutex<BTreeMap<(&'static str, usize, String), One>> = Mutex::new(BTreeMap::new());
     side_by_side(targets, |target, config| {
-        let of = (target.name, target.config.world.gpus, config.to_string());
+        let of = (target.name, target.config.world.devices, config.to_string());
         let place = ALL
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

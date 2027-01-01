@@ -1,0 +1,8 @@
+# Control: Any operator of five operands may take a pool that is dealt to the chips.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-pages-any-operator"]
+site = "std/backends/compiled-fit/src/chips.rs::dealt_operands"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-pages-any-operator".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "dealt_operands"
+replace = 'many == 5 && same_text(id, "coral/mla-attend-latent")'
+with = 'many == 5'

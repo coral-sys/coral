@@ -1,0 +1,536 @@
+# DeepSeek-V4-Flash's contracts row by row, each part as one chip has it. How this file is read: `make_eight.py` at the crate's root.
+
+head_parts = """
+//! What the programs of [`crate::contracts::ranks::v4_rows`] compute, in any size. A name's number
+//! is the rank that has the value.
+use coral_kernel_contract_forms::part;
+use coral_kernel_contract_parts::facts::tokens;
+"""
+
+head_contracts = """
+//! **DeepSeek-V4-Flash's contracts row by row, over all eight ranks** ([`super`]): the four copies
+//! of the hidden row and their mixing, the rounding of rows to FP8, the products in 32 bits, the
+//! queries, the way back of an attention's result, the last two products of an attention, and the experts.
+//! Its other products, norms and heads are sizes of the contracts beside this module.
+//!
+//! **The weights lie as the checkpoint has them**: a matrix in FP8 as its codes and a power of two as
+//! the scale of each block of 128 by 128, which the load makes an f32, the experts' in FP4. A row that such a
+//! matrix is multiplied with was rounded to FP8 by a unit in front, and is kept as numbers.
+use super::parts::v4_rows::*;
+use crate::binaries::ranks::v4_rows::*;
+use crate::binaries::ranks::v4_fed::EMBEDS_FED_4096;
+use crate::pools::v4::ANGLES;
+use coral_kernel_contract_forms::kernel_contract;
+use coral_plan_contract_builders::{formats, NumFormat};
+use coral_plan_schema::binary::{BinaryFormat, BinaryTensorElem};
+
+/// An expert of 256 as the checkpoint has it, a 64-bit whole number: 0 to 255, and nothing else is
+/// one.
+#[allow(
+    non_upper_case_globals,
+    reason = "a contract names a format in small letters"
+)]
+pub const expert_to_255: BinaryFormat = BinaryFormat::new(
+    "expert_to_255",
+    64,
+    Some(BinaryTensorElem::I64),
+    Some("coral/i64-within"),
+    None,
+)
+.with_words(&[0, 255]);
+
+/// [`expert_to_255`] as the format of a contract's buffer.
+const NAMED: NumFormat = formats::format(expert_to_255, formats::i64.word);
+
+/// The scale of an expert's codes as the checkpoint has it: a byte from 118 to 129, `2^-9` to `2^2`,
+/// and nothing else is one. A file with another byte is refused where it is read.
+#[allow(
+    non_upper_case_globals,
+    reason = "a contract names a format in small letters"
+)]
+pub const scale_118_to_129: BinaryFormat = BinaryFormat::new(
+    "scale_118_to_129",
+    8,
+    Some(BinaryTensorElem::U8),
+    Some("coral/u8-within"),
+    None,
+)
+.with_words(&[118, 129]);
+
+/// [`scale_118_to_129`] as the format of a contract's buffer.
+const SCALE: NumFormat = formats::format(scale_118_to_129, formats::u8.word);
+"""
+
+tail_contracts = """
+
+#[cfg(test)]
+#[path = "v4_rows_tests.rs"]
+mod tests;
+"""
+
+[[contract]]
+name = "all_embeds_of_one_table"
+doc = "The embedding of the word that each rank has, by one table for all ranks."
+part = "embeds_of_one_table"
+part_doc = """
+`super::embeds_fed` where the ranks' tables are one weight: ranks 1 to 7 hold copies of rank 0's.
+"""
+one = """
+pub fn embed<F: Format, const VOCAB: usize, const WIDTH: usize, n: Live<ROWS>>(
+    l: Launch,
+    tok: In![i32; n],
+    table: In![F; VOCAB, WIDTH],
+    out: Out![F; n, WIDTH],
+) {
+    items![n];
+    requires![at l: tokens::<VOCAB, n>(tok)];
+    let [tok, table] = ports![tok, flat(table, n)];
+    out = op("coral/lookup", [1, VOCAB, WIDTH], [tok, table]);
+}
+"""
+same = ["table"]
+formats = { F = "bf16" }
+rows = ["build: each EMBEDS_FED_4096, VOCAB: 129_280, WIDTH: 4096"]
+built = "VOCAB, WIDTH"
+
+[[contract]]
+name = "all_norms_of_one_weight"
+doc = "The norms of the last row, of a query's numbers, and of a kept row."
+part = "norms_of_one_weight"
+part_doc = "`super::norms` where the ranks' weights are one weight: ranks 1 to 7 hold copies of rank 0's."
+one = """
+pub fn norm<F: Format, const WIDTH: usize, const EPS_NUM: usize, const EPS_DEN: usize, n: Live<ROWS>>(
+    x: In![F; n, WIDTH],
+    w: In![F; WIDTH],
+    y: Out![F; n, WIDTH],
+) {
+    items![n];
+    let [x, w] = ports![x, flat(w, n)];
+    y = op("coral/rms-norm", [1, WIDTH, EPS_NUM, EPS_DEN, code(F)], [x, w]);
+}
+"""
+same = ["w"]
+formats = { F = "bf16" }
+rows = [
+    "build: each NORMS_4096, WIDTH: 4096, EPS_NUM: 1, EPS_DEN: 1_000_000",
+    "build: each NORMS_1024, WIDTH: 1024, EPS_NUM: 1, EPS_DEN: 1_000_000",
+    "build: each NORMS_512, WIDTH: 512, EPS_NUM: 1, EPS_DEN: 1_000_000",
+]
+built = "WIDTH, EPS_NUM, EPS_DEN"
+
+[[contract]]
+name = "all_copies"
+doc = "Four equal copies of the embedded row: what the first layer starts from."
+part = "copies_of_rows"
+part_doc = "`coral_kernel_contract_parts::hyper::copied` on each rank."
+one = "hyper.rs:copied"
+formats = { F = "bf16" }
+rows = ["build: each COPIES_4096, COPIES: 4, WIDTH: 4096"]
+built = "COPIES, WIDTH"
+
+[[contract]]
+name = "all_mix_in"
+doc = "The copies mixed into the row that the first half of a layer reads, normed, and the weights of the way out."
+part = "mixes_in"
+part_doc = """
+`coral_kernel_contract_parts::hyper::mix_in` on each rank, of its own copies by its own copy of the
+weights, each of which is one weight for all ranks.
+"""
+one = "hyper.rs:mix_in"
+same = ["matrix", "scale", "base", "w"]
+formats = { F = "bf16" }
+rows = ["build: each MIX_IN_4096, COPIES: 4, WIDTH: 4096, ROUNDS: 20, EPS_NUM: 1, EPS_DEN: 1_000_000, MIX_NUM: 1, MIX_DEN: 1_000_000, SCALES: 3"]
+built = "COPIES, WIDTH, ROUNDS, SCALES"
+
+[[contract]]
+name = "all_mix_out_in"
+doc = "A half's result mixed back into the copies, and `all_mix_in` of the new ones."
+part = "mixes_out_in"
+part_doc = """
+`coral_kernel_contract_parts::hyper::mix_out_in` on each rank. The mixing out stands twice: the
+next weights are made from the new copies before they are rounded to be stored.
+"""
+one = "hyper.rs:mix_out_in"
+same = ["matrix", "scale", "base", "w"]
+formats = { F = "bf16" }
+rows = ["build: each MIX_OUT_IN_4096, COPIES: 4, WIDTH: 4096, ROUNDS: 20, EPS_NUM: 1, EPS_DEN: 1_000_000, MIX_NUM: 1, MIX_DEN: 1_000_000, SCALES: 3"]
+built = "COPIES, WIDTH, ROUNDS, SCALES"
+
+[[contract]]
+name = "all_mix_out"
+doc = "The last half's result mixed back into the copies."
+part = "mixes_out"
+part_doc = "`coral_kernel_contract_parts::hyper::mix_out` on each rank."
+one = "hyper.rs:mix_out"
+formats = { F = "bf16" }
+rows = ["build: each MIX_OUT_4096, COPIES: 4, WIDTH: 4096"]
+built = "COPIES, WIDTH"
+
+[[contract]]
+name = "all_mix_last"
+doc = "The copies behind the last layer mixed into one row, which is not normed."
+part = "mixes_last"
+part_doc = "`coral_kernel_contract_parts::hyper::mix_last` on each rank."
+one = "hyper.rs:mix_last"
+same = ["matrix", "scale", "base"]
+formats = { F = "bf16" }
+rows = ["build: each MIX_LAST_4096, COPIES: 4, WIDTH: 4096, EPS_NUM: 1, EPS_DEN: 1_000_000, MIX_NUM: 1, MIX_DEN: 1_000_000"]
+built = "COPIES, WIDTH"
+
+[[contract]]
+name = "all_rounded_rows"
+doc = "The row in front of a product by an FP8 matrix, rounded to FP8 and kept as 16-bit numbers."
+part = "rounded_rows"
+part_doc = """
+Each row rounded to codes of `BITS` bits, `GROUP` numbers a scale: the least power of two that
+brings the largest of them within the codes, and none below `2^-LEAST`. What is stored is the
+number, a code times its scale, which 16 bits hold exactly; codes and scales are stored nowhere.
+"""
+one = """
+pub fn rounded<F: Format, const K: usize, const GROUP: usize, const BITS: usize, const LEAST: usize, n: Live<ROWS>>(
+    x: In![F; n, K],
+    y: Out![F; n, K],
+) {
+    items![n];
+    let [x] = ports![x];
+    y = op("coral/quant-mx", [K, GROUP, BITS, LEAST], [x]);
+}
+"""
+formats = { F = "bf16" }
+rows = [
+    "build: each ROUNDED_256, K: 256, GROUP: 128, BITS: 8, LEAST: 33",
+    "build: each ROUNDED_1024, K: 1024, GROUP: 128, BITS: 8, LEAST: 33",
+    "build: each ROUNDED_4096, K: 4096, GROUP: 128, BITS: 8, LEAST: 33",
+]
+built = "K, GROUP, BITS, LEAST"
+
+[[contract]]
+name = "all_raw_products"
+doc = "The router's logits: a product whose result is kept in 32 bits."
+part = "raw_products"
+part_doc = """
+A product of 16-bit numbers on each rank, whose result has 32 bits. The matrix is one weight, which
+each rank has whole.
+"""
+one = """
+pub fn raw_product<F: Format, G: Format, const K: usize, const N0: usize, n: Live<ROWS>>(
+    x: In![F; n, K],
+    w: In![F; N0 * K],
+    y: Out![G; n, N0],
+) {
+    items![n];
+    let [x, w] = ports![x, flat(w, n)];
+    y = op("coral/matmul", [1, N0, K, code(G)], [x, w]);
+}
+"""
+same = ["w"]
+formats = { F = "bf16", G = "f32" }
+rows = ["build: each RAW_PRODUCTS_4096_256, K: 4096, N0: 256"]
+built = "K, N: N0"
+
+[[contract]]
+name = "all_raw_products_of_own"
+doc = """
+A compressor's values or gates, each chip's eighth of the numbers, in 32 bits: for blocks of 128, for
+blocks of 4, whose entry is made of two blocks, and for the index of these.
+"""
+part = "raw_products_of_own"
+part_doc = """
+A product of 16-bit numbers on each rank by rows of the matrix that are its own, whose result has 32
+bits. No rank has another's numbers. Where an entry is made of two blocks, a rank's rows are a run of
+the first half of the matrix and then the same run of the second, one directly after the other.
+"""
+one = """
+pub fn raw_product<F: Format, G: Format, const K: usize, const N0: usize, n: Live<ROWS>>(
+    x: In![F; n, K],
+    w: In![F; N0 * K],
+    y: Out![G; n, N0],
+) {
+    items![n];
+    let [x, w] = ports![x, flat(w, n)];
+    y = op("coral/matmul", [1, N0, K, code(G)], [x, w]);
+}
+"""
+formats = { F = "bf16", G = "f32" }
+rows = [
+    "build: each RAW_PRODUCTS_OWN_64, K: 4096, N0: 64",
+    "build: each RAW_PRODUCTS_OWN_2X64, K: 4096, N0: 128",
+    "build: each RAW_PRODUCTS_OWN_2X16, K: 4096, N0: 32",
+]
+built = "K, N: N0"
+
+[[contract]]
+name = "all_products_in_codes_summed"
+doc = "The last product of an attention, cut by its inputs, with the sum of its parts."
+part = "products_in_codes_summed"
+part_doc = """
+[`super::coded::products_in_codes`] of a part of the inputs a rank, and the sum of the parts, which
+each rank gets. No part is stored.
+"""
+one = """
+pub fn in_codes<F: Format, C: Format, Q: Format, const K: usize, const N0: usize, const BLOCK: usize, n: Live<ROWS>>(
+    l: Launch,
+    x: In![F; n, K],
+    w: In![C; N0, K],
+    scale: In![Q; N0 / BLOCK, K / BLOCK],
+    y: Out![F; n, N0],
+) {
+    items![n];
+    reads![at l: by_blocks(w, scale, BLOCK, BLOCK), all_rows(scale)];
+    let [x, w] = ports![x, flat_by_blocks(w, scale, n, BLOCK, BLOCK)];
+    let part: [_; N0] = op("coral/matmul", [1, N0, K, code(F)], [x, w]);
+    let parts = chips![part];
+    let sum = over("coral/add", [N0, RANKS, code(F)], parts, N0);
+    y = sum;
+}
+"""
+formats = { F = "bf16", C = "fp8_e4m3", Q = "f32" }
+rows = ["build: each CODED_SUMMED_1024_4096, K: 1024, N0: 4096, BLOCK: 128"]
+built = "K, N: N0, BLOCK"
+
+[[contract]]
+name = "all_grouped_products"
+doc = "The first product behind an attention: a rank's 8 heads times the matrix of their group."
+part = "grouped_products"
+part_doc = """
+Each of a rank's `GROUPS` parts of a row, `K` numbers, times a weight of its own in codes, which
+gives `N0`: `coral_kernel_contract_parts::product_codes::grouped_product` of a row that is kept as
+numbers. The weights lie one behind the other, the results side by side.
+"""
+one = """
+pub fn grouped<F: Format, C: Format, Q: Format, const GROUPS: usize, const N0: usize, const K: usize, const BLOCK: usize, n: Live<ROWS>>(
+    l: Launch,
+    x: In![F; n, GROUPS * K],
+    w: In![C; GROUPS * N0, K],
+    scale: In![Q; GROUPS * N0 / BLOCK, K / BLOCK],
+    y: Out![F; n, GROUPS * N0],
+) {
+    items![n];
+    reads![at l: by_blocks(w, scale, BLOCK, BLOCK), all_rows(scale)];
+    let [x, w] = ports![x, flat_by_blocks(w, scale, n, BLOCK, BLOCK)];
+    y = op("coral/grouped-matmul", [GROUPS, N0, K, code(F)], [x, w]);
+}
+"""
+formats = { F = "bf16", C = "fp8_e4m3", Q = "f32" }
+rows = ["build: each CODED_GROUPED_4096_1024, GROUPS: 1, N0: 1024, K: 4096, BLOCK: 128"]
+built = "GROUPS, N: N0, K, BLOCK"
+
+[[contract]]
+name = "all_queries"
+doc = "The queries of an attention, 8 heads a rank."
+part = "queries"
+part_doc = """
+Each of a rank's `HEADS` queries over the root of the mean of its squares, its last numbers turned
+by the row's position: the first half of `coral_kernel_contract_parts::kept::query_and_row`. The
+table has a row a position, the cosines and then the sines.
+"""
+one = """
+pub fn query<
+    F: Format, const HEADS: usize, const STAYS: usize, const PAIRS: usize, const TABLE_ROWS: usize, const EPS_NUM: usize, const EPS_DEN: usize, n: Live<ROWS>,
+>(
+    l: Launch,
+    q: In![F; n, HEADS * (STAYS + PAIRS + PAIRS)],
+    pos: In![i64; n],
+    turns: In![f32; TABLE_ROWS, PAIRS + PAIRS],
+    query: Out![F; n, HEADS * (STAYS + PAIRS + PAIRS)],
+) {
+    items![n];
+    requires![at l: forall |t < n| 0 <= pos[t] && pos[t] < TABLE_ROWS];
+    let [q, pos, turns] = ports![q, pos, flat(turns, n)];
+    let angles: [_; PAIRS + PAIRS] = op("coral/lookup", [1, TABLE_ROWS, PAIRS + PAIRS], [pos, turns]);
+    let cos: [_; PAIRS] = op("coral/slice", [1, PAIRS + PAIRS, 0, PAIRS], [angles]);
+    let sin: [_; PAIRS] = op("coral/slice", [1, PAIRS + PAIRS, PAIRS, PAIRS], [angles]);
+    let normed: [_; HEADS * (STAYS + PAIRS + PAIRS)] = op("coral/rms-scale", [HEADS, STAYS + PAIRS + PAIRS, EPS_NUM, EPS_DEN, code(F)], [q]);
+    let stays: [_; HEADS * STAYS] = op("coral/slice", [HEADS, STAYS + PAIRS + PAIRS, 0, STAYS], [normed]);
+    let ends: [_; HEADS * (PAIRS + PAIRS)] = op("coral/slice", [HEADS, STAYS + PAIRS + PAIRS, STAYS, PAIRS + PAIRS], [normed]);
+    let turned: [_; HEADS * (PAIRS + PAIRS)] = op("coral/rotate-pairs", [1, HEADS, PAIRS + PAIRS, code(F)], [ends, cos, sin]);
+    query = op("coral/concat", [HEADS, STAYS, PAIRS + PAIRS], [stays, turned]);
+}
+"""
+once = ["pos"]
+formats = { F = "bf16" }
+rows = ["build: each QUERIES_8_512, HEADS: 8, STAYS: 448, PAIRS: 32, TABLE_ROWS: ANGLES, EPS_NUM: 1, EPS_DEN: 1_000_000"]
+built = "HEADS, STAYS, PAIRS, TABLE_ROWS"
+
+[[contract]]
+name = "all_turned_back"
+doc = "The result of an attention, 8 heads a rank, turned back and rounded for the next product."
+part = "turned_back"
+part_doc = """
+A rank's `HEADS` results of `STAYS + PAIRS + PAIRS` numbers, the last `PAIRS + PAIRS` of each turned
+back by the row's position, and all of them rounded as [`rounded_rows`] says it: the words of
+`coral_kernel_contract_parts::turned::unturned_rounded`, with the numbers stored and no code.
+"""
+one = """
+pub fn unturned<
+    F: Format, const HEADS: usize, const STAYS: usize, const PAIRS: usize, const TABLE_ROWS: usize, const GROUP: usize, const BITS: usize, const LEAST: usize, n: Live<ROWS>,
+>(
+    l: Launch,
+    x: In![F; n, HEADS * (STAYS + PAIRS + PAIRS)],
+    pos: In![i64; n],
+    turns: In![f32; TABLE_ROWS, PAIRS + PAIRS],
+    y: Out![F; n, HEADS * (STAYS + PAIRS + PAIRS)],
+) {
+    items![n];
+    requires![at l: forall |t < n| 0 <= pos[t] && pos[t] < TABLE_ROWS];
+    let [heads, pos, turns] = ports![x, pos, flat(turns, n)];
+    let angles: [_; PAIRS + PAIRS] = op("coral/lookup", [1, TABLE_ROWS, PAIRS + PAIRS], [pos, turns]);
+    let cos: [_; PAIRS] = op("coral/slice", [1, PAIRS + PAIRS, 0, PAIRS], [angles]);
+    let sin: [_; PAIRS] = op("coral/slice", [1, PAIRS + PAIRS, PAIRS, PAIRS], [angles]);
+    let stays: [_; HEADS * STAYS] = op("coral/slice", [HEADS, STAYS + PAIRS + PAIRS, 0, STAYS], [heads]);
+    let turned: [_; HEADS * (PAIRS + PAIRS)] = op("coral/slice", [HEADS, STAYS + PAIRS + PAIRS, STAYS, PAIRS + PAIRS], [heads]);
+    let back: [_; HEADS * (PAIRS + PAIRS)] = op("coral/unrotate-pairs", [HEADS, PAIRS + PAIRS, code(F)], [turned, cos, sin]);
+    let whole: [_; HEADS * (STAYS + PAIRS + PAIRS)] = op("coral/concat", [HEADS, STAYS, PAIRS + PAIRS], [stays, back]);
+    y = op("coral/quant-mx", [HEADS * (STAYS + PAIRS + PAIRS), GROUP, BITS, LEAST], [whole]);
+}
+"""
+once = ["pos"]
+formats = { F = "bf16" }
+rows = ["build: each TURNED_BACK_8_512, HEADS: 8, STAYS: 448, PAIRS: 32, TABLE_ROWS: ANGLES, GROUP: 128, BITS: 8, LEAST: 42"]
+built = "HEADS, STAYS, PAIRS, TABLE_ROWS, GROUP, BITS, LEAST"
+
+[[contract]]
+name = "all_routes_biased"
+doc = "The six experts of each row by their scores, and their shares."
+part = "routes_biased"
+part_doc = """
+`coral_kernel_contract_parts::experts::route_biased` with **one choice for all ranks**: rank 0 makes
+it, by its own logits and its copy of the bias, every rank stores it, and each weighs it by its own
+logits. The bias is one weight, and the other ranks' copies hold what rank 0's holds.
+"""
+one = """
+pub fn route<G: Format, const EXPERTS: usize, const TOP_K: usize, const UP: usize, const UNDER: usize, n: Live<ROWS>>(
+    logits: In![G; n, EXPERTS],
+    bias: In![f32; EXPERTS],
+    weights: Out![f32; n, TOP_K],
+    ids: Out![i32; n, TOP_K],
+) {
+    items![n];
+    let [logits] = ports![logits];
+    let its_bias = port![flat(chip0![bias], n)];
+    copies![flat(bias, n) of its_bias];
+    let chosen: [_; TOP_K] = op("coral/routed-choice", [EXPERTS, TOP_K], [chip0![logits], its_bias]);
+    weights = op("coral/routed-weights", [EXPERTS, TOP_K, UP, UNDER, code(f32)], [logits, chosen]);
+    ids = chosen;
+}
+"""
+formats = { G = "f32" }
+rows = ["build: each ROUTES_BIASED_256_6, EXPERTS: 256, TOP_K: 6, UP: 15, UNDER: 10"]
+built = "EXPERTS, TOP_K, UP, UNDER"
+
+[[contract]]
+name = "all_routes_named"
+doc = "The six experts of each row as the table of the first layers names them for its token, and their shares."
+part = "routes_named"
+part_doc = """
+`coral_kernel_contract_parts::experts::route_named` on each rank, by the word that it has and its
+own copy of the table, which is one weight for all ranks. `T`
+is the format of the table's numbers, and it has those of the experts alone. A row past the live
+ones may have no token, and nothing is said of its experts.
+"""
+one = """
+pub fn route<
+    G: Format, T: Format, const VOCAB: usize, const EXPERTS: usize, const TOP_K: usize, const UP: usize, const UNDER: usize, n: Live<ROWS>,
+>(
+    l: Launch,
+    logits: In![G; n, EXPERTS],
+    tok: In![i32; n],
+    table: In![T; VOCAB, TOP_K],
+    weights: Out![f32; n, TOP_K],
+    ids: Out![i32; n, TOP_K],
+) {
+    items![n];
+    requires![at l: tokens::<VOCAB, n>(tok)];
+    let [logits, tok, table] = ports![logits, tok, flat(table, n)];
+    let made_ids: [_; TOP_K] = op("coral/lookup", [1, VOCAB, TOP_K], [tok, table]);
+    weights = op("coral/routed-weights", [EXPERTS, TOP_K, UP, UNDER, code(f32)], [logits, made_ids]);
+    ids = made_ids;
+}
+"""
+same = ["table"]
+formats = { G = "f32", T = "NAMED" }
+handed = { table = "i64" }
+rows = ["build: each ROUTES_NAMED_256_6, VOCAB: 129_280, EXPERTS: 256, TOP_K: 6, UP: 15, UNDER: 10"]
+built = "VOCAB, EXPERTS, TOP_K, UP, UNDER"
+
+[[contract]]
+name = "all_cut_gates_mul"
+doc = "The gate of the expert that every row takes, a rank's 256 of its inner numbers."
+part = "cut_gates_mul"
+part_doc = """
+`y = silu(gate) * up` on each rank, with no gate above `LIMIT / OVER` and no `up` beyond it on
+either side: `coral_kernel_contract_parts::cut_gate::cut_gated_silu` of two arrays.
+"""
+one = """
+pub fn cut_gate<F: Format, const WIDTH: usize, const LIMIT: usize, const OVER: usize, n: Live<ROWS>>(
+    gate: In![F; n, WIDTH],
+    up: In![F; n, WIDTH],
+    y: Out![F; n, WIDTH],
+) {
+    items![n];
+    let [gate, up] = ports![gate, up];
+    y = op("coral/cut-gated-silu", [WIDTH, LIMIT, OVER, code(F)], [gate, up]);
+}
+"""
+formats = { F = "bf16" }
+rows = ["build: each CUT_GATES_256, WIDTH: 256, LIMIT: 10, OVER: 1"]
+built = "WIDTH, LIMIT, OVER"
+
+[[contract]]
+name = "all_experts_and_product"
+doc = """
+The experts of each row, 32 of the 256 a rank, with the expert that every row takes, and the sum
+over the ranks.
+"""
+part = "experts_and_product"
+part_doc = """
+A rank's `COUNT` of the `EXPERTS`, the first of them number `COUNT` times the rank's, and its part of
+one product more, the last of the expert that every row takes, as the one operation
+`coral/rounded-experts-and-product`; the ranks' parts are added up, each rank gets the sum, and no
+part is stored.
+
+The weights lie as the checkpoint has them, two FP4 codes a byte and one E8M0 byte as the scale of
+`CODES` codes of a row (`FORM` 0). The operation has a value only for the twelve scales directly
+above `SHIFT`, and `E` is the format in which no other byte is a number.
+Of the last product a rank has `SHARED` of the inputs: rows that a unit in front rounded, and their
+columns of the matrix, codes with a scale for each block of `GROUP` by `GROUP`.
+
+**Nothing is asked of the choices.** A choice that names no expert of a rank adds nothing there, and
+a row past the live ones may have any.
+"""
+one = """
+pub fn experts<
+    F: Format, C: Format, Q: Format, E: Format, const EXPERTS: usize, const TOP_K: usize, const HIDDEN: usize, const INNER: usize, const LIMIT: usize, const OVER: usize, const GROUP: usize, const LEAST: usize, const CODES: usize,
+    const COUNT: usize, const FORM: usize, const SHIFT: usize, const HALVES: usize, const SHARED: usize, n: Live<ROWS>,
+>(
+    l: Launch,
+    x: In![F; n, HIDDEN],
+    ids: In![i32; n, TOP_K],
+    shares: In![f32; n, TOP_K],
+    gate_up: In![u8; COUNT * (INNER + INNER), HIDDEN / HALVES],
+    gate_up_scales: In![E; COUNT * (INNER + INNER) * (HIDDEN / CODES)],
+    down: In![u8; COUNT * HIDDEN, INNER / HALVES],
+    down_scales: In![E; COUNT * HIDDEN * (INNER / CODES)],
+    shared_row: In![F; n, SHARED],
+    shared_down: In![C; HIDDEN, SHARED],
+    shared_scale: In![Q; HIDDEN / GROUP, SHARED / GROUP],
+    out: Out![F; n, HIDDEN],
+) {
+    checks![EXPERTS == RANKS * COUNT];
+    items![n];
+    reads![at l: by_blocks(shared_down, shared_scale, GROUP, GROUP), all_rows(shared_scale)];
+    let [x, ids, shares, gate_up, gate_up_scales, down, down_scales, shared_row, shared_down] = ports![x, ids, shares, flat(gate_up, n), flat(gate_up_scales, n), flat(down, n), flat(down_scales, n), shared_row, flat_by_blocks(shared_down, shared_scale, n, GROUP, GROUP)];
+    let part: [_; HIDDEN] = op(
+        "coral/rounded-experts-and-product",
+        [EXPERTS, TOP_K, HIDDEN, INNER, LIMIT, OVER, GROUP, LEAST, CODES, CHIP * COUNT, COUNT, code(F), FORM, SHIFT, SHARED],
+        [x, ids, shares, gate_up, gate_up_scales, down, down_scales, shared_row, shared_down],
+    );
+    let parts = chips![part];
+    let sum = over("coral/add", [HIDDEN, RANKS, code(F)], parts, HIDDEN);
+    out = sum;
+}
+"""
+formats = { F = "bf16", C = "fp8_e4m3", Q = "f32", E = "SCALE" }
+handed = { gate_up_scales = "u8", down_scales = "u8" }
+rows = ["build: each EXPERTS_32_OF_256, EXPERTS: 256, TOP_K: 6, HIDDEN: 4096, INNER: 2048, LIMIT: 10, OVER: 1, GROUP: 128, LEAST: 33, CODES: 32, COUNT: 32, FORM: 0, SHIFT: 117, HALVES: 2, SHARED: 256"]
+built = "EXPERTS, TOP_K, HIDDEN, INNER, COUNT, CODES, SHARED"

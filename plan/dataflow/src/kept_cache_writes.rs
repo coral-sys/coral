@@ -61,7 +61,7 @@ use coral_plan_ir::each_part::all_answered;
 use coral_plan_ir::each_part::{CheckExecutor, PerPartCheck};
 use coral_plan_ir::refusal::*;
 use coral_graph_ir::steps::*;
-use coral_plan_ir::terms::{affine_eq, linear_eq};
+use coral_plan_ir::terms::{affine_eq, kind_eq, linear_eq};
 use coral_plan_analysis::tiles::*;
 use coral_plan_analysis::touch::*;
 use coral_plan_units::paged_value_layout::{layouts_apart_x, check_write_place, PagedValueLayoutData};
@@ -233,9 +233,39 @@ pub open spec fn names_at(e: AtomicEvent, m: Mem, args: Args, at: (int, int), v:
     ) == Some(v)
 }
 
-/// Event `e` of plan `q` stores into row `v >= 0` of cache `c` only if a slot of its own names the
-/// place that the row is of, `closing_place(c.places, v)`: `v` itself where every place has a row.
-/// (For a row that lies in the buffer.)
+/// **Fact `a` is write view `w`'s own**: it names the rows of a write, and the one word of its
+/// value, the slot word, is a word of the view's guards: of the same buffer, index and kind.
+// verus-lint: allow(no-new-open-spec): what ties a write to the slot table that the engine compares
+#[verifier::opaque]
+pub open spec fn own_fact(w: View, a: MemAssert) -> bool {
+    &&& names_slots(a)
+    &&& a matches MemAssert::Apart { left, .. } && left.value.words.len() == 1 && exists|
+        g: int,
+        x: int,
+    |
+        0 <= g < w.guards.len() && 0 <= x < w.guards[g].words.len() && (
+        #[trigger] w.guards[g].words[x]).1 == left.value.words[0].1
+}
+
+/// Write `at.2` of event `e` stores byte `y`, and token `at.1` of its own fact, the one at place
+/// `at.0`, names row `v`.
+// verus-lint: allow(no-new-open-spec): what the engine compares with its slot table, for one write
+pub open spec fn stores_at_own_slot(
+    e: AtomicEvent,
+    mem: (Mem, Args),
+    at: (int, int, int),
+    v: int,
+    y: Addr,
+) -> bool {
+    &&& names_at(e, mem.0, mem.1, (at.0, at.1), v)
+    &&& 0 <= at.2 < e.writes.len() && view_write_bytes(mem.0, mem.1, e.writes[at.2]).contains(y)
+    &&& own_fact(e.writes[at.2], e.int_pre[at.0])
+}
+
+/// Event `e` of plan `q` stores a byte into row `v >= 0` of cache `c` only by a write whose own
+/// fact names the place that the row is of, `closing_place(c.places, v)`: `v` itself where every
+/// place has a row. (For a row that lies in the buffer.) So with several stores in one event the
+/// slots of another store say nothing of the byte.
 #[verifier::opaque]
 pub open spec fn event_writes_at_slots(
     d: Deployment,
@@ -251,9 +281,9 @@ pub open spec fn event_writes_at_slots(
         ).subset_of(buffer_bytes(args, d.plans[q as int].frame, c.layout.pool))
             && #[trigger] cached_position_bytes(args, c, v).contains(y)
             && #[trigger] views_write_bytes(m, args, e.writes).contains(y) ==> exists|
-            at: (int, int),
+            at: (int, int, int),
         | #[trigger]
-            names_at(e, m, args, at, closing_place(c.places, v))
+            stores_at_own_slot(e, (m, args), at, closing_place(c.places, v), y)
 }
 
 /// Every event of unit `u` of plan `p` stores into cache `c` row by row.
@@ -771,6 +801,23 @@ spec fn event_views_write_at_slots(
         }
 }
 
+/// The fact by whose slot family a view was found to write is the view's own.
+proof fn lemma_own_fact(w: View, a: MemAssert, c: PagedCacheLayout, k: KvTables, x: KvWrite)
+    requires
+        view_writes_at_slots(w, c, k, x),
+        slot_family(a, w.bounds[0], k),
+    ensures
+        own_fact(w, a),
+{
+    reveal(view_writes_at_slots);
+    reveal(wr_rows);
+    reveal(wr_live);
+    reveal(own_fact);
+    let g = wr_guards(k, x.positions_per_stored_row, x.rows_per_page)[0];
+    assert(g.words =~= seq![(1int, slot_at(k, 0))]);
+    assert(w.guards[0].words[0].1 == slot_at(k, 0));
+}
+
 /// Such an event stores into the cache row by row.
 proof fn lemma_event_writes_at_slots(
     dx: DeploymentData,
@@ -798,9 +845,9 @@ proof fn lemma_event_writes_at_slots(
             buffer_bytes(args, d.plans[q].frame, c.layout.pool),
         ) && #[trigger] cached_position_bytes(args, c, v).contains(y)
             && #[trigger] views_write_bytes(m, args, ed.writes).contains(y) implies exists|
-        at: (int, int),
+        at: (int, int, int),
     | #[trigger]
-        names_at(ed, m, args, at, closing_place(c.places, v)) by {
+        stores_at_own_slot(ed, (m, args), at, closing_place(c.places, v), y) by {
         let j = choose|j: int|
             0 <= j < ed.writes.len() && #[trigger] view_write_bytes(m, args, ed.writes[j]).contains(
                 y,
@@ -826,6 +873,8 @@ proof fn lemma_event_writes_at_slots(
         assert(ed.int_pre[ai] == e.int_pre@[ai].den());
         assert(guards_hold(m, args, seq![t], seq![wr_live(k)]));
         assert(names_at(ed, m, args, (ai, t), closing_place(c.places, v)));
+        lemma_own_fact(w.den(), ed.int_pre[ai], c, k, xs[j]);
+        assert(stores_at_own_slot(ed, (m, args), (ai, t, j), closing_place(c.places, v), y));
     }
 }
 
@@ -1079,6 +1128,135 @@ fn elsewhere_x(
         reveal(elsewhere);
     }
     true
+}
+
+/// **Write `k` of event `e` of plan `q` stores no byte of the buffer of cache `c`**, under admitted
+/// arguments, where the event's integer facts hold: `event_off_cache` for one write.
+// verus-lint: allow(no-new-open-spec): which writes of an event the engine asks for their store
+#[verifier::opaque]
+pub open spec fn write_off_cache(
+    d: Deployment,
+    q: nat,
+    e: AtomicEvent,
+    k: int,
+    c: PagedCacheLayout,
+) -> bool {
+    forall|args: Args, m: Mem, y: Addr|
+        args_ok(d, q, args) && ints_hold(e.int_pre, m, args) && #[trigger] buffer_bytes(
+            args,
+            d.plans[q as int].frame,
+            c.layout.pool,
+        ).contains(y) ==> !(#[trigger] view_write_bytes(m, args, e.writes[k]).contains(y))
+}
+
+/// `write_off_cache`, decided by tiles: no buffer that the write names shares one with the cache's.
+/// Another buffer number would not be enough, since the regions of a store are buffers of one
+/// allocation.
+pub fn check_write_off(
+    d: &DeploymentData,
+    q: usize,
+    e: &EventData,
+    k: usize,
+    c: &PagedCacheLayoutData,
+    steps: &mut u64,
+) -> (r: bool)
+    requires
+        q < d.plans@.len() && k < e.writes@.len(),
+        d.den().plans[q as int].frame == d.plans@[q as int].frame.den(),
+        event_fits(d.plans@[q as int].frame, *e),
+    ensures
+        r ==> write_off_cache(d.den(), q as nat, e.den(), k as int, c.den()),
+{
+    let f = &d.plans[q].frame;
+    proof {
+        reveal(event_fits);
+    }
+    if !elsewhere_x(f, &e.writes[k], Ghost(e.int_pre@), c.layout.pool, steps) {
+        return false;
+    }
+    proof {
+        let (dn, ed, w, pool) = (d.den(), e.den(), e.writes@[k as int], c.layout.pool);
+        coral_plan_ir::facts::lemma_event_den(*e);
+        assert(ed.writes[k as int] == w.den());
+        reveal(write_off_cache);
+        reveal(elsewhere);
+        assert forall|args: Args, m: Mem, y: Addr|
+            args_ok(dn, q as nat, args) && ints_hold(ed.int_pre, m, args)
+                && #[trigger] buffer_bytes(
+                args,
+                dn.plans[q as int].frame,
+                c.den().layout.pool,
+            ).contains(y) implies !(#[trigger] view_write_bytes(
+            m,
+            args,
+            ed.writes[k as int],
+        ).contains(y)) by {
+            if view_write_bytes(m, args, ed.writes[k as int]).contains(y) {
+                let u = lemma_write_buffer((dn, q as nat, args), m, *f, w, e.int_pre@, y);
+                lemma_bufs_miss(dn, q as nat, args, *f, w.write_units@[u].buffer, pool, y);
+            }
+        }
+    }
+    true
+}
+
+/// Whether fact `a` may be write view `w`'s own: `false` says that it is not. Two words with the
+/// same buffer, constant of the index and kind count as one.
+pub fn may_be_own(w: &ViewData, a: &AssertData) -> (r: bool)
+    ensures
+        !r ==> !own_fact(w.den(), a.den()),
+{
+    proof {
+        reveal(AssertData::den);
+        reveal(own_fact);
+        lemma_view_parts(*w);
+    }
+    let value = match a {
+        AssertData::Apart { left, .. } => &left.value,
+        _ => return false,
+    };
+    if value.words.len() != 1 {
+        return false;
+    }
+    let slot = &value.words[0].1;
+    let mut g: usize = 0;
+    while g < w.guards.len()
+        invariant
+            g <= w.guards@.len(),
+            forall|g2: int, x2: int|
+                0 <= g2 < g && 0 <= x2 < w.guards@[g2].words@.len() ==> (
+                #[trigger] w.guards@[g2].words@[x2]).1.den() != slot.den(),
+        decreases w.guards@.len() - g,
+    {
+        let words = &w.guards[g].words;
+        let mut x: usize = 0;
+        while x < words.len()
+            invariant
+                g < w.guards@.len() && *words == w.guards@[g as int].words,
+                x <= words@.len(),
+                forall|x2: int| 0 <= x2 < x ==> (#[trigger] words@[x2]).1.den() != slot.den(),
+            decreases words@.len() - x,
+        {
+            let one = &words[x].1;
+            if one.buffer.0 == slot.buffer.0 && one.index.constant == slot.index.constant
+                && kind_eq(&one.kind, &slot.kind) {
+                return true;
+            }
+            x += 1;
+        }
+        g += 1;
+    }
+    proof {
+        let wd = w.den();
+        assert forall|g2: int, x2: int|
+            0 <= g2 < wd.guards.len() && 0 <= x2 < wd.guards[g2].words.len() implies (
+        #[trigger] wd.guards[g2].words[x2]).1 != slot.den() by {
+            assert(wd.guards[g2] == w.guards@[g2].den());
+            assert(wd.guards[g2].words[x2].1 == w.guards@[g2].words@[x2].1.den());
+        }
+        assert(value.den().words[0].1 == slot.den());
+    }
+    false
 }
 
 /// Whether event `e` writes the cache row by row, by its `Apart` fact at place `ai`.
@@ -1432,9 +1610,9 @@ impl AsksWriters for BySlots {
             ).subset_of(buffer_bytes(args, d.plans[q as int].frame, c.den().layout.pool))
                 && #[trigger] cached_position_bytes(args, c.den(), v).contains(y)
                 && #[trigger] views_write_bytes(m, args, e.writes).contains(y) implies exists|
-            at: (int, int),
+            at: (int, int, int),
         | #[trigger]
-            names_at(e, m, args, at, closing_place(c.den().places, v)) by {
+            stores_at_own_slot(e, (m, args), at, closing_place(c.den().places, v), y) by {
             assert(buffer_bytes(args, d.plans[q as int].frame, c.den().layout.pool).contains(y));
             assert(false);
         }

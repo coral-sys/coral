@@ -248,20 +248,37 @@ impl GroupReadData {
     }
 }
 
+/// Whether the word's index is its table's place and coordinate `d` of a point, nothing more.
+fn by_coordinate(w: &WordData, d: u64) -> bool {
+    let ts = &w.index.terms;
+    w.index.stride_terms.is_empty() && ts.len() == 1 && ts[0].0 == 1
+        && matches!(ts[0].1, VarData::Dim(x) if x == d)
+}
+
 /// The lengths' table: the first word of a fact whose second is the end of a token's group, as
-/// `high[t] <= len[s]` is written. The port does not load it, so the facts have to say which it is;
-/// the check then compares them whole.
-fn lengths_of(pre: &Vec<AssertData>, high: TableAt, steps: &mut u64) -> (r: Option<TableAt>) {
+/// `high[t] <= len[s]` is written for the requests whose first tokens the table `starts` has. The
+/// port does not load it, so the facts have to say which it is. A guess: whoever asks compares the
+/// facts whole.
+///
+/// All tables may stand in one buffer, so what tells the lengths is their index, the request. A
+/// fact that a row's group ends no later than the next row's names both words by the row, and is
+/// passed over wherever it stands. A unit that reads two stores has a right fact for each, with the
+/// same `high`: the port's own is the one behind the port's `starts`.
+pub fn lengths_of(pre: &Vec<AssertData>, (high, starts): (TableAt, TableAt), steps: &mut u64) -> (r:
+    Option<TableAt>) {
     let mut i: usize = 0;
     while i < pre.len()
         decreases pre@.len() - i,
     {
         *steps = steps.saturating_add(1);
-        if let AssertData::AllHold { conclusion, .. } = &pre[i] {
+        if let AssertData::AllHold { guards, conclusion, .. } = &pre[i] {
             let ws = &conclusion.words;
-            if ws.len() == 2 && ws[0].0 == 1 && ws[1].0 == -1 {
+            if !guards.is_empty() && guards[0].words.len() == 1 && ws.len() == 2 && ws[0].0 == 1
+                && ws[1].0 == -1 && by_coordinate(&ws[0].1, 1) && by_coordinate(&ws[1].1, 0) {
                 let (a, b) = (table_of(&ws[0]), table_of(&ws[1]));
-                if b.buf == high.buf && b.at == high.at && conclusion.linear.constant == 0 {
+                let of = table_of(&guards[0].words[0]);
+                let own = of.buf == starts.buf && of.at == starts.at;
+                if own && b.buf == high.buf && b.at == high.at {
                     return Some(a);
                 }
             }
@@ -322,7 +339,7 @@ fn read_group_numbers(
         table_of(&v.guards[3].words[1]),
     );
     let listed = table_of(&v.guards[5].words[0]);
-    let lens = match lengths_of(pre, high, steps) {
+    let lens = match lengths_of(pre, (high, b), steps) {
         Some(t) => t,
         None => return Err(GROUP_LENGTHS),
     };

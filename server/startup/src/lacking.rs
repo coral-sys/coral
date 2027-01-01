@@ -14,8 +14,6 @@ pub(crate) struct StepNeeds {
     /// The decode rule judges draft tokens, of a draft model or from elsewhere. Only the host knows
     /// how many of them are accepted.
     pub drafts: bool,
-    /// Each batch overwrites a state of its requests.
-    pub recurrent_states: bool,
     /// The plans run on more than one GPU, and only one of them picks the tokens.
     pub several: bool,
 }
@@ -23,7 +21,7 @@ pub(crate) struct StepNeeds {
 /// `session` with `active_requests` request slots. Refused:
 /// - no batch in flight
 /// - more than one if a step takes its token from the host, on several GPUs, or beside draft
-///   tokens, recurrent states or a store behind a window
+///   tokens
 /// - stores that are all behind a window
 ///
 /// A model that keeps no pages gets request slots for its states alone.
@@ -40,13 +38,6 @@ pub(crate) fn with_request_slots(
             Some("on several GPUs, where the token is on the first one alone")
         }
         StepNeeds { drafts: true, .. } => Some("with speculative decoding"),
-        StepNeeds {
-            recurrent_states: true,
-            ..
-        } => Some("for a model that keeps states"),
-        _ if session.stores.iter().any(|s| s.steps_read.is_some()) => {
-            Some("beside a store behind a window")
-        }
         _ => None,
     };
     if let Some(when) = one {
@@ -78,6 +69,7 @@ mod tests {
         let store = |back| StoreConfigWire {
             units: 9,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 4,
             table: None,
             steps_read: back,
@@ -127,14 +119,6 @@ mod tests {
         assert!(no(
             two(),
             StepNeeds {
-                recurrent_states: true,
-                ..feeds
-            }
-        )
-        .contains("keeps states"));
-        assert!(no(
-            two(),
-            StepNeeds {
                 several: true,
                 ..feeds
             }
@@ -149,18 +133,20 @@ mod tests {
             })
         );
         // A store with a sliding window is accepted beside one that keeps every step. It is refused
-        // without such a store, and with more than one batch in flight.
+        // without such a store.
         assert!(no(of(1, vec![store(Some(5))]), feeds)
             .contains("each of this model's is behind a window"));
         let near = |depth| of(depth, vec![store(None), store(Some(5))]);
-        assert_eq!(
-            with_request_slots(near(1), 3, none),
-            Ok(SessionConfig {
-                request_slots: 3,
-                ..near(1)
-            })
-        );
-        assert!(no(near(2), feeds).contains("beside a store behind a window"));
+        for (depth, needs) in [(1, none), (2, feeds)] {
+            assert_eq!(
+                with_request_slots(near(depth), 3, needs),
+                Ok(SessionConfig {
+                    request_slots: 3,
+                    ..near(depth)
+                })
+            );
+        }
+        assert!(no(near(2), none).contains("the host feeds each token"));
         assert_eq!(
             with_request_slots(of(1, vec![]), 3, none),
             Ok(SessionConfig {

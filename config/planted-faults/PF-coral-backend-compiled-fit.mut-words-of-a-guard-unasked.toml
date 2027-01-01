@@ -1,0 +1,8 @@
+# Control: The words that a condition reads are left out.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-guard-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_view_words"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-guard-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_view_words"
+replace = 'if !check_term(f, at, own, &v.guards[k], x, steps) {'
+with = 'if false && !check_term(f, at, own, &v.guards[k], x, steps) {'

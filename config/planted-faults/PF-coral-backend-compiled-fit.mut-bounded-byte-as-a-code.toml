@@ -1,0 +1,8 @@
+# Control: A byte within bounds is taken from an array of FP8 codes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-bounded-byte-as-a-code"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-bounded-byte-as-a-code".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = 'k == 0 && same_text(id, "coral/fp8-e4m3-blk")'
+with = 'same_text(id, "coral/u8-within") || k == 0 && same_text(id, "coral/fp8-e4m3-blk")'

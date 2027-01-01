@@ -1,0 +1,8 @@
+# Control: the row one place further back than the words say. Verus refuses row_further_back.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-back-one-place-too-far"]
+site = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs::row_further_back"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-back-one-place-too-far".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs"
+fn = "row_further_back"
+replace = 'let r = b.binary(BinaryOperation::Subtract, held, first);'
+with = 'let more = b.constant(Number::Int((back + 1) as i64), element, &shape)?; let r = b.binary(BinaryOperation::Subtract, held, more);'

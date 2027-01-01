@@ -6,13 +6,18 @@
 //! ([`crate::fake::values`]), which refuses such a batch by name.
 use super::{pays, BatchScheduler, AuxInputPlans};
 use crate::fake::values::Units;
-use crate::fake::Asked;
+use crate::request_notes::RequestNotes;
+use crate::{GreedyTwins, Scheduler};
+use std::sync::atomic::Ordering;
+use crate::fake::{Asked, Fake};
 use crate::batch_scheduler_tests::{ask, knobs, nth, plans, whole, Run};
+use crate::RecordLog;
 use coral_server_scheduling_policy::{InputsTogether, Knobs, SchedulingPolicy};
 use coral_runtime_executor::Executor;
 use coral_runtime_requests::{
     AuxiliaryInputKind, EndWire, PlanLimits, ServerEndReason, CallRefusalWire,
 };
+use std::sync::{Arc, Mutex};
 
 /// The prompt tokens that stand for one value.
 const TOKENS_PER_VALUE: u32 = 6;
@@ -106,6 +111,42 @@ fn a_request_with_a_value_ends_and_the_value_is_computed_once() {
         bring(20, 3, &[(2, 7), (9, 7)]),
     ];
     assert_eq!(ends_well(run(2, &more), &more), 1);
+}
+
+/// **Every batch has its end in the record log, one that computes a value too**, before the batch
+/// that was sent behind it, and of a model without a sliding window nothing is said of pages. With
+/// one batch in flight at most each end stands right behind its batch.
+#[test]
+fn every_batch_has_its_end_in_the_record_log() {
+    let asked = [bring(11, 4, &[(3, 7)]), ask(9, 6), bring(20, 3, &[(2, 8)])];
+    let lines = Arc::new(Mutex::new(vec![]));
+    let to = Arc::clone(&lines);
+    let line = Box::new(move |l: &str| to.lock().expect("no panic").push(l.to_string()));
+    let run = run(2, &asked);
+    let logged = Run {
+        t: run.t.with_record_log(RecordLog::new(|_| [0; 32], line)),
+        ..run
+    };
+    assert_eq!(ends_well(logged, &asked), 2);
+    let lines = lines.lock().expect("no panic");
+    let of = |kinds: &[&str]| -> Vec<Vec<&str>> {
+        let words = lines.iter().map(|l| l.split(' ').collect::<Vec<_>>());
+        words.filter(|w| kinds.contains(&w[0])).collect()
+    };
+    assert_eq!(of(&["WIN"]).len(), 0, "{lines:?}");
+    let all = of(&["REC", "BACK"]);
+    for two in all.chunks(2) {
+        let [sent, ended] = two else {
+            panic!("a batch without an end: {lines:?}");
+        };
+        assert_eq!(
+            (sent[0], ended[0], sent[1]),
+            ("REC", "BACK", ended[1]),
+            "{lines:?}"
+        );
+    }
+    let values = all.iter().filter(|w| w[0] == "REC" && w.len() == 3);
+    assert_eq!(values.count(), 2, "{lines:?}");
 }
 
 /// **Draft tokens from a request's own text go beside auxiliary inputs**: each request gets its own
@@ -316,7 +357,7 @@ impl SchedulingPolicy for Together {
     fn describe(&self) -> Vec<String> {
         vec![]
     }
-    fn most_beside_answers(&self) -> Option<u32> {
+    fn most_beside_answers(&self, _: usize) -> Option<u32> {
         Some(16)
     }
     fn inputs_together(&self) -> Option<InputsTogether> {
@@ -465,7 +506,7 @@ impl SchedulingPolicy for AtMost16 {
     fn describe(&self) -> Vec<String> {
         vec![]
     }
-    fn most_beside_answers(&self) -> Option<u32> {
+    fn most_beside_answers(&self, _: usize) -> Option<u32> {
         Some(16)
     }
 }
@@ -714,6 +755,48 @@ fn more_values_than_units_all_get_theirs() {
     ends_well(run(1, &two), &two);
 }
 
+/// **A value that was computed is read before its unit is given on**, over one unit: the oldest
+/// request's value lies so far on in its prompt that no batch reaches it at first, and its text
+/// fills a batch, so a younger one's value is computed and does not go in. When the oldest one
+/// reaches its own, that value is still unread. Each is computed once, wherever the oldest one's
+/// lies and however many are behind it.
+#[test]
+fn an_older_request_takes_no_unread_value_from_its_place() {
+    let mut twice = vec![];
+    for far in 8..40 {
+        for others in 1..4 {
+            let late: &'static [(u32, u32)] = vec![(far, 90)].leak();
+            let mut asked = vec![bring(far + TOKENS_PER_VALUE + 2, 4, late)];
+            asked.extend((0..others).map(with_value));
+            let mut run = run(1, &asked);
+            let mut of = of_values(1);
+            // No batch that reads a value has more steps than one piece.
+            let widest = of.reader_plan_sizes[6].as_mut().expect("a plan");
+            widest.max_steps = 16;
+            let k = Knobs {
+                chunk: 16,
+                ..knobs(60)
+            };
+            let slots = BatchScheduler::new(plans(), k, 4).expect("the plans take input");
+            run.t = slots.with_values(of).expect("a batch takes a value");
+            run.finish();
+            for (i, a) in asked.iter().enumerate() {
+                assert_eq!(run.s.read(nth(i as u64)), whole(a.outputs), "request {i}");
+            }
+            assert_eq!((run.unserved(), run.refusals()), (0, 0));
+            let made = run.s.lock().values.as_ref().expect("units").made;
+            if made != 1 + others as u32 {
+                twice.push((far, others, made));
+            }
+        }
+    }
+    assert!(
+        twice.is_empty(),
+        "of 96, {} compute a value twice (the oldest one's place, others, computed): {twice:?}",
+        twice.len()
+    );
+}
+
 /// **A request without auxiliary inputs is held back by no other**: beside three requests with a
 /// value each, over one unit, its tokens come in as many batches as it needs, not counting those
 /// that compute a value.
@@ -896,6 +979,64 @@ fn a_value_that_left_is_asked_for_again() {
     );
     assert_eq!(run.s.lock().whys, [CallRefusalWire::NotStored]);
     assert_eq!(run.s.lock().values.as_ref().expect("units").made, 2);
+}
+
+/// Plans 7 and 8 are the greedy twins of plans 5 and 6, and the requests `greedy`, by their places,
+/// are noted as greedy.
+fn run_with_twins(asked: &[Asked], greedy: &[u64]) -> Run {
+    let mut run = run(2, asked);
+    run.s.lock().values = Some(Units::new(2, TOKENS_PER_VALUE, 4, &[5, 6, 7, 8]));
+    let requests = RequestNotes::default();
+    for i in greedy {
+        requests.asks(100 + i);
+        requests.admitted(100 + i, nth(*i));
+    }
+    let plans = vec![(5, 7), (6, 8)];
+    run.t = run
+        .t
+        .with_greedy_twins(GreedyTwins { plans, requests })
+        .expect("the plans that read a value have twins");
+    run
+}
+
+/// How many batches went by a twin.
+fn by_twins(run: &Run) -> u64 {
+    let counts = Scheduler::<Fake>::counts(&run.t).expect("it counts");
+    counts.by_greedy_plans.load(Ordering::Relaxed)
+}
+
+/// **A batch that reads a value goes by the greedy twin of its plan** if every request that it
+/// gives a token to is greedy, and by the plan itself if one of them draws.
+#[test]
+fn a_batch_that_reads_a_value_takes_the_greedy_twin() {
+    let asked = [bring(11, 4, &[(3, 7)]), bring(9, 3, &[(1, 8)])];
+    for (greedy, twins) in [(&[0, 1][..], true), (&[], false)] {
+        let mut run = run_with_twins(&asked, greedy);
+        run.finish();
+        assert_eq!(
+            (run.s.read(nth(0)), run.s.read(nth(1))),
+            (whole(4), whole(3))
+        );
+        assert_eq!((run.unserved(), run.refusals()), (0, 0));
+        assert_eq!(by_twins(&run) > 0, twins, "greedy: {greedy:?}");
+    }
+}
+
+/// A value that left its unit is missing to the twin as to the plan: the batch goes by the twin
+/// again as soon as the value is there, so the refusal costs no request its note.
+#[test]
+fn a_value_that_left_costs_no_request_its_greedy_note() {
+    let asked = [bring(11, 4, &[(3, 7)])];
+    let batches = |gone| {
+        let mut run = run_with_twins(&asked, &[0]);
+        run.s.lock().values.as_mut().expect("units").gone = gone;
+        run.finish();
+        assert_eq!((run.s.read(nth(0)), run.unserved()), (whole(4), 0));
+        assert_eq!(run.refusals(), gone);
+        by_twins(&run)
+    };
+    assert!(batches(0) > 0);
+    assert_eq!(batches(1), batches(0));
 }
 
 /// **A client that leaves while its value is computed affects no other request.** The value stays

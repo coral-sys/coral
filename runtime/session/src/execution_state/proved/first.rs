@@ -177,7 +177,6 @@ proof fn lemma_engine_quiet<
     let (old, new, p) = (t.old, t.new, t.old.path.view());
     let d = old.path.startup().served().d();
     reveal(engine_only);
-    t.new.lemma_only_engine(&t.old);
     assert(path_state(p, d) && old.path.inv()) by {
         reveal(ExecutionState::state_holds);
     }
@@ -228,7 +227,6 @@ proof fn lemma_engine_state<
         old.fault is Some,
     );
     reveal(engine_only);
-    t.new.lemma_only_engine(&t.old);
     assert(own_state(old)) by {
         reveal(ExecutionState::state_holds);
     }
@@ -309,7 +307,6 @@ proof fn lemma_engine_runs<
     let (old, new) = (t.old, t.new);
     let (s0, s1) = (old.session(), new.session());
     reveal(engine_only);
-    t.new.lemma_only_engine(&t.old);
     assert(new.links() == old.links() && new.ran() == old.ran() && new.stitched(w2) == old.stitched(
         w2,
     ));

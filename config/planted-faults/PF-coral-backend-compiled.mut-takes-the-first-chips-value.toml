@@ -1,0 +1,14 @@
+# Control: Every chip's arrays go to chip 0.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-the-first-chips-value"]
+site = "std/backends/compiled/src/seam/memory/launch/request.rs::RangeContents::takes_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-the-first-chips-value".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/request.rs"
+fn = "takes_of"
+replace = '''
+                let ghost before = dealt@;
+                if chip < chips && dealt.push(chip, value).is_err() {
+'''
+with = '''
+                let ghost before = dealt@;
+                if chip < chips && dealt.push(0, value).is_err() {
+'''

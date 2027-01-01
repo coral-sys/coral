@@ -1,0 +1,12 @@
+# Control: An argument that the program takes for good, and gives back in place, is noted like one that it reads.
+[planted_features.expect."PF-coral-backend-compiled.mut-what-is-taken-for-good-is-noted"]
+site = "std/backends/compiled/src/seam/memory/table.rs::flats_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-what-is-taken-for-good-is-noted".edit]]
+file = "std/backends/compiled/src/seam/memory/table.rs"
+fn = "flats_of"
+replace = '''
+            if one.donated {
+'''
+with = '''
+            if false {
+'''

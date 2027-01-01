@@ -35,6 +35,7 @@ use super::super::proved::{
     copies_kept::lemma_quiet_copies,
     feeds_kept::lemma_quiet_feeds,
     first::{lemma_quiet_caught_up, lemma_quiet_engine},
+    learned_kept::lemma_learned_same,
     own_stores::lemma_quiet_own,
     request_buffers::lemma_quiet_request_buffers,
     values_kept::lemma_quiet_values,
@@ -382,6 +383,7 @@ pub(super) proof fn lemma_preempt_quiet<
     assert(reqs_later(r0, r1)) by {
         reveal(reqs_later);
     }
+    lemma_learned_same(old, t.new.handle.steps(), t.w);
     reveal(quiet_beside);
 }
 

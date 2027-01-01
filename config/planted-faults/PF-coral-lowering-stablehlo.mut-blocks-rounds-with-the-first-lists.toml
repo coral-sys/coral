@@ -1,0 +1,8 @@
+# Control: Each round of rows alone has the lists of the first rows. Verus refuses alone_by_pages.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-rounds-with-the-first-lists"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::alone_by_pages"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-rounds-with-the-first-lists".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "alone_by_pages"
+replace = 'b.slice(places, 0, from, to)?'
+with = 'b.slice(places, 0, 0, to - from)?'

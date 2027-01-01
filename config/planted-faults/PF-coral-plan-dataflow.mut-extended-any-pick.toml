@@ -1,0 +1,8 @@
+# Control: the last member of an operand over the ends of blocks passes for the token's own step (expected refusal: own_arg_up_to_row).
+[planted_features.expect."PF-coral-plan-dataflow.mut-extended-any-pick"]
+site = "plan/dataflow/src/own_name_extended.rs::own_arg_up_to_row"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-extended-any-pick".edit]]
+file = "plan/dataflow/src/own_name_extended.rs"
+fn = "own_arg_up_to_row"
+replace = '&& !matches!(n.inputs[a].pick, PickData::Ends(_))'
+with = ''

@@ -1,0 +1,8 @@
+# A part may read other columns of an input than its own: the slices of the table of places, or of one operand of a sum (expected refusal: lemma_channel_reads).
+[planted_features.expect."PF-coral-rewrite-dense.mut-channels-any-slices"]
+site = "std/rewrites/dense/src/partition/channels.rs::lemma_channel_reads"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-channels-any-slices".edit]]
+file = "std/rewrites/dense/src/partition/channels.rs"
+fn = "read_slices"
+replace = 'l matches Some(s) && section_slices_are(x, s.ops@, read.cut(step))'
+with = 'l is Some'

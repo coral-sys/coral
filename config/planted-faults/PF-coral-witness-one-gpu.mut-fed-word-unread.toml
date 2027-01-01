@@ -4,5 +4,5 @@ site = "tests/witness/one-gpu/src/fed/serves.rs::lemma_took_on_gpu"
 [[planted_features.expect."PF-coral-witness-one-gpu.mut-fed-word-unread".edit]]
 file = "tests/witness/one-gpu/src/fed/run.rs"
 fn = "reads_slot"
-replace = 'k == 16 || k == 18 || k == 17 && record_of(j) == 2'
-with = 'k == 16 || k == 18'
+replace = 'k == 16 || k == 17 || k == 18 && record_of(j) == 2'
+with = 'k == 16 || k == 17'

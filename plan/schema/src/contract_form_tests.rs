@@ -3,7 +3,7 @@
 //! `tests/plans`, where both are in reach.
 use crate::declared::OpModeWire;
 use crate::binary::{codec_place, formats, scaled_with, BinaryFormat, BinaryTensorElem, FORMATS};
-use crate::contract_form::digested;
+use crate::contract_form::{as_one_launch, at_the_first_place, digested, with_digest};
 use crate::plan_numbers::{filled, live, param};
 use crate::data::*;
 use crate::ids::{BufferIxWire, NodeIxWire, ParamIxWire};
@@ -576,4 +576,86 @@ fn the_digests_of_the_builds_are_all_that_changes() {
             "{builds:?}"
         );
     }
+}
+
+/// **The launches of the parts of a merged unit become one**: the arguments of all in their order,
+/// each pointer once, where it stands first, and none into a buffer inside. The same buffer from
+/// another byte is another pointer, and a number stays, however often it stands there. All else is
+/// the first one's, and there is no digest.
+#[test]
+fn the_launches_of_parts_become_one() {
+    let to = |buffer: u64, offset: i64| ArgWire::Ptr {
+        buffer: BufferIxWire(buffer),
+        offset: number(offset),
+    };
+    let part = |rank: u64, args: &[ArgWire]| LaunchWire {
+        digest: vec![9; 32],
+        grid: vec![number(rank as i64 + 1)],
+        args: args.to_vec(),
+        ..launch(rank)
+    };
+    let word = ArgWire::Scalar {
+        value: number(7),
+        width: 4,
+    };
+    let parts = [
+        part(0, &[to(0, 0), word.clone(), ArgWire::Null, to(5, 0)]),
+        part(
+            1,
+            &[to(5, 0), word.clone(), ArgWire::Null, to(0, 256), to(0, 0)],
+        ),
+    ];
+    let inside = [BufferIxWire(5)].into();
+    let null = ArgWire::Null;
+    let args = vec![to(0, 0), word.clone(), null.clone(), word, null, to(0, 256)];
+    assert_eq!(
+        as_one_launch(&parts, &inside),
+        Some(LaunchWire {
+            digest: vec![],
+            args,
+            ..parts[0].clone()
+        })
+    );
+    // Nothing lies inside: of nine arguments two pointers stand there a second time.
+    let all = as_one_launch(&parts, &[].into()).map(|l| l.args.len());
+    assert_eq!(all, Some(7));
+    assert_eq!(as_one_launch(&[], &inside), None);
+}
+
+/// **The digest of a merged unit's program goes to its launch**, and nothing else changes.
+#[test]
+fn a_digest_changes_the_digest_alone() {
+    let was = contract(&[&[0]], &[0], &[0]);
+    let mut now = was.clone();
+    with_digest(&mut now, &[3; 32]);
+    assert_eq!(now.events[0].launches[0].digest, vec![3; 32]);
+    now.events[0].launches[0].digest = vec![];
+    assert_eq!(now, was);
+}
+
+/// A pointer that goes by a parameter begins where it does with that at 0, one that does not stays,
+/// and nothing else of the contract changes.
+#[test]
+fn a_pointer_begins_at_the_first_place() {
+    let points = |terms: Vec<(i64, VarWire)>| ArgWire::Ptr {
+        buffer: BufferIxWire(2),
+        offset: AffineWire {
+            linear: LinearWire {
+                terms,
+                ..sum(4_096)
+            },
+            words: vec![],
+        },
+    };
+    let place = VarWire::Param(ParamIxWire(3));
+    let with = |terms| {
+        let mut c = contract(&[&[0]], &[0], &[0]);
+        c.events[0].launches[0].args = vec![points(vec![]), points(terms)];
+        c
+    };
+    let mut now = with(vec![(512, place.clone())]);
+    assert_eq!(at_the_first_place(&mut now), [place].into());
+    assert_eq!(now, with(vec![]));
+    assert!(at_the_first_place(&mut now).is_empty());
+    assert_eq!(now, with(vec![]));
 }

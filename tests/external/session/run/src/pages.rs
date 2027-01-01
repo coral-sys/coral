@@ -783,6 +783,7 @@ pub(crate) fn built(k: PageKernel, need: &NeedWire<'_>) -> Result<BuiltWire, &'s
             codecs: (0..).zip(formats).collect(),
             rank_devices: vec![(need.rank, need.device)],
             states_values: true,
+            join: None,
         }),
     })
 }

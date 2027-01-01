@@ -1,0 +1,9 @@
+# Control: the token of a row that no item has is taken for the host's alone, and nothing is asked of the picks there. Verus refuses lemma_every_row.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-dead-for-zero"]
+site = "std/lowerings/stablehlo/src/checked/fed.rs::lemma_every_row"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-dead-for-zero".edit]]
+file = "std/lowerings/stablehlo/src/checked/fed.rs"
+fn = "lemma_every_row"
+replace = '''        knows_rows(u, v.picks, Element::I64),
+'''
+with = ''''''

@@ -1,0 +1,8 @@
+# Control: a port may show a value that no valuation holds before the unit (lemma_control_one_more).
+[planted_features.expect."PF-coral-theorems.mut-extended-computed-shown"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_one_more"
+[[planted_features.expect."PF-coral-theorems.mut-extended-computed-shown".edit]]
+file = "core/theorems/src/execution/kernel_contract.rs"
+fn = "inputs_hold"
+replace = 'Some(id) => env.contains_key(id),'
+with = 'Some(id) => true,'

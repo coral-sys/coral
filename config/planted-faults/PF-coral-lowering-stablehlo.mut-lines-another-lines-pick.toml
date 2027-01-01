@@ -1,0 +1,8 @@
+# Control: A clamp has the integers that another line than its own reader found. Verus refuses lemma_result_of_clamp.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-another-lines-pick"]
+site = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs::lemma_result_of_clamp"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-another-lines-pick".edit]]
+file = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs"
+fn = "reader"
+replace = 'self.next(s) + 1'
+with = 'self.next(s)'

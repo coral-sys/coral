@@ -1,0 +1,12 @@
+# Control: The results of one chip are placed as those of the first.
+[planted_features.expect."PF-coral-backend-compiled.mut-exchanges-two-chips"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::sent"
+[[planted_features.expect."PF-coral-backend-compiled.mut-exchanges-two-chips".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "sent"
+replace = '''
+            self.place_chip(request, chip, results.arrays, &mut placed, Ghost(v), Ghost(p))?;
+'''
+with = '''
+            self.place_chip(request, 0, results.arrays, &mut placed, Ghost(v), Ghost(p))?;
+'''

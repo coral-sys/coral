@@ -43,6 +43,26 @@ pub struct OriginData {
     /// Whether the plan's contract says what is computed. If not, it has the calls of the declared
     /// one and names no value.
     pub values: bool,
+    /// Of a merged unit: its parts. Then nothing else here is read.
+    pub join: Option<JoinOrigin>,
+}
+
+/// **Where the contract of a merged unit comes from, as whoever made the plan says it**: a hint,
+/// like [`OriginData`]. A wrong one is refused.
+pub struct JoinOrigin {
+    /// The buffers that the parts were written for. Those that stay have the numbers of the merged
+    /// plan, and those inside the unit come behind them.
+    pub was: FrameData,
+    /// The parts in their order, each with its contract and where that comes from.
+    pub parts: Vec<UnitPart>,
+}
+
+/// One part of a [`JoinOrigin`].
+pub struct UnitPart {
+    /// Its contract, by the buffers of `was`.
+    pub contract: ContractData,
+    /// Where it comes from: a kernel, never a join.
+    pub origin: OriginData,
 }
 
 /// The plan's number `y` stands for number `x` of kind `k` of the declaration. The number of a

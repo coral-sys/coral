@@ -10,6 +10,7 @@ use coral_plan_schema::graph::{ModelGraph, Node, Reach};
 use coral_plan_schema::ids::{BufferIxWire, ParamIxWire};
 use coral_plan_schema::kernel::{BufferRoleWire, NeedWire, BatchBucketWire, StateShapeWire, SECOND};
 use coral_plan_schema::planned::PagedStore;
+use std::collections::{BTreeMap, BTreeSet};
 
 impl Target {
     /// The range for the pages of the first store of pages, and the ranges for the further stores,
@@ -260,11 +261,22 @@ impl Walk<'_> {
 /// then has one name by these tables. A store of states has its own.
 const BY_REQUEST: [&str; 2] = ["starts", "lens"];
 
+/// The tables that count closed blocks of so many positions, the number behind the word:
+/// `closed_4`, those at a row's position, and `before_4`, those before the step. A block of a text
+/// is the same block whatever store a kernel finds it in, so a plan has one table of each size.
+const OF_BLOCKS: [&str; 2] = ["closed_", "before_"];
+
+/// Whether the table `name` counts closed blocks of a size that its name says ([`OF_BLOCKS`]).
+fn counts_blocks(name: &str) -> bool {
+    let of = OF_BLOCKS.iter().find_map(|word| name.strip_prefix(word));
+    of.is_some_and(|size| size.parse::<u64>().is_ok())
+}
+
 /// The name in the frame of the table `role` of the kernel `entry`, and the store that the table is
 /// of: the kernel's first, `store`, or its second. Two stores do not share tables, except those
-/// that describe a row alone ([`OF_A_TOKEN`]) and [`BY_REQUEST`], of which the stores in `pages`
-/// have one each. A table of the second store has the name that a kernel of that store alone gives
-/// it.
+/// that describe a row alone ([`OF_A_TOKEN`]), those that count closed blocks ([`OF_BLOCKS`]) and
+/// [`BY_REQUEST`], of which the stores in `pages` have one each. A table of the second store has
+/// the name that a kernel of that store alone gives it.
 pub(super) fn table_of(
     role: &BufferRoleWire,
     entry: &str,
@@ -287,6 +299,7 @@ pub(super) fn table_of(
     };
     let one = store == 0
         || OF_A_TOKEN.contains(&name)
+        || counts_blocks(name)
         || (BY_REQUEST.contains(&name) && pages.contains(&store));
     Ok((
         if one {
@@ -338,6 +351,7 @@ fn of_plan(
     tables: &[Table],
 ) -> Result<Vec<PagedStore>, BuildError> {
     let homes = by_buffer(&o.homes);
+    let bytes = page_bytes(o, t);
     let mut all: Vec<PagedStore> = vec![];
     let views = plan.entry.iter().filter_map(|a| {
         if let AssertWire::Stores { view, .. } = a {
@@ -371,16 +385,18 @@ fn of_plan(
             {
                 continue;
             }
-            let of_store = t.pool.regions.iter().filter(|x| x.store == r.store);
-            let pass_rows = of_store.clone().any(|x| !x.stated);
+            let mut of_store = t.pool.regions.iter().filter(|x| x.store == r.store);
+            let pass_rows = of_store.any(|x| !x.stated);
             let found = PagedStore {
                 store: r.store,
                 table: table.clone(),
                 table_bytes: bytes_of(plan, word.buffer),
                 units,
                 reserved_pages: 0,
+                // What all ranks of a device keep once lies in a part for each of them.
+                parts: if t.pool.once { t.most_on_a_device() } else { 1 },
                 cells: r.cells_per_unit,
-                unit_bytes: of_store.map(|x| x.unit_bytes).sum(),
+                unit_bytes: bytes.get(&r.store).copied().unwrap_or(0),
                 back: r.steps_read,
                 pass_rows,
             };
@@ -411,6 +427,37 @@ fn of_plan(
         Some(store) if t.pages.len() > 1 => Err(BuildError::StoreWithoutTable { store }),
         _ => Ok(all),
     }
+}
+
+/// The bytes of a page of each store on a device: each rank there has its share, in regions of its
+/// own. A region that the plan has on some ranks alone counts on those, and one that it does not
+/// touch on every rank, or on the first where all ranks keep it once.
+fn page_bytes(o: &PlanOut, t: &Target) -> BTreeMap<u64, u64> {
+    let of_pool = |(rank, home, _): &(u64, Home, BufferIxWire)| match home {
+        Home::Pool(region) => Some((*region, *rank)),
+        _ => None,
+    };
+    let has: BTreeSet<(u64, u64)> = o.homes.iter().filter_map(of_pool).collect();
+    let mut most: BTreeMap<u64, u64> = BTreeMap::new();
+    for device in t.ranks.iter().collect::<BTreeSet<_>>() {
+        let mut here: BTreeMap<u64, u64> = BTreeMap::new();
+        for (region, of) in (0..).zip(&t.pool.regions) {
+            let untouched = has.range((region, 0)..=(region, u64::MAX)).next().is_none();
+            let ranks = (0..).zip(&t.ranks).filter(|(_, d)| *d == device);
+            let count = ranks
+                .filter(|(rank, _)| match untouched {
+                    true => !t.pool.once || *rank == 0,
+                    false => has.contains(&(region, *rank)),
+                })
+                .count();
+            *here.entry(of.store).or_default() += of.unit_bytes * count as u64;
+        }
+        for (store, bytes) in here {
+            let known = most.entry(store).or_default();
+            *known = bytes.max(*known);
+        }
+    }
+    most
 }
 
 /// Reserves page 0 of a store if a kernel loads the store's pages at a place that no word of memory

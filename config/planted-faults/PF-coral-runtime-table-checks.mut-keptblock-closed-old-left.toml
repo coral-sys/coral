@@ -1,0 +1,8 @@
+# Control: the closed blocks of a longer record are kept behind the live requests.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-old-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_closed_before"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-old-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_closed_before"
+replace = 'fill(b, c, n, was, 0);'
+with = ''

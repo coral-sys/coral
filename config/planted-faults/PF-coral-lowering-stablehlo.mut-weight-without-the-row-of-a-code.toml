@@ -1,0 +1,8 @@
+# Control: a weight in codes is taken where the plan has no format of a single code. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-without-the-row-of-a-code"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-without-the-row-of-a-code".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = '!has_code_row(asked.codecs.as_slice()) || '
+with = ''

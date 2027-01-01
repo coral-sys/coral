@@ -1,0 +1,8 @@
+# Control: The check takes lengths of which the contract does not say that they are the listed ones: the whole lengths, by which each row lies as many pages too late as have left. Verus refuses asks_lengths.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-front-lengths-unasked"]
+site = "std/lowerings/stablehlo/src/checked/attended/step.rs::asks_lengths"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-front-lengths-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/step.rs"
+fn = "asks_lengths"
+replace = 'Some(f) => asks_front(facts, t, f),'
+with = 'Some(_) => true,'

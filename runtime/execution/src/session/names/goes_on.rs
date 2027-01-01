@@ -84,7 +84,7 @@ proof fn lemma_goes_on_term(m: Mem, args: Args, pin: PinRef, i: int, first: Affi
 }
 
 /// Batch token `r` of batched request `s` computes the step at its position in the request's chain.
-proof fn lemma_row_step(x: NamedUnit, bt: Batch, s: int, r: int)
+pub(super) proof fn lemma_row_step(x: NamedUnit, bt: Batch, s: int, r: int)
     requires
         bt.wf() && rows_named(x.names, bt.den()),
         batch_token_key(x.binding.item_group, x.binding.item_index),

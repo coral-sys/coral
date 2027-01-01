@@ -45,11 +45,11 @@ pub open spec fn n_buffers(k: nat) -> nat {
 /// the source (3) and the staging slot (4).
 pub open spec fn slot_at(k: nat, b: nat) -> nat {
     if b == 0 {
-        18
-    } else if b == 1 {
         16
-    } else if b == 2 {
+    } else if b == 1 {
         17
+    } else if b == 2 {
+        18
     } else if k >= 2 {
         outbox_of(k)
     } else if b == 3 {
@@ -203,7 +203,7 @@ pub open spec fn copies_from(j: nat) -> nat {
     } else if is_upload_at(j) {
         slot_at(record_of(j), staging_buffer())
     } else {
-        17
+        18
     }
 }
 
@@ -215,9 +215,9 @@ pub open spec fn sent_of(j: nat) -> Sent {
         Sent {
             code: round_code(),
             words: seq![
-                at_slot(18),
                 at_slot(16),
                 at_slot(17),
+                at_slot(18),
                 SlotWord::Scalar(Some(1), 4),
                 SlotWord::Scalar(Some(k - 2), 4),
             ],

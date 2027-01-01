@@ -1,0 +1,17 @@
+# Control: Each program but the first has the file of the one before it, so a launch would run another program under the right name.
+[planted_features.expect."PF-coral-device-tpu-vendor.mut-vendor-file-of-another"]
+site = "std/devices/tpu-vendor/src/lib.rs::program_files"
+[[planted_features.expect."PF-coral-device-tpu-vendor.mut-vendor-file-of-another".edit]]
+file = "std/devices/tpu-vendor/src/lib.rs"
+fn = "program_files"
+replace = '''
+let (wire, bytes, sha256) = programs.remove(0).into_compiled();
+'''
+with = '''
+let (wire, bytes, sha256) = programs.remove(0).into_compiled();
+        let (bytes, sha256) = if out.len() > 0 {
+            (out[out.len() - 1].bytes.clone(), out[out.len() - 1].sha256)
+        } else {
+            (bytes, sha256)
+        };
+'''

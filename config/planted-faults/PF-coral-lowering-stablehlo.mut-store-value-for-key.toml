@@ -1,0 +1,8 @@
+# Control: The store puts the value where the key belongs, and the key for the value. Verus refuses keep.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-value-for-key"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::keep"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-value-for-key".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'side_by_side(b, keys, values, rows, z)?'
+with = 'side_by_side(b, values, keys, rows, z)?'

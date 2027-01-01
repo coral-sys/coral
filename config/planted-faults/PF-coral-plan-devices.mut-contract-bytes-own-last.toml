@@ -1,0 +1,8 @@
+# Control: The bytes of a contract do not say of which item an operand takes its last value. put_own_items must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-contract-bytes-own-last"]
+site = "plan/devices/src/contract_bytes/events.rs::put_own_items"
+[[planted_features.expect."PF-coral-plan-devices.mut-contract-bytes-own-last".edit]]
+file = "plan/devices/src/contract_bytes/events.rs"
+fn = "put_own_items"
+replace = 'put_affine(out, &own.last);'
+with = ''

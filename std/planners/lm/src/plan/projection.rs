@@ -6,9 +6,10 @@
 //!
 //! Nothing here says that a plan is right, or where a value lies. Which buffers a unit names is
 //! known once its kernel is chosen, and the plan verifier checks the whole plan.
-use super::WalkStep;
+use super::{Src, WalkStep};
 use crate::walk::Item;
 use coral_plan_schema::ids::{NodeIxWire, UnitIxWire};
+use std::collections::BTreeSet;
 
 /// Who does a step.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -47,6 +48,20 @@ impl WalkStep {
             _ => None,
         }
     }
+}
+
+/// **The runs that the GPUs cut for themselves of the values that one GPU gave to all**, each by
+/// the value's node and its own number. A run is not the value that was given. A GPU's own copy of
+/// a value has a number too and is no run, so the runs are found by the steps that cut them.
+pub(super) fn own_runs(steps: &[WalkStep]) -> BTreeSet<(u64, u64)> {
+    let given: BTreeSet<NodeIxWire> = steps.iter().filter_map(WalkStep::gives_to_all).collect();
+    let run = |s: &WalkStep| match (s.node, &s.inputs[..]) {
+        (Src::Node(n, sub), [Src::Node(of, 0)]) if sub != 0 && n == *of => {
+            given.contains(&n).then_some((n.0, sub))
+        }
+        _ => None,
+    };
+    steps.iter().filter_map(run).collect()
 }
 
 /// The steps of `steps` that `who` does, each with its place there.

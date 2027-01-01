@@ -26,7 +26,7 @@ verus! {
 
 // ---------------------------------------------------------------- The seen step graph
 /// Stages and padding are the run's.
-pub(super) proof fn lemma_stage_same(g: OperatorGraph, r: Run, a: TokenSources, rd: Seq<Emission>)
+pub(crate) proof fn lemma_stage_same(g: OperatorGraph, r: Run, a: TokenSources, rd: Seq<Emission>)
     ensures
         forall|s: StepId| #[trigger]
             is_pad(g, seen_step_graph(r, a, rd), s) == is_pad(g, r.step_graph, s),
@@ -81,7 +81,7 @@ pub(super) proof fn lemma_other_depth(
 
 /// The groups are the run's, if the groups' edge is no feed edge: the seen run has fewer parents
 /// and no other.
-pub(super) proof fn lemma_groups_same(r: Run, a: TokenSources, rd: Seq<Emission>, s: StepId)
+pub(crate) proof fn lemma_groups_same(r: Run, a: TokenSources, rd: Seq<Emission>, s: StepId)
     requires
         step_graph_wf(r.step_graph),
         !is_feed(a, r.step_graph.group),
@@ -151,7 +151,7 @@ pub(super) proof fn lemma_group_window_same(
 }
 
 /// A window that neither looks back nor takes a group over the feed edge is the run's.
-pub(super) proof fn lemma_window_same(
+pub(crate) proof fn lemma_window_same(
     r: Run,
     a: TokenSources,
     rd: Seq<Emission>,
@@ -191,7 +191,7 @@ pub(super) proof fn lemma_window_same(
 }
 
 /// The inputs of the join at step `s`: the leaf, and what each feed brings.
-pub(super) proof fn lemma_join_ids(
+pub(crate) proof fn lemma_join_ids(
     d: Deployment,
     a: TokenSources,
     join: GraphNodeId,

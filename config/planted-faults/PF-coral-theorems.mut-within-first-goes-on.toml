@@ -1,0 +1,8 @@
+# Control: item 0 may go on from an item before it (lemma_control_first_goes_on).
+[planted_features.expect."PF-coral-theorems.mut-within-first-goes-on"]
+site = "core/theorems/src/execution/kernel_contract/extended_blocks.rs::lemma_control_first_goes_on"
+[[planted_features.expect."PF-coral-theorems.mut-within-first-goes-on".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "operand_within"
+replace = '1 <= i'
+with = '0 <= i'

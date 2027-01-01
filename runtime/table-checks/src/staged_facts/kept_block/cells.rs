@@ -20,6 +20,8 @@ use coral_plan_input_tables::{
 use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::word_width;
+#[cfg(verus_keep_ghost)]
+use vstd::arithmetic::div_mod::{lemma_div_basics, lemma_div_is_ordered_by_denominator};
 use vstd::prelude::*;
 
 verus! {
@@ -185,29 +187,53 @@ pub(super) fn write_lens<R: BatchSource>(b: &mut [u8], c: &Column, source: &R, w
     }
 }
 
-/// The length of each batched request before the record, and 0 after the last one.
+/// **How many rows a store had of a request before the record**, with a row for `block` positions,
+/// from position `low` on: the most whose positions are all among the `old` ones. `low` may lie
+/// behind them, and then there is none.
+// verus-lint: allow(no-new-open-spec): a few words that every use unfolds
+pub open spec fn rows_before(old: int, low: int, block: int) -> int {
+    if low <= old {
+        (old - low) / block
+    } else {
+        0
+    }
+}
+
+/// How many blocks of `block` positions each batched request had closed before the record, and 0
+/// after the last one. With blocks of 1 it is its length then.
 // verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn lens_before_are(b: Seq<u8>, c: Column, batch: Batch) -> bool {
+pub(super) open(super) spec fn closed_before_are(
+    b: Seq<u8>,
+    c: Column,
+    batch: Batch,
+    block: int,
+) -> bool {
     let n = batch.requests@.len() as int;
     forall|s: int|
         0 <= s < c.n ==> #[trigger] word_of(b, c, s) == if s < n {
-            batch.requests@[s].old as int
+            rows_before(batch.requests@[s].old as int, 0, block)
         } else {
             0
         }
 }
 
-/// **The older lengths.** The last record had `was` batched requests.
-pub(super) fn write_lens_before<R: BatchSource>(b: &mut [u8], c: &Column, source: &R, was: usize)
+/// **The blocks closed before the record.** The last record had `was` batched requests.
+pub(super) fn write_closed_before<R: BatchSource>(
+    b: &mut [u8],
+    c: &Column,
+    source: &R,
+    block: u32,
+    was: usize,
+)
     requires
         source.wf() && c.wf(old(b)@.len() as int) && !(c.kind is U8)
-            && source.batch().requests@.len() <= c.n && was <= c.n,
+            && source.batch().requests@.len() <= c.n && was <= c.n && block > 0,
         forall|s: int|
             0 <= s < source.batch().requests@.len() ==> (#[trigger] source.batch().requests@[s]).old
                 <= i32::MAX,
         empty_from(old(b)@, *c, was as int, 0),
     ensures
-        lens_before_are(final(b)@, *c, source.batch()),
+        closed_before_are(final(b)@, *c, source.batch(), block as int),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = source.request_count();
@@ -218,14 +244,20 @@ pub(super) fn write_lens_before<R: BatchSource>(b: &mut [u8], c: &Column, source
     }
     while s < n
         invariant
-            source.wf() && batch == source.batch() && n == batch.requests@.len() && s <= n <= c.n,
+            source.wf() && batch == source.batch() && n == batch.requests@.len() && s <= n <= c.n
+                && block > 0,
             c.wf(b@.len() as int) && !(c.kind is U8) && b@.len() == old(b)@.len() && only(
                 old(b)@,
                 b@,
                 *c,
             ),
             forall|s: int| 0 <= s < n ==> (#[trigger] batch.requests@[s]).old <= i32::MAX,
-            forall|k: int| 0 <= k < s ==> #[trigger] word_of(b@, *c, k) == batch.requests@[k].old,
+            forall|k: int|
+                0 <= k < s ==> #[trigger] word_of(b@, *c, k) == rows_before(
+                    batch.requests@[k].old as int,
+                    0,
+                    block as int,
+                ),
             forall|k: int|
                 s <= k < c.n ==> #[trigger] word_of(b@, *c, k) == word_of(old(b)@, *c, k),
         decreases n - s,
@@ -233,7 +265,11 @@ pub(super) fn write_lens_before<R: BatchSource>(b: &mut [u8], c: &Column, source
         let ghost mid = b@;
         let (before, _count) = source.steps(s);
         assert(batch.requests@[s as int].old <= i32::MAX);
-        put(b, c, s, before as i64);
+        proof {
+            lemma_div_is_ordered_by_denominator(before as int, 1, block as int);
+            lemma_div_basics(before as int);
+        }
+        put(b, c, s, (before / block as usize) as i64);
         proof {
             lemma_only_next(old(b)@, mid, b@, *c);
         }

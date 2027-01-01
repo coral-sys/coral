@@ -1,0 +1,8 @@
+# Control: The check does not ask that all five conditions of the view are there, so a port over any position of the list is taken. Verus refuses check_view.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-without-a-condition"]
+site = "std/lowerings/stablehlo/src/checked/paged.rs::check_view"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-without-a-condition".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged.rs"
+fn = "check_view"
+replace = 'if !are_first(&ks, all) {'
+with = 'if false {'

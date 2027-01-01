@@ -1,0 +1,8 @@
+# Control: the port of an extended operand may hold values of another node (lemma_control_other_node).
+[planted_features.expect."PF-coral-theorems.mut-extended-any-port"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_other_node"
+[[planted_features.expect."PF-coral-theorems.mut-extended-any-port".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = 'gi.source == b.inputs[init as int].node'
+with = 'true'

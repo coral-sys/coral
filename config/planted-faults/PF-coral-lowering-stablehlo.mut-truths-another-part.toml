@@ -1,0 +1,9 @@
+# Control: every list of a choice may end with the count of the first part. Verus refuses that it is
+# its own part's.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-truths-another-part"]
+site = "std/lowerings/stablehlo/src/checked/taken_choice.rs::check_part_list"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-truths-another-part".edit]]
+file = "std/lowerings/stablehlo/src/checked/taken_choice.rs"
+fn = "check_part_list"
+replace = 'let four = [32, parts, p as u64, places];'
+with = 'let four = [32, parts, 0, places];'

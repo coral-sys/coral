@@ -1,0 +1,8 @@
+# Control: The check does not ask that the numbers name rows of the whole table. Verus refuses check_in_part.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-rows-any-number"]
+site = "std/lowerings/stablehlo/src/checked/in_part.rs::check_in_part"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-rows-any-number".edit]]
+file = "std/lowerings/stablehlo/src/checked/in_part.rs"
+fn = "check_in_part"
+replace = '&operands, Some(all), asks'
+with = '&operands, None, asks'

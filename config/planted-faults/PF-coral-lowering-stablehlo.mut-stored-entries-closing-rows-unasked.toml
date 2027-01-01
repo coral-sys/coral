@@ -1,0 +1,8 @@
+# Control: Nobody asks the contract that each row that ends a block stands in the list of the host. Verus refuses find_said.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-entries-closing-rows-unasked"]
+site = "std/lowerings/stablehlo/src/checked/entries_kept.rs::find_said"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-entries-closing-rows-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries_kept.rs"
+fn = "find_said"
+replace = 'asks_closing(facts, (&t, &c), &l)?'
+with = 'asks_closed_rows(facts, &t, &c)?'

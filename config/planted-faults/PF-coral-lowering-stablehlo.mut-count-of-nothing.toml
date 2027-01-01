@@ -1,0 +1,8 @@
+# Control: the text adds 0 for each place that has an entry, so every part has none. Verus refuses entries_of_part.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-nothing"]
+site = "std/lowerings/stablehlo/src/emit/lists.rs::entries_of_part"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-nothing".edit]]
+file = "std/lowerings/stablehlo/src/emit/lists.rs"
+fn = "entries_of_part"
+replace = 'b.constant(Number::Int(1), Element::I32, &shape)?'
+with = 'b.constant(Number::Int(0), Element::I32, &shape)?'

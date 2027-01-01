@@ -1,0 +1,8 @@
+# Control: bits that the walk reads in one format stand for a node whose bits are read in another. Verus refuses that the two are one value.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-another-format"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::is_value_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-another-format".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "is_value_of"
+replace = '(Some(e), Some(own_e)) => v.0 == own.value.0 && same_element(e, own_e),'
+with = '(Some(_), Some(_)) => v.0 == own.value.0,'

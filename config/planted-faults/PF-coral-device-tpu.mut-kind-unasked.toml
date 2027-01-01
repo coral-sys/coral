@@ -1,0 +1,8 @@
+# Control: a start does not ask for which kind of chip the pinned manifests' programs were compiled, so one text's file for v5e goes to chips of v6e; check must not verify.
+[planted_features.expect."PF-coral-device-tpu.mut-kind-unasked"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::check"
+[[planted_features.expect."PF-coral-device-tpu.mut-kind-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::check"
+replace = 'check_kind::<K>(manifests.as_slice())?;'
+with = ''

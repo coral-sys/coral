@@ -5,15 +5,17 @@
 //! cards a part is one, with N it is one of N equal parts. A wrong line costs a refusal and never a
 //! wrong run, since the plan verifier proves each split.
 
-/// An input that holds several values side by side, as `[q | k | v]`: a card reads a run of each of
+/// Inputs that hold several values side by side, as `[q | k | v]`: a card reads a run of each of
 /// them, and not one part of the row.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct RowSections {
-    /// The input.
-    pub input: usize,
-    /// How wide each value is, in the order of the row: the product of these two words of the
-    /// operator.
-    pub width_words: &'static [[usize; 2]],
+    /// The inputs. Each holds the same values.
+    pub inputs: &'static [usize],
+    /// How wide each value is, in the order of the row: the product of these words of the operator.
+    pub width_words: &'static [&'static [usize]],
+    /// The word of the operator that says how many more times these values stand in the row, one
+    /// time behind the other. None: they stand there once.
+    pub more_word: Option<usize>,
 }
 
 /// The words of an operator that computes several experts of a mixture, by which a card is told
@@ -114,10 +116,14 @@ pub struct DeviceOpSplit {
     /// operator is never cut. A weight among them is cut as the result is, where the other ones
     /// arrive cut.
     pub sliced_inputs: &'static [usize],
-    /// The input among those that is a row of several values. What makes that row, and what makes
+    /// The inputs among those that are a row of several values. What makes that row, and what makes
     /// the inputs of that in turn, cuts it in the same places, so this one line says it for all of
     /// them.
     pub row: Option<RowSections>,
+    /// The word that counts the rows of a table, the one weight among those inputs, each as wide as
+    /// the result: a card has its columns of every row. Such an operator is cut wherever its result
+    /// is a row of which a reader wants a part, though nothing that it reads arrives cut.
+    pub table_rows_word: Option<usize>,
     /// The operator's words that count what is cut (heads or columns): a part's words have its
     /// share of each.
     pub split_words: &'static [usize],
@@ -207,6 +213,7 @@ impl DeviceOpSplit {
             op,
             sliced_inputs: sliced,
             row: None,
+            table_rows_word: None,
             split_words: halved,
             on_first_device_only: false,
             owning_device_word: None,

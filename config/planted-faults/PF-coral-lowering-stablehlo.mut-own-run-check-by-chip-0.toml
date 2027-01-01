@@ -1,0 +1,8 @@
+# Control: every chip's node is held against the first chip's number, so a contract with one number for all would pass. Verus refuses check_own_run.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-check-by-chip-0"]
+site = "std/lowerings/stablehlo/src/checked/own_run.rs::check_own_run"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-check-by-chip-0".edit]]
+file = "std/lowerings/stablehlo/src/checked/own_run.rs"
+fn = "check_own_run"
+replace = 'firsts[chip as usize]'
+with = 'firsts[0]'

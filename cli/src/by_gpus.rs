@@ -20,11 +20,11 @@ impl ByGpus {
         let (mut at, mut below) = (0, 0);
         while at < of.len() {
             assert!(
-                of[at].config.world.gpus > below,
+                of[at].config.world.devices > below,
                 "their numbers of GPUs rise"
             );
             assert!(of[at].stand_ins.is_empty(), "one of them has a stand-in");
-            below = of[at].config.world.gpus;
+            below = of[at].config.world.devices;
             at += 1;
         }
         ByGpus(of)
@@ -38,12 +38,12 @@ impl ByGpus {
         self.0
             .iter()
             .copied()
-            .find(|a| a.config.world.gpus == named)
+            .find(|a| a.config.world.devices == named)
             .ok_or_else(|| {
                 let on: Vec<String> = self
                     .0
                     .iter()
-                    .map(|a| a.config.world.gpus.to_string())
+                    .map(|a| a.config.world.devices.to_string())
                     .collect();
                 format!(
                     "--gpus {list}: the {} target serves on {} GPUs",

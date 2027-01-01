@@ -1,0 +1,8 @@
+# Control: the first request may begin at another token than 0 (expected refusal: find_rows).
+[planted_features.expect."PF-coral-plan-units.mut-within-starts-not-from-zero"]
+site = "plan/units/src/operands_within.rs::find_rows"
+[[planted_features.expect."PF-coral-plan-units.mut-within-starts-not-from-zero".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "find_rows"
+replace = '!plain_fact_in(pre, None, begins, steps)'
+with = 'false'

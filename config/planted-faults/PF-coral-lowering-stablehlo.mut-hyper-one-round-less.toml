@@ -1,0 +1,8 @@
+# Control: The matrix is balanced one time too few. Verus refuses matrices.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-one-round-less"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::matrices"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-one-round-less".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "matrices"
+replace = 'while n < rounds'
+with = 'while n < rounds - 1'

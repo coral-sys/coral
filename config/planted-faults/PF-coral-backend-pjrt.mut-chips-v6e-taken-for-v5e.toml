@@ -1,0 +1,8 @@
+# Control: A chip of v6e is taken for a TPU v5e, and a server for v5e runs on it.
+[planted_features.expect."PF-coral-backend-pjrt.mut-chips-v6e-taken-for-v5e"]
+site = "std/backends/pjrt/src/objects/kinds.rs::known"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-chips-v6e-taken-for-v5e".edit]]
+file = "std/backends/pjrt/src/objects/kinds.rs"
+fn = "known"
+replace = '''Some("tpu:v6e")'''
+with = '''Some("tpu:v5e")'''

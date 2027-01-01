@@ -25,6 +25,7 @@ conversions are proved, field by field (`coral_plan_verifier::{from_wire, model_
 - `borders::moved`: for a kernel crate's test: the families of a file whose borders are not the numbers that a person wrote, by name
 - `family::KernelChoice`: what an application says of a card's kernels, its step sizes and which kernel runs at each where several are right; checked against the card's kernels as the application compiles
 - `family::KernelFamily`: the kernels that do one operation on a card, in order, each with the steps at which it is right and those at which the card takes it; their catalog entries' step sizes follow
+- `program::ProgramWire`: a compiled program as a kernel: the digest of its text, and the arrays that a launch of it takes and gives
 - `binary`: the checks of a kernel contract against its build
 - `normal::normal`: a kernel's contract with its unordered lists sorted, one form for every order its author may write
 - `config::{ConfigReader, ModelSpec, reference_of}`, `read_config::read_config`: a `config.json` and the model it describes

@@ -1009,6 +1009,7 @@ exit $rc
                 ("every job plants all", text.replace("--mutants $FAULTS_OF", "--mutants"), "all faults in each job"),
                 ("a longer limit", f"{head}\n  faults:\n    #" + tail.replace("timeout-minutes: 10", "timeout-minutes: 20"), "faults: another limit than ten minutes")):
             with self.subTest(name):
+                self.assertNotEqual(planted, text, "nothing is planted")
                 self.assertEqual(self.out_of_step(planted), [want])
                 print(f"  [{self._testMethodName}] rejected as expected: {want}")
 
@@ -1204,6 +1205,7 @@ exit $rc
                                     ("a failure is swallowed", text.replace(run, run.replace("\n", " || true\n")), "the script's exit code is not the step's"),
                                     ("the job may fail", f"{head}\n  packaged:\n    continue-on-error: true\n{tail}", "its failure fails no run")):
             with self.subTest(name):
+                self.assertNotEqual(planted, text, "nothing is planted")
                 self.assertEqual(self.unheard(planted), [want])
 
     # What a check of a graph alone must not build on: plans, their types too, the runtime, the server, a card or a vendor.

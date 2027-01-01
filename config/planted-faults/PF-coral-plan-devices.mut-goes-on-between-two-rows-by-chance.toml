@@ -1,0 +1,8 @@
+# Control: a piece of another length of a row may stand between two rows of the first. Verus refuses the lemma that two pieces share no byte.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-between-two-rows-by-chance"]
+site = "plan/devices/src/declared/pieces.rs::lemma_pieces_apart"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-between-two-rows-by-chance".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "beside"
+replace = '''self.row == w.row && '''
+with = ''''''

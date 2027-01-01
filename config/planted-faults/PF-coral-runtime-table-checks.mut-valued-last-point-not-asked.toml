@@ -1,0 +1,8 @@
+# Control: a table without the word of the last point counts as if it had one for each.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-valued-last-point-not-asked"]
+site = "runtime/table-checks/src/staged_facts/eval.rs::is_staged_along"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-valued-last-point-not-asked".edit]]
+file = "runtime/table-checks/src/staged_facts/eval.rs"
+fn = "is_staged_along"
+replace = 'b as u64'
+with = 'b as u64 - 1'

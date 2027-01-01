@@ -1,0 +1,8 @@
+# Control: an array with one i32 for each number of the port is taken for its pairs of words. Verus refuses check_words.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-not-doubled"]
+site = "std/lowerings/stablehlo/src/checked/ports/words.rs::check_words"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-not-doubled".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/words.rs"
+fn = "check_words"
+replace = 'rows.checked_mul(width) != Some(count)'
+with = 'rows.checked_mul(twice) != Some(count)'

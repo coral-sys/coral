@@ -1,0 +1,13 @@
+# Control: a part of a dealt buffer may lie anywhere in it (expected refusal: find_part).
+# Planted control: where a chip's part begins is not asked. Verus refuses this function.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-parts-any-order"]
+site = "std/backends/compiled-fit/src/dealt.rs::find_part"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-parts-any-order".edit]]
+file = "std/backends/compiled-fit/src/dealt.rs"
+fn = "find_part"
+replace = '''
+                    if p.buffer == b && 0 < p.len && p.from as i128 == from {
+'''
+with = '''
+                    if p.buffer == b && 0 < p.len {
+'''

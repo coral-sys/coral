@@ -1,0 +1,8 @@
+# Control: an operand's last item may be one before the reader (expected refusal: check_up_to_reader).
+[planted_features.expect."PF-coral-plan-ir.mut-own-items-one-further-back"]
+site = "plan/ir/src/data.rs::check_up_to_reader"
+[[planted_features.expect."PF-coral-plan-ir.mut-own-items-one-further-back".edit]]
+file = "plan/ir/src/data.rs"
+fn = "check_up_to_reader"
+replace = ' && l.constant == 0'
+with = ''

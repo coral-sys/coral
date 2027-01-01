@@ -1,0 +1,8 @@
+# Control: each chip gives its own part for the sum over the chips. Verus refuses sum_over_chips.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-sum-of-the-chips-left-out"]
+site = "std/lowerings/stablehlo/src/emit/dense/joins.rs::sum_over_chips"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-sum-of-the-chips-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/joins.rs"
+fn = "sum_over_chips"
+replace = 'let sum = b.all_reduce(same, chips)?;'
+with = 'let sum = same;'

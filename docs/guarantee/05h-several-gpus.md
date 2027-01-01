@@ -25,7 +25,7 @@ opened two of them, and none has served a token there. One target serves on four
 build without the test flag (job 628227, commit f3a6428b, fixed lists of prompts) and in two runs of
 test builds (jobs 628059 and 628069). No test of the repository shows it.
 
-The H100's and the MI210's own startup (`std/backends/gpu-init`, `openers_by`), by which every server and every root opens, refuses several GPUs, before one opens, when no plan launches a collective over all of them.
+The H100's and the MI210's own startup (`std/backends/gpu-init`, `openers_by`), by which every server and every root on GPUs opens, refuses several GPUs, before one opens, when no plan launches a collective over all of them.
 
 Before a GPU opens, the verified startup of either card asks the certified plan for the pointers
 that a kernel's build keeps in 32 bits: no buffer ends more than 2^31 - 2 bytes
@@ -133,7 +133,8 @@ since it was tried with two on that card, in the trials above; it is served with
 one. The H100's is one. The
 server's loop has one in flight on several GPUs and refuses to start with more,
 whatever the root allows; on one GPU it has more only for a model whose plans take a
-token from the GPU before the host has read it, and no served model has such plans. The number is about how the
+token from the GPU before the host has read it, and no target served on GPUs has such plans
+(`tpu-v6e` has them, on eight chips that count as one device, and serves with two records in flight). The number is about how the
 process ends after an abort. That no token of a record after an aborted one is
 delivered holds for every number by the code of the session, not by a proof: once
 an abort has begun, no wait and no query answers that a record is done (trusted,
@@ -145,7 +146,7 @@ that under our settings, and AMD's documentation does not speak of it. A session
 is refused at its creation if a plan with a collective has a launch that was not captured, and a record
 of such a plan that could not be replayed is refused before anything of it is
 sent. So each launch of a record with a collective that was sent whole is a replay; that is proved
-(`lemma_collective_replayed`, `runtime/execution/src/session/path/graphs.rs`). With one record in flight, all that is served, nothing is asked.
+(`lemma_collective_replayed`, `runtime/execution/src/session/path/graphs.rs`). With one record in flight nothing is asked, and every target on GPUs is served so. `tpu-v6e` has two in flight, and no plan of it has a collective: its chips are one device, and they add up inside a program.
 
 No run shows any of this over more than one node. On four H100s test builds served and closed cleanly; no abort, no late GPU and no
 lost half of a collective was tried there in a server. None

@@ -1,0 +1,12 @@
+# coral-plan-ir uses coral-plan-schema for one thing: it tells Verus which fields and cases the plain types of a compiled program have (plan/ir/src/program_types.rs), once for every crate.
+# So no other file of the crate names that crate: what a plan means is said of the plan's own types, and a plan as plain data is read by the verifier's `from_wire`.
+# coral-runtime-plugin uses it for one thing too: a backend is given the programs of a compiled plan as plain data (src/plugin/backend.rs). No other file of it names that crate.
+# Not seen: the crate under another name in Cargo.toml.
+# Controls: tools/lint_tests/test_plan_schema_at_home.py.
+[ast.rules.plan-schema-at-home]
+kind = "crate_hygiene"
+level = "deny"
+include = ["plan/ir/**", "runtime/plugin/**"]
+exclude = ["plan/ir/src/program_types.rs", "runtime/plugin/src/plugin/backend.rs"]
+tests = true
+forbid_identifiers = { pattern = '^coral_plan_schema$', strings = false, help = "say it of plan/ir's own types; only plan/ir's program_types.rs, which tells Verus the fields of a compiled program's plain types, and runtime/plugin's plugin/backend.rs, which gives a backend its programs, name plan/schema" }

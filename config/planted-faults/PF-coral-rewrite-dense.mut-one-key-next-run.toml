@@ -1,0 +1,19 @@
+# A part taken for the run of query heads that begins one head later. Refused at the ensures.
+[planted_features.expect."PF-coral-rewrite-dense.mut-one-key-next-run"]
+site = "std/rewrites/dense/src/partition/attention_one_key.rs::control_one_key_next_run"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-one-key-next-run".edit]]
+file = "std/rewrites/dense/src/partition/attention_one_key.rs"
+after = "lemma_one_key_place"
+with = '''
+/// `mut-one-key-next-run`: the heads `a .. a + n` taken for those one head further on.
+proof fn control_one_key_next_run(z: Reading, all: nat, a: nat, n: nat, q: Tensor, kv: (Seq<Tensor>, Seq<Tensor>), at: Seq<nat>)
+    requires
+        a + n < all,
+        q.len() == all * z.dim,
+    ensures
+        attended(one_key_heads(z, n), q.subrange((a * z.dim) as int, ((a + n) * z.dim) as int), kv.0, kv.1, at)
+            == attended(one_key_heads(z, all), q, kv.0, kv.1, at).subrange(((a + 1) * z.dim) as int, ((a + 1 + n) * z.dim) as int),
+{
+    lemma_one_key_place(z, all, a, n, q, kv, at);
+}
+'''

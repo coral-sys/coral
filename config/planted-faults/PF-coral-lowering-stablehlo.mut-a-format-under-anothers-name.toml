@@ -1,0 +1,8 @@
+# Control: numbers of the signed word format are taken for unsigned ones. Verus refuses format_named.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-format-under-anothers-name"]
+site = "std/lowerings/stablehlo/src/compose/formats.rs::format_named"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-format-under-anothers-name".edit]]
+file = "std/lowerings/stablehlo/src/compose/formats.rs"
+fn = "format_named"
+replace = 'Some(Element::I32)'
+with = 'Some(Element::U32)'

@@ -1,0 +1,12 @@
+# Control: The mesh is made ready for programs that nobody held against the contracts of their launches.
+[planted_features.expect."PF-coral-device-tpu.mut-data-unasked"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::openers"
+[[planted_features.expect."PF-coral-device-tpu.mut-data-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = '''
+if let Err(why) = check_data(f.programs.as_slice(), d) {
+            return Err(files_refused("code objects", why));
+        }
+'''
+with = ''

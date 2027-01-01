@@ -1103,6 +1103,11 @@ pub(in crate::execution_state) proof fn lemma_passed_holds<
     lemma_passed_names(u, s);
     lemma_slots_of_run(new, w2);
     lemma_passed_sources(u, s);
+    assert(new.links() == t.old.links()) by {
+        reveal(passed_out);
+        reveal(pass_sent);
+    }
+    super::learned_kept::lemma_learned_grown(u);
     assert(new.run_holds(w2)) by {
         reveal(ExecutionState::run_holds);
     }

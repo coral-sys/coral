@@ -33,6 +33,8 @@ pub fn survey(
         makes: false,
         aux_inputs: &aux_inputs,
         own_rows: &layout.own_rows,
+        whole_arrays: layout.whole_arrays,
+        order: &layout.order,
         passed: vec![],
         others: 0,
     };
@@ -95,6 +97,8 @@ pub fn survey_proposing(
             makes: false,
             aux_inputs: &BTreeSet::new(),
             own_rows: &OwnRows::default(),
+            whole_arrays: layout.whole_arrays,
+            order: &[],
             passed: vec![],
             others: 0,
         };

@@ -1,0 +1,8 @@
+# Control: The codes of blocks are taken as whole numbers.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-block-codes-as-bytes"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-block-codes-as-bytes".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = 'same_text(id, "coral/ue8m0") || same_text('
+with = 'same_text(id, "coral/ue8m0") || same_text(id, "coral/fp8-e4m3-blk") || same_text('

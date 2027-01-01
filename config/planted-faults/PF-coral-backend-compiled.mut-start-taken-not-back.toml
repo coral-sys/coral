@@ -1,0 +1,12 @@
+# Control: A program that keeps an argument for good, with nothing in its place, is taken.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-taken-not-back"]
+site = "std/backends/compiled/src/seam/programs.rs::checked"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-taken-not-back".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "checked"
+replace = '''
+if let Some(at) = not_back(wire) {
+        return Err(ProgramWhy::NotBack { at });
+    }
+'''
+with = ''

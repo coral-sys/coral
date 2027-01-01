@@ -1,0 +1,8 @@
+# Control: A store of rows is taken for an output of a token that the step drew, of which nothing is shown there. Verus refuses check_in_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-of-a-choice"]
+site = "std/lowerings/stablehlo/src/checked/outputs/row_runs.rs::check_in_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-of-a-choice".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/row_runs.rs"
+fn = "check_in_rows"
+replace = '!is_no_choice(notes, who, j)'
+with = 'j >= who.nodes.len() as u64'

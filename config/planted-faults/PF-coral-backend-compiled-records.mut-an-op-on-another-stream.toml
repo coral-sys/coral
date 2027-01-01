@@ -1,0 +1,12 @@
+# Control: An op is written down on stream 0, on whichever stream it was sent.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-an-op-on-another-stream"]
+site = "std/backends/compiled-records/src/device_story.rs::LogBook::note"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-an-op-on-another-stream".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "LogBook::note"
+replace = '''
+record_op(&mut self.log, at, stream, Ghost(sent)
+'''
+with = '''
+record_op(&mut self.log, at, 0, Ghost(sent)
+'''

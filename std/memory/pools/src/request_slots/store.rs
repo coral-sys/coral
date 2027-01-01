@@ -25,6 +25,7 @@ impl RequestSlotStore {
     pub(super) fn new(
         pages: u32,
         reserved_pages: u32,
+        parts: u32,
         request_slots: usize,
         most: usize,
         Ghost(e): Ghost<int>,
@@ -66,7 +67,7 @@ impl RequestSlotStore {
             left.push(0);
         }
         let s = RequestSlotStore {
-            pages: PagePool::with_reserved_pages(pages, reserved_pages),
+            pages: PagePool::with_reserved_pages(pages, reserved_pages, parts),
             lists,
             released_front_pages: left,
         };

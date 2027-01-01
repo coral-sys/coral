@@ -1,0 +1,24 @@
+[package]
+name = "coral-simulated-programs"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "A device that runs compiled programs, without hardware: it evaluates the programs' StableHLO text on the CPU. For tests."
+
+[lib]
+name = "coral_simulated_programs"
+path = "src/lib.rs"
+
+[dependencies]
+coral-backend-compiled-driver = { path = "../../std/backends/compiled-driver", version = "0.1.0" }
+# Whether the arguments of an execution are the program's.
+coral-driver-arguments = { path = "../driver-arguments", version = "0.1.0" }
+# SHA-256, for the program files.
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+
+[lints]
+workspace = true

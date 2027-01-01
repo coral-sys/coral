@@ -1,0 +1,12 @@
+# Control: A value that gets other contents is told to have held nothing.
+[planted_features.expect."PF-coral-backend-compiled.mut-says-that-nothing-was-held"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::swap"
+[[planted_features.expect."PF-coral-backend-compiled.mut-says-that-nothing-was-held".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "swap"
+replace = '''
+                Ok(other)
+'''
+with = '''
+                Ok(Contents::Nothing)
+'''

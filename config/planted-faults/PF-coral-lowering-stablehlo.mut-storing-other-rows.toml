@@ -1,0 +1,8 @@
+# Control: The check does not ask that the kernel was given the keys and values of the nodes which the contract names. Verus refuses check_stored_and_attended.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-other-rows"]
+site = "std/lowerings/stablehlo/src/checked/attended/storing.rs::check_stored_and_attended"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-other-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/storing.rs"
+fn = "check_stored_and_attended"
+replace = 'if new_keys.0 != keys.0 || new_values.0 != values.0 {'
+with = 'if false {'

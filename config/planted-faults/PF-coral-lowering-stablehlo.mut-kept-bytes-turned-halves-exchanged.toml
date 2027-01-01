@@ -1,0 +1,8 @@
+# Control: the two halves of a kept row's turned numbers change places. Verus refuses window_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-turned-halves-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::window_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-turned-halves-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "window_rows"
+replace = 'let turned = b.reshape(turned, &[rows, wide - codes])?;'
+with = 'let turned = b.reshape(turned, &[rows, wide - codes])?; let half = (wide - codes) / 2; let one = b.slice(turned, 1, 0, half)?; let other = b.slice(turned, 1, half, wide - codes)?; let turned = b.concatenate(&[other, one], 1)?;'

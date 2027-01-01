@@ -12,8 +12,9 @@ use coral_plan_schema::token_step::ops;
 /// value head. The operators' words 0 to 3 are the key heads, the value heads, the elements of a
 /// key and those of a value.
 const QKV: Option<RowSections> = Some(RowSections {
-    input: 1,
-    width_words: &[[0, 2], [0, 2], [1, 3]],
+    inputs: &[1],
+    width_words: &[&[0, 2], &[0, 2], &[1, 3]],
+    more_word: None,
 });
 
 /// The operators beside the products, the choice of experts and the sampler.

@@ -1,0 +1,8 @@
+# Control: Each old copy takes the numbers in the first row of the matrix. Verus refuses share.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-share-numbers-of-the-first-row"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::share"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-share-numbers-of-the-first-row".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "share"
+replace = 'b.slice(m, 1, first, first + copies)'
+with = 'b.slice(m, 1, 0, copies)'

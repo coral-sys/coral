@@ -1,0 +1,12 @@
+# Control: Zeros that the program took for good are given up, and those that it only read are laid.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-up-the-zeros-that-came-back"]
+site = "std/backends/compiled/src/seam/memory/settle/after.rs::RangeContents::lay_zeros"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-up-the-zeros-that-came-back".edit]]
+file = "std/backends/compiled/src/seam/memory/settle/after.rs"
+fn = "lay_zeros"
+replace = '''
+            if zeros.donated {
+'''
+with = '''
+            if !zeros.donated {
+'''

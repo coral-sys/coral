@@ -1,0 +1,8 @@
+# Control: the table of names may have fewer rows than there are tokens. Verus refuses check_ids.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-ids-of-a-short-table"]
+site = "std/lowerings/stablehlo/src/checked/known_ids.rs::check_ids"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-ids-of-a-short-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/known_ids.rs"
+fn = "check_ids"
+replace = 'if vocab > *entries || !is_whole_everywhere(x, *table) {'
+with = 'if !is_whole_everywhere(x, *table) {'

@@ -1,0 +1,12 @@
+# Control: An array is noted that lies on another chip than its kind says.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-note-of-another-chip"]
+site = "std/backends/compiled/src/seam/memory/table.rs::LaidTable::see"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-note-of-another-chip".edit]]
+file = "std/backends/compiled/src/seam/memory/table.rs"
+fn = "see"
+replace = '''
+a.values.len() != 1 || a.values[0].0 != flat.chip as usize
+'''
+with = '''
+a.values.len() != 1
+'''

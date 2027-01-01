@@ -1,0 +1,8 @@
+# Control: A buffer that a word lies in is not marked as kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-word-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_words"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-word-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_words"
+replace = 'mark(a.words[j].1.buffer.0, marks);'
+with = ''

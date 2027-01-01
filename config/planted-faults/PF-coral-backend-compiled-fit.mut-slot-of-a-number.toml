@@ -1,0 +1,8 @@
+# Control: The launch gives a number.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-slot-of-a-number"]
+site = "std/backends/compiled-fit/src/slots.rs::check_slots"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-slot-of-a-number".edit]]
+file = "std/backends/compiled-fit/src/slots.rs"
+fn = "check_slots"
+replace = 'if !matches!(l.args[s], ArgData::Ptr { .. }) || !check_named_once(w, s as u32) {'
+with = 'if !check_named_once(w, s as u32) {'

@@ -1,0 +1,8 @@
+# Control: rows are shared out of a value that only its own chip is known to have. Verus refuses the check.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-operand-of-one-chip"]
+site = "std/lowerings/stablehlo/src/checked/shared_out.rs::check_alike"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-operand-of-one-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/shared_out.rs"
+fn = "check_alike"
+replace = '            if *j < b as u64 && is_everywhere(x, *j as usize) {'
+with = '            if *j < b as u64 {'

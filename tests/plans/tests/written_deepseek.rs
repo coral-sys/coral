@@ -27,6 +27,7 @@ mod verified_parts;
 mod written;
 
 use coral_test_plans::libraries::{LmCodecs, LmLibrary, LmRule};
+use coral_cli::DEEPSEEK2_ON_TPU;
 use coral_deepseek2_h100::{drafter::H100_DEEPSEEK_DRAFTER, H100_DEEPSEEK};
 use coral_test_plans::deepseek::LITE_EAGLE;
 use coral_test_plans::read::ReadPlans;
@@ -34,8 +35,8 @@ use coral_test_plans::read::ReadPlans;
 const DEEPSEEK_V2_LITE_CONFIG: &str =
     include_str!("../../../std/models/configs/deepseek_v2_lite.config.json");
 
-/// The target that serves DeepSeek-V2-Lite, and the one with its trained draft head, which no
-/// command serves.
+/// The target that serves DeepSeek-V2-Lite, the one with its trained draft head, and the one on
+/// eight TPU chips, which no command knows yet.
 const TARGETS: &[asks::Asked] = &[
     asked_of!(
         LmLibrary,
@@ -51,12 +52,20 @@ const TARGETS: &[asks::Asked] = &[
         &H100_DEEPSEEK_DRAFTER,
         LITE_EAGLE
     ),
+    asked_of!(
+        LmLibrary,
+        LmCodecs,
+        LmRule,
+        &DEEPSEEK2_ON_TPU,
+        DEEPSEEK_V2_LITE_CONFIG
+    ),
 ];
 
 asked! {
     TARGETS;
     h100_deepseek_v2_on_1: "h100-deepseek-v2", 1, asks::PAGES;
     h100_deepseek_v2_drafter_on_1: "h100-deepseek-v2-drafter", 1, asks::PAGES;
+    tpu_deepseek2_on_1: "tpu-deepseek2", 1, asks::PAGES;
 }
 
 /// **The copies of DeepSeek-V2-Lite on one H100 have a queue of their own**, as those of FP8 have

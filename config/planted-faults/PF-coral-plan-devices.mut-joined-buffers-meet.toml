@@ -1,0 +1,12 @@
+# Control: two buffers that one merged launch touches may share bytes. check_join must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-buffers-meet"]
+site = "plan/devices/src/declared.rs::check_join"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-buffers-meet".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_join"
+replace = '''
+    if !check_buffers_apart(now, k) {
+'''
+with = '''
+    if false {
+'''

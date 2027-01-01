@@ -1,0 +1,8 @@
+# Control: A joined contract's first part may read the values behind a port, and the join takes them for the port alone. own must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-extended-own"]
+site = "plan/devices/src/declared/joining.rs::own"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-extended-own".edit]]
+file = "plan/devices/src/declared/joining.rs"
+fn = "own"
+replace = 'OperandData::Extended { .. } => None,'
+with = 'OperandData::Extended { init, .. } => Some(Taken::Input(*init)),'

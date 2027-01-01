@@ -1,0 +1,8 @@
+# Control: the backend takes unsigned numbers of 32 bits for signed ones, as long. Verus refuses lemma_is_array.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-another-format-of-the-width"]
+site = "std/backends/compiled-texts/src/program.rs::lemma_is_array"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-another-format-of-the-width".edit]]
+file = "std/backends/compiled-fit/src/data.rs"
+fn = "kind_of"
+replace = 'element: format_of(a.element).0'
+with = 'element: if a.element is U32 { 2 } else { format_of(a.element).0 }'

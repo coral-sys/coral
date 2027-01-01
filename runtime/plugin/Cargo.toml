@@ -22,6 +22,7 @@ coral-math = { path = "../../support/math", version = "0.1.0" }
 coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
 coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
 coral-plan-devices = { path = "../../plan/devices", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
 coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
 coral-runtime-submission = { path = "../submission", version = "0.1.0" }
 coral-tcb = { path = "../../support/sha256", version = "0.1.0" }

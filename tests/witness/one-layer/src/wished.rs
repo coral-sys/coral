@@ -15,6 +15,7 @@ use super::frame::*;
 use super::lengths::*;
 use super::met::*;
 use super::operators::*;
+use super::ports::*;
 use super::rows::*;
 use super::starts::*;
 use super::steps::*;
@@ -211,7 +212,7 @@ proof fn lemma_ports_alone(k: KernelContract, ev: UnitEvent, ins: Seq<Seq<Tensor
         i,
         0,
     )[a] == args_of(k, ins, Seq::empty(), 0)[a] by {
-        assert(plain_operand(k, k.body[0].args[a], 0)) by {
+        assert(body_operand(k, k.body[0].args[a], 0) && !goes_on(k.body[0].args[a])) by {
             reveal(formed);
         }
     }

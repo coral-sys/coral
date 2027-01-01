@@ -1,0 +1,11 @@
+# Control: An array whose last piece was taken over is not given back.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-in-place-forgets-the-old"]
+site = "std/backends/compiled-ranges/src/pieces.rs::Pieces::lay"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-in-place-forgets-the-old".edit]]
+file = "std/backends/compiled-ranges/src/pieces.rs"
+fn = "lay"
+replace = '''
+                gone.push(was.id);
+'''
+with = '''
+'''

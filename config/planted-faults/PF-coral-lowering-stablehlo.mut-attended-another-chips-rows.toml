@@ -1,0 +1,8 @@
+# Control: The check takes keys that another chip has. Verus refuses check_goes_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-another-chips-rows"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_goes_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-another-chips-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_goes_on"
+replace = 'if own.chip != x.who.nodes[b].chip || own.at.bits_of.is_some() {'
+with = 'if own.at.bits_of.is_some() {'

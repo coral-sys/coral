@@ -1,0 +1,23 @@
+# Control: A device whose driver did not come to rest is said to be written up as before.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-rests-by-asking-alone"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::rest"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-rests-by-asking-alone".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::rest"
+replace = '''
+if before.keeps() && D::came_to_rest(&r) {
+'''
+with = '''
+if before.keeps() {
+'''
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-rests-by-asking-alone".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::rest"
+replace = '''
+            D::came_to_rest(&r) ==> at_rest(final(self).calls()) && (old(self).keeps()
+                ==> final(self).keeps()),
+'''
+with = '''
+            D::came_to_rest(&r) ==> at_rest(final(self).calls()),
+            old(self).keeps() ==> final(self).keeps(),
+'''

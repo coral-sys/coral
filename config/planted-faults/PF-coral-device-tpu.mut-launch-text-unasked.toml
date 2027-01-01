@@ -1,0 +1,8 @@
+# Control: A launch whose program was not given is let through.
+[planted_features.expect."PF-coral-device-tpu.mut-launch-text-unasked"]
+site = "std/devices/tpu/src/target.rs::launch_without"
+[[planted_features.expect."PF-coral-device-tpu.mut-launch-text-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "launch_without"
+replace = 'if is_running_program(devices, x) &&'
+with = 'if false && is_running_program(devices, x) &&'

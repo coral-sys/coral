@@ -1,0 +1,53 @@
+[package]
+name = "coral-backend-compiled"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's side of a device that runs whole compiled programs: the interface to its driver, and the owner of the arrays that a session keeps on it. Names no vendor."
+
+[lib]
+name = "coral_backend_compiled"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+# The table of what lies on the ranges, and lists of lists.
+coral-collections = { path = "../../../support/collections", version = "0.1.0" }
+# The interface of a session's device, and the records that a device keeps of what it was given.
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-runtime-submission = { path = "../../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+# What a device that runs compiled programs did, and the one place that writes it down.
+coral-backend-compiled-model = { path = "../compiled-model", version = "0.1.0" }
+# The driver of such a device: what it is asked and what it promises, and the types that it speaks in.
+# A program's data in the words of the proofs.
+coral-backend-compiled-fit = { path = "../compiled-fit", version = "0.1.0" }
+coral-backend-compiled-driver = { path = "../compiled-driver", version = "0.1.0" }
+coral-backend-compiled-records = { path = "../compiled-records", version = "0.1.0" }
+# Which array each byte of the session's memory belongs to.
+coral-backend-compiled-ranges = { path = "../compiled-ranges", version = "0.1.0" }
+# How the watch ends a process whose driver call never comes back.
+coral-driver-ffi = { path = "../../drivers/ffi", version = "0.1.0" }
+# A program's file is named by its SHA-256.
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+# What a program takes and gives, as plain data.
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+# Path only: what the drivers of the unit tests ask of their arguments. No serving build has it.
+[dev-dependencies]
+coral-driver-arguments = { path = "../../../tests/driver-arguments" }
+# src/seam/tests.rs: a launch with its pointers.
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

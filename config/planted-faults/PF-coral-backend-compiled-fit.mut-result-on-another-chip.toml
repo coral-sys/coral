@@ -1,0 +1,8 @@
+# Control: A result lies on a chip that does not make its value.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-on-another-chip"]
+site = "std/backends/compiled-fit/src/chips.rs::check_comes_out"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-on-another-chip".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "check_comes_out"
+replace = 'if !on {'
+with = 'if false && !on {'

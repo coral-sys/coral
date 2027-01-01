@@ -1273,7 +1273,8 @@ TCB_PARTS: tuple[tuple[str, tuple[str, ...]], ...] = (
      ("std/kernels/contract-forms", "plan/contract-builders", "std/kernels/h100-declarations", "std/kernels/mi210-declarations",
       "plan/schema")),
     ("Kernel declarations", ("std/kernels/",)),
-    ("Drivers and the plain code around them", ("std/drivers/", "std/backends/")),
+    ("The emitter, which writes the texts of a TPU's kernels", ("std/lowerings/",)),
+    ("Drivers and the plain code around them", ("std/drivers/", "std/backends/", "std/devices/", "plan/program-head")),
     ("The rest: submission records, SHA-256, real functions", ()),
 )
 

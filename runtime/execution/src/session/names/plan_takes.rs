@@ -221,9 +221,9 @@ pub open spec fn of_value(g: Affine) -> bool {
 
 /// The unit's ports have no key without a step in a record of that kind. With `port_key_ok`: the
 /// load plan reads nothing as `PortReach::Back`, neither it nor a plan for tokens reads anything as
-/// `PortReach::Past`, and a plan that runs one step reads nothing as `PortReach::Chain`. The load
-/// plan needs no condition on group -3, which `port_key_ok` allows only beside the key of a batch
-/// token.
+/// `PortReach::Past`, and a plan that runs one step reads nothing as `PortReach::Chain` or
+/// `PortReach::BeforeRecord`. The load plan needs no condition on group -3, which `port_key_ok`
+/// allows only beside the key of a batch token.
 ///
 /// Only a record of tokens reads as `PortReach::Feed` (group -4): its names have those keys
 /// (`frame_names::kept_names`), and those of a record with one step have none. It is also the only

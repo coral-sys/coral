@@ -35,6 +35,8 @@ use {
 use coral_graph_ir::steps::count;
 use coral_spec::model::value::WordKindData;
 
+pub mod host_facts;
+
 verus! {
 
 /// Word `x` is a signed 32-bit word at a place that is one number.

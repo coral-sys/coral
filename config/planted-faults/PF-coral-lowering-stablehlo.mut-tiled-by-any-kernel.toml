@@ -1,0 +1,8 @@
+# Control: nobody asks whether the kernel is a listed one, of which alone the sum is believed. Verus refuses check_tiled.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-by-any-kernel"]
+site = "std/lowerings/stablehlo/src/checked/rounded_experts.rs::check_tiled"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-by-any-kernel".edit]]
+file = "std/lowerings/stablehlo/src/checked/rounded_experts.rs"
+fn = "check_tiled"
+replace = 'if !listed(&n.call) {'
+with = 'if false {'

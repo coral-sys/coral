@@ -11,7 +11,9 @@
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, KernelDeclarations, RoleData};
+use coral_plan_ir::plugin::kernels::{
+    DeclaredKernel, DeclaredOp, KernelDeclarations, RoleData, PartAsked,
+};
 use coral_graph_ir::plugin::text::same_text;
 use coral_plan_devices::contract_bytes::placed::{OriginData, RolePlace};
 use vstd::prelude::*;
@@ -196,6 +198,20 @@ impl KernelDeclarations for OneKernels {
             },
         )
     }
+
+    /// No answer.
+    // verus-lint: allow(bytes): a digest is bytes
+    closed spec fn program_answered(
+        parts: Seq<PartAsked>,
+        inner: Seq<bool>,
+        digest: Seq<u8>,
+    ) -> bool {
+        false
+    }
+
+    fn program(_parts: &[PartAsked], _inner: &[bool]) -> Option<Vec<u8>> {
+        None
+    }
 }
 
 /// The numbers from 0, as many as `n`.
@@ -258,6 +274,7 @@ fn origin(of: Example, variant: u64, d: &DeploymentData, frame: &FrameData) -> (
         codecs: pairs(d.policy.codecs.len()),
         cards: pairs(d.devices.len()),
         values: true,
+        join: None,
     }
 }
 

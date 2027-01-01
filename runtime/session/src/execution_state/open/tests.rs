@@ -88,6 +88,7 @@ fn each_pass_of_a_plan_that_proposes_counts_the_cells_of_the_store_with_its_rows
         [StoreShape {
             units: 64,
             reserved_pages: 0,
+            parts: 1,
             rows: 2,
             width: 4,
             cells: 16,

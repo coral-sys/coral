@@ -1,0 +1,8 @@
+# Control: two groups pass for two places. Verus refuses grouped_matmul.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-grouped-matmul-of-two-groups"]
+site = "std/lowerings/stablehlo/src/emit/dense/one_group.rs::grouped_matmul"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-grouped-matmul-of-two-groups".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/one_group.rs"
+fn = "grouped_matmul"
+replace = 'if words.len() != 4 || words[0] != 1 {'
+with = 'if words.len() != 4 {'

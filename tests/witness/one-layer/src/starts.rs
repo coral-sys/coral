@@ -137,7 +137,7 @@ pub proof fn lemma_starts_right(h: Here, l: UnitLens, ps: Seq<Ivl>)
                 reveal(body_lens_ok);
                 assert(body_len(h.m, h.args, k, pt[0], b as int) == Some(l.body[b as int] as int));
             },
-            Operand::Carry { .. } => {},
+            Operand::Carry { .. } | Operand::Extended { .. } => {},
         }
     }
     reveal(starts_right);

@@ -1,0 +1,15 @@
+# Control: A backend tells of an end that the driver has not seen.
+[planted_features.expect."PF-coral-compiled-backends.mut-ends-without-a-wait"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::over"
+[[planted_features.expect."PF-coral-compiled-backends.mut-ends-without-a-wait".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "over"
+replace = '''
+        let done = match self.story.ask().driver.wait(event, limit) {
+            Ok(Waited::Done) => true,
+            _ => false,
+        };
+'''
+with = '''
+        let done = true;
+'''

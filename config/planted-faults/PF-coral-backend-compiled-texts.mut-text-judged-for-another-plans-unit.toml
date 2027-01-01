@@ -1,0 +1,8 @@
+# Control: the check judges each text by the unit of the first plan that has the launched unit's place. Verus refuses lemma_launch_right.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-text-judged-for-another-plans-unit"]
+site = "std/backends/compiled-texts/src/whole_plan.rs::lemma_launch_right"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-text-judged-for-another-plans-unit".edit]]
+file = "std/backends/compiled-texts/src/whole_plan.rs"
+fn = "texts_checked"
+replace = 'l.contract(w)'
+with = 'contract_at(w, 0, l.u)'

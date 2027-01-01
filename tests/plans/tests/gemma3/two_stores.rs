@@ -55,6 +55,7 @@ fn each_store_has_a_table_and_a_size() {
             table_bytes: (TABLE.0 * TABLE.1 * 4) as u64,
             units,
             reserved_pages: 0,
+            parts: 1,
             cells: 4,
             unit_bytes: 2 * 4 * 2 * 16 * 4,
             back,

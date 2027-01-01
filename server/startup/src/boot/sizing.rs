@@ -15,7 +15,7 @@ use coral_plan_schema::config::ConfigReader;
 use coral_plan_schema::kernel::KernelCatalogWire;
 use coral_plan_schema::open::{HostCacheSizesWire, TargetConstants};
 use coral_plan_schema::planned::{CopyPages, Placement, PlannedDeployment};
-use coral_plan_schema::token_step::TokenModel;
+use coral_plan_schema::token_step::{StoreWire, TokenModel};
 use coral_server_command::Options;
 
 /// **What a start computes before it has plans** ([`Application::sizing`]).
@@ -47,7 +47,9 @@ impl Application {
     /// them ([`Card::card_memory`](crate::Card::card_memory)); `None`: the target's own number.
     ///
     /// # Errors
-    /// An option with a wrong value, or a `config.json` that the target does not serve.
+    /// An option with a wrong value, or a `config.json` that the target does not serve; and more
+    /// than one batch in flight beside a store behind a window or beside recurrent states, on a
+    /// card where no run has shown that to be right.
     pub fn sizing<'a>(
         &'a self,
         json: &[u8],
@@ -60,7 +62,7 @@ impl Application {
         let depth = in_flight(options.get(IN_FLIGHT), world.max_in_flight_batches, tried)?;
         // Beside the plans lies as much on a card of any size, and what the collective library
         // takes.
-        let library_bytes = several.map_or(0, |s| (s.library_bytes)(world.gpus as u32));
+        let library_bytes = several.map_or(0, |s| (s.library_bytes)(world.devices as u32));
         let beside = fixed
             .device_memory_bytes
             .saturating_sub(fixed.max_plan_device_bytes)
@@ -68,8 +70,34 @@ impl Application {
         let limit_bytes = card_memory
             .unwrap_or(fixed.device_memory_bytes)
             .saturating_sub(beside);
-        let most = most_pages(world.max_pages, world.gpus)?;
+        let most = most_pages(world.max_pages, world.devices)?;
         let (source, model) = self.model(json)?;
+        // A store of states has cells. It reads older steps, as a store behind a window does.
+        let states = |s: &StoreWire| s.cells.is_some();
+        let window = |s: &StoreWire| s.steps_read.is_some() && !states(s);
+        let has = |of: &dyn Fn(&StoreWire) -> bool| model.stores.iter().any(of);
+        let card = &self.card;
+        for (there, several, beside, shown) in [
+            (
+                has(&window),
+                card.several_beside_a_window,
+                "a store behind a window",
+                "more to be right",
+            ),
+            (
+                has(&states),
+                card.several_beside_states,
+                "recurrent states",
+                "that states go rightly from one to the next",
+            ),
+        ] {
+            if depth > 1 && there && !several {
+                return Err(format!(
+                    "{IN_FLIGHT} {depth}: beside {beside} this card takes one batch in flight, \
+                     since no run on it has shown {shown}"
+                ));
+            }
+        }
         let said_pages = pool_pages(&model, options.get("--pages"), most)?;
         Ok(Sizing {
             target: self,
@@ -107,12 +135,12 @@ impl Sizing<'_> {
         let (world, fixed) = (&self.target.config.world, &self.fixed);
         let classes = self
             .catalog
-            .classes_on(world.gpus as u64)
+            .classes_on(world.ranks as u64)
             .unwrap_or_default();
         Ok(Placement {
             device_kind: fixed.device_kind.clone(),
             backend: fixed.backend.clone(),
-            devices: (fixed.first_gpu..).take(world.gpus).collect(),
+            devices: world.device_of_each_rank(fixed.first_gpu),
             rows_per_page: world.page_rows,
             pages: world.pages_by_store(
                 &self.model,

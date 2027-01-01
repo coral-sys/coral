@@ -13,6 +13,7 @@ from lint_harness import HERE, PLANTED_PREFIX, suite_files
 INTENTIONAL_REAL_NAMES = {
     "GridRef": "capability-hygiene's exempt list names it",
     "Done": "capability-hygiene's tracked_types list names it",
+    "HostHolds": "not planted: the line by which coral-backend-compiled makes it, which test_plain_help.py looks for",
     "StepRule": "a crate's own trait named like coral-runtime-plugin's ghost trait (ghost-trait-impls)",
 }
 # `pub [tracked|ghost] struct|enum|trait|type|union Name`, at a line start or after a `\n` escape in a literal.

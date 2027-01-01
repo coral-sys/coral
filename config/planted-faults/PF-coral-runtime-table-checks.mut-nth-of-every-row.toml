@@ -1,0 +1,8 @@
+# Control: a row that ends no block has a number in the list of those that do.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-nth-of-every-row"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::find_nth"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-nth-of-every-row".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "find_nth"
+replace = 'if (old + i + 1) % block as usize != 0 {'
+with = 'if false {'

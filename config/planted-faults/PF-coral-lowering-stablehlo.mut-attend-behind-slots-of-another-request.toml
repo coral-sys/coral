@@ -1,0 +1,8 @@
+# Control: A row is stored where the table of the next request says. Verus refuses lemma_reads_own.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-slots-of-another-request"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_reads_own"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-slots-of-another-request".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "own_placed"
+replace = 'self.pool_row(r, self.call.position(t, r))'
+with = 'self.pool_row(r + 1, self.call.position(t, r))'

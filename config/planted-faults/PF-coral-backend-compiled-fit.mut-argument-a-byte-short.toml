@@ -1,0 +1,8 @@
+# Control: An argument ends a byte before what the event reads.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-argument-a-byte-short"]
+site = "std/backends/compiled-fit/src/reads.rs::check_cell_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-argument-a-byte-short".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_cell_held"
+replace = 's.1 as i128 + c.width as i128'
+with = 's.1 as i128 + c.width as i128 - 1'

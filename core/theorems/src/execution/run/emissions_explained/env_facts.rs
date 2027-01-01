@@ -9,7 +9,7 @@ use crate::execution::plan_verifier::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::*;
 #[cfg(verus_keep_ghost)]
-use crate::execution::kernel_contract::piece::lemma_carry_moves;
+use crate::execution::kernel_contract::piece::{lemma_carry_moves, lemma_extended_moves};
 #[cfg(verus_keep_ghost)]
 use crate::execution::kernel_contract::*;
 #[cfg(verus_keep_ghost)]
@@ -39,10 +39,6 @@ pub proof fn lemma_submap_kept(env0: Env, env1: Env)
     ensures
         kept(env0, env1),
 {
-    assert forall|x: ValueId| #[trigger] env0.contains_key(x) implies env1.contains_key(x)
-        && env1[x] == env0[x] by {
-        assert(env0.dom().contains(x));
-    }
 }
 
 /// `kept` is transitive.
@@ -398,14 +394,9 @@ pub proof fn lemma_names_world(
         );
         if let Some(s) = item_step(m, st.args, st.names, b, i) {
             let gi = w1.operator_graph.nodes[b.body_nodes[bi]].inputs[a];
-            lemma_carry_moves(
-                w1,
-                w2,
-                gi,
-                k,
-                b,
-                ItemContext { args: st.args, names: st.names, m, i, s },
-            );
+            let x = ItemContext { args: st.args, names: st.names, m, i, s };
+            lemma_carry_moves(w1, w2, gi, k, b, x);
+            lemma_extended_moves(w1, w2, gi, k, b, x);
         }
     }
 }

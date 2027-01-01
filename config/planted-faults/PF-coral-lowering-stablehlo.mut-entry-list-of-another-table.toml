@@ -1,0 +1,8 @@
+# Control: the list that the program reads is not asked to be the one that the facts speak of. Verus refuses lemma_listed_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-list-of-another-table"]
+site = "std/lowerings/stablehlo/src/checked/entry_stores.rs::lemma_listed_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-list-of-another-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/entry_stores.rs"
+fn = "found"
+replace = '&& l.which == self.tables.1.at && l.many'
+with = '&& l.many'

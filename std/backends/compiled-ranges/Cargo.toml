@@ -1,0 +1,27 @@
+[package]
+name = "coral-backend-compiled-ranges"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Which array each byte of a session's memory belongs to, on a device that keeps arrays: the newest one laid over it. It names an array to be freed once no byte is its own."
+
+[lib]
+name = "coral_backend_compiled_ranges"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

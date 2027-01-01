@@ -2658,7 +2658,8 @@ class WholeCrateRows(unittest.TestCase):
     def test_an_edit_of_the_planner_runs_the_quick_plan_tests_before_the_merge(self):  # else a quick test of a plan is left to main and turns it red
         root = Path(affected.__file__).resolve().parent.parent
         c = {"name": "coral-test-plans", "dir": str(root / "tests/plans"), "rel": "tests/plans", "targets": [], "features": {}}
-        rows = affected.whole_crate_rows(affected._consumer_table()["[claim]"], [c, {"name": "coral-planner-lm", "dir": str(root / "std/planners/lm"), "rel": "std/planners/lm", "targets": [], "features": {}}])
+        rows = affected.whole_crate_rows(affected._consumer_table()["[claim]"], [c, {"name": "coral-planner-lm", "dir": str(root / "std/planners/lm"), "rel": "std/planners/lm", "targets": [], "features": {}},
+                                                                                  {"name": "coral-tpu-sim", "dir": str(root / "tests/tpu-sim"), "rel": "tests/tpu-sim", "targets": [], "features": {}}])
         before = lambda path: {i for i, _ in affected.lane_tests([], [], [path], set(), {}, claim=affected.premerge_tests(rows, [path], set(), set()))[0]}
         ran = before("coral/std/planners/lm/src/plan/halves.rs")
         self.assertTrue((root / "std/planners/lm/src/plan/halves.rs").is_file())
@@ -3112,7 +3113,9 @@ class NamedFileTests(unittest.TestCase):
             path, asked = f"coral/{f.relative_to(root).as_posix()}", before(f"coral/{f.relative_to(root).as_posix()}")
             seen |= asked
             self.assertLessEqual(listed, asked, path)
-            if ": Application" in f.read_text(encoding="utf-8") and "/src/" in path:  # it says a target: the launches of its card
+            if "/tpu" in path:  # its programs are its own, and no formula of a vendor's library says their blocks
+                self.assertFalse([i for i in asked if "vendor_grids" in i], path)
+            elif ": Application" in f.read_text(encoding="utf-8") and "/src/" in path:  # it says a target: the launches of its card
                 model = "" if "/mi210" not in path else "of_gemma_text_" if "/gemma3/" in path else "of_llama_"
                 self.assertIn(f"{grids}{model}on_an_{'mi210' if model else 'h100'}_has_the_blocks_of_its_kernels_formula", asked, path)
         self.assertIn(f"{grids}of_deepseek_v4_has_the_blocks_of_its_kernels_formula", before("coral/engines/deepseek4/h100/src/lib.rs"))
@@ -3438,6 +3441,113 @@ class SymbolDependents(unittest.TestCase):
         got = self.select(cs + [serve], [cs[0]], [path], {path: (old, new)})
         self.assertIn("serve::gpu", got.verus + got.verus_left)
 
+
+
+def _asks(name: str, deps: str = "", verify: bool = True, more: str = "") -> str:
+    """The manifest of an outside crate."""
+    return (f'[package]\nname = "{name}"\n\n[dependencies]\nvstd = {{ workspace = true }}\n{deps}\n{more}\n'
+            + "[package.metadata.verus]\nverify = true\n" * verify)
+
+
+class OutsideCrates(unittest.TestCase):
+    """external_verus_dirs=: the crates of tests/external that Verus has to prove again (outside_verus), by main() on a tree of its own.
+    The workspace: `spec`, `session` on it, `sdk` on that, and `leaf`, on which `session` has tests alone."""
+
+    WORKSPACE = {"core/spec": ("spec", [], []), "runtime/session": ("session", ["spec"], ["leaf"]),
+                 "sdk": ("sdk", ["session"], []), "std/leaf": ("leaf", [], [])}
+    OUTSIDE = {
+        "claim": _asks("ext-claim", 'spec = { path = "CORAL_ROOT/core/spec" }'),
+        # by another name, and through two crates
+        "engine": _asks("ext-engine", 'coral = { package = "sdk", path = "CORAL_ROOT/sdk" }'),
+        # on another outside crate alone, which has no proofs
+        "mine/check": _asks("ext-check", 'ext-mine = { path = ".." }', more='[dev-dependencies]\nleaf = { path = "CORAL_ROOT/std/leaf" }'),
+        "mine": _asks("ext-mine", 'spec = { path = "CORAL_ROOT/core/spec" }', verify=False),
+        "run": _asks("ext-run", 'spec = { path = "CORAL_ROOT/core/spec" }', verify=False),
+    }
+    ALL = "ext-claim=tests/external/claim ext-engine=tests/external/engine ext-check=tests/external/mine/check"
+
+    def ask(self, *edits: str, args: tuple[str, ...] = (), outside: dict[str, str] | None = None) -> dict[str, str]:
+        """main()'s lines for a commit that edits these files of the workspace."""
+        with tempfile.TemporaryDirectory() as t:
+            repo, ws = Path(t).resolve(), Path(t).resolve() / "coral"
+            files = {"Cargo.toml": "[workspace]\n", "tests/external/Cargo.toml": '[workspace]\nmembers = []\n[workspace.dependencies]\nvstd = "=1"\n',
+                     "tests/external/planted-faults/PF-ext-claim.mut-x.toml": "", "tests/external/README.md": ""}
+            files |= {f"{d}/src/lib.rs": "" for d in self.WORKSPACE}
+            for d, m in {**self.OUTSIDE, **(outside or {})}.items():
+                files |= {f"tests/external/{d}/Cargo.toml": m, f"tests/external/{d}/src/lib.rs": ""}
+            for f, text in files.items():
+                (ws / f).parent.mkdir(parents=True, exist_ok=True)
+                (ws / f).write_text(text)
+            g = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            for n in range(2):
+                for f in edits if n else ():
+                    self.assertIn(f, files)
+                    (ws / f).write_text(files[f] + "\n# edited\n")
+                subprocess.run([*g, "add", "-A"], check=True)
+                subprocess.run([*g, "commit", "-qm", str(n), "--allow-empty"], check=True)
+            cs = [{"name": n, "rel": d, "dir": ws / d, "deps": [*lib, *tests], "lib_deps": lib, "verify": True, "reads": ["tests/external"] if n == "leaf" else []}
+                  for d, (n, lib, tests) in self.WORKSPACE.items()]
+            out, cwd = io.StringIO(), os.getcwd()
+            os.chdir(ws)
+            try:
+                with unittest.mock.patch.object(affected, "crates", lambda _ws, _meta=None: cs), contextlib.redirect_stdout(out), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    affected.main(["--workspace", str(ws), *(args or ("--base", "HEAD~1"))])
+            finally:
+                os.chdir(cwd)
+            return dict(ln.split("=", 1) for ln in out.getvalue().splitlines() if "=" in ln)
+
+    def named(self, *edits: str, **k) -> str:
+        return self.ask(*edits, **k)["external_verus_dirs"]
+
+    def test_a_change_of_the_spec_names_all_that_have_proofs(self):
+        got = self.ask("core/spec/src/lib.rs")
+        self.assertEqual(got["external_verus_dirs"], self.ALL)  # `ext-run` and `ext-mine` stand on it too and have no proofs
+        self.assertNotIn("ext-", got["verus_dirs"] + got["packages"] + got["verus_packages"])  # no other line has them
+
+    def test_a_change_names_those_alone_that_stand_on_it(self):
+        self.assertEqual(self.named("runtime/session/src/lib.rs"), "ext-engine=tests/external/engine")
+        self.assertEqual(self.named("std/leaf/src/lib.rs"), "")  # only tests build it: those of `session` and of `ext-check`
+
+    def test_a_new_crate_is_found_without_a_list(self):
+        new = {"new/deep": _asks("ext-new", "", more="[target.'cfg(unix)'.build-dependencies]\nleaf = { path = \"CORAL_ROOT/std/leaf\" }")}
+        self.assertEqual(self.named("std/leaf/src/lib.rs", outside=new), "ext-new=tests/external/new/deep")
+        new = {"new/deep": new["new/deep"].replace("verify = true", "verify = false")}
+        self.assertEqual(self.named("std/leaf/src/lib.rs", outside=new), "")
+
+    def test_a_change_of_an_outside_crate_names_it_and_what_stands_on_it(self):
+        self.assertEqual(self.named("tests/external/mine/src/lib.rs"), "ext-check=tests/external/mine/check")
+        self.assertEqual(self.named("tests/external/mine/check/src/lib.rs"), "ext-check=tests/external/mine/check")
+        self.assertEqual(self.named("tests/external/Cargo.toml"), self.ALL)  # what all of them share
+        self.assertEqual(self.named("tests/external/planted-faults/PF-ext-claim.mut-x.toml", "tests/external/README.md"), "")
+
+    def test_one_that_leads_nowhere_or_cannot_be_read_is_always_named(self):
+        for text in (_asks("lost", 'x = { path = "CORAL_ROOT/gone" }'), "[package\n"):
+            self.assertEqual(self.named("std/leaf/src/lib.rs", outside={"lost": text}), "lost=tests/external/lost")
+
+    def test_a_path_that_all_of_them_share_is_followed(self):
+        shared = {".": '[workspace]\n[workspace.dependencies]\nvstd = "=1"\nleaf = { path = "CORAL_ROOT/std/leaf" }\n',
+                  "by-name": _asks("ext-by-name", "leaf = { workspace = true }")}
+        self.assertEqual(self.named("std/leaf/src/lib.rs", outside=shared), "ext-by-name=tests/external/by-name")
+
+    def test_every_crate_asked_for_names_all(self):
+        self.assertEqual(self.named(args=("--all",)), self.ALL)
+
+    def test_the_line_is_absent_where_nobody_looked(self):
+        """Absent and not empty: an empty one would read as "none"."""
+        self.assertNotIn("external_verus_dirs", self.ask("core/spec/src/lib.rs", args=("--base", "HEAD~1", "--edited")))
+        with unittest.mock.patch.dict(sys.modules, {"tomllib": None}):  # Python 3.10
+            self.assertNotIn("external_verus_dirs", self.ask("core/spec/src/lib.rs"))
+
+    def test_the_trees_own_outside_crates(self):
+        """The manifests that this repository has: each path in them leads to a folder with a crate, and a good part has proofs."""
+        ws = Path(__file__).resolve().parent.parent
+        got = affected.outside_crates(ws)
+        self.assertEqual([(c["name"], d) for c in got for d in c["stands"] if not (ws / d / "Cargo.toml").is_file()], [])
+        asks = [f for f in (ws / "tests/external").rglob("Cargo.toml") if "verify = true" in f.read_text(encoding="utf-8")]
+        self.assertEqual(sum(c["verify"] for c in got), len(asks))
+        self.assertGreater(len(asks), 5)
 
 
 class NewlyVerified(unittest.TestCase):

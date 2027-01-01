@@ -281,7 +281,13 @@ fn a_file_reads_as_it_was_written_and_a_cut_one_is_refused() {
 #[test]
 fn c7_a_size_that_is_offered_no_more_is_told() {
     let own = said(kv_write()).expect("each row has an answer");
-    let mut old = offers(kv_write(), own.most.as_deref(), &own.asked, WHOLE);
+    let mut old = offers(
+        kv_write(),
+        own.most.as_deref(),
+        &own.asked,
+        &Offers::new(),
+        WHOLE,
+    );
     let built = |row: u64, args: &[i64]| is_built(kv_write(), row, args);
     let still = held(&old, |row, args| is_offered(NAME, row, args), built);
     assert!(

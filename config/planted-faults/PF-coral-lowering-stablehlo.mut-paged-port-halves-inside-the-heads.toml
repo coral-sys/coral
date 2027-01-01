@@ -1,0 +1,8 @@
+# Control: The pool is read as if each head had its key and then its value: with two key heads that order has the same type. Verus refuses lemma_paired_element.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-halves-inside-the-heads"]
+site = "std/lowerings/stablehlo/src/proofs/paged_port.rs::lemma_paired_element"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-halves-inside-the-heads".edit]]
+file = "std/lowerings/stablehlo/src/proofs/paged_port.rs"
+fn = "element"
+replace = 'self.half, e / self.head,'
+with = 'e / self.head, self.half,'

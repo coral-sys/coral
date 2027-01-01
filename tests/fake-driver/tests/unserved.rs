@@ -149,6 +149,7 @@ mod rehearsal {
     fn open(
         mut c: OpenConfig,
         _: SessionConfig,
+        _: Option<u64>,
         _: &mut dyn FnMut(OpenedWith),
     ) -> Result<LoadedSession, NoSession> {
         let made = make(Path::new(KERNELS)).map_err(|_| NoSession::Stopped)?;

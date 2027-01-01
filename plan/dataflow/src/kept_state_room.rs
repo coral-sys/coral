@@ -227,6 +227,106 @@ proof fn lemma_unit_in(
     lemma_row_in_room(args, k, v, s.1 - s.0);
 }
 
+/// `units_fit` of the one plan `p`: its buffer of the pool has every unit and every state in it.
+#[verifier::opaque]
+spec fn units_in_plan(d: DeploymentData, p: int, c: PagedCacheLayoutData, n: int) -> bool {
+    &&& forall|args: Args, v: int|
+        #![trigger args_ok(d.den(), p as nat, args), cached_position_bytes(args, c.den(), v)]
+        args_ok(d.den(), p as nat, args) && 0 <= v < n ==> cached_position_bytes(
+            args,
+            c.den(),
+            v,
+        ).subset_of(buffer_bytes(args, d.den().plans[p].frame, c.den().layout.pool))
+    &&& forall|args: Args, v: int|
+        #![trigger args_ok(d.den(), p as nat, args), unit_bytes(args, c.den().layout.pool, c.den().layout.page_bytes, v)]
+        args_ok(d.den(), p as nat, args) && 0 <= v < n ==> unit_bytes(
+            args,
+            c.den().layout.pool,
+            c.den().layout.page_bytes,
+            v,
+        ).subset_of(buffer_bytes(args, d.den().plans[p].frame, c.den().layout.pool))
+}
+
+/// `lemma_unit_in` for every unit and all arguments of the plan.
+proof fn lemma_units_in_plan(
+    d: DeploymentData,
+    p: int,
+    c: PagedCacheLayoutData,
+    s: (int, int),
+    n: int,
+)
+    requires
+        0 <= p < d.plans@.len(),
+        ({
+            let (f, b) = (d.plans@[p].frame, c.layout.pool.0 as int);
+            let (x, ts) = (f.buffers@[b], f.allocs@[f.buffers@[b].alloc as int].tiles@);
+            buffer_wf(f, b) && tiles_are(ts, x.first as int, s.0) && tiles_are(
+                ts,
+                x.first + x.count,
+                s.1,
+            )
+        }),
+        c.rows_per_page == 1 && 0 <= c.layout.first_row_offset && 0 <= c.layout.page_bytes
+            && c.layout.first_row_offset + c.layout.elements_per_row * c.layout.cell_width_bytes
+            <= c.layout.page_bytes && 0 <= c.layout.elements_per_row * c.layout.cell_width_bytes
+            && c.layout.page_bytes * n <= s.1 - s.0,
+    ensures
+        units_in_plan(d, p, c, n),
+{
+    reveal(units_in_plan);
+    assert forall|args: Args, v: int|
+        #![trigger args_ok(d.den(), p as nat, args), cached_position_bytes(args, c.den(), v)]
+        args_ok(d.den(), p as nat, args) && 0 <= v < n implies cached_position_bytes(
+        args,
+        c.den(),
+        v,
+    ).subset_of(buffer_bytes(args, d.den().plans[p].frame, c.den().layout.pool)) by {
+        lemma_unit_in(d, p, args, c, s, n, v);
+    }
+    assert forall|args: Args, v: int|
+        #![trigger args_ok(d.den(), p as nat, args), unit_bytes(args, c.den().layout.pool, c.den().layout.page_bytes, v)]
+        args_ok(d.den(), p as nat, args) && 0 <= v < n implies unit_bytes(
+        args,
+        c.den().layout.pool,
+        c.den().layout.page_bytes,
+        v,
+    ).subset_of(buffer_bytes(args, d.den().plans[p].frame, c.den().layout.pool)) by {
+        lemma_unit_in(d, p, args, c, s, n, v);
+    }
+}
+
+/// `units_fit`, from the same of each plan.
+proof fn lemma_units_fit(d: DeploymentData, c: PagedCacheLayoutData, units: nat)
+    requires
+        forall|q: int| 0 <= q < d.plans@.len() ==> #[trigger] units_in_plan(d, q, c, units as int),
+    ensures
+        units_fit(d, c.den(), units),
+{
+    reveal(units_fit);
+    reveal(units_in_plan);
+    assert forall|p: int, args: Args, v: int|
+        #![trigger args_ok(d.den(), p as nat, args), cached_position_bytes(args, c.den(), v)]
+        0 <= p < d.plans@.len() && args_ok(d.den(), p as nat, args) && 0 <= v
+            < units implies cached_position_bytes(args, c.den(), v).subset_of(
+        buffer_bytes(args, d.den().plans[p].frame, c.den().layout.pool),
+    ) by {
+        assert(units_in_plan(d, p, c, units as int));
+        assert(v < units as int);
+    }
+    assert forall|p: int, args: Args, v: int|
+        #![trigger args_ok(d.den(), p as nat, args), unit_bytes(args, c.den().layout.pool, c.den().layout.page_bytes, v)]
+        0 <= p < d.plans@.len() && args_ok(d.den(), p as nat, args) && 0 <= v
+            < units implies unit_bytes(
+        args,
+        c.den().layout.pool,
+        c.den().layout.page_bytes,
+        v,
+    ).subset_of(buffer_bytes(args, d.den().plans[p].frame, c.den().layout.pool)) by {
+        assert(units_in_plan(d, p, c, units as int));
+        assert(v < units as int);
+    }
+}
+
 /// **`units_fit`, decided**, for units with their elements inside.
 pub fn check_units_fit(d: &DeploymentData, c: &PagedCacheLayoutData, units: usize) -> (r: bool)
     ensures
@@ -251,20 +351,7 @@ pub fn check_units_fit(d: &DeploymentData, c: &PagedCacheLayoutData, units: usiz
                 == g.page_bytes * units,
             c.rows_per_page == 1 && 0 <= g.first_row_offset && 0 <= g.page_bytes && 0 <= cells
                 && g.first_row_offset + cells <= g.page_bytes,
-            forall|q: int, args: Args, v: int|
-                #![trigger args_ok(d.den(), q as nat, args), cached_position_bytes(args, c.den(), v)]
-                0 <= q < p && args_ok(d.den(), q as nat, args) && 0 <= v < units
-                    ==> cached_position_bytes(args, c.den(), v).subset_of(
-                    buffer_bytes(args, d.den().plans[q].frame, c.den().layout.pool),
-                ),
-            forall|q: int, args: Args, v: int|
-                #![trigger args_ok(d.den(), q as nat, args), unit_bytes(args, c.den().layout.pool, c.den().layout.page_bytes, v)]
-                0 <= q < p && args_ok(d.den(), q as nat, args) && 0 <= v < units ==> unit_bytes(
-                    args,
-                    c.den().layout.pool,
-                    c.den().layout.page_bytes,
-                    v,
-                ).subset_of(buffer_bytes(args, d.den().plans[q].frame, c.den().layout.pool)),
+            forall|q: int| 0 <= q < p ==> #[trigger] units_in_plan(*d, q, *c, units as int),
         decreases d.plans@.len() - p,
     {
         let f = &d.plans[p].frame;
@@ -288,30 +375,12 @@ pub fn check_units_fit(d: &DeploymentData, c: &PagedCacheLayoutData, units: usiz
             return false;
         }
         proof {
-            assert forall|args: Args, v: int|
-                #![trigger args_ok(d.den(), p as nat, args), cached_position_bytes(args, c.den(), v)]
-                args_ok(d.den(), p as nat, args) && 0 <= v < units implies cached_position_bytes(
-                args,
-                c.den(),
-                v,
-            ).subset_of(buffer_bytes(args, d.den().plans[p as int].frame, c.den().layout.pool)) by {
-                lemma_unit_in(*d, p as int, args, *c, (from as int, to as int), units as int, v);
-            }
-            assert forall|args: Args, v: int|
-                #![trigger args_ok(d.den(), p as nat, args), unit_bytes(args, c.den().layout.pool, c.den().layout.page_bytes, v)]
-                args_ok(d.den(), p as nat, args) && 0 <= v < units implies unit_bytes(
-                args,
-                c.den().layout.pool,
-                c.den().layout.page_bytes,
-                v,
-            ).subset_of(buffer_bytes(args, d.den().plans[p as int].frame, c.den().layout.pool)) by {
-                lemma_unit_in(*d, p as int, args, *c, (from as int, to as int), units as int, v);
-            }
+            lemma_units_in_plan(*d, p as int, *c, (from as int, to as int), units as int);
         }
         p += 1;
     }
     proof {
-        reveal(units_fit);
+        lemma_units_fit(*d, *c, units as nat);
     }
     true
 }

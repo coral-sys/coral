@@ -18,6 +18,7 @@
 use coral_runtime_table_checks::staged_facts::opened::open_plan;
 use coral_runtime_table_checks::staged_facts::record_check::{InboxPart, InvocationPlaces};
 use coral_runtime_table_checks::staged_facts::record_feed::FeedAt;
+use coral_runtime_table_checks::staged_facts::record_numbers::NumberWord;
 use coral_runtime_table_checks::staged_facts::record_open::open_places;
 use coral_runtime_table_checks::staged_facts::record_writer::{
     open_block_writer, ConstWriteSpec, PlanBlockWriter, WriterFault,
@@ -669,6 +670,103 @@ fn a_feed_table_is_written_where_the_places_have_both_its_words() -> Result<(), 
             outside
         );
     }
+    Ok(())
+}
+
+/// The first serving plan of `p` whose unused place has a word for each of its requests.
+fn with_a_table_unused(p: &ReadPlans) -> Option<Under> {
+    let d = &p.deployment;
+    let fits = |q: usize| {
+        let (places, w) = opened(d, q);
+        let (t, w) = (places.cells[0].at, w.ok()?);
+        let part = w.part_starts.iter().find(|x| x.0 .0 == t.starts.buf)?;
+        let from = part.1 + (t.starts.at as usize + t.requests as usize + 1) * 4;
+        let free = filled(&w)
+            .get(from..from + 4 * t.requests as usize)?
+            .to_vec();
+        (!free.contains(&true)).then_some(q)
+    };
+    let q = serving(p).into_iter().find_map(|(q, _)| fits(q))?;
+    Some(under(d, q))
+}
+
+/// **How many blocks of 4 positions each request had closed before the record**, in the unused
+/// place. A plan's copies say it of the lengths and the starts, and the writer reads the 4 off that
+/// fact. Said in another way, or by the kernel alone, the table has no writer, and the start
+/// refuses the plan by the first of its words: it does not wait for words that nobody writes.
+#[test]
+fn closed_blocks_are_written_by_the_fact_of_the_plans_copies_alone() -> Result<(), String> {
+    let (tiny, one, two) = (build_paged()?, plans(1)?, plans(2)?);
+    let mut asked = 0;
+    for p in [&tiny, one, two] {
+        let Some(x) = with_a_table_unused(p) else {
+            continue;
+        };
+        asked += 1;
+        let (places, w) = opened(&x.d, x.q);
+        let w = w.map_err(|e| format!("{e:?}"))?;
+        let t = places.cells[0].at;
+        let rows = t.requests;
+        let part = w.part_starts.iter().find(|p| p.0 == x.inbox);
+        let from = part.ok_or("the inbox's part")?.1 + x.gap_byte;
+        let gap = x.gap_word_index();
+        // `constant` and the words are at least 0 for each request: the length, the start behind
+        // the request, its own start, and the table's word.
+        let fact = |b: BufferIx, constant: i64, by: [i64; 4]| {
+            let at = [t.lens.at, t.starts.at + 1, t.starts.at, gap];
+            let words = by.iter().zip(at).filter(|(k, _)| **k != 0);
+            AssertData::AllHold {
+                rank: 1,
+                bounds: vec![number(i64::from(rows))],
+                guards: vec![],
+                conclusion: AffineData {
+                    linear: number(constant),
+                    words: words
+                        .map(|(k, at)| {
+                            let word = WordData {
+                                buffer: b,
+                                index: dim(at, 0),
+                                kind: WordKindData::I32,
+                            };
+                            (*k, word)
+                        })
+                        .collect(),
+                },
+            }
+        };
+        let (most, least) = ((0, [1, -1, 1, -4]), (3, [-1, 1, -1, 4]));
+        // Each GPU's copy states `said`, and a kernel of that GPU reads the table.
+        let with = |said: &[(i64, [i64; 4])]| {
+            let mut d = x.d.clone();
+            for (k, b) in x.uploads() {
+                let all = said.iter().map(|(n, by)| fact(b, *n, *by));
+                d.contracts[k].events[0].int_post.extend(all);
+                let &(u, _) = x.copies.iter().find(|c| c.1 == b).expect("a kernel");
+                let e = &mut d.contracts[x.contract(u)].events[0];
+                e.int_pre.push(fact(b, most.0, most.1));
+            }
+            at_places(&d, x.q, &places)
+        };
+        let w = with(&[least, most]).map_err(|e| format!("{e:?}"))?;
+        let found = |w: &PlanBlockWriter| -> Vec<_> {
+            w.numbers_plan
+                .iter()
+                .map(|c| (c.at, c.words, matches!(c.what, NumberWord::ClosedBefore(4))))
+                .collect()
+        };
+        assert_eq!(found(&w), [(from, rows, true)]);
+        for (what, said) in [
+            ("nobody says it", vec![]),
+            ("from below alone", vec![least]),
+            ("one position more", vec![(1, most.1)]),
+            ("without the request's start", vec![(0, [1, -1, 0, -4])]),
+            ("against the request's own start", vec![(0, [1, 1, -1, -4])]),
+            ("of twice the length", vec![(0, [2, -1, 1, -4])]),
+        ] {
+            assert_eq!(with(&said).err(), x.unwritten(), "{what}");
+        }
+    }
+    assert!(asked > 0, "no plan has room for the table");
     Ok(())
 }
 

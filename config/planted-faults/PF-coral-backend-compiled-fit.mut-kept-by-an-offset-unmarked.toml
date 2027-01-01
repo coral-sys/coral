@@ -1,0 +1,8 @@
+# Control: A table that says where a stored value lies is not marked as kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-an-offset-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_view"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-an-offset-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_view"
+replace = 'mark_words(&v.cells[c].offset, marks);'
+with = ''

@@ -1,0 +1,8 @@
+# Control: an array of the tables may begin behind the first byte of its pointer. Verus refuses find_laid.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-array-begins-later"]
+site = "std/lowerings/stablehlo/src/checked/part_scores.rs::find_laid"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-array-begins-later".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores.rs"
+fn = "find_laid"
+replace = 'p.origin != 0 || '
+with = ''

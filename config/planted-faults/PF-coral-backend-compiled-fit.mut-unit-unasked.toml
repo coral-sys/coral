@@ -1,0 +1,8 @@
+# Control: A unit's program is found and not asked.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-unit-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_unit"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-unit-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_unit"
+replace = 'check_program(d, q, c, ps[i])?;'
+with = ''

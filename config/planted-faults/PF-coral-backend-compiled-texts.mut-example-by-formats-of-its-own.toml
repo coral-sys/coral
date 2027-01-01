@@ -1,0 +1,8 @@
+# Control: the example picks how bytes are read as numbers, and does not take the formats that it is given, those of a server. Verus refuses lemma_beliefs_can_hold.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-example-by-formats-of-its-own"]
+site = "std/backends/compiled-texts/src/witness.rs::lemma_beliefs_can_hold"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-example-by-formats-of-its-own".edit]]
+file = "std/backends/compiled-texts/src/witness.rs"
+fn = "lemma_beliefs_can_hold"
+replace = 'let kernels = lemma_kernels_by_the_table(cx, w.policy.codecs@);'
+with = 'let cx: CodecEnv = arbitrary(); let kernels = lemma_kernels_by_the_table(cx, w.policy.codecs@);'

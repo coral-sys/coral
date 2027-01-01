@@ -12,6 +12,11 @@
 //!   more inputs than there are units, so the first of them always gets all of its own.
 //! - **Between two batches that compute an auxiliary input goes one of tokens**, if any request can
 //!   run: so a decoding request waits for one input at a time, however many requests have one.
+//! - **An input that was computed is read before its unit is given on**, where the piece that reads
+//!   it can run. The session gives the unit of a younger request to an older one, and an older one
+//!   may ask later: its input lies further on in its prompt than a batch reaches. Then the younger
+//!   one's would be computed twice. So the next one is not asked for while every unit holds one
+//!   that is still to be read ([`BatchScheduler::all_to_be_read`]).
 //! - **A piece goes in up to the first input that is not ready, where that takes fewer steps**:
 //!   with two pictures the first one's tokens go in while the second is computed, if the plans for
 //!   the two pieces have together fewer steps than the one for both. Else the piece waits until all
@@ -82,6 +87,9 @@ pub(super) struct Values {
     of_slot: Option<RequestSlot>,
     /// So many batches in a row computed one, up to the last batch.
     in_a_row: u32,
+    /// The next one was not asked for, since each unit holds one that is still to be read
+    /// ([`BatchScheduler::all_to_be_read`]).
+    held_back: bool,
     /// The requests that waited for their auxiliary inputs at once when they were many, as long as
     /// an input of theirs is missing ([`coral_server_scheduling_policy::InputsTogether`]). Nobody
     /// joins them later.
@@ -104,6 +112,11 @@ fn pays(steps: u64, size: u64, smaller: u64, decoding: u64) -> Option<u64> {
 impl Values {
     pub(super) fn plans(&self) -> &[Option<PlanLimits>] {
         self.of.as_ref().map_or(&[], |v| &v.reader_plan_sizes)
+    }
+
+    /// Whether an input was not asked for, since every unit holds one that is still to be read.
+    pub(super) fn held_back(&self) -> bool {
+        self.held_back
     }
 
     /// Whether the last batch computed an auxiliary input. Asked once behind each.
@@ -217,8 +230,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 widest.unwrap_or(0)
             ));
         }
-        self.events
-            .count_plans_with_auxiliary_inputs(&v.reader_plan_sizes)?;
+        self.events.count_more_plans(&v.reader_plan_sizes)?;
         self.values.of = Some(v);
         Ok(self)
     }
@@ -295,7 +307,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         // A batch beside answers may hold less, but always one input.
         let beside = self
             .policy
-            .most_beside_answers()
+            .most_beside_answers(self.writing())
             .filter(|_| decoding > 0)
             .map_or(u32::MAX, |n| n.max(v.tokens_per_value));
         let most = u32::try_from(widest)
@@ -412,15 +424,42 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             && all.filter(|(_, o)| !o.is_through()).all(waits)
     }
 
+    /// **As many inputs are ready and still to be read as there are units**, each by a piece that
+    /// can run. Another one would take the place of one of them. One that several pieces read is
+    /// counted for each, so with several units the next may be asked for a batch later than it
+    /// could. A piece that lacks pages counts for nothing: whoever waits for the unit may hold
+    /// them. Asked behind [`Self::look_for_values`].
+    fn all_to_be_read(&self) -> bool {
+        let units = self.values.of.as_ref().map_or(0, |v| v.units as usize);
+        let to_read = |o: &One| {
+            let ready = |g: &&(u32, u32)| g.1 > o.pos && g.0 < o.aux_ready_end;
+            o.groups.iter().filter(ready).count()
+        };
+        let can = self.ones.iter().flatten().filter(|o| o.runs);
+        can.map(to_read).sum::<usize>() >= units
+    }
+
     /// **The next auxiliary input that a next piece reads and that is not ready is computed**, by a
     /// batch of its own. `false`: none is, since all are ready, since no unit is free before those
-    /// in front ran, or since as many batches are in flight as may be.
-    pub(super) fn values_go(&mut self, h: &mut S, clients: &Clients) -> Result<bool, String> {
+    /// in front ran, or since as many batches are in flight as may be. `over`: also where it takes
+    /// the place of one that is still to be read. That is for a batch that could not go otherwise.
+    pub(super) fn values_go(
+        &mut self,
+        h: &mut S,
+        clients: &Clients,
+        over: bool,
+    ) -> Result<bool, String> {
+        self.values.held_back = false;
         while self.look_for_values(h) {
+            if !over && self.all_to_be_read() {
+                self.values.held_back = true;
+                return Ok(false);
+            }
             let Some(v) = &self.values.of else {
                 return Ok(false);
             };
             let (plan, kind, units) = (v.plan, v.kind, v.units);
+            let began = self.pace.now();
             match h.values_for(plan, kind, units, &self.values.next) {
                 Ok(Some(invocation)) => {
                     self.events.went(invocation, plan, std::iter::empty());
@@ -432,6 +471,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                         sent_at: None,
                     });
                     self.pace.went(plan, false);
+                    self.pace.submission_began(began);
                     self.went.aux_input_batches += 1;
                     self.values.last = true;
                     self.values.in_a_row += 1;
@@ -480,6 +520,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         {
             answer("a wait for a value", h.wait_for(invocation))?;
             self.out.pop_front();
+            self.events.back(invocation);
             let ran = self.pace.record_arrival();
             self.events.value_over(ran);
             self.completed_untimed();

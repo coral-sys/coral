@@ -1,0 +1,12 @@
+# Control: what a node asks of row numbers is asked of nobody. Verus refuses that the body is right.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-row-numbers-not-asked"]
+site = "std/lowerings/stablehlo/src/checked/body.rs::check_body"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-row-numbers-not-asked".edit]]
+file = "std/lowerings/stablehlo/src/checked/body.rs"
+fn = "check_body"
+replace = '''if let Err(why) = check_named(x, ask) {
+            refused.push((ask.node, why));
+        }'''
+with = '''if let Err(why) = check_named(x, ask) {
+            let _ = why;
+        }'''

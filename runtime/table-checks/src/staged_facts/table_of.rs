@@ -8,12 +8,16 @@
 //! A cache fact has two halves: the slots, starts and lengths that say which cached positions a
 //! kernel stores, and the block table by which it finds the pages of older ones. The record check
 //! compares the first half with one store's lists. Here the second half is compared with the same
-//! store's table, for every cache fact of every event (`stores_on` with `cells_everywhere`).
+//! store's table (`stores_on` with `cells_everywhere`).
 //!
 //! The caller says which store a cache belongs to (`of`). Then a paged fact of the cache finds its
-//! pages in that store's table, and an event that may store into the cache states cache facts over
-//! that table alone (`caches_on`). "May" is by tiles (`cache_writers`): two caches of two stores
-//! inside one allocation are refused, though their cached positions may lie apart.
+//! pages in that store's table, and a write that may store into the cache goes by that table
+//! (`caches_on`): each of the write's own facts, whose slots its guards name, is over it. One event
+//! may store into several stores, each by its own table, and a fact over another store's table that
+//! is no write's own says nothing of the cache. That each write HAS an own fact is the plan
+//! verifier's check (`event_writes_at_slots`); `lemma_stored_by_table` puts the two together. "May"
+//! is by tiles (`check_write_off`): two caches of two stores inside one allocation are refused,
+//! though their cached positions may lie apart.
 use super::apart_kv::{read_kv_ids, may_name_slots};
 #[cfg(verus_keep_ghost)]
 use super::apart_kv::{kv_fact, lemma_kv_same, KvIds};
@@ -21,9 +25,11 @@ use super::record_check::StoreCells;
 #[cfg(verus_keep_ghost)]
 use super::table_words::{cells_on_table, is_table, lemma_first_word, lemma_no_cache, SpecTableShape};
 use super::table_words::{check_cells_on_table, check_is_table, TableShape};
-use coral_plan_ir::data::{AssertData, DeploymentData};
+use coral_plan_ir::data::{AssertData, DeploymentData, EventData, ViewData};
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::bounds::{input_bounds_ok, lemma_bounds_unit};
+#[cfg(verus_keep_ghost)]
+use coral_plan_ir::facts::lemma_event_den;
 use coral_plan_ir::ids::BufferIx;
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::reach_sound::{den_ok, lemma_den_terms};
@@ -33,7 +39,8 @@ use coral_plan_analysis::event_tiles::plans_listed;
 use coral_plan_dataflow::cache_writers::{cache_at, cache_writers};
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::cache_writers::{
-    event_off_cache, lemma_off_cache, lemma_writer_at, may_write, CacheWriter,
+    all_there, event_off_cache, event_there, lemma_off_cache, lemma_writer_at, may_write,
+    CacheWriter,
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::kept_covers::paged;
@@ -41,10 +48,21 @@ use coral_plan_dataflow::kept_covers::paged_x;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::kept_named::{found_by_page, PageKey};
 #[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_cache_writes::{stores_cached_positions, PagedCacheLayout};
-use coral_plan_dataflow::kept_cache_writes::PagedCacheLayoutData;
+use coral_plan_dataflow::kept_cache_writes::{
+    cached_position_bytes, event_writes_at_slots, own_fact, stores_at_own_slot,
+    stores_cached_positions, write_off_cache, PagedCacheLayout,
+};
+use coral_plan_dataflow::kept_cache_writes::{check_write_off, may_be_own, PagedCacheLayoutData};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::plan_verifier::contract_of;
+use coral_math::blocks::closing_place;
+#[cfg(verus_keep_ghost)]
+use coral_plan_analysis::touch::event_fits;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::kernel_contract::{ints_hold, views_write_bytes, AtomicEvent};
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::memory::{view_write_bytes, Addr, Args, Mem, MemAssert};
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::{args_ok, buffer_bytes, contract_of, Deployment};
 use vstd::prelude::*;
 
 pub use fault::{CacheFault, StoreFault};
@@ -103,8 +121,8 @@ pub enum CacheFault {
         /// The cache.
         cache: usize,
     },
-    /// Event `event` of unit `unit` may store into cache `cache` and states a cache fact over
-    /// another table.
+    /// Event `event` of unit `unit` may store into cache `cache` by a write with a fact of its own
+    /// over another table.
     Writes {
         /// The plan.
         plan: usize,
@@ -200,16 +218,46 @@ pub open spec fn facts_paged_on(
     forall|x: int| 0 <= x < s.len() ==> fact_on(#[trigger] s[x], cs, of, ts)
 }
 
-/// Every cache fact among `s` is over table `t`.
+/// Fact `a`, if it is a cache fact, is over table `t`.
+// verus-lint: allow(no-new-open-spec): what the engine compares with the store of a slot table
 #[verifier::opaque]
-pub open spec fn facts_on_table(s: Seq<AssertData>, t: SpecTableShape) -> bool {
-    forall|i: int, ids: KvIds|
-        #![trigger s[i], kv_fact(ids)]
-        0 <= i < s.len() && s[i].den() == kv_fact(ids) ==> is_table(t, ids.block)
+pub open spec fn fact_over(a: MemAssert, t: SpecTableShape) -> bool {
+    forall|ids: KvIds| a == #[trigger] kv_fact(ids) ==> is_table(t, ids.block)
 }
 
-/// Event `at` = plan, unit, event stores nothing into the buffer of cache `c`, or its cache facts
-/// are over table `t`.
+/// Write `k` of event `e` of plan `q` stores nothing into the buffer of cache `c`, or each fact of
+/// its own is over table `t`.
+// verus-lint: allow(no-new-open-spec): one write of the rule for an event
+#[verifier::opaque]
+pub open spec fn write_on(
+    d: Deployment,
+    q: nat,
+    e: AtomicEvent,
+    k: int,
+    c: PagedCacheLayout,
+    t: SpecTableShape,
+) -> bool {
+    write_off_cache(d, q, e, k, c) || forall|i: int|
+        0 <= i < e.int_pre.len() && own_fact(e.writes[k], #[trigger] e.int_pre[i]) ==> fact_over(
+            e.int_pre[i],
+            t,
+        )
+}
+
+/// **Every write of event `e` that may store into cache `c` goes by the table `t`** (`write_on`).
+// verus-lint: allow(no-new-open-spec): the premise that the run's proofs pass on
+#[verifier::opaque]
+pub open spec fn writes_on(
+    d: Deployment,
+    q: nat,
+    e: AtomicEvent,
+    c: PagedCacheLayout,
+    t: SpecTableShape,
+) -> bool {
+    forall|k: int| 0 <= k < e.writes.len() ==> #[trigger] write_on(d, q, e, k, c, t)
+}
+
+/// `writes_on` for event `at` = plan, unit, event.
 #[verifier::opaque]
 pub open spec fn event_on(
     d: DeploymentData,
@@ -217,20 +265,11 @@ pub open spec fn event_on(
     c: PagedCacheLayout,
     t: SpecTableShape,
 ) -> bool {
-    ||| event_off_cache(
-        d.den(),
-        at.0 as nat,
-        contract_of(d.den(), at.0 as nat, at.1).events[at.2],
-        c,
-    )
-    ||| facts_on_table(
-        d.contracts@[d.plans@[at.0].units@[at.1].contract.0 as int].events@[at.2].int_pre@,
-        t,
-    )
+    writes_on(d.den(), at.0 as nat, contract_of(d.den(), at.0 as nat, at.1).events[at.2], c, t)
 }
 
-/// **An event that stores into cache `c` finds its cached positions and its pages by one store's
-/// lists**: all its cache facts are over the table `t`.
+/// **A write that stores into cache `c` finds its cached positions and its pages by one store's
+/// lists**, in every event of every plan: its own facts are over the table `t`.
 #[verifier::opaque]
 pub open spec fn writers_on(d: DeploymentData, c: PagedCacheLayout, t: SpecTableShape) -> bool {
     forall|q: int, u: int, j: int|
@@ -241,8 +280,8 @@ pub open spec fn writers_on(d: DeploymentData, c: PagedCacheLayout, t: SpecTable
 
 /// **Each cache of `cs` is read and written by the table of its own store**, `ts[of[i]]` for cache
 /// `i`. Every entry and exit fact whose cells a page table finds belongs to one of the caches and
-/// loads its page words from that table, and every event that stores into the cache states cache
-/// facts over that table alone.
+/// loads its page words from that table, and every write that stores into the cache goes by that
+/// table.
 #[verifier::opaque]
 pub open spec fn caches_on(
     d: DeploymentData,
@@ -275,6 +314,50 @@ pub proof fn lemma_cache_written(
         writers_on(d, cs[i].den(), ts[of[i] as int]),
 {
     reveal(caches_on);
+}
+
+/// **What an event stores into a row of a cache it stores by the table of the cache's store**: of
+/// byte `on.1` of row `on.0` there is one write of the event and one fact of the event, the write's
+/// own, which names the row and is over `t`. The plan verifier gives that the write has an own fact
+/// (`event_writes_at_slots`), the start that this fact is over the table (`writes_on`).
+pub proof fn lemma_stored_by_table(
+    dq: (Deployment, nat),
+    e: AtomicEvent,
+    c: PagedCacheLayout,
+    t: SpecTableShape,
+    mem: (Mem, Args),
+    on: (int, Addr),
+) -> (at: (int, int, int))
+    requires
+        event_writes_at_slots(dq.0, dq.1, e, c) && writes_on(dq.0, dq.1, e, c, t),
+        args_ok(dq.0, dq.1, mem.1) && ints_hold(e.int_pre, mem.0, mem.1),
+        0 <= on.0 && cached_position_bytes(mem.1, c, on.0).subset_of(
+            buffer_bytes(mem.1, dq.0.plans[dq.1 as int].frame, c.layout.pool),
+        ),
+        cached_position_bytes(mem.1, c, on.0).contains(on.1) && views_write_bytes(
+            mem.0,
+            mem.1,
+            e.writes,
+        ).contains(on.1),
+    ensures
+        stores_at_own_slot(e, mem, at, closing_place(c.places, on.0), on.1),
+        0 <= at.0 < e.int_pre.len() && fact_over(e.int_pre[at.0], t),
+{
+    let ((m, args), (v, y)) = (mem, on);
+    let w = closing_place(c.places, v);
+    let at = choose|at: (int, int, int)| #[trigger] stores_at_own_slot(e, (m, args), at, w, y);
+    assert(stores_at_own_slot(e, (m, args), at, w, y)) by {
+        reveal(event_writes_at_slots);
+    }
+    assert(write_on(dq.0, dq.1, e, at.2, c, t)) by {
+        reveal(writes_on);
+    }
+    assert(!write_off_cache(dq.0, dq.1, e, at.2, c)) by {
+        reveal(write_off_cache);
+        assert(buffer_bytes(args, dq.0.plans[dq.1 as int].frame, c.layout.pool).contains(y));
+    }
+    reveal(write_on);
+    at
 }
 
 /// **A paged entry or exit fact of cache `i` finds its pages in the table of the cache's store**,
@@ -468,56 +551,125 @@ fn check_facts_paged_on(
     Ok(())
 }
 
-/// `facts_on_table`, decided. A fact that names the cached positions of a write in another form is
-/// refused, since nothing says by which table it finds them. Any other `Apart` fact passes: it is
-/// no cache fact, and it is judged on the words of each record (`two_families`).
-fn check_facts_on_table(s: &[AssertData], t: &TableShape) -> (r: bool)
+/// Each fact that is write view `w`'s own is over table `t` (`fact_over`). An own fact that names
+/// the cached positions in another form than a cache fact's is refused, since nothing says by which
+/// table it finds them.
+fn check_own_facts_on(w: &ViewData, s: &[AssertData], t: &TableShape) -> (r: bool)
     ensures
-        r ==> facts_on_table(s@, t.den()),
+        r ==> forall|i: int|
+            0 <= i < s@.len() && own_fact(w.den(), (#[trigger] s@[i]).den()) ==> fact_over(
+                s@[i].den(),
+                t.den(),
+            ),
 {
     let mut i: usize = 0;
     while i < s.len()
         invariant
             i <= s@.len(),
-            forall|x: int, ids: KvIds|
-                #![trigger s@[x], kv_fact(ids)]
-                0 <= x < i && s@[x].den() == kv_fact(ids) ==> is_table(t.den(), ids.block),
+            forall|x: int|
+                0 <= x < i && own_fact(w.den(), (#[trigger] s@[x]).den()) ==> fact_over(
+                    s@[x].den(),
+                    t.den(),
+                ),
         decreases s@.len() - i,
     {
-        match read_kv_ids(&s[i]) {
-            Some(x) => {
-                if !check_is_table(t, x.block) {
-                    return false;
-                }
-                proof {
-                    assert forall|ids: KvIds|
-                        s@[i as int].den() == #[trigger] kv_fact(ids) implies is_table(
-                        t.den(),
-                        ids.block,
-                    ) by {
-                        lemma_kv_same(x, ids);
+        if may_be_own(w, &s[i]) {
+            match read_kv_ids(&s[i]) {
+                Some(x) => {
+                    if !check_is_table(t, x.block) {
+                        return false;
                     }
-                }
-            },
-            None => {
-                if may_name_slots(&s[i]) {
-                    return false;
-                }
-                proof {
-                    lemma_no_cache(s@[i as int]);
-                }
-            },
+                    proof {
+                        reveal(fact_over);
+                        assert forall|ids: KvIds|
+                            s@[i as int].den() == #[trigger] kv_fact(ids) implies is_table(
+                            t.den(),
+                            ids.block,
+                        ) by {
+                            lemma_kv_same(x, ids);
+                        }
+                    }
+                },
+                None => {
+                    if may_name_slots(&s[i]) {
+                        return false;
+                    }
+                    proof {
+                        reveal(fact_over);
+                        lemma_no_cache(s@[i as int]);
+                    }
+                },
+            }
         }
         i += 1;
     }
+    true
+}
+
+/// **Every write of the event that may store into the cache goes by the store's own slots**
+/// (`writes_on`), decided.
+fn check_stores_by_own_slots(
+    d: &DeploymentData,
+    q: usize,
+    e: &EventData,
+    c: &PagedCacheLayoutData,
+    t: &TableShape,
+    steps: &mut u64,
+) -> (r: bool)
+    requires
+        q < d.plans@.len() && d.den().plans[q as int].frame == d.plans@[q as int].frame.den(),
+        event_fits(d.plans@[q as int].frame, *e),
+    ensures
+        r ==> writes_on(d.den(), q as nat, e.den(), c.den(), t.den()),
+{
+    let mut k: usize = 0;
+    while k < e.writes.len()
+        invariant
+            q < d.plans@.len() && d.den().plans[q as int].frame == d.plans@[q as int].frame.den(),
+            event_fits(d.plans@[q as int].frame, *e),
+            k <= e.writes@.len(),
+            forall|x: int|
+                0 <= x < k ==> #[trigger] write_on(d.den(), q as nat, e.den(), x, c.den(), t.den()),
+        decreases e.writes@.len() - k,
+    {
+        if !check_write_off(d, q, e, k, c, steps) && !check_own_facts_on(
+            &e.writes[k],
+            e.int_pre.as_slice(),
+            t,
+        ) {
+            return false;
+        }
+        proof {
+            lemma_event_den(*e);
+            let ed = e.den();
+            assert(ed.writes[k as int] == e.writes@[k as int].den());
+            assert forall|i: int|
+                0 <= i < ed.int_pre.len() && !write_off_cache(
+                    d.den(),
+                    q as nat,
+                    ed,
+                    k as int,
+                    c.den(),
+                ) && own_fact(ed.writes[k as int], #[trigger] ed.int_pre[i]) implies fact_over(
+                ed.int_pre[i],
+                t.den(),
+            ) by {
+                assert(ed.int_pre[i] == e.int_pre@[i].den());
+            }
+            reveal(write_on);
+        }
+        k += 1;
+    }
     proof {
-        reveal(facts_on_table);
+        lemma_event_den(*e);
+        reveal(writes_on);
     }
     true
 }
 
 /// Compares every event of plan `q` with the caches that it may store into: `event_on` holds for
-/// each.
+/// each. **A write with no slot fact of its own passes here**, and the plan verifier alone refuses
+/// it (`check_cache_writes`): neither check is enough without the other.
 fn plan_writers_on(
     d: &DeploymentData,
     q: usize,
@@ -563,15 +715,16 @@ fn plan_writers_on(
             input_bounds_ok(*d) && q < d.plans@.len() && *us == d.plans@[q as int].units,
             of@.len() == cs@.len() && forall|i: int|
                 0 <= i < of@.len() ==> #[trigger] of@[i] < ts@.len(),
-            n <= ws@.len(),
+            n <= ws@.len() && den_ok(*d, q as int),
+            all_there(*d, q as int, cs@.len() as int, ws@),
             forall|m: int|
-                0 <= m < n ==> writer_on(*d, q as int, #[trigger] ws@[m], of@, dens(ts@)),
+                0 <= m < n ==> writer_on(*d, q as int, #[trigger] ws@[m], cs@, of@, dens(ts@)),
         decreases ws@.len() - n,
     {
         let w = ws[n];
         let (unit, event, cache) = (w.unit, w.event, w.cache);
         let no = CacheFault::Writes { plan: q, unit, event, cache };
-        if unit >= us.len() || cache >= of.len() {
+        if unit >= us.len() || cache >= cs.len() {
             return Err(no);
         }
         proof {
@@ -581,11 +734,20 @@ fn plan_writers_on(
         let (c, nk) = (us[unit].contract.0, d.contracts.len());
         assert(c < nk as u64);
         let es = &d.contracts[c as usize].events;
-        if event >= es.len() || !check_facts_on_table(
-            es[event].int_pre.as_slice(),
-            &ts[of[cache]],
-        ) {
+        if event >= es.len() {
             return Err(no);
+        }
+        proof {
+            reveal(all_there);
+            reveal(event_there);
+            assert(event_there(*d, q as int, (ws@[n as int].unit as int, event as int)));
+            lemma_den_terms(*d, q as int, unit as int, event as int);
+        }
+        if !check_stores_by_own_slots(d, q, &es[event], &cs[cache], &ts[of[cache]], steps) {
+            return Err(no);
+        }
+        proof {
+            reveal(event_on);
         }
         n += 1;
     }
@@ -600,10 +762,9 @@ fn plan_writers_on(
             cs@[i].den(),
             dens(ts@)[of@[i] as int],
         ) by {
-            reveal(event_on);
             if may_write(ws@, u, j, i) {
                 let m = lemma_writer_at(ws@, u, j, i);
-                assert(writer_on(*d, q as int, ws@[m], of@, dens(ts@)));
+                assert(writer_on(*d, q as int, ws@[m], cs@, of@, dens(ts@)));
             } else {
                 assert(j < contract_of(d.den(), q as nat, u).events.len()) by {
                     lemma_bounds_unit(*d, q as int, u);
@@ -618,24 +779,73 @@ fn plan_writers_on(
                     lemma_den_terms(*d, q as int, u, j);
                 }
                 lemma_off_cache(*d, q as int, cs@, ws@, u, j, i);
+                lemma_off_is_on(*d, (q as int, u, j), cs@[i].den(), dens(ts@)[of@[i] as int]);
             }
         }
     }
     Ok(())
 }
 
-/// The event that `w` lists states cache facts only over the table of its cache's store.
+/// An event that stores nothing into the cache's buffer goes by any table.
+proof fn lemma_off_is_on(
+    d: DeploymentData,
+    at: (int, int, int),
+    c: PagedCacheLayout,
+    t: SpecTableShape,
+)
+    requires
+        event_off_cache(
+            d.den(),
+            at.0 as nat,
+            contract_of(d.den(), at.0 as nat, at.1).events[at.2],
+            c,
+        ),
+    ensures
+        event_on(d, at, c, t),
+{
+    let (dn, q) = (d.den(), at.0 as nat);
+    let e = contract_of(dn, q, at.1).events[at.2];
+    assert forall|k: int| 0 <= k < e.writes.len() implies #[trigger] write_on(
+        dn,
+        q,
+        e,
+        k,
+        c,
+        t,
+    ) by {
+        assert(write_off_cache(dn, q, e, k, c)) by {
+            reveal(write_off_cache);
+            reveal(event_off_cache);
+            assert forall|args: Args, m: Mem, y: Addr|
+                args_ok(dn, q, args) && ints_hold(e.int_pre, m, args) && #[trigger] buffer_bytes(
+                    args,
+                    dn.plans[q as int].frame,
+                    c.layout.pool,
+                ).contains(y) implies !(#[trigger] view_write_bytes(m, args, e.writes[k]).contains(
+                y,
+            )) by {
+                assert(!views_write_bytes(m, args, e.writes).contains(y));
+            }
+        }
+        reveal(write_on);
+    }
+    reveal(writes_on);
+    reveal(event_on);
+}
+
+/// The event that `w` lists goes by the table of its cache's store.
 spec fn writer_on(
     d: DeploymentData,
     q: int,
     w: CacheWriter,
+    cs: Seq<PagedCacheLayoutData>,
     of: Seq<usize>,
     ts: Seq<SpecTableShape>,
 ) -> bool {
-    &&& w.unit < d.plans@[q].units@.len() && w.event
-        < d.contracts@[d.plans@[q].units@[w.unit as int].contract.0 as int].events@.len()
-    &&& w.cache < of.len() && facts_on_table(
-        d.contracts@[d.plans@[q].units@[w.unit as int].contract.0 as int].events@[w.event as int].int_pre@,
+    w.cache < of.len() && event_on(
+        d,
+        (q, w.unit as int, w.event as int),
+        cs[w.cache as int].den(),
         ts[of[w.cache as int] as int],
     )
 }

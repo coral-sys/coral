@@ -10,7 +10,7 @@ fn no_catalog_offers_a_size_of_which_nothing_can_be_made() {
         let ask = |target: &'static coral_server_startup::Application| {
             let of = (target.catalog)();
             let sizes: usize = of.entries.iter().map(|e| e.covers.buckets.len()).sum();
-            let name = format!("{} on {} GPUs", target.name, target.config.world.gpus);
+            let name = format!("{} on {} GPUs", target.name, target.config.world.devices);
             (name, of.entries.len(), sizes, of.unmade())
         };
         let all: Vec<_> = TARGETS

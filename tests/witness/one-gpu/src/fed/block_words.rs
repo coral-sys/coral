@@ -10,7 +10,13 @@ use {
     coral_spec::execution::kernel_contract::*,
     coral_spec::model::eval::no_codecs,
     coral_spec::execution::memory::{View, *},
-    super::{deploy::*, feed::*, fits::lemma_num, run::*, stated::block_there},
+    super::{
+        deploy::*,
+        feed::*,
+        fits::lemma_num,
+        run::*,
+        stated::{block_there, token_there},
+    },
 };
 use vstd::prelude::*;
 
@@ -103,7 +109,7 @@ proof fn lemma_of_word(m: Mem, a: Args, pt: Point, l: Linear, n: int, at: int, k
 {
     let t = of_word(l, n, at);
     lemma_term(a, pt, at, 1, dim(0), 0);
-    lemma_word(m, a, pt, feed_word(at), 18, k, at);
+    lemma_word(m, a, pt, feed_word(at), 17, k, at);
     reveal_with_fuel(sum_words, 2);
     assert(t.words.len() == 1 && t.words[0] == (n, feed_word(at)));
 }
@@ -111,8 +117,8 @@ proof fn lemma_of_word(m: Mem, a: Args, pt: Point, l: Linear, n: int, at: int, k
 /// Record `k`'s block is on the GPU, where buffer 3 lies, and the record's parameter `prev`, the
 /// number of outputs that it finds, is `k - 1`.
 pub open spec fn there(m: Mem, a: Args, k: nat) -> bool {
-    &&& block_there(m, 18, k) && 0 < k < 3
-    &&& a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(18)
+    &&& block_there(m, 17, k) && 0 < k < 3
+    &&& a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(17)
     &&& a.ints.contains_key(ParamId(1)) && a.ints[ParamId(1)] == k - 1
 }
 
@@ -298,6 +304,83 @@ pub proof fn lemma_feed_facts(m: Mem, a: Args, k: nat)
     lemma_facts_right(s, m, a);
 }
 
+/// The token's eight bytes read as the number that the record gives: 1, then 0.
+proof fn lemma_token_word(m: Mem, a: Args, pt: Point, k: nat)
+    requires
+        token_there(m, k) && 0 < k < 3,
+        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(18),
+        pt.len() > 0 && pt[0] == 0,
+    ensures
+        word_value(m, a, pt, token_word()) == Some(2 - k),
+{
+    let w = token_word();
+    let at = addr_plus(slot_addr(18), 8 * 0int);
+    lemma_term(a, pt, 0, 1, dim(0), 0);
+    assert(eval_linear(a, pt, w.index) == Some(0int));
+    assert(word_addr(a, pt, w) == Some(at));
+    assert forall|b: int| 0 <= b < 8 implies (#[trigger] m.bytes.contains_key(addr_plus(at, b)))
+        && m.bytes[addr_plus(at, b)] == token_byte(k, b as nat) by {
+        assert(addr_plus(at, b) == addr_plus(slot_addr(18), (b as nat) as int));
+        assert(m.bytes.contains_key(addr_plus(slot_addr(18), (b as nat) as int)));
+    }
+    let bs = Seq::new(8, |b: int| m.bytes[addr_plus(at, b)]);
+    assert(read_bytes(m, at, 8) == Some(bs));
+    assert forall|b: int| 0 <= b < 8 implies #[trigger] bs[b] == token_byte(k, b as nat) by {
+        assert(m.bytes.contains_key(addr_plus(at, b)));
+    }
+    let (lo, hi) = (bs.subrange(0, 4), bs.subrange(4, 8));
+    assert(lo[0] == bs[0] && lo[1] == bs[1] && lo[2] == bs[2] && lo[3] == bs[3]);
+    assert(hi[0] == bs[4] && hi[1] == bs[5] && hi[2] == bs[6] && hi[3] == bs[7]);
+    assert(decode_word(WordKind::I64, bs) == 2 - k);
+}
+
+/// One of the sampler's two facts, `c + n * token >= 0`.
+proof fn lemma_token_says(m: Mem, a: Args, k: nat, c: int, n: int)
+    requires
+        token_there(m, k) && 0 < k < 3,
+        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(18),
+        c + n * (2 - k) >= 0,
+    ensures
+        fact_right(row_says(Seq::empty(), of_token(c, n)), m, a),
+{
+    reveal(fact_right);
+    let gs = Seq::<Affine>::empty();
+    assert forall|pt: Point| #[trigger] in_box(a, pt, 1, seq![num(1)]) implies guards_defined(
+        m,
+        a,
+        pt,
+        gs,
+    ) && (guards_hold(m, a, pt, gs) ==> (eval_affine(m, a, pt, of_token(c, n)) matches Some(v) && v
+        >= 0)) by {
+        lemma_num(m, a, pt, 1);
+        lemma_num(m, a, pt, c);
+        assert(seq![num(1)][0] == num(1));
+        assert(pt.len() == 1 && pt[0] == 0);
+        lemma_token_word(m, a, pt, k);
+        reveal_with_fuel(sum_words, 2);
+        let t = of_token(c, n);
+        assert(t.words.len() == 1 && t.words[0] == (n, token_word()));
+    }
+}
+
+/// **The sampler's token is 0 or 1**, where the memory has it.
+pub proof fn lemma_token_facts(m: Mem, a: Args, k: nat)
+    requires
+        token_there(m, k) && 0 < k < 3,
+        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(18),
+    ensures
+        ints_hold(token_facts(), m, a),
+{
+    lemma_token_says(m, a, k, 0, 1);
+    lemma_token_says(m, a, k, 1, -1);
+    let s = token_facts();
+    assert(s.len() == 2);
+    assert forall|i: int| 0 <= i < s.len() implies fact_right(#[trigger] s[i], m, a) by {
+        assert(i == 0 || i == 1);
+    }
+    lemma_facts_right(s, m, a);
+}
+
 /// **`prev` is 0 or 1**, whatever the memory.
 pub proof fn lemma_prev_bounds(m: Mem, a: Args, p: int)
     requires
@@ -383,28 +466,28 @@ pub proof fn lemma_copied(m: Mem, a: Args, to: u64, from: u64, s: nat, t: nat, k
 /// The bytes of word `at` of the block lie in its slot.
 proof fn lemma_feed_word_bytes(a: Args, pt: Point, at: int, x: Addr)
     requires
-        a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(18),
+        a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(17),
         pt.len() > 0 && pt[0] == 0 && 0 <= at < 12,
         word_bytes(a, pt, feed_word(at)).contains(x),
     ensures
-        slot_bytes(18).contains(x),
+        slot_bytes(17).contains(x),
 {
     lemma_term(a, pt, at, 1, dim(0), 0);
-    let first = addr_plus(slot_addr(18), 4 * at);
+    let first = addr_plus(slot_addr(17), 4 * at);
     assert(word_addr(a, pt, feed_word(at)) == Some(first));
     assert(byte_range(first, 4).contains(x));
-    assert(in_slot(x, 18));
+    assert(in_slot(x, 17));
 }
 
 /// The view's one point, and its one cell there: the kept token's 8 bytes.
 proof fn lemma_kept_point(m: Mem, a: Args, k: nat, p: Point)
     requires
         there(m, a, k),
-        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(17),
+        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(18),
     ensures
         in_box(a, p, kept_entry_view().rank, kept_entry_view().bounds) <==> p == seq![0int],
         guards_hold(m, a, seq![0int], kept_entry_view().guards) <==> k == 2,
-        cell_bytes(m, a, seq![0int], kept_cell(num(0))) == slot_bytes(17),
+        cell_bytes(m, a, seq![0int], kept_cell(num(0))) == slot_bytes(18),
         kept_entry_view().cells.len() == 1 && kept_entry_view().cells[0] == kept_cell(num(0))
             && kept_entry_view().write_units.len() == 0,
 {
@@ -418,21 +501,21 @@ proof fn lemma_kept_point(m: Mem, a: Args, k: nat, p: Point)
     }
     lemma_fed_guard(m, a, pt, k);
     lemma_of_word(m, a, pt, num(0), 8, 11, k, 0);
-    assert(cell_addr(m, a, pt, kept_cell(num(0))) == Some(slot_addr(17)));
-    assert(cell_bytes(m, a, pt, kept_cell(num(0))) =~= slot_bytes(17));
+    assert(cell_addr(m, a, pt, kept_cell(num(0))) == Some(slot_addr(18)));
+    assert(cell_bytes(m, a, pt, kept_cell(num(0))) =~= slot_bytes(18));
 }
 
 /// The words that the view's guard and cell load lie in the block.
 proof fn lemma_kept_words(a: Args, x: Addr)
     requires
-        a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(18),
+        a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(17),
         guards_reads(a, seq![0int], kept_entry_view().guards).contains(x) || cells_reads(
             a,
             seq![0int],
             kept_entry_view().cells,
         ).contains(x),
     ensures
-        slot_bytes(18).contains(x),
+        slot_bytes(17).contains(x),
 {
     let (v, pt) = (kept_entry_view(), seq![0int]);
     let (g, c) = (of_word(num(-1), 1, 10), kept_cell(num(0)));
@@ -454,19 +537,19 @@ proof fn lemma_kept_words(a: Args, x: Addr)
 pub proof fn lemma_kept_read(m: Mem, a: Args, k: nat)
     requires
         there(m, a, k),
-        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(17),
+        a.base.contains_key(BufferId(4)) && a.base[BufferId(4)] == slot_addr(18),
     ensures
         forall|x: Addr| #[trigger]
-            view_footprint(m, a, kept_entry_view()).contains(x) ==> slot_bytes(18).contains(x) || k
-                == 2 && slot_bytes(17).contains(x),
+            view_footprint(m, a, kept_entry_view()).contains(x) ==> slot_bytes(17).contains(x) || k
+                == 2 && slot_bytes(18).contains(x),
         k == 2 ==> forall|x: Addr| #[trigger]
-            slot_bytes(17).contains(x) ==> view_footprint(m, a, kept_entry_view()).contains(x),
+            slot_bytes(18).contains(x) ==> view_footprint(m, a, kept_entry_view()).contains(x),
 {
     let v = kept_entry_view();
     let pt: Point = seq![0];
     lemma_kept_point(m, a, k, pt);
     if k == 2 {
-        assert forall|x: Addr| #[trigger] slot_bytes(17).contains(x) implies view_footprint(
+        assert forall|x: Addr| #[trigger] slot_bytes(18).contains(x) implies view_footprint(
             m,
             a,
             v,
@@ -475,12 +558,12 @@ pub proof fn lemma_kept_read(m: Mem, a: Args, k: nat)
             assert(in_box(a, pt, v.rank, v.bounds));
         }
     }
-    assert(a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(18)) by {
+    assert(a.base.contains_key(BufferId(3)) && a.base[BufferId(3)] == slot_addr(17)) by {
         reveal(there);
     }
     assert forall|x: Addr| #[trigger] view_footprint(m, a, v).contains(x) implies slot_bytes(
-        18,
-    ).contains(x) || k == 2 && slot_bytes(17).contains(x) by {
+        17,
+    ).contains(x) || k == 2 && slot_bytes(18).contains(x) by {
         let p = choose|p: Point| #[trigger]
             in_box(a, p, v.rank, v.bounds) && (guards_reads(a, p, v.guards).contains(x)
                 || cells_reads(a, p, v.cells).contains(x) || cells_reads(

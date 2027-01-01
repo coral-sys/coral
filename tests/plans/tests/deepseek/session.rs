@@ -189,6 +189,50 @@ fn one_row_a_step(dense: u64) {
     });
 }
 
+/// Two step sizes with as many rows, for at most two requests and for eight.
+const PLACES: [BatchBucketWire; 2] = [
+    BatchBucketWire {
+        requests: 2,
+        tokens: 16,
+    },
+    BatchBucketWire {
+        requests: 8,
+        tokens: 16,
+    },
+];
+
+/// **A step of more requests than its plan has places for is refused before any launch**, though
+/// its rows fit: three requests by the plan for two. Nothing has changed by it, and the three go on
+/// by the plan with places for eight, which the choice by size gives them. Two of them get the
+/// plan for two.
+#[test]
+fn more_requests_than_the_places_of_a_plan_are_refused() {
+    let cases = cases(LAYERS);
+    tiny_with(&PLACES, LAYERS, &as_is, |mut live| {
+        let of = |live: &Live<'_, LmLibrary<Kernels>, LmRule>, places| {
+            let of_size = live.plans.iter().find(|(_, c)| c.requests == places);
+            of_size.expect("a plan of that size").0
+        };
+        let (two, eight) = (of(&live, 2), of(&live, 8));
+        assert_eq!([2, 3].map(|n| live.plan(n, 2 * n)), [two, eight]);
+        let mut cs: Vec<_> = cases[..3]
+            .iter()
+            .map(|c| live.admit(&c.prompt, c.tokens.len() as u32))
+            .collect();
+        let rows: Vec<_> = cs.iter().map(|c| live.row(c, 1)).collect();
+        assert_eq!(
+            live.send_to(two, &mut cs, &[0, 1, 2], &rows),
+            Err("Refused(BadBinding)".to_string())
+        );
+        live.whole(&mut cs, 1).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            cs.iter_mut().map(|c| c.heard()).collect::<Vec<_>>(),
+            right(&cases[..3])
+        );
+        live.close();
+    });
+}
+
 #[test]
 fn one_class_of_one_row_serves_dense_layers() {
     one_row_a_step(LAYERS);

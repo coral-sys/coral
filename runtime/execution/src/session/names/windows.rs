@@ -7,9 +7,11 @@
 //! - **C7**: every input of an instantiated value of the record is instantiated.
 //!
 //! A port's key has one of the forms that `PortReach` lists. Each form has one arm of C3. Each has
-//! a lemma for C2 too, except the step before a piece, which only an operand that continues from
-//! the batch token before reads (`Operand::Carry`, `goes_on`). The reads of a batch token's group
-//! and the name of a batch token by its position are in `group_exact`.
+//! a lemma for C2 too, except two which no operand reads by itself: the step before a piece, for an
+//! operand that continues from the batch token before (`Operand::Carry`, `goes_on`), and the
+//! positions from before the record, for one that goes on with the unit's own values
+//! (`Operand::Extended`, `stored_port`). The reads of a batch token's group and the name of a batch
+//! token by its position are in `group_exact`.
 //!
 //! The lemmas rest on what the session submitted (`named_as`, `batched_requests_in_step_graph`,
 //! `counted`). Everything else that they need is a named fact in this file, whose comment says
@@ -21,12 +23,19 @@ mod inputs_held;
 mod operand_port;
 mod feed_port;
 mod rows_port;
+mod stored_port;
+#[cfg(verus_keep_ghost)]
+pub(super) use stored_port::{
+    before_record_at, first_in_window, goes_on_counted, lemma_step_named, read_steps,
+};
+#[cfg(verus_keep_ghost)]
+pub(super) use in_chain::lemma_ends_window;
+#[cfg(verus_keep_ghost)]
+pub(super) use exact::lemma_last_window;
 #[cfg(verus_keep_ghost)]
 pub(crate) use inputs_held::lemma_inputs_held;
 #[cfg(verus_keep_ghost)]
-use in_chain::{
-    lemma_block_use, lemma_ends_members, lemma_ends_window, lemma_kept_row, lemma_window_use,
-};
+use in_chain::{lemma_block_use, lemma_ends_members, lemma_kept_row, lemma_window_use};
 #[cfg(verus_keep_ghost)]
 use super::*;
 #[cfg(verus_keep_ghost)]
@@ -70,11 +79,19 @@ use coral_plan_units::bindings::shape_ok;
 #[cfg(verus_keep_ghost)]
 use coral_math::blocks::{lemma_closed_below, closing_place};
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::{
+    before_record_port, counts_before, member_block, port_cut, up_to_token,
+};
+#[cfg(verus_keep_ghost)]
+use coral_plan_units::counted_rows::word_said;
+#[cfg(verus_keep_ghost)]
+use super::extends::names_window;
+#[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::{
     before_own, block_end, by_blocks, by_place, from_token_word, has_group, is_param,
     lemma_old_key, leaves_own_out, members_of, old_key, place_key, port_step_as, reaches,
-    read_window, read_ends, read_alone, read_group, read_value, later_token, starts_from,
-    takes_ends, value_group,
+    read_before_record, read_window, read_ends, read_alone, read_group, read_value, later_token,
+    starts_from, takes_ends, value_group,
 };
 #[cfg(verus_keep_ghost)]
 use super::served::older_serve;
@@ -281,22 +298,94 @@ pub open spec fn batched_request_pinned(
     s: int,
     i: int,
 ) -> bool {
-    pin_at(
+    &&& pin_at(
         x,
         p,
         first_token_index(b, s) + i - first_token(x.binding),
         s,
         b[s].chain.len() - b[s].count + i + 1,
     )
+    &&& of_stored(x, p) && batch_token_key(x.binding.item_group, x.binding.item_index)
+        ==> stored_counts(x, b, p, s, i)
+}
+
+/// Port `p` is pinned and has its request's positions from before the record, all of them or those
+/// from the first one on that the batch token reads, one by one or a block of them at a time
+/// (`PortReach::BeforeRecord`).
+// verus-lint: allow(no-new-open-spec): a form of a port, by which the names proof tells it from a read that ends at the row
+pub open spec fn of_stored(x: NamedUnit, p: int) -> bool {
+    &&& x.binding.inputs[p].pin.get() is Some && !of_piece(x, p)
+    &&& before_record_port(x.contract.inputs[p])
+}
+
+/// **At batch token `i` of batched request `s`, the tables of such a port say how the request
+/// stands**: the sum that ends the port's positions (`port_cut`) is the number of steps that the
+/// request's chain has before the record, and its first two words are the chain's length and the
+/// end of the request's batch tokens. The sum up to the batch token (`up_to_token`) is as many
+/// steps as the chain has up to there. Where the name counts from a word of the batch token, both
+/// have as many fewer as the word says (`first_read`).
+///
+/// How many members the port has is no part of it: a word of the host may say that, and what this
+/// word is the unit's first launch says (`counted_rows::word_said`), whose facts hold here.
+#[verifier::opaque]
+pub open spec fn stored_counts(
+    x: NamedUnit,
+    b: Seq<BatchedRequest>,
+    p: int,
+    s: int,
+    i: int,
+) -> bool {
+    let (first, port) = (first_token_index(b, s), x.contract.inputs[p]);
+    let (item, old, cut) = (first + i, b[s].chain.len() - b[s].count, port_cut(port.view));
+    let pt = pin_point(item, 0, s);
+    &&& x.contract.events.len() > 0 && ints_hold(x.contract.events[0].int_pre, x.memory, x.args)
+    &&& port.pin.get() matches Some(pin) && linear_dims_below(pin.count, 0) && pinned_at(
+        x.memory,
+        x.args,
+        pin,
+        item,
+    ) == Some(s)
+    &&& word_value(x.memory, x.args, pt, cut.words[0].1) == Some(b[s].chain.len() as int)
+    &&& word_value(x.memory, x.args, pt, cut.words[1].1) == Some(first + b[s].count)
+    &&& first_read(x, p, item) matches Some(y) ==> {
+        &&& eval_affine(x.memory, x.args, pt, cut) == Some(old - y)
+        &&& eval_affine(x.memory, x.args, pt, up_to_token(cut)) == Some(old + i + 1 - y)
+        &&& affine_pinned(up_to_token(cut), 1)
+    }
+}
+
+/// The first position of its request that item `i` reads at port `p`: what the word of the batch
+/// token says, or 0 where the name counts from the request's first position.
+// verus-lint: allow(no-new-open-spec): a choice between a word and 0
+pub open spec fn first_read(x: NamedUnit, p: int, i: int) -> Option<int> {
+    let t = x.binding.inputs[p];
+    if from_token_word(t.index) {
+        token_first(x.memory, x.args, t, i)
+    } else {
+        Some(0)
+    }
+}
+
+/// Port `p` has the positions from before the record, and `stored_counts` says what its tables are:
+/// the guard that ends its members says so (`counts_before`), and not how many words its count has,
+/// since a count of one word may be of either kind. Behind a window the sum in that guard has a
+/// fourth word.
+// verus-lint: allow(no-new-open-spec): one form of a port, which `pin_at` leaves out
+pub open spec fn counted_apart(x: NamedUnit, p: int) -> bool {
+    let port = x.contract.inputs[p];
+    counts_before(port.view, port.members) && (from_token_word(x.binding.inputs[p].index)
+        ==> port_cut(port.view).words.len() == 4)
 }
 
 /// Port `p`, if it is pinned, has pin `s` at item `i`, and its members are among the first `n`
 /// positions of the request. A port that counts from a word of the batch token has as many fewer as
 /// the word says, and one that reads a value kept once a block has one member for each closed
 /// block. One whose count leaves the batch token's own position out (`before_own`) has the
-/// positions before it. Two forms are left out. A port that has the step before the request's piece
-/// counts no positions (`pieces_held` gives its pin and members), and one that reads the batch
-/// token's group ends after the batch token (`groups_held` gives its members).
+/// positions before it. Of one with the positions from before the record only the pin is said here
+/// (`counted_apart`).
+/// Two forms are left out. A port that has the step before the request's piece counts no positions
+/// (`pieces_held` gives its pin and members), and one that reads the batch token's group ends after
+/// the batch token (`groups_held` gives its members).
 // verus-lint: allow(no-new-open-spec): a premise of the window lemmas, which the join opens to prove it
 pub open spec fn pin_at(x: NamedUnit, p: int, i: int, s: int, n: int) -> bool {
     let (t, port) = (x.binding.inputs[p], x.contract.inputs[p]);
@@ -305,7 +394,7 @@ pub open spec fn pin_at(x: NamedUnit, p: int, i: int, s: int, n: int) -> bool {
         x.args,
         pin,
         i,
-    ) == Some(s) && port.pin == t.pin && if from_token_word(t.index) {
+    ) == Some(s) && port.pin == t.pin && (counted_apart(x, p) || if from_token_word(t.index) {
         token_first(x.memory, x.args, t, i) matches Some(y) ==> member_count(
             x.memory,
             x.args,
@@ -321,7 +410,7 @@ pub open spec fn pin_at(x: NamedUnit, p: int, i: int, s: int, n: int) -> bool {
                 n
             },
         )
-    })
+    }))
 }
 
 /// Every member count of the unit has a value, and a port that counts from a word of the batch
@@ -811,7 +900,7 @@ spec fn exact_at(x: NamedUnit, i: int, p: int, s: StepId, gi: Input) -> bool {
 
 /// The first members of port `p` at item `i` are the values of its node at the steps `c`.
 #[verifier::opaque]
-spec fn members_are(x: NamedUnit, i: int, p: int, c: Seq<StepId>) -> bool {
+pub(super) closed spec fn members_are(x: NamedUnit, i: int, p: int, c: Seq<StepId>) -> bool {
     forall|j: int|
         0 <= j < c.len() ==> #[trigger] member_of(x, p, i, j) == Some(
             ValueId { step: c[j], node: x.binding.inputs[p].node },
@@ -961,8 +1050,13 @@ spec fn keyed(x: NamedUnit, n: KeyParts, p: int, r: PortReach) -> bool {
             1,
         ),
         PortReach::Chain { block } => is_var(t.group, Var::Dim(DimId(3))) && block >= 1
-            && block_end(t.index, block as int) && !before_own(port.members) && t.pin.get() is Some
-            && range_key(b.item_group, b.item_index, 0),
+            && block_end(t.index, block as int) && !before_own(port.members) && !counts_before(
+            port.view,
+            port.members,
+        ) && t.pin.get() is Some && range_key(b.item_group, b.item_index, 0),
+        PortReach::BeforeRecord { window, block } => is_var(t.group, Var::Dim(DimId(3)))
+            && before_record_port(port) && word_said(x.contract, p) && t.pin.get() is Some
+            && batch_token_key(b.item_group, b.item_index) && names_window(x, p, window, block),
         PortReach::Earlier => is_var(t.group, Var::Dim(DimId(3))) && block_end(t.index, 1)
             && before_own(port.members) && t.pin.get() is Some && batch_token_key(
             b.item_group,
@@ -992,7 +1086,10 @@ spec fn keyed(x: NamedUnit, n: KeyParts, p: int, r: PortReach) -> bool {
             && port.members.words.len() == 2,
         PortReach::Alone { window } => is_var(t.group, Var::Dim(DimId(3))) && t.pin.get() is Some
             && batch_token_key(b.item_group, b.item_index) && !by_place(b) && match window {
-            None => block_end(t.index, 1) && !before_own(port.members),
+            None => block_end(t.index, 1) && !before_own(port.members) && !counts_before(
+                port.view,
+                port.members,
+            ),
             Some(w) => from_token_word(t.index) && w >= 1 && port.view.bounds.len() >= 2
                 && port.view.bounds[1] == lin_c(w as int) && port.members.words.len() == 3,
         },
@@ -1148,6 +1245,21 @@ proof fn lemma_keyed(x: NamedUnit, n: KeyParts, kind: InvocationKind, p: int) ->
         PortReach::Earlier,
     ) {
         PortReach::Earlier
+    } else if exists|of: (Option<u64>, u64)| #[trigger]
+        read_before_record(ns, n, x.contract, x.binding, p, of) && keyed(
+            x,
+            n,
+            p,
+            PortReach::BeforeRecord { window: of.0, block: of.1 },
+        ) {
+        let of = choose|of: (Option<u64>, u64)| #[trigger]
+            read_before_record(ns, n, x.contract, x.binding, p, of) && keyed(
+                x,
+                n,
+                p,
+                PortReach::BeforeRecord { window: of.0, block: of.1 },
+            );
+        PortReach::BeforeRecord { window: of.0, block: of.1 }
     } else {
         PortReach::Past
     }
@@ -1433,6 +1545,7 @@ proof fn lemma_carry_port(x: NamedUnit, rec: InvocationWithGraph, n: KeyParts, a
             &&& of_tokens(rec.kind)
         }),
 {
+    reveal(operand_follows);
     let (i, bi, a) = at;
     let (o, gi) = (
         x.contract.body[bi].args[a],
@@ -1510,8 +1623,14 @@ proof fn lemma_operand_exact(
 {
     let (i, bi, a) = at;
     assert(x.step(i) is Some);
+    lemma_given_checked(x, rec, n);
     if x.contract.body[bi].args[a] is Carry {
         lemma_carry_exact(x, rec, n, at);
+    } else if x.contract.body[bi].args[a] is Extended {
+        let read = super::extends::lemma_extended_port(x, rec, n, at);
+        let p = x.contract.body[bi].args[a]->Extended_init as int;
+        let row = stored_port::lemma_stored_at(x, rec, n, i, p, read);
+        super::extends::lemma_extended_operand(x, rec, n, at, row, read);
     } else if let Operand::Input(q) = x.contract.body[bi].args[a] {
         let p = q as int;
         let s = x.step(i)->Some_0;
@@ -1673,6 +1792,7 @@ proof fn lemma_kind_of_port(
         ),
         r is Feed ==> of_tokens(rec.kind),
         r is Piece ==> of_tokens(rec.kind),
+        r is BeforeRecord ==> of_tokens(rec.kind),
 {
     if is_const(x.contract.items, 0) {
         lemma_const(x.memory, x.args, Seq::empty(), x.contract.items, 0);
@@ -1969,6 +2089,10 @@ proof fn lemma_member_held(
             Use::Kept,
         ),
         PortReach::Earlier => (lemma_kept_use(x, rec, n, i, p, j, r), Use::Older),
+        PortReach::BeforeRecord { window, block } => (
+            stored_port::lemma_stored_use(x, rec, n, at, (window, block)),
+            Use::Kept,
+        ),
         PortReach::Feed => {
             lemma_feed_known(x, rec, n, i, p);
             feed_port::lemma_feed_form(x, n, p);

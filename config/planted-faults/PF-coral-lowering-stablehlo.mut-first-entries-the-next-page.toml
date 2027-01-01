@@ -1,0 +1,8 @@
+# Control: A group reads the pages behind those that it is to read. Verus refuses lemma_finds_entries.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-entries-the-next-page"]
+site = "std/lowerings/stablehlo/src/proofs/first_entries_text.rs::lemma_finds_entries"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-entries-the-next-page".edit]]
+file = "std/lowerings/stablehlo/src/proofs/first_entries.rs"
+fn = "finds_entries_of"
+replace = 'seq![r, z.from + n]'
+with = 'seq![r, z.from + n + 1]'

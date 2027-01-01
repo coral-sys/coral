@@ -81,7 +81,7 @@ use coral_spec::optimization::rewrite::*;
 use coral_spec::serving::session::output_chain_reads_own_only;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::request_map::{
-    lemma_no_kind_fits,
+    lemma_no_kind_fits, lemma_starts_placed,
     reach::kept::{all_alone, kept_by, lemma_kept_alone},
 };
 #[cfg(verus_keep_ghost)]
@@ -750,8 +750,9 @@ pub proof fn lemma_run_alone(dd: DeploymentData, rule: RunRule, s: nat)
         reveal(unfinished_physical);
         reveal(run_wf_through);
     }
-    <RunRule as StepRule<RunOps>>::lemma_committed_fed(&rule, w, h);
     lemma_token_links(claim_words());
+    lemma_starts_placed(w, l);
+    <RunRule as StepRule<RunOps>>::lemma_committed_fed(&rule, w, h);
     assert(h[0] == claim_entry(1) && h[1] == claim_entry(2));
     assert(c[0] == StepId(s));
     assert forall|t: StepId| #[trigger] c.contains(t) <==> kept_by(h, q, t) by {

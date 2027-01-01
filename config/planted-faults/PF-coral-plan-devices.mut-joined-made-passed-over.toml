@@ -1,0 +1,12 @@
+# Control: a write is asked by another number than that of the read, and is passed over. check_made must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-made-passed-over"]
+site = "plan/devices/src/declared/joining_next.rs::check_made"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-made-passed-over".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "check_made"
+replace = '''
+        if j.writes_at[i] == at && check_same_place(j.writes[i], v) {
+'''
+with = '''
+        if j.writes_at[i] == 0 && check_same_place(j.writes[i], v) {
+'''

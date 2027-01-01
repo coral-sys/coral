@@ -1,0 +1,10 @@
+//! **The pin of DeepSeek-V4's programs on eight v6e chips.** A constant of this application alone:
+//! nothing else can name it, and a start prints it. A folder of programs has this digest, and no
+//! server has started from it on a chip.
+
+/// The SHA-256 of the list of the programs' manifests, a line `<file> <sha256>` for each.
+/// `std/devices/tpu-vendor/make_wires.py` writes it.
+pub(crate) const KERNEL_MANIFESTS: [u8; 32] = [
+    0x67, 0x5a, 0xb9, 0xdc, 0x30, 0x46, 0x9b, 0xe8, 0xfa, 0x5f, 0x2e, 0x61, 0x13, 0x77, 0xa1, 0x56,
+    0x88, 0x9f, 0xc8, 0x24, 0x95, 0x54, 0xea, 0x94, 0x67, 0x14, 0xd0, 0x29, 0x02, 0x68, 0x0d, 0xa3,
+];

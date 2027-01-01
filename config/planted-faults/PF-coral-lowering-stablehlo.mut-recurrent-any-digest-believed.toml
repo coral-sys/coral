@@ -1,0 +1,8 @@
+# Control: a kernel passes for a listed one where its digest is another. Verus refuses among.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-any-digest-believed"]
+site = "std/lowerings/stablehlo/src/calls/believed/search.rs::among"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-any-digest-believed".edit]]
+file = "std/lowerings/stablehlo/src/calls/believed/search.rs"
+fn = "among"
+replace = 'if one_digest(digest, &list[j]) {'
+with = 'if !one_digest(digest, &list[j]) {'

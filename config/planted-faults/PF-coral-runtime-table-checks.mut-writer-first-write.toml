@@ -1,0 +1,8 @@
+# Control: only the first write of an event is asked whose slots it goes by, so a second one may go by another store's.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-first-write"]
+site = "runtime/table-checks/src/staged_facts/table_of.rs::check_stores_by_own_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-first-write".edit]]
+file = "runtime/table-checks/src/staged_facts/table_of.rs"
+fn = "check_stores_by_own_slots"
+replace = 'if !check_write_off(d, q, e, k, c, steps)'
+with = 'if k == 0 && !check_write_off(d, q, e, k, c, steps)'

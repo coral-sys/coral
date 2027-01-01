@@ -1,0 +1,8 @@
+# Control: a page stands at the last row that goes there, and is fetched for the first. Verus refuses rows_pages.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-last-row-first"]
+site = "std/lowerings/stablehlo/src/emit/lying_rows.rs::rows_pages"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-last-row-first".edit]]
+file = "std/lowerings/stablehlo/src/emit/lying_rows.rs"
+fn = "rows_pages"
+replace = 'b.reduce(Fold::Minimum, who, &[1])?'
+with = 'b.reduce(Fold::Maximum, who, &[1])?'

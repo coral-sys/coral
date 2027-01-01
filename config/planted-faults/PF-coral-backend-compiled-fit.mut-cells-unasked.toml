@@ -1,0 +1,8 @@
+# Control: The cells of a view are left out.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-cells-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_cells"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-cells-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_cells"
+replace = 'if !check_cell(d, f, at, own, &cs[k], k, x) {'
+with = 'if false && !check_cell(d, f, at, own, &cs[k], k, x) {'

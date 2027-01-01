@@ -1,0 +1,11 @@
+# Control: Two slots of a handle get one address.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-an-address-twice"]
+site = "std/backends/compiled/src/seam/slots.rs::HostSlots::take"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-an-address-twice".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "take"
+replace = '''
+        self.next = end;
+'''
+with = '''
+'''

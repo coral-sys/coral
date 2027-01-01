@@ -1,0 +1,8 @@
+# Control: a text that takes a weight in codes is taken where the table has the row of the codes or that of the scales, and lacks the other. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-with-one-row-of-two"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-with-one-row-of-two".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'has_code_row(codecs.as_slice()) && has_f32_row('
+with = 'has_code_row(codecs.as_slice()) || has_f32_row('

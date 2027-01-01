@@ -1,0 +1,8 @@
+# Control: an extended operand may name a port that the contract does not have (lemma_control_other_node).
+[planted_features.expect."PF-coral-theorems.mut-extended-no-port"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_other_node"
+[[planted_features.expect."PF-coral-theorems.mut-extended-no-port".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = '&&& init < k.inputs.len()'
+with = '&&& true'

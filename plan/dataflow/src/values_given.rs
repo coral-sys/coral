@@ -516,27 +516,37 @@ fn facts_at_start<'a>(
     (r, Ghost(more))
 }
 
-/// **`event_spares_given`, soundly**, of event `e` of unit `u`.
+/// Each write of every event of contract `k` stays in its buffers where the event's start facts
+/// hold.
+#[verifier::opaque]
+pub open spec fn unit_stays(f: FrameData, k: ContractData) -> bool {
+    forall|j: int| 0 <= j < k.events@.len() ==> writes_stay(f, #[trigger] k.events@[j])
+}
+
+/// **`event_spares_given`, soundly**, of event `e` of unit `u`. `stay` says that `writes_stay` is
+/// shown already.
 pub fn check_event_spares_given(
     f: &FrameData,
     e: &EventData,
+    stay: bool,
     rd: &ReadGiven<'_>,
     u: usize,
     steps: &mut u64,
 ) -> (r: bool)
     requires
         rd.ok(),
+        stay ==> writes_stay(*f, *e),
     ensures
         r ==> event_spares_given(*f, *e, rd.rs(), rd.sources@, u as int),
 {
-    if check_event_on_other_tiles(f, e, rd.places, steps) {
+    if check_event_on_other_tiles(f, e, stay, rd.places, steps) {
         proof {
             lemma_other_tiles_given(*f, *e, rd.rs(), rd.sources@, u as int);
         }
         return true;
     }
     let (pre, more) = facts_at_start(e, rd.facts, Ghost(rd.sources@), u);
-    let ok = check_event_spares_places(f, e, &pre, rd.places, rd.answers, steps);
+    let ok = check_event_spares_places(f, e, stay, &pre, rd.places, rd.answers, steps);
     proof {
         reveal(event_spares_given);
         assert(ok ==> live(more@, rd.sources@, u as int) && event_spares_places(
@@ -549,11 +559,13 @@ pub fn check_event_spares_given(
     ok
 }
 
-/// **`unit_spares`, soundly**, or the refusal that names the writer.
+/// **`unit_spares`, soundly**, or the refusal that names the writer. `stay` says that `unit_stays`
+/// is shown already.
 pub fn check_unit_spares_read(
     d: &DeploymentData,
     q: usize,
     u: usize,
+    stay: bool,
     rd: &ReadGiven<'_>,
     at: (Option<usize>, usize),
     steps: &mut u64,
@@ -562,6 +574,7 @@ pub fn check_unit_spares_read(
         q < d.plans@.len() && contracts_named(*d, q as int),
         u < d.plans@[q as int].units@.len(),
         rd.ok(),
+        stay ==> unit_stays(d.plans@[q as int].frame, unit_contract(*d, q as int, u as int)),
     ensures
         r is Ok ==> unit_spares(*d, q as int, u as int, rd.rs(), rd.sources@),
 {
@@ -575,6 +588,7 @@ pub fn check_unit_spares_read(
             *k == unit_contract(*d, q as int, u as int),
             *f == d.plans@[q as int].frame,
             rd.ok(),
+            stay ==> unit_stays(*f, *k),
             forall|i: int|
                 0 <= i < j ==> event_spares_given(
                     *f,
@@ -585,8 +599,17 @@ pub fn check_unit_spares_read(
                 ),
         decreases k.events@.len() - j,
     {
-        if !check_event_spares_given(f, &k.events[j], rd, u, steps) {
-            return Err(refuse_between(q, at, u, j));
+        proof {
+            reveal(unit_stays);
+        }
+        if !check_event_spares_given(f, &k.events[j], stay, rd, u, steps) {
+            return Err(
+                if rd.answers.given_up() {
+                    refuse_between_given_up(q, at, u, j)
+                } else {
+                    refuse_between(q, at, u, j)
+                },
+            );
         }
         j += 1;
     }
@@ -623,7 +646,7 @@ pub fn check_every_unit(
                 span.0 <= w < u ==> #[trigger] unit_spares(*d, q as int, w, rd.rs(), rd.sources@),
         decreases span.1 - u,
     {
-        check_unit_spares_read(d, q, u, rd, at, steps)?;
+        check_unit_spares_read(d, q, u, false, rd, at, steps)?;
         u += 1;
     }
     proof {

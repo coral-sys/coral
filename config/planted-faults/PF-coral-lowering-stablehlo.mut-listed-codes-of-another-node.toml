@@ -1,0 +1,8 @@
+# Control: a store of listed rows is given the bytes of some codes, whichever node they are of. Verus refuses check_listed_codes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-codes-of-another-node"]
+site = "std/lowerings/stablehlo/src/checked/listed_brought.rs::check_listed_codes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-codes-of-another-node".edit]]
+file = "std/lowerings/stablehlo/src/checked/listed_brought.rs"
+fn = "check_listed_codes"
+replace = 'note.codes.0 != value.0'
+with = 'note.codes.0 != note.codes.0'

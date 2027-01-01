@@ -2,7 +2,7 @@
 [planted_features.expect."PF-coral-theorems.mut-source-stored-twice"]
 site = "core/theorems/src/execution/run/read_back/left.rs::lemma_sources_left"
 [[planted_features.expect."PF-coral-theorems.mut-source-stored-twice".edit]]
-file = "core/theorems/src/execution/run/read_back/left.rs"
+file = "core/spec/src/serving/seen/promised.rs"
 fn = "node_once"
 replace = 'x != o ==> (#[trigger] b.outputs[x]).node != b.outputs[o].node'
 with = 'x != o ==> (#[trigger] b.outputs[x]).node != b.outputs[o].node || true'

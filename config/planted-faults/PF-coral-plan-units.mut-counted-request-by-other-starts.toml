@@ -1,0 +1,12 @@
+# Control: the facts on the host's word find a row's request by another table than the port's pin (expected refusal: check_said).
+[planted_features.expect."PF-coral-plan-units.mut-counted-request-by-other-starts"]
+site = "plan/units/src/counted_rows.rs::check_said"
+[[planted_features.expect."PF-coral-plan-units.mut-counted-request-by-other-starts".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "check_said"
+replace = '''
+    if !affines_eq(&pin.guards, &own_row_data(c.starts, 3)) {
+'''
+with = '''
+    if false {
+'''

@@ -709,7 +709,10 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             .copied()
             .flatten()
             .map_or(0, |p| p.max_steps);
-        let beside = self.policy.most_beside_answers().filter(|_| x.prompts);
+        let beside = self
+            .policy
+            .most_beside_answers(self.writing())
+            .filter(|_| x.prompts);
         let widest = beside.map_or(u64::MAX, |n| u64::from(n).max(own));
         if let Some(plan) = self.deal_by_worth(plan, x, widest, &most) {
             return plan;
@@ -805,7 +808,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     pub(super) fn short(&self, plan: u32) -> Option<u32> {
         let p = self
             .plans
-            .get(plan as usize)?
+            .get(self.plan_of_size(plan) as usize)?
             .as_ref()
             .filter(|p| self.keeps_states() && mixes(p))?;
         u32::try_from(p.max_proposed_tokens.saturating_add(1)).ok()

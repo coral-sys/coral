@@ -1,0 +1,12 @@
+# Control: The same value was sent twice, the first copy has arrived, and the owner takes that for the arrival of the second.
+[planted_features.expect."PF-coral-backend-compiled.mut-an-ended-first-copy-is-the-second"]
+site = "std/backends/compiled/src/own/held/arrive.rs::OwnerHeld::has_come"
+[[planted_features.expect."PF-coral-backend-compiled.mut-an-ended-first-copy-is-the-second".edit]]
+file = "std/backends/compiled/src/own/held/arrive.rs"
+fn = "has_come"
+replace = '''
+                *nth < self.seen
+'''
+with = '''
+                *nth <= self.seen
+'''

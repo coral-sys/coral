@@ -883,6 +883,51 @@ fn packed_facts(block: i64) -> Vec<AssertData> {
     facts
 }
 
+/// How many blocks of the request in coordinate `d` were closed before the step, `k` times. The
+/// word stands a request in the table that has one a token in `packed_port`.
+fn before(k: i64, d: VarData) -> (i64, WordData) {
+    (k, word(CLOSED, linear(0, vec![(1, d)]), WordKindData::I32))
+}
+
+/// `length - (end of the request's tokens) + (their first)`, `k` times, for the request in
+/// coordinate `d`: how many positions it had before the step.
+fn old_length(k: i64, d: VarData) -> Vec<(i64, WordData)> {
+    let at = |table, more| word(table, linear(more, vec![(1, d.clone())]), WordKindData::I32);
+    vec![(k, at(LENGTHS, 0)), (-k, at(STARTS, 1)), (k, at(STARTS, 0))]
+}
+
+/// The port of a unit that computes the whole step: one cached position for each block that was
+/// closed before the step.
+fn cut_packed_port() -> PortData {
+    let mut p = packed_port();
+    let ends = linear(-BLOCK_LEN, vec![(-BLOCK_LEN, POSITION)]);
+    p.view.guards[2] = affine(ends, old_length(1, REQUEST));
+    p.members = affine(linear(0, vec![]), vec![before(1, REQUEST)]);
+    p
+}
+
+/// The facts of that port: those of `read_facts` for the longer requests, and the three on the
+/// blocks from before the step, of `block` positions.
+fn cut_packed_facts(block: i64) -> Vec<AssertData> {
+    let live = || linear(0, vec![(1, VarData::Param(LIVE_REQUESTS))]);
+    let first = VarData::Dim(0);
+    let class = Class {
+        longest: 2 * CLASS.longest,
+        ..CLASS
+    };
+    let mut below = vec![before(block, first.clone())];
+    below.extend(old_length(-1, first.clone()));
+    let mut above = old_length(1, first.clone());
+    above.push(before(-block, first.clone()));
+    let mut facts = read_facts(PACKED, class);
+    facts.extend([
+        each(live(), affine(linear(0, vec![]), vec![before(1, first)])),
+        each(live(), affine(linear(block - 1, vec![]), below)),
+        each(live(), affine(linear(0, vec![]), above)),
+    ]);
+    facts
+}
+
 /// `run()` with the closed blocks of its tokens: tokens at positions 3, 4 and 5 of one request, and
 /// 9 of another.
 fn packed_run(closed: [i64; 4]) -> Run {
@@ -1332,6 +1377,54 @@ fn a_port_that_breaks_a_rule_of_the_read_is_refused_with_its_cause() {
         k.events[0].writes.push(lengths);
     };
     assert_eq!(as_port(POOL.elems, writes), Err(PORT_WRITTEN));
+}
+
+/// **The blocks from before the step as a port**: its guard ends it at the request's older length,
+/// its name is the position that ends the member's block, of the length that the guard says, and
+/// its count is a word of the host.
+#[test]
+fn a_port_of_the_blocks_from_before_the_step_passes() {
+    let port = |block: i64, facts: Vec<AssertData>| {
+        as_port(POOL.elems, |k, b| {
+            k.inputs[0] = cut_packed_port();
+            k.events[0].int_pre = facts;
+            b.inputs[0].index = affine(linear(block - 1, vec![(block, POSITION)]), vec![]);
+        })
+    };
+    assert_eq!(port(BLOCK_LEN, cut_packed_facts(BLOCK_LEN)), Ok(()));
+    // The name is by the ends of longer blocks, of shorter ones, or of every position.
+    for block in [2 * BLOCK_LEN, BLOCK_LEN / 2, 1] {
+        assert_eq!(port(block, cut_packed_facts(BLOCK_LEN)), Err(READ_BLOCK));
+    }
+    // Or it is a window's: from a word of the token on, a position a member.
+    let window = as_port(POOL.elems, |k, b| {
+        k.inputs[0] = cut_packed_port();
+        k.events[0].int_pre = cut_packed_facts(BLOCK_LEN);
+        b.inputs[0].index = affine(linear(0, vec![(1, POSITION)]), vec![closed(1)]);
+    });
+    assert_eq!(window, Err(READ_BLOCK));
+    // The rule of points needs that the count leaves no closed block out, and that it counts no
+    // open one. That it is not below 0 follows from the first and from the length before the step,
+    // which is not; without both, no more. Nor may the facts speak of blocks of another length.
+    let whole = cut_packed_facts(BLOCK_LEN).len();
+    let without = |gone: &[usize]| {
+        let facts = cut_packed_facts(BLOCK_LEN).into_iter().enumerate();
+        let left = facts.filter(|(i, _)| !gone.contains(&(whole - 1 - i)));
+        port(BLOCK_LEN, left.map(|(_, f)| f).collect())
+    };
+    let (above, below, not_negative, old_not_negative) = (0, 1, 2, 3);
+    assert_eq!(
+        [
+            without(&[above]),
+            without(&[below]),
+            without(&[not_negative]),
+            without(&[not_negative, old_not_negative]),
+        ],
+        [Err(PORT_POINTS), Err(PORT_POINTS), Ok(()), Err(PORT_POINTS)]
+    );
+    for block in [2 * BLOCK_LEN, BLOCK_LEN / 2] {
+        assert_eq!(port(BLOCK_LEN, cut_packed_facts(block)), Err(PORT_POINTS));
+    }
 }
 
 /// The packed read as a port: its name is the position that ends the member's block, of the length

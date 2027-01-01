@@ -219,6 +219,7 @@ fn v4_plans(pages: u64) -> Result<ReadPlans, String> {
         request_slots: 32,
         places: small(LONGEST)?,
         ahead: 1,
+        batches: 1,
         steps,
         kept: 0,
     };

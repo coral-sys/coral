@@ -1,0 +1,8 @@
+# Control: A table ends a byte before its last word.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-a-byte-short"]
+site = "std/backends/compiled-fit/src/reads.rs::check_word_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-a-byte-short".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_word_held"
+replace = 's.1 as i128 * n as i128 + n as i128'
+with = 's.1 as i128 * n as i128 + n as i128 - 1'

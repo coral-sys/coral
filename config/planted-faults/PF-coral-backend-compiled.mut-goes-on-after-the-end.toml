@@ -1,0 +1,12 @@
+# Control: A handle that is lost takes another launch.
+[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-after-the-end"]
+site = "std/backends/compiled/src/seam/submits.rs::CompiledDevice::takes_from"
+[[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-after-the-end".edit]]
+file = "std/backends/compiled/src/seam/submits.rs"
+fn = "takes_from"
+replace = '''
+        if !self.usable {
+'''
+with = '''
+        if false {
+'''

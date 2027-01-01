@@ -15,7 +15,7 @@
 #[cfg(test)]
 #[macro_use]
 mod no_batches;
-mod own_text;
+mod request_notes;
 
 mod cached;
 mod clients;
@@ -33,6 +33,7 @@ mod labels;
 mod log_lines;
 mod scheduler;
 mod record_log;
+pub mod record_pages;
 mod run;
 mod serve;
 mod shared;
@@ -53,6 +54,8 @@ mod batch_scheduler_window_tests;
 mod batch_scheduler_tests;
 #[cfg(test)]
 mod recorded_load_tests;
+#[cfg(test)]
+mod row_lists_tests;
 
 pub use cached::CachedPromptTokens;
 pub use clients::{ClientStream, Clients};
@@ -61,13 +64,14 @@ pub use counts::{line, SchedulerMetrics, EngineCounts};
 pub use engine::{live_for, NoLoop, ServedEngine};
 pub use session_handle::SessionHandle;
 pub use scheduler::{NextIteration, Scheduler};
-pub use labels::RequestReports;
-pub use own_text::OwnTextOnly;
+pub use labels::{GreedyRequests, RequestReports};
+pub use request_notes::RequestNotes;
 pub use record_log::RecordLog;
 pub use step_loop::standard_engine;
 pub use stop_reason::StopReason;
 pub use batch_scheduler::{
-    states_each_fits, BatchScheduler, SchedulerCounts, TextDraftsPerStep, AuxInputPlans,
+    states_each_fits, BatchScheduler, GreedyTwins, SchedulerCounts, TextDraftsPerStep,
+    AuxInputPlans,
 };
 
 /// Where a frontend listens, and how a server that listened ended.

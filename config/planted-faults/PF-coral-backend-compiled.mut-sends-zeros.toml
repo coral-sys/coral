@@ -1,0 +1,12 @@
+# Control: Zeros are sent in place of the bytes that a value has.
+[planted_features.expect."PF-coral-backend-compiled.mut-sends-zeros"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::send"
+[[planted_features.expect."PF-coral-backend-compiled.mut-sends-zeros".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "send"
+replace = '''
+            ValueBytes::These(bytes) => bytes.again(),
+'''
+with = '''
+            ValueBytes::These(_) => or_end(zeros_of(none, of.bytes))?,
+'''

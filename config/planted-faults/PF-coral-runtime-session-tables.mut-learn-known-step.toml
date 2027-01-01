@@ -1,0 +1,8 @@
+# Control: a step whose text is known learns once more. Verus refuses Lineage::learn.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-known-step"]
+site = "runtime/session-tables/src/lineage/learn.rs::Lineage::learn"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-known-step".edit]]
+file = "runtime/session-tables/src/lineage/learn.rs"
+fn = "learn"
+replace = 'if line.known || !line.was_fed ||'
+with = 'if !line.was_fed ||'

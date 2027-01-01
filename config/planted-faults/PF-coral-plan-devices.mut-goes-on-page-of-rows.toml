@@ -1,0 +1,8 @@
+# Control: a page has as many positions as rows, though a row stands for a block. Verus refuses the lemma that says what the names of a read give of its sizes.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-page-of-rows"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_rows_sized"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-page-of-rows".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "named_in"
+replace = '''Some(b) => b.every,'''
+with = '''Some(_) => 1int,'''

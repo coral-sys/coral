@@ -1,0 +1,8 @@
+# Control: A program that leaves an argument of its launch out is taken.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-argument-unnamed"]
+site = "std/backends/compiled/src/seam/programs.rs::slots"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-argument-unnamed".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "slots"
+replace = 'if named[i] as usize >= all {'
+with = 'if false && named[i] as usize >= all {'

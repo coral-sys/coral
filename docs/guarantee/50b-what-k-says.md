@@ -124,6 +124,12 @@
   asks at its creation that this unit writes by the store's own table of cached positions, and that the number
   is counted by the session's own table of lengths. DeepSeek-V4's attention over entries has such a
   read, for blocks of 4 tokens and of 128; no other served contract has.
+  A call may also read only the blocks closed before the step, for its own rows of the step go on
+  in the call itself (DeepSeek-V4 on the TPU). The end of such a read is said by the lengths and
+  the starts of the step's requests, which the record's check compares with the batch, and by no
+  kernel's count. The same is proved of it, and none of its places is one that the step itself
+  runs. A session asks at its creation that the call says so in its own form: whose the token is,
+  where the older blocks end, and which page and row hold a block.
 - **A page that a kernel loads whatever its list says.** A kernel may load one fixed page of a
   store for every entry of its list that names none, and throw away what it loads. Its contract
   names that load at a place that no word of memory gives. If a request owned the page, its cached positions
@@ -253,7 +259,7 @@
   - At `2^32` more than half of the heads are wrong in every kind but the random one, which was not asked there.
   There it stores a row of 0, which is finite and wrong and which nobody sees, or no number. **We expect right results of this kernel up to a score of 16,384 with heads of 128 and 16,256 with heads of 256; from `2^18` on they were not all right.** No check at
   the start keeps a prompt below them; what does is the calculation from the model's weights.
-  The largest score of a served model is on its target's page. Llama's, 14,876, has room for a tenth more, and a test holds it to the number that stands in the kernel's crate. 
+  The largest score of a served model is on its target's page. Llama's, 14,876, has room for a tenth more on the H100 (on the TPU its attention breaks from 32,768 on, by reading: [its page](05k-target-tpu.md)), and a test holds it to the number that stands in the kernel's crate.
 - **Where buffers lie, and what a launch finds.** K assumes that what a kernel does depends on each buffer's address only modulo 256. The SIMT
   backend refuses a device allocation that starts anywhere but at a multiple of 256, and the plan verifier refuses a plan that places a device buffer at
   another offset (`check_aligned`). It assumes too that no kernel computes from what an earlier launch left in registers or in the memory that a

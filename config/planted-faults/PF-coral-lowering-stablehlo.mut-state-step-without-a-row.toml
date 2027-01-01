@@ -1,0 +1,8 @@
+# Control: the kernel is believed of a step without a row, of which its words say nothing. Verus refuses find_states_of_all.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-step-without-a-row"]
+site = "std/lowerings/stablehlo/src/checked/carried/find.rs::find_states_of_all"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-step-without-a-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/find.rs"
+fn = "find_states_of_all"
+replace = 'if !asks_some(asked.facts, x.t.rows) {'
+with = 'if false {'

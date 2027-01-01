@@ -17,12 +17,11 @@ verus! {
 
 impl Lineage {
     /// **The run `w2`, which is `w` cut to its first `n` steps, holds the values that the host
-    /// knows of.** No token was learned, so what the host knows is what the steps were given.
+    /// knows of.** A learned token changes neither which step holds a value nor which one took a
+    /// token in at all, so it does not matter which tokens were learned.
     pub proof fn lemma_values_below(&self, w: Served, w2: Served, l: LinksV, n: nat)
         requires
-            self.inv() && w.r.step_graph.steps.is_prefix_of(self.step_graph().steps) && n
-                <= w.r.step_graph.steps.len(),
-            self.learned() == Set::<StepId>::empty(),
+            self.inv() && n <= w.r.step_graph.steps.len() <= self.step_graph().steps.len(),
             values_held(w, l, record_below(self.requests(), w.r.step_graph.steps.len())),
             w2.d == w.d && w2.sem == w.sem && w2.r.step_graph.steps == w.r.step_graph.steps.take(
                 n as int,
@@ -43,18 +42,15 @@ impl Lineage {
         assert forall|s: StepId| s.0 < n implies #[trigger] line(b.steps, s).value == line(
             a.steps,
             s,
-        ).value && line(b.steps, s).token == line(a.steps, s).token && line(b.steps, s).fed == line(
-            a.steps,
+        ).value && (line(b.steps, s).token is Some) == (line(a.steps, s).token is Some) && line(
+            b.steps,
             s,
-        ).fed && is_pad(optimized_graph(w2.d), w2.r.step_graph, s) == is_pad(
-            optimized_graph(w.d),
-            w.r.step_graph,
-            s,
-        ) by {
+        ).fed == line(a.steps, s).fed && is_pad(optimized_graph(w2.d), w2.r.step_graph, s)
+            == is_pad(optimized_graph(w.d), w.r.step_graph, s) by {
             assert(line_like(
                 line(self.requests().steps, s),
                 line(self.known_requests().steps, s),
-                false,
+                self.learned().contains(s),
             ));
             assert(w2.r.step_graph.steps[s.0 as int] == w.r.step_graph.steps[s.0 as int]);
         }

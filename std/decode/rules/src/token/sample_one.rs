@@ -49,13 +49,15 @@ use coral_spec::model::value::TensorDataV;
 #[cfg(verus_keep_ghost)]
 use crate::token::values::*;
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::derived_links::output_kept;
+use coral_plan_ir::derived_links::{lemma_feeding_op, output_kept};
 #[cfg(verus_keep_ghost)]
-use coral_spec::model::eval::{clean, ok_values};
+use coral_graph_ir::plugin::law::operator_semantics_of;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::eval::{clean, ok_values, Tensor};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::input_ids;
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::plan_verifier::optimized_graph;
+use coral_spec::execution::plan_verifier::{optimized_graph, Deployment, SemanticsEnv};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::{GraphNodeId, StepId};
 use vstd::prelude::*;
@@ -483,6 +485,28 @@ impl<
     ) {
         lemma_token_feed(last, up, fed, self.vocab(), j);
         lemma_same_words_meaning(last[j]->0, fed[j], cx);
+    }
+
+    /// The joining node of the graph that runs has the op that the links name, which is
+    /// `coral/feed-word` (`matches_deployment`).
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    ) {
+        let (w, l) = (self.words(), token_links(self.words()));
+        reveal(rule_checked);
+        lemma_feeding_op(d.reference_graph, d.cert, l, join);
+        let dd = choose|dd: DeploymentData|
+            #![trigger dd.den()]
+            dd.den() == d && pe.policy == operator_semantics_of::<O>(dd.policy.ops@)
+                && Self::matches_deployment(w, dd);
+        lemma_token_links(w);
+        lemma_join_either_at::<O, PlaceIn<H, FeedToken>>(dd, w[15], w[VOCAB_WORD as int], x, y, v);
     }
 
     fn feed_check(

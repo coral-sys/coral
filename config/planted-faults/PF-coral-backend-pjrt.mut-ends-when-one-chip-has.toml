@@ -1,0 +1,8 @@
+# Control: The driver says that a program has ended when the first of its chips has.
+[planted_features.expect."PF-coral-backend-pjrt.mut-ends-when-one-chip-has"]
+site = "std/backends/pjrt/src/objects/device.rs::OpenDevice::wait"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-ends-when-one-chip-has".edit]]
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "wait"
+replace = 'while at < event.all.list.len()'
+with = 'while at < event.all.list.len() && at < 1'

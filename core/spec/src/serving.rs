@@ -1,5 +1,6 @@
 //! What a client asks and gets: requests, responses, and what a response means by the model.
 pub mod links;
+pub mod seen;
 pub mod aux_inputs;
 pub mod request;
 pub mod any_relation;

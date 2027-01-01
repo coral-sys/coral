@@ -202,6 +202,26 @@ fn a_request_walks_its_own_rows() {
     );
 }
 
+/// **A guard that reads by the row and by its request stands in nobody's way**: it narrows neither
+/// coordinate, and the two that say whose row it is still narrow the row. Its answers are those of
+/// the fact's own order.
+#[test]
+fn a_guard_by_both_leaves_the_exchange() {
+    let mut guards = own();
+    // Where the group ends within the request, it ends behind the row.
+    guards.push(affine(&(0, &[], &[(1, LENS, 1), (-1, HIGH, 0)])));
+    let f = fact(guards, &ASKED[0].1);
+    assert!(exchange_coordinates(&f).is_some());
+    let ask = |words: &[i32]| {
+        let bytes = bytes(words);
+        fact_holds(&f, &[], &table(&bytes), &mut FactScratch::new())
+    };
+    assert_eq!(ask(&WORDS), Ok(()));
+    let mut wrong = WORDS;
+    wrong[HIGH as usize] -= 9;
+    assert_eq!(ask(&wrong), Err(FactCause::False));
+}
+
 /// **A fact that cannot be exchanged, or gains nothing by it, is checked as it is** and gets its
 /// answer.
 #[test]

@@ -139,8 +139,9 @@ pub use given::{last_ok, lemma_client_base_on_chain, step_owners_ok, own_part_ok
 pub use steps::{is_value_stage, step_asked, steps_asked};
 #[cfg(verus_keep_ghost)]
 pub use growth::{
-    in_form, lemma_linked_in_turn, lemma_linked_more, lemma_linked_none, lemma_links_later,
-    lemma_prefix_trans, lines_in_form, linked_in_turn, linked_through, reqs_later, reqs_same,
+    in_form, lemma_linked_in_turn, lemma_linked_more, lemma_linking_teaches_none,
+    lemma_linked_none, lemma_links_later, lemma_prefix_trans, lines_in_form, linked_in_turn,
+    linked_through, reqs_later, reqs_same,
 };
 #[cfg(verus_keep_ghost)]
 pub use requests::{step_graph_links, lemma_step_graph_links, line, run_matches_log_inputs, ReqLine};
@@ -179,8 +180,8 @@ pub use valued::{AuxValueKind, ValueHolder};
 use valued::RequestAuxiliaryInputs;
 #[cfg(verus_keep_ghost)]
 pub use valued::{
-    lemma_names_none, lemma_link_kinds, lemma_plain_token_ids_none, names_one, names_say,
-    one_named, plain_token_ids, value_edges_ok,
+    lemma_names_none, lemma_link_kinds, lemma_plain_token, lemma_plain_token_ids_none, names_one,
+    names_say, one_named, plain_token_ids, value_edges_ok,
 };
 #[cfg(verus_keep_ghost)]
 pub(crate) use valued::*;

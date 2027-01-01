@@ -34,7 +34,7 @@ pub open spec fn point_in_value(h: Here, o: int, len: u64, pt: Point) -> bool {
     &&& pt.len() >= 3 && 0 <= pt[0] < h.n() && 0 <= pt[2] < len
     &&& match h.k.outputs[o].source {
         Operand::Input(p) => 0 <= pt[1] < member_count(h.m, h.args, h.k.inputs[p as int], pt[0]),
-        Operand::Body(_) | Operand::Carry { .. } => pt[1] == 0,
+        Operand::Body(_) | Operand::Carry { .. } | Operand::Extended { .. } => pt[1] == 0,
     }
 }
 
@@ -44,7 +44,7 @@ pub open spec fn source_len(k: KernelContract, l: UnitLens, o: int) -> u64 {
     match k.outputs[o].source {
         Operand::Input(p) => l.ports[p as int],
         Operand::Body(b) => l.body[b as int],
-        Operand::Carry { .. } => l.outs[o],
+        Operand::Carry { .. } | Operand::Extended { .. } => l.outs[o],
     }
 }
 
@@ -178,7 +178,7 @@ proof fn lemma_source_len(h: Here, t: LensData, f: FrameData, x: UnitParts, l: U
         Operand::Body(b) => {
             assert(h.b.body_nodes[b as int] == outs[o]);
         },
-        Operand::Carry { .. } => {},
+        Operand::Carry { .. } | Operand::Extended { .. } => {},
     }
 }
 
@@ -189,7 +189,7 @@ proof fn lemma_as_many(h: Here, o: int, i: int)
     ensures
         member_count(h.m, h.args, h.out(o), i) == match h.k.outputs[o].source {
             Operand::Input(p) => member_count(h.m, h.args, h.k.inputs[p as int], i),
-            Operand::Body(_) | Operand::Carry { .. } => 1,
+            Operand::Body(_) | Operand::Carry { .. } | Operand::Extended { .. } => 1,
         },
 {
     lemma_no_pin();

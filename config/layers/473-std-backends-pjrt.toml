@@ -1,0 +1,14 @@
+# std/backends/pjrt (coral-backend-pjrt): the driver of std/backends/compiled-driver over the PJRT binding, checked over what the binding's calls promise.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/pjrt"
+dir = "std/backends/pjrt"
+report_unused = false
+may_depend_on = [
+  "std/backends/compiled-driver",
+  "std/backends/compiled-model",
+  "std/drivers/pjrt",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

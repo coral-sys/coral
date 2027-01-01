@@ -22,6 +22,8 @@ include = [
   "std/kernels/h100/src/declared.rs",
   "std/kernels/mi210-declarations/src/**",
   "std/kernels/mi210/src/declared.rs",
+  "std/kernels/tpu-declarations/src/**",
+  "std/kernels/tpu/src/declared.rs",
 ]
 paths = [
   "crate::binary::constant", "crate::binary::place", "crate::binary::scaled_at", "crate::contract_entry", "crate::contract_form", "crate::data", "crate::plan_numbers", "crate::kernel", "crate::origin", "crate::text_read", "crate::*",

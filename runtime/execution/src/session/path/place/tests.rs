@@ -222,6 +222,33 @@ fn a_buffer_whose_words_an_entry_fact_reads_is_kept() {
     }
 }
 
+/// **What every plan has under one number lasts, also where no fact names it.** Buffer 1 is such a
+/// one: a place that a program takes for good and gives back, and of which nothing is said. If it
+/// were a record's own, plan 1's larger allocation would come to lie where plan 0 has it.
+#[test]
+fn a_buffer_that_every_plan_has_lasts_without_a_fact() {
+    let (homes, of) = placed(vec![
+        plan(vec![stores(0, &[])], &[(1, 100), (1, 8)]),
+        plan(vec![], &[(1, 100), (1, 8), (1, 900)]),
+    ]);
+    assert_eq!(
+        (homes, of),
+        (
+            vec![(1, 100), (1, 8), (1, 900)],
+            vec![vec![0, 1], vec![0, 1, 2]]
+        )
+    );
+    // A plan without it says that it is a record's own.
+    let (homes, of) = placed(vec![
+        plan(vec![stores(0, &[])], &[(1, 100), (1, 8)]),
+        plan(vec![], &[(1, 100), (1, 900)]),
+    ]);
+    assert_eq!(
+        (homes, of),
+        (vec![(1, 100), (1, 900)], vec![vec![0, 1], vec![0, 1]])
+    );
+}
+
 /// Control: the check refuses a placement that puts together what must be apart.
 #[test]
 fn another_plans_own_allocation_in_a_kept_home_is_refused() {

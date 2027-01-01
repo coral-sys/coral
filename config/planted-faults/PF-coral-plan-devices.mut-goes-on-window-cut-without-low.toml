@@ -1,0 +1,8 @@
+# Control: the cut port has as many members as if the window began at the first position. Verus refuses the lemma that says how many members it has.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-cut-without-low"]
+site = "plan/devices/src/declared/goes_on_read.rs::Step::lemma_had_at"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-cut-without-low".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "had_of"
+replace = '''None => and_low(and_before(number(0), x, 3), x, -1),'''
+with = '''None => and_before(number(0), x, 3),'''

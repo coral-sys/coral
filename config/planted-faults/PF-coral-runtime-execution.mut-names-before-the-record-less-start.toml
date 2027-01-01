@@ -1,0 +1,8 @@
+# Control: the sum that ends a port with the positions from before the record takes the request's first token away instead of adding it; the start would take a port whose members are not the request's.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-before-the-record-less-start"]
+site = "runtime/execution/src/session/names/words.rs::check_cut_over"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-before-the-record-less-start".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_cut_over"
+replace = 'words: vec![(1, l0), (-1, e1), (1, s0)],'
+with = 'words: vec![(1, l0), (-1, e1), (-1, s0)],'

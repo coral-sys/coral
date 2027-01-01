@@ -456,11 +456,11 @@ fn a_list_too_long_for_the_jobs_gives_up_margin() {
         )
     };
     assert_eq!(fitted(&list(400), &c).unwrap(), c);
-    // 600 controls, one a shard at 420 s: too many. Two a shard take 20 + 100 + 2 * 170 = 460 s.
-    assert!(shard_count(&list(600), &c)
+    // 900 controls, one a shard at 420 s: too many. Two a shard take 20 + 100 + 2 * 170 = 460 s.
+    assert!(shard_count(&list(900), &c)
         .unwrap_err()
-        .contains("more than the 512 jobs"));
-    let wider = fitted(&list(600), &c).unwrap();
+        .contains("more than the 768 jobs"));
+    let wider = fitted(&list(900), &c).unwrap();
     assert_eq!(
         wider,
         ControlCosts {
@@ -468,8 +468,8 @@ fn a_list_too_long_for_the_jobs_gives_up_margin() {
             ..c.clone()
         }
     );
-    assert!(shard_count(&list(600), &wider).unwrap() <= MAX_SHARDS);
-    let e = fitted(&list(1100), &c).unwrap_err();
+    assert!(shard_count(&list(900), &wider).unwrap() <= MAX_SHARDS);
+    let e = fitted(&list(1600), &c).unwrap_err();
     assert!(
         e.contains("within the 480 s budget"),
         "refused at the largest budget, not planned past it: {e}"
@@ -601,6 +601,10 @@ fn the_committed_cost_table_parses() {
 /// (`tools/lint.sh`'s sites step refuses a feature without its file). The default row is at least
 /// every measured row, so a package not yet measured is planned as the costliest one, never as a
 /// cheap one.
+///
+/// **The day it deals for is the Sunday**, when coral-mutants.yml asks each control in a Verus run
+/// of its own: the dearest day. On the others those that may share a run do (`list --together`),
+/// which needs fewer jobs; this test reads no such list, and its red says nothing of them.
 #[test]
 fn every_planted_control_of_the_workspace_is_in_one_shard() {
     let text =
@@ -627,43 +631,70 @@ fn every_planted_control_of_the_workspace_is_in_one_shard() {
             .collect::<Vec<_>>(),
     )
     .unwrap();
-    let c = fitted(&listed, &c).unwrap();
-    let of = shard_count(&listed, &c).unwrap();
-    assert!(
-        of <= MAX_SHARDS,
-        "{of} shards: the two planted matrices run at most {MAX_SHARDS}"
-    );
+    // Too few jobs for the list is one red of several: the plan with as many shards as it needs
+    // still says where each control is.
+    let mut red: Vec<String> = Vec::new();
+    let c = fitted(&listed, &c).unwrap_or_else(|few| {
+        red.push(format!("on a Sunday, each control asked alone: {few}"));
+        ControlCosts {
+            budget: super::MOST_BUDGET,
+            ..c
+        }
+    });
+    // As many shards as the list needs, be there jobs for them or not.
+    let of = shard_count(&listed, &c).unwrap_or_else(|_| {
+        let fits = |of: &usize| shard_plan(&listed, *of, &c).unwrap().fits(&c);
+        (MAX_SHARDS..=ids.len()).find(fits).unwrap()
+    });
     let shards = shard_plan(&listed, of, &c).unwrap();
     let (plan, load) = (&shards.shard_of, &shards.load);
     let missing: Vec<&String> = ids.iter().filter(|id| !plan.contains_key(*id)).collect();
-    assert!(
-        missing.is_empty(),
-        "planted controls in no shard: {missing:?}"
+    if !missing.is_empty() {
+        red.push(format!("planted controls in no shard: {missing:?}"));
+    }
+    let mut dealt: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for piece in super::cut_pieces(&listed, &c).unwrap() {
+        for id in piece.ids {
+            *dealt.entry(id).or_default() += 1;
+        }
+    }
+    let once = ids.iter().filter(|id| dealt.get(*id) == Some(&1)).count();
+    println!(
+        "{} planted controls, {once} in exactly one of {of} shards, {MAX_SHARDS} jobs",
+        ids.len()
     );
-    assert_eq!(plan.len(), ids.len(), "every control in exactly one shard");
-    assert!(
-        shards.fits(&c),
-        "a shard of several pieces over the {} s budget: {load:?}",
-        c.budget
-    );
+    if (once, dealt.len()) != (ids.len(), ids.len()) {
+        dealt.retain(|_, n| *n != 1);
+        red.push(format!("planted controls in several shards: {dealt:?}"));
+    }
+    if !shards.fits(&c) {
+        red.push(format!(
+            "a shard of several pieces over the {} s budget: {load:?}",
+            c.budget
+        ));
+    }
     let longest = load.iter().copied().fold(0.0, f64::max);
-    assert!(
-        longest <= 540.0,
-        "a piece alone is predicted over 9 of the job's 10 minutes: {longest} s"
-    );
+    if longest > 540.0 {
+        red.push(format!(
+            "a piece alone is predicted over 9 of the job's 10 minutes: {longest} s"
+        ));
+    }
     let all: Vec<usize> = (0..of).collect();
-    assert!(shard_cover(&listed, of, &all, &c).is_ok());
+    if let Err(e) = shard_cover(&listed, of, &all, &c) {
+        red.push(format!("the jobs do not cover the controls: {e}"));
+    }
     // Each package's baseline has its shard.
     let packages: std::collections::BTreeSet<String> =
         control_packages(&listed).unwrap().into_values().collect();
-    assert_eq!(
-        shards
-            .baseline_of
-            .keys()
-            .cloned()
-            .collect::<std::collections::BTreeSet<_>>(),
-        packages
-    );
+    let baselines: std::collections::BTreeSet<String> =
+        shards.baseline_of.keys().cloned().collect();
+    if baselines != packages {
+        red.push(format!(
+            "packages with a clean verification in no shard, or none of their own: {:?}",
+            baselines.symmetric_difference(&packages)
+        ));
+    }
+    assert!(red.is_empty(), "{}", red.join("\n"));
 }
 
 /// The cost table measured from job logs: a package's slowest baseline (to its first control's

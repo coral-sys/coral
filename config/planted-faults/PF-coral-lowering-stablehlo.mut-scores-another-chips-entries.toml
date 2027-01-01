@@ -1,0 +1,8 @@
+# Control: a list may go on with entries that another chip makes. Verus refuses find_goes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-another-chips-entries"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs::find_goes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-another-chips-entries".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs"
+fn = "find_goes"
+replace = 'if x.who.nodes[at].chip != x.who.nodes[b].chip {'
+with = 'if false {'

@@ -54,6 +54,7 @@ use crate::values_case_split::check_case_split;
 use crate::values_src::*;
 use crate::values_of_group::{check_group_pieces, ends_at_group};
 use crate::values_in_window::check_window_read_pieces;
+use crate::values_in_window::old_rows::{check_old_rows_read, ends_before_step};
 use crate::same_step_kv_read_check::*;
 use crate::given_facts::check_given_facts;
 use crate::values_word_coord::*;
@@ -1196,6 +1197,9 @@ pub fn check_entry_piece(
         return None;
     }
     count_view(steps, v);
+    if ends_before_step(v, t) {
+        return Some(check_old_rows_read(d, rd, (v, t), &pieces[0], wix, steps));
+    }
     let va = slice_view(v, None);
     let r = check_piece(d, rd, (&va, t), &pieces[0], 0, wix, steps);
     proof {
@@ -1321,6 +1325,19 @@ pub fn check_pieces(
     let ghost (dd, a) = (d.den(), stores_den(*v, *t));
     proof {
         reveal(stores_den);
+    }
+    // A read through a window that ends before the step is checked by position too, in one piece.
+    if guards.len() == 0 && pieces.len() == 1 && ends_before_step(v, t) {
+        check_old_rows_read(d, rd, (v, t), &pieces[0], wix, steps)?;
+        proof {
+            assert(piece_found(dd, q as nat, c as int, a)) by {
+                reveal(entry_piece_found);
+                reveal(piece_found);
+            }
+            lemma_last_part(dd, q as nat, c as int, a);
+            lemma_parts_pieces(dd, q as nat, c as int, a);
+        }
+        return Ok(());
     }
     if guards.len() != 1 || pieces.len() != 2 || pieces[1].reindex.sig.len() != 0 {
         check_parts(d, rd, (v, t), row, wix, steps)?;

@@ -30,6 +30,7 @@ use coral_graph_rewrites::derived::derive_expansions;
 use coral_plan_units::key_plans::check_key_forms;
 use coral_graph_verifier::lens::{check_exact_lens, check_pad_slices};
 use coral_plan_units::model_match::check_model;
+use coral_plan_units::operands_within::check_operands_within;
 use coral_plan_units::static_bindings::check_static_bindings;
 use coral_plan_verifier::more_asked::AskedOfUnits;
 use coral_plan_units::value_cells::check_value_cells;
@@ -55,10 +56,11 @@ use coral_plan_verifier::formats::check_formats;
 use coral_plan_dataflow::copied_facts::check_copied_lists;
 use vstd::prelude::Ghost;
 use coral_plan_verifier::int_carry::check_entries_carried;
+use coral_plan_verifier::joints_ordered::check_joints_ordered;
 use coral_plan_verifier::only_upload::check_staged_tables;
 
 /// How many checks [`refusals`] asks of plans where nothing keeps it from asking one.
-pub const CHECKS: usize = 47;
+pub const CHECKS: usize = 49;
 
 /// Each check that refuses `d`, by its name, and how many were asked. A check whose premise another
 /// one derives is not asked where that one refuses.
@@ -111,11 +113,13 @@ pub fn refusals<L: ServedLibrary>(
             },
         );
     }
+    ask("operands within", check_operands_within(d, s));
     ask("c1", check_accesses_in_frame(d, s));
     ask(
         "conflicts",
         check_conflicts(d, &lists_of(d), &coral_plan_ir::each_part::Sequential, s),
     );
+    ask("joints ordered", check_joints_ordered(d, s));
     ask(
         "reaching sources",
         check_reaching_src(d, &lists_of(d), &Sequential, s),

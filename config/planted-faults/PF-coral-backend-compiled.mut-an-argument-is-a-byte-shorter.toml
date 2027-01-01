@@ -1,0 +1,17 @@
+# Control: An argument is said to have one byte less than it has.
+[planted_features.expect."PF-coral-backend-compiled.mut-an-argument-is-a-byte-shorter"]
+site = "std/backends/compiled/src/seam/lies.rs::lens_of"
+[[planted_features.expect."PF-coral-backend-compiled.mut-an-argument-is-a-byte-shorter".edit]]
+file = "std/backends/compiled/src/seam/lies.rs"
+fn = "lens_of"
+replace = '''
+        r.push(bytes(&takes[r.len()].array));
+'''
+with = '''
+        r.push(
+            match bytes(&takes[r.len()].array) {
+                Some(n) if n > 0 => Some(n - 1),
+                other => other,
+            },
+        );
+'''

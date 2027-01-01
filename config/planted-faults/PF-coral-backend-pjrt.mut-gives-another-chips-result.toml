@@ -1,0 +1,8 @@
+# Control: The driver gives the result of one chip as that of the next.
+[planted_features.expect."PF-coral-backend-pjrt.mut-gives-another-chips-result"]
+site = "std/backends/pjrt/src/objects/checks.rs::results_of"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-gives-another-chips-result".edit]]
+file = "std/backends/pjrt/src/objects/checks.rs"
+fn = "results_of"
+replace = 'own_results::<L>(own.buffers, client, chip, chips[chip], gives)'
+with = 'own_results::<L>(own.buffers, client, (chip + 1) % chips.len(), chips[chip], gives)'

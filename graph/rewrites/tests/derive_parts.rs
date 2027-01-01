@@ -3,6 +3,7 @@
 //! its cause or feature. (These run the exec code only, so a control may break `admissible_data`,
 //! which the verified caller checks first.)
 use coral_graph_ir::data::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derive_parts::*;
 use coral_graph_rewrites::derived::*;
 use coral_graph_ir::ids::*;
@@ -178,7 +179,7 @@ fn partitioned_relu_gives_combine_parts_and_slices() {
     let (ns, t) = derive_expansions(&g, &cert, &mut 0).expect("accepted");
     // The relu's expansion: the combine (op 6) at sub 0 reading subs 1 and 2, then the parts (ops
     // 4, 5).
-    let r = &ns.expansions[3].subs;
+    let r = &whole(&ns.expansions[3].subs);
     assert_eq!(r.len(), 3);
     let comb = r[0].as_ref().unwrap();
     assert_eq!(comb.op, 6);
@@ -193,34 +194,37 @@ fn partitioned_relu_gives_combine_parts_and_slices() {
         (r[1].as_ref().unwrap().op, r[2].as_ref().unwrap().op),
         (4, 5)
     );
-    assert_eq!(t.expansion_lens[3].subs, vec![4, 2, 2]);
+    assert_eq!(whole(&t.expansion_lens[3].subs), vec![4, 2, 2]);
     // Each part reads its slice of `s` (slice ops 7 and 8 at subs 8 and 9 of `s`'s base), half of
     // `s`'s length.
     for (k, part) in r.iter().enumerate().skip(1) {
         let src = &part.as_ref().unwrap().inputs[0].source;
         assert_eq!((src.base, src.sub), (NodeIx(1), 7 + k as u64));
-        let sl = ns.expansions[1].subs[src.sub as usize]
-            .as_ref()
-            .expect("slice node listed");
+        let row = whole(&ns.expansions[1].subs);
+        let sl = row[src.sub as usize].as_ref().expect("slice node listed");
         assert_eq!(sl.op, 6 + k as u64);
-        assert_eq!(t.expansion_lens[1].subs[src.sub as usize], 2);
+        assert_eq!(whole(&t.expansion_lens[1].subs)[src.sub as usize], 2);
     }
     // No consumer reads slice ops 0..7 of `s`: those subs are empty, at `s`'s length.
-    assert!(ns.expansions[1].subs[1..8].iter().all(|x| x.is_none()));
+    assert!(whole(&ns.expansions[1].subs)[1..8]
+        .iter()
+        .all(|x| x.is_none()));
     assert_eq!(ns.expansions[1].subs.len(), 10);
+    // Of these ten places three have a node, and no more are kept.
+    assert_eq!(ns.expansions[1].subs.kept_len(), 3);
 }
 
 #[test]
 fn law_rewritten_relu_gives_the_law_nodes() {
     let (g, cert) = law_graph();
     let (ns, t) = derive_expansions(&g, &cert, &mut 0).expect("accepted");
-    let r = &ns.expansions[3].subs;
+    let r = &whole(&ns.expansions[3].subs);
     assert_eq!(r.len(), 2);
     assert_eq!(
         (r[0].as_ref().unwrap().op, r[1].as_ref().unwrap().op),
         (11, 12)
     );
-    assert_eq!(t.expansion_lens[3].subs, vec![4, 9]);
+    assert_eq!(whole(&t.expansion_lens[3].subs), vec![4, 9]);
 }
 
 /// The split relu reads `s` in slices, and a law that adds 100 nodes replaces `s`: the slices come
@@ -277,7 +281,10 @@ fn slices_of_a_law_s_result_follow_its_nodes() {
     let (ns, t) = derive_expansions(&g, &cert, &mut 0).expect("accepted");
     // Subs 0 to 100 are the law's; slice ops 7 and 8 are subs 101 + 7 and 101 + 8, half of `s`'s
     // length each.
-    let (s, l) = (&ns.expansions[1].subs, &t.expansion_lens[1].subs);
+    let (s, l) = (
+        &whole(&ns.expansions[1].subs),
+        &whole(&t.expansion_lens[1].subs),
+    );
     assert_eq!((s.len(), l.len()), (110, 110));
     assert!(
         s[1..=100].iter().all(|x| x.as_ref().unwrap().op == 12)
@@ -296,7 +303,10 @@ fn slices_of_a_law_s_result_follow_its_nodes() {
             (7 + k as u64, NodeIx(1), 0, 2)
         );
         assert_eq!(
-            ns.expansions[3].subs[1 + k].as_ref().unwrap().inputs[0]
+            whole(&ns.expansions[3].subs)[1 + k]
+                .as_ref()
+                .unwrap()
+                .inputs[0]
                 .source
                 .sub,
             108 + k as u64
@@ -565,4 +575,9 @@ fn law_cost_per_node_does_not_follow_the_table() {
         per_node.push(steps / n);
     }
     assert!(per_node.iter().all(|&p| p <= per_node[0] + 1));
+}
+
+/// Every place of a table's row, those where nothing is kept too.
+fn whole<T: Clone>(row: &Places<T>) -> Vec<T> {
+    (0..row.len()).filter_map(|i| row.get(i).cloned()).collect()
 }

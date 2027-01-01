@@ -1,0 +1,8 @@
+# Control: The plugin's library is held against the pin of the manifests.
+[planted_features.expect."PF-coral-device-tpu.mut-files-runtime-other-pin"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::check"
+[[planted_features.expect."PF-coral-device-tpu.mut-files-runtime-other-pin".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::check"
+replace = '"TPU runtime", &self.pins.runtime)?'
+with = '"TPU runtime", &self.pins.kernel_manifests)?'

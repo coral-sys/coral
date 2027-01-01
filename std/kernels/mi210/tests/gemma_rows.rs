@@ -100,7 +100,7 @@ impl Small {
                 out.push(format!("{name}{}", words.collect::<String>()));
                 node.args.iter().for_each(|a| self.value(a, out));
             }
-            OperandWire::Carry { .. } => panic!("{of:?}"),
+            OperandWire::Carry { .. } | OperandWire::Extended { .. } => panic!("{of:?}"),
         }
     }
 

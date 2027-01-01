@@ -1,0 +1,8 @@
+# Control: Two buffers of one allocation count as apart.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-apart-by-the-buffer"]
+site = "std/backends/compiled-fit/src/apart.rs::check_apart"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-apart-by-the-buffer".edit]]
+file = "std/backends/compiled-fit/src/apart.rs"
+fn = "check_apart"
+replace = 'f.buffers[p.buffer as usize].alloc != f.buffers[o.buffer as usize].alloc'
+with = 'p.buffer != o.buffer'

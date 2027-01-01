@@ -1,0 +1,8 @@
+# Control: a request's only row has a seat among the groups.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-seat-single-among-the-groups"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::find_step_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-seat-single-among-the-groups".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "find_step_word"
+replace = 'groups as i64 + at.1 as i64'
+with = 'at.1 as i64'

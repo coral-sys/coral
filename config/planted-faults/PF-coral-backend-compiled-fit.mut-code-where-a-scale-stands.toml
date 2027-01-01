@@ -1,0 +1,8 @@
+# Control: An array of FP8 codes is taken where the contract has the scales of blocks.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-code-where-a-scale-stands"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-code-where-a-scale-stands".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = 'k == 0 && same_text(id, "coral/fp8-e4m3-blk")'
+with = 'same_text(id, "coral/fp8-e4m3-blk")'

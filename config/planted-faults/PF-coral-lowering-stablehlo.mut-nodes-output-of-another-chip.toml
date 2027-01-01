@@ -1,0 +1,8 @@
+# Control: a result takes a value that one other chip has, though no note says that every chip has it. Verus refuses that the chip has the node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-output-of-another-chip"]
+site = "std/lowerings/stablehlo/src/checked/outputs.rs::check_held"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-output-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs.rs"
+fn = "check_held"
+replace = 'if seen.chip != chip && !everywhere {'
+with = 'if seen.chip >= f.module().chips && !everywhere {'

@@ -4,7 +4,7 @@
 #   assumption process-end: `end_at_once` ends the process and runs no exit code (it names the two binaries and the watch that end so).
 #   assumption code-pin: `PinnedTuner::open` loads a vendor's reviewed tuner plugin, `live_communicators` calls its symbol,
 #     `plugin_function` hands on the address of another (it names the two callers, `sums_from` of the NCCL and the RCCL binding), and
-#     `PinnedLibrary::function_address` hands out a loaded function's address, to these two alone;
+#     `PinnedLibrary::function_address` hands out a loaded function's address, to these two and to the PJRT binding, for `GetPjrtApi`;
 #     `CudaClosure::require_pinned` loads the CUDA runtime and the driver, and `CudaClosure::require_with_untested_driver` the same on a driver that is on no list.
 #   assumption graph-edges: the driver's edge read, called by the SIMT capture read-back only (Gpu::capture).
 #   assumption cuda-tensormap-encode: the driver's tensor map encoder, called by the CUDA driver's VendorMaps alone.

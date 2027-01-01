@@ -25,7 +25,7 @@ use vstd::prelude::*;
 verus! {
 
 /// The element at `first_max` is a largest one, and the first of them.
-proof fn lemma_first_max_top(l: Seq<real>, n: nat)
+pub(super) proof fn lemma_first_max_top(l: Seq<real>, n: nat)
     requires
         1 <= n <= l.len(),
     ensures
@@ -54,7 +54,7 @@ proof fn lemma_none_below(n: nat, w: spec_fn(int) -> real, p: spec_fn(int) -> bo
 }
 
 /// The weight of a set is not negative, and is at least that of any of its members.
-proof fn lemma_mass_has(n: nat, w: spec_fn(int) -> real, p: spec_fn(int) -> bool, t: int)
+pub(super) proof fn lemma_mass_has(n: nat, w: spec_fn(int) -> real, p: spec_fn(int) -> bool, t: int)
     requires
         forall|u: int| 0 <= u < n ==> #[trigger] w(u) >= 0real,
     ensures
@@ -70,7 +70,7 @@ proof fn lemma_mass_has(n: nat, w: spec_fn(int) -> real, p: spec_fn(int) -> bool
 
 /// An f32 setting is never negative. One whose bits are at most those of 1 is at most 1, and a
 /// positive finite one is above 0.
-proof fn lemma_f32_value(b: nat)
+pub(super) proof fn lemma_f32_value(b: nat)
     ensures
         f32_value(b) >= 0real,
         b <= 0x3f80_0000 ==> f32_value(b) <= 1real,

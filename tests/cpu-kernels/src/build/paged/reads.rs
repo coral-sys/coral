@@ -155,6 +155,14 @@ pub(crate) fn block_read(
         LENS if slid => WHOLE,
         other => other,
     };
+    // Behind all other buffers the arrays that hold the turned numbers alone, of the rows and of
+    // the closed blocks, or the scales of the index's entries.
+    let ends = u64::from(ins.iter().any(|i| matches!(i, ReadInput::Ends { .. })));
+    let alone = [
+        BufferIxWire(closed.0 + ends),
+        BufferIxWire(closed.0 + ends + 1),
+    ];
+    let mut turned = 0;
     let mut counted = None;
     for (input, source) in ins.iter().zip(&op.inputs) {
         match input {
@@ -190,12 +198,17 @@ pub(crate) fn block_read(
                 ));
             }
             ReadInput::Kept { len, place: at } => {
-                let pool = Pages::for_requests(need, *len, longest_of_blocks())?;
+                let mut pool = Pages::for_requests(need, *len, longest_of_blocks())?;
+                if at.alone {
+                    pool.page_bytes = at.stride * pool.page_rows;
+                    turned = turned.max(1);
+                }
+                let its = |b: BufferIxWire| if at.alone && b == KV { alone[0] } else { b };
                 let codec = number(need, at.format)?;
                 if at.end(pool.page_rows, *len) > pool.page_bytes {
                     return Err("a page is too small for the rows that the kernel reads");
                 }
-                let (view, members) = if slid {
+                let (mut view, members) = if slid {
                     let members = from_low(1, REQUEST, linear(1, vec![(1, ROW)]));
                     (slid_view(&pool, *at, window, live, codec), members)
                 } else {
@@ -205,6 +218,7 @@ pub(crate) fn block_read(
                         read_view(&pool, *at, live_rows(), of_param(0, 1, live), guards, codec);
                     (view, up_to_row(1, vec![]))
                 };
+                view_to(&mut view, &its);
                 let pin = Some(request_pin(live));
                 ports.push(PortWire {
                     view: reading(view),
@@ -217,14 +231,10 @@ pub(crate) fn block_read(
                     linear(-1, vec![(-1, POSITION)]),
                     vec![(1, i32_at(LENS, linear(0, vec![(1, REQUEST)])))],
                 );
-                reads.push(read_view(
-                    &pool,
-                    *at,
-                    whole(p.rows),
-                    whole(p.requests),
-                    vec![below],
-                    codec,
-                ));
+                let (rows, requests) = (whole(p.rows), whole(p.requests));
+                let mut read = read_view(&pool, *at, rows, requests, vec![below], codec);
+                view_to(&mut read, &its);
+                reads.push(read);
                 targets.push(TargetWire {
                     node: node(source),
                     group: plain(linear(0, vec![(1, REQUEST)])),
@@ -235,7 +245,7 @@ pub(crate) fn block_read(
                     element: plain(linear(0, vec![(1, NUMBER)])),
                     pin: Some(request_pin(live)),
                 });
-                inputs.push((KV, at.base, 2, *len, None));
+                inputs.push((its(KV), at.base, 2, *len, None));
             }
             ReadInput::Ends { len, place, block } => {
                 if counted.replace(*block).is_some_and(|other| other != *block) {
@@ -247,10 +257,24 @@ pub(crate) fn block_read(
                 let of = ends_in(*len)?;
                 let codec = number(need, place.format)?;
                 // One row a block, in a page of as many blocks as its places make.
-                let packed = Pages {
+                let mut packed = Pages {
                     page_rows: of.page_rows / block,
                     longest: of.longest / block,
                     ..of
+                };
+                // The turned numbers of entries stand behind those of the window's rows. The
+                // index's entries have none, and a kernel that reads them reads no window.
+                let of_own = usize::from(place.format == Format::Bf16);
+                if place.alone {
+                    packed.page_bytes = place.stride * packed.page_rows;
+                    turned = turned.max(1 + of_own);
+                }
+                let to = |b: BufferIxWire| {
+                    if place.alone && b == KV {
+                        alone[of_own]
+                    } else {
+                        to(b)
+                    }
                 };
                 if place.end(packed.page_rows, *len) > packed.page_bytes {
                     return Err("a page is too small for the rows that the kernel reads");
@@ -342,7 +366,9 @@ pub(crate) fn block_read(
     }
     // Every fact and every read of the count is of the lengths and starts, and of the table of the
     // store whose rows it counts.
+    let by_host = counted.filter(|_| stored::ask(|s| s.host_counts) == Some(true));
     let mut front = counted
+        .filter(|_| by_host.is_none())
         .map(|block| count_closed(need, &ends_in(1)?, live, closed, block))
         .transpose()?;
     if let Some(event) = &mut front {
@@ -360,6 +386,31 @@ pub(crate) fn block_read(
         facts_to(&mut own, &to)?;
         int_pre.extend(own);
     }
+    if let Some(block) = by_host {
+        let mut own: Vec<_> = closed_facts(&ends_in(1)?, live, closed, block).into();
+        facts_to(&mut own, &to)?;
+        int_pre.extend(own);
+    }
+    // The host's columns of what a row reads of before the step, behind all other buffers.
+    let next = closed.0 + ends + turned as u64;
+    let mut columns = vec![];
+    if stored::ask(|s| s.host_counts) == Some(true) {
+        if slid && ins.iter().any(|i| matches!(i, ReadInput::Kept { .. })) {
+            let had = BufferIxWire(next);
+            int_pre.extend(had_facts(&p, live, had));
+            reads.push(table_view(had, p.rows, Format::U32, u32));
+            columns.push((if window == 8 { "had_8" } else { "had_128" }, 4 * p.rows));
+        }
+        if let Some(block) = by_host {
+            let before = BufferIxWire(next + columns.len() as u64);
+            let lens = if slid { WHOLE } else { LENS };
+            int_pre.extend(before_facts(live, lens, before, block));
+            reads.push(table_view(before, p.requests, Format::U32, u32));
+            let name = if block == 4 { "before_4" } else { "before_128" };
+            columns.push((name, 4 * p.requests));
+        }
+    }
+    let front_is_none = front.is_none();
     let event = EventWire {
         launches: vec![launch(need, code, p.rows, args)],
         preds: if front.is_some() { vec![0] } else { vec![] },
@@ -415,7 +466,15 @@ pub(crate) fn block_read(
             ("table_2", Some(4 * table_requests() * p.entries())),
         ]);
     }
-    if counted.is_none() {
+    // The host's column of the counts, one for each size of a block.
+    buffers.extend(by_host.map(|block| {
+        let name = if block == 4 { "closed_4" } else { "closed_128" };
+        (name, Some(4 * p.rows))
+    }));
+    if front_is_none {
+        let of_turned = ["turned", "turned_of_blocks"].into_iter().take(turned);
+        buffers.extend(of_turned.map(|role| (role, None)));
+        buffers.extend(columns.into_iter().map(|(role, bytes)| (role, Some(bytes))));
         let built = BuiltWire {
             origin: None,
             contract,

@@ -19,7 +19,7 @@ use coral_spec::model::eval::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::*;
 #[cfg(verus_keep_ghost)]
-use crate::contracts::takes_no_carry;
+use crate::contracts::takes_no_other_item;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::View;
 #[cfg(verus_keep_ghost)]
@@ -226,7 +226,7 @@ pub open spec fn one_item(k: KernelContract, b: Binding, nl: spec_fn(GraphNodeId
         )
     &&& forall|p: int| 0 <= p < k.inputs.len() ==> #[trigger] boxed_port(k, b, nl, p)
     &&& forall|o: int| 0 <= o < k.outputs.len() ==> #[trigger] boxed_out(k, b, nl, o)
-    &&& ports_used(k) && takes_no_carry(k)
+    &&& ports_used(k) && takes_no_other_item(k)
 }
 
 /// Port `p` of a one-item unit.
@@ -445,7 +445,7 @@ proof fn lemma_unit_counts_defined(
     )) is Some by {
         lemma_out_at(k, b, nl, o);
     }
-    assert(takes_no_carry(k)) by {
+    assert(takes_no_other_item(k)) by {
         reveal(one_item);
     }
 }
@@ -607,7 +607,7 @@ proof fn lemma_unit_out_ids(
             assert(member_count(x.m, x.args, k.inputs[p as int], 0) == 1);
             assert(member_id(x.m, x.args, x.names, b.inputs[p as int], 0, 0) is Some);
         },
-        Operand::Carry { .. } => {},
+        Operand::Carry { .. } | Operand::Extended { .. } => {},
     }
 }
 
@@ -898,6 +898,7 @@ pub proof fn lemma_unit_count_words(
     ensures
         unit_index_words(m, args, k, b) == ISet::<Addr>::empty(),
 {
+    reveal(operand_words);
     reveal(boxed_out);
     reveal(one_item);
     assert forall|p: int| 0 <= p < k.inputs.len() implies (#[trigger] k.inputs[p]).pin.get() is None

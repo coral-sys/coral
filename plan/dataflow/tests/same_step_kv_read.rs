@@ -34,6 +34,8 @@ use coral_spec::model::value::WordKindData;
 
 #[path = "same_step_kv_read/cards.rs"]
 mod cards;
+#[path = "same_step_kv_read/old_rows.rs"]
+mod old_rows;
 #[path = "same_step_kv_read/other_tables.rs"]
 mod other_tables;
 
@@ -1249,6 +1251,50 @@ fn the_most_members_of_a_group_do_not_pass_for_its_length() {
         let p = &mut d.plans[0];
         p.units[1].int_srcs[0].srcs.insert(3, SrcData::Entry(12));
         p.entry.push(most);
+        assert_eq!(check(&d), failed(CAUSE_LINK_UNSHOWN));
+    }
+}
+
+/// The contracts of a step with pictures also say that a row which sees past itself has the end of
+/// the next one. One half of that has the form in which the lengths are said, by the end of another
+/// row in their place, and may stand in front of all others.
+#[test]
+fn the_end_of_the_next_row_does_not_pass_for_a_length() {
+    for g in BOTH {
+        let mut d = grouped(g);
+        let next = of_rows(aff(lin(0, vec![]), vec![(1, high_at(1)), (-1, high_at(0))]));
+        d.contracts[1].events[0].int_pre.insert(0, next.clone());
+        let p = &mut d.plans[0];
+        p.units[1].int_srcs[0].srcs.insert(0, SrcData::Entry(12));
+        p.entry.push(next);
+        assert_eq!(check(&d), failed(CAUSE_LINK_UNSHOWN));
+    }
+}
+
+/// A unit that reads two stores by groups says of each that a group ends within the request's
+/// length, with one table of the groups' ends for both. The other store's fact is as right as the
+/// port's own, and may stand in front of it.
+#[test]
+fn the_lengths_of_another_store_do_not_pass_for_the_ports_own() {
+    for g in BOTH {
+        let mut d = grouped(g);
+        let mut other = of_rows(aff(lin(0, vec![]), vec![(1, len_at(1)), (-1, high_at(0))]));
+        let AssertData::AllHold {
+            guards, conclusion, ..
+        } = &mut other
+        else {
+            unreachable!("a plain fact")
+        };
+        let tables = guards.iter_mut().chain([conclusion]);
+        for (_, w) in tables.flat_map(|a| &mut a.words) {
+            if w.buffer != BufferIx(HIGH) {
+                w.index.constant += 4;
+            }
+        }
+        d.contracts[1].events[0].int_pre.insert(0, other.clone());
+        let p = &mut d.plans[0];
+        p.units[1].int_srcs[0].srcs.insert(0, SrcData::Entry(12));
+        p.entry.push(other);
         assert_eq!(check(&d), failed(CAUSE_LINK_UNSHOWN));
     }
 }

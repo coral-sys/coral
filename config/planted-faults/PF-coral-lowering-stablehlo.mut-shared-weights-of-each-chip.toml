@@ -1,0 +1,8 @@
+# Control: each chip may weigh the experts by weights of its own. Verus refuses weighed_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-weights-of-each-chip"]
+site = "std/lowerings/stablehlo/src/checked/routed/shared.rs::weighed_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-weights-of-each-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/routed/shared.rs"
+fn = "weighed_by"
+replace = 'if !is_everywhere(x, j) {'
+with = 'if false {'

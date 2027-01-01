@@ -1,0 +1,8 @@
+# Control: the scores may speak of more requests than the tables have. Verus refuses lemma_row_in_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-more-texts-than-lists"]
+site = "std/lowerings/stablehlo/src/checked/scores_behind.rs::lemma_row_in_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-more-texts-than-lists".edit]]
+file = "std/lowerings/stablehlo/src/checked/scores_behind.rs"
+fn = "is_behind"
+replace = 't.requests == x.z.texts && '
+with = ''

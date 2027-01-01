@@ -46,9 +46,16 @@
 # and passes), and a second trait anywhere in the workspace with its name. An allow entry keeps out only the contract finding, never the E0046 one.
 # One file is judged by the promise and not by the place: the server's loop, plain Rust, which drives a session through coral-runtime-executor's `Controller`,
 # a trait that promises nothing (serving-driver.toml). No other file of server/ is let out.
+# So are four files with the plain help of the compiled device, of the TPU's driver and of its opening (plain-help.toml).
 [ast.rules.ghost-trait-impls]
 kind = "ghost_trait_impl"
-exclude = ["server/worker/src/step_loop.rs"]
+exclude = [
+  "server/worker/src/step_loop.rs",
+  "std/backends/compiled/src/own/watch.rs",
+  "std/backends/compiled/src/seam/stopped/texts.rs",
+  "std/backends/pjrt/src/plain.rs",
+  "std/devices/tpu-vendor/src/lib.rs",
+]
 contracts = true
 verus_traits = true
 allow = [

@@ -1,0 +1,8 @@
+# Control: The check takes a storing kernel that is on no list for a believed one. Verus refuses check_known.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-unlisted-store-taken"]
+site = "std/lowerings/stablehlo/src/checked/pool/itself.rs::check_known"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-unlisted-store-taken".edit]]
+file = "std/lowerings/stablehlo/src/checked/pool/itself.rs"
+fn = "check_known"
+replace = 'if listed_attention(call) {'
+with = 'if true {'

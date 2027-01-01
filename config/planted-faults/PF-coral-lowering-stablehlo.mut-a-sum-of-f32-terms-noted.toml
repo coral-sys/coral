@@ -1,0 +1,8 @@
+# Control: A sum whose last term came in as f32 is noted, of which nobody knows that it holds no integer. Verus refuses add.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-sum-of-f32-terms-noted"]
+site = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs::add"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-sum-of-f32-terms-noted".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs"
+fn = "add"
+replace = 'summed = narrow;'
+with = 'summed = true;'

@@ -1,0 +1,8 @@
+# Control: the shares are not multiplied by the factor. Verus refuses shares_of_scores.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-factor-left-out"]
+site = "std/lowerings/stablehlo/src/emit/experts/routed.rs::shares_of_scores"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-factor-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/routed.rs"
+fn = "shares_of_scores"
+replace = 'b.binary(BinaryOperation::Multiply, shares, factor)'
+with = 'Ok(shares)'

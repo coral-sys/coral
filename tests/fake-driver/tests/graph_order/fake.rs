@@ -209,7 +209,7 @@ fn boot_in(dir: &Path, more: &[String]) -> Result<i32, String> {
         ("--rccl", "collective/librccl.so.1"),
         ("--tuner", "collective/coral_tuner.so"),
     ];
-    let several = CARD.config.world.gpus > 1;
+    let several = CARD.config.world.devices > 1;
     for (name, path) in of_all
         .into_iter()
         .chain(of_several.into_iter().filter(|_| several))

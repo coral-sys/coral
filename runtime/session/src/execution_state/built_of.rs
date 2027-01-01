@@ -262,6 +262,11 @@ pub closed spec fn startup_right<
         v.raw(),
     ) && <L::Stores as StoreList>::all_kept(v.raw(), v.keys().parts)
     &&& R::links(rule.words()).feed is None ==> no_last_picks(v.raw())
+    &&& coral_runtime_execution::session::startup::fed_token::fed_token_ok(
+        v.pe().codecs,
+        v.d(),
+        R::links(rule.words()),
+    )
     &&& R::links(rule.words()).across != R::links(rule.words()).input_edge
         ==> states_named_by_rows::<L::Kinds>(v.raw())
     &&& picks_followed(v.raw(), v.keys().parts)
@@ -547,7 +552,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
     pub closed spec fn run_holds(self, w: Served) -> bool {
         &&& path_holds(self.path, w.d, w.r)
         &&& self.emitted_right(w) && self.outputs_right(w) && self.delivery_right(w)
-            && self.requests_right(w)
+            && self.requests_right(w) && learned_right(self.handle.steps(), w, self.links())
         &&& records_held(w) && self.names_right(w) && self.tables_kept(w) && self.slots_right(w)
             && self.sources_right(w)
     }

@@ -1,0 +1,8 @@
+# Control: An array that begins where the range does but is longer is taken for the array of the range.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-longer-array-is-the-whole"]
+site = "std/backends/compiled/src/seam/memory/launch/taking.rs::RangeContents::no_source"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-longer-array-is-the-whole".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/taking.rs"
+fn = "no_source"
+replace = 'own.at != span.at || own.len != span.len'
+with = 'own.at != span.at'

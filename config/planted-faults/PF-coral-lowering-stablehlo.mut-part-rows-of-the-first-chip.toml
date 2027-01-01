@@ -1,0 +1,8 @@
+# Control: The check holds the first chip's words against every chip's node. Verus refuses check_in_part.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-rows-of-the-first-chip"]
+site = "std/lowerings/stablehlo/src/checked/in_part.rs::check_in_part"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-rows-of-the-first-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/in_part.rs"
+fn = "check_in_part"
+replace = '[places, entries, width, first]'
+with = '[places, entries, width, 0]'

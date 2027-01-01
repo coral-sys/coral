@@ -1,0 +1,8 @@
+# Control: The contract writes a new result under a condition: the live rows alone.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-written-if"]
+site = "std/backends/compiled-fit/src/cover.rs::run_of"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-written-if".edit]]
+file = "std/backends/compiled-fit/src/cover.rs"
+fn = "run_of"
+replace = 'if !view.guards.is_empty() || view.rank != view.bounds.len() as u64'
+with = 'if view.rank != view.bounds.len() as u64'

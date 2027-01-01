@@ -1,0 +1,8 @@
+# Control: what is kept behind the first entries has the number of the place before it. Places::push must not verify.
+[planted_features.expect."PF-coral-graph-rewrites.mut-places-slice-at-another"]
+site = "graph/rewrites/src/places.rs::Places::push"
+[[planted_features.expect."PF-coral-graph-rewrites.mut-places-slice-at-another".edit]]
+file = "graph/rewrites/src/places.rs"
+fn = "Places::push"
+replace = 'far.push((len, x));'
+with = 'far.push((if len > 0 { len - 1 } else { 0 }, x));'

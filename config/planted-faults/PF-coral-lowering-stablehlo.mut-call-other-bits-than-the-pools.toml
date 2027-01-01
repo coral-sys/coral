@@ -1,0 +1,8 @@
+# Control: The kernel is handed an array of the pool's own type with other integers in it. Verus refuses attend_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-other-bits-than-the-pools"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::attend_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-other-bits-than-the-pools".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "attend_by"
+replace = 'let pool = b.reshape(over.pool, &[pages, page, 1, 2, dim])?;'
+with = 'let pool = b.reshape(over.pool, &[pages, page, 1, 2, dim])?; let pool = b.binary(BinaryOperation::Add, pool, pool)?;'

@@ -439,22 +439,33 @@ fn counts_lengths_and_outputs_are_cited() {
         verdict(&deployment(k)),
         refused(cites_unread(), Some(3), None)
     );
-    // The term of an operand that reads the item before it loads an unread buffer.
-    let mut k = base();
-    let args = vec![OperandData::Carry {
+    // The term of an operand that reads the item before it, or the count or the last item of one
+    // that reads several, loads an unread buffer.
+    let carry = OperandData::Carry {
         init: 0,
         body: 0,
         cont: word_term(2),
-    }];
-    k.body = vec![BodyNodeData {
-        op: 0,
-        args,
-        len: aff(1),
-    }];
-    assert_eq!(
-        verdict(&deployment(k)),
-        refused(cites_unread(), Some(2), None)
-    );
+    };
+    let extended = |count, last| OperandData::Extended {
+        init: 0,
+        body: 0,
+        count,
+        own: OwnItemsData { last, every: 1 },
+    };
+    let counts = extended(word_term(2), aff(1));
+    let ends = extended(aff(1), word_term(2));
+    for of in [carry, counts, ends] {
+        let mut k = base();
+        k.body = vec![BodyNodeData {
+            op: 0,
+            args: vec![of],
+            len: aff(1),
+        }];
+        assert_eq!(
+            verdict(&deployment(k)),
+            refused(cites_unread(), Some(2), None)
+        );
+    }
     // An output's live guard loads an unread buffer.
     let mut k = base();
     k.outputs = vec![OutputData {

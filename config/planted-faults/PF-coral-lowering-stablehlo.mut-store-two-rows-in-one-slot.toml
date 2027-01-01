@@ -1,0 +1,8 @@
+# Control: The store no longer asks that two live rows have two slots: either row may then stand there. Verus refuses lemma_all_slots.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-two-rows-in-one-slot"]
+site = "std/lowerings/stablehlo/src/proofs/store.rs::lemma_all_slots"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-two-rows-in-one-slot".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "slots_asked"
+replace = '&&& slots_apart(slots, c, live)'
+with = '&&& true'

@@ -1,0 +1,8 @@
+# Control: the list of a port leaves out an operand that goes on from the port with the unit's own values, so no check would ask how far back it reads. PortReaders::of must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-readers-leave-extended-out"]
+site = "plan/units/src/port_readers.rs::PortReaders::of"
+[[planted_features.expect."PF-coral-plan-units.mut-readers-leave-extended-out".edit]]
+file = "plan/units/src/port_readers.rs"
+fn = "PortReaders::of"
+replace = 'OperandData::Extended { init, .. } => Some(*init),'
+with = 'OperandData::Extended { .. } => None,'

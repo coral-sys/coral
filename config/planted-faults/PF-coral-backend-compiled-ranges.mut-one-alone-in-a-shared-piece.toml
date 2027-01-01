@@ -1,0 +1,8 @@
+# Control: A range that must be alone may lie in a piece that another one marked.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-one-alone-in-a-shared-piece"]
+site = "std/backends/compiled-ranges/src/launch.rs::LaunchRanges::put"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-one-alone-in-a-shared-piece".edit]]
+file = "std/backends/compiled-ranges/src/launch.rs"
+fn = "put"
+replace = 'Mark::Shared => !alone,'
+with = 'Mark::Shared => true,'

@@ -1,0 +1,55 @@
+[package]
+name = "coral-witness-tpu-root"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: what a session of the TPU's serving root says of the programs on its chips, drawn from the root's contracts alone."
+
+[lib]
+name = "coral_witness_tpu_root"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-compiled = { path = "../../../std/backends/compiled", version = "0.1.0" }
+coral-backend-compiled-fit = { path = "../../../std/backends/compiled-fit", version = "0.1.0" }
+coral-backend-compiled-model = { path = "../../../std/backends/compiled-model", version = "0.1.0" }
+coral-backend-compiled-records = { path = "../../../std/backends/compiled-records", version = "0.1.0" }
+coral-backend-compiled-skeleton = { path = "../../../std/backends/compiled-skeleton", version = "0.1.0" }
+coral-backend-compiled-texts = { path = "../../../std/backends/compiled-texts", version = "0.1.0" }
+coral-deepseek4-tpu-session = { path = "../../../engines/deepseek4/tpu-session", version = "0.1.0" }
+coral-device-tpu = { path = "../../../std/devices/tpu", version = "0.1.0" }
+coral-format-tensor = { path = "../../../std/formats/tensor", version = "0.1.0" }
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-lowering-stablehlo = { path = "../../../std/lowerings/stablehlo", version = "0.1.0" }
+coral-op-dense = { path = "../../../std/ops/dense", version = "0.1.0" }
+coral-op-hyper-connections = { path = "../../../std/ops/hyper-connections", version = "0.1.0" }
+coral-op-quant = { path = "../../../std/ops/quant", version = "0.1.0" }
+coral-op-shaped = { path = "../../../std/ops/shaped", version = "0.1.0" }
+coral-op-sparse-attention = { path = "../../../std/ops/sparse-attention", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-plan-verifier = { path = "../../../plan/verifier", version = "0.1.0" }
+coral-rewrite-deepseek4 = { path = "../../../std/rewrites/deepseek4", version = "0.1.0" }
+coral-runtime-execution = { path = "../../../runtime/execution", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-runtime-serving = { path = "../../../runtime/serving", version = "0.1.0" }
+coral-runtime-session = { path = "../../../runtime/session", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../../runtime/table-checks", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+coral-shared-tpu = { path = "../../../engines/shared/tpu", version = "0.1.0" }
+coral-shared-tpu-v6e = { path = "../../../engines/shared/tpu-v6e", version = "0.1.0" }
+coral-device-tpu-vendor = { path = "../../../std/devices/tpu-vendor", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

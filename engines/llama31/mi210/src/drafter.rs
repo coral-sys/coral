@@ -113,5 +113,5 @@ pub const MI210_DRAFTER: Application = Application {
     ..LLAMA
 };
 
-const _: () = assert!(ON_TWO.gpus == GPUS);
+const _: () = assert!(ON_TWO.devices == GPUS);
 const _: () = assert!(MI210_DRAFTER.config.right_for(&MI210_DRAFTER.card));

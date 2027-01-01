@@ -38,7 +38,7 @@ use coral_plan_analysis::{hb, int_params, reach_sound};
 use coral_plan_units::key_forms::KeyParts;
 use coral_graph_rewrites::derived::{LensData, NodesData};
 use coral_graph_rewrites::derived;
-use coral_plan_units::{key_plans, static_bindings, value_cells};
+use coral_plan_units::{key_plans, operands_within, static_bindings, value_cells};
 use coral_plan_verifier::more_asked::AskedOfUnits;
 use coral_plan_dataflow::restore_params::restore_params;
 use coral_plan_dataflow::served_library::ServedLibrary;
@@ -338,6 +338,7 @@ fn opened_copies<L: SessionLibrary>(
     let shape = |t: &usize| StoreShape {
         units: 1,
         reserved_pages: 0,
+        parts: 1,
         rows: 1,
         width: 1,
         cells: 1,
@@ -685,6 +686,9 @@ fn checks_behind<'a, L: ServedLibrary>(d: &'a DeploymentData, r: &'a Rows) -> Ve
                 Err(no) => Err(no),
             })
         }),
+        ask("check_operands_within", move |n| {
+            said(operands_within::check_operands_within(d, n))
+        }),
         ask("check_accesses_in_frame", move |n| {
             said(accesses_in_frame::check_accesses_in_frame(d, n))
         }),
@@ -841,10 +845,10 @@ pub fn refusals_side_by_side<L: ServedLibrary>(
         .chain(checks_behind::<L>(d, r))
         .collect();
     let listed = all.len();
-    // One taken out of the lists would be missed by nobody else: 43 where the keys have their
+    // One taken out of the lists would be missed by nobody else: 44 where the keys have their
     // parts, which three of them read.
     assert!(
-        r.parts.is_err() || listed == 43,
+        r.parts.is_err() || listed == 44,
         "{listed} checks are listed"
     );
     all.retain(|(name, _)| *name != BY_ITSELF);

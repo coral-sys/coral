@@ -1,0 +1,8 @@
+# Control: the store's blocks are not asked to be as long as those of the contract's facts. Verus refuses lemma_names_the_closing.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-blocks-of-another-size"]
+site = "std/lowerings/stablehlo/src/checked/entry_stores.rs::lemma_names_the_closing"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-blocks-of-another-size".edit]]
+file = "std/lowerings/stablehlo/src/checked/entry_stores.rs"
+fn = "found"
+replace = '&&& c.block == n.block && 0 < n.block'
+with = '&&& 0 < n.block'

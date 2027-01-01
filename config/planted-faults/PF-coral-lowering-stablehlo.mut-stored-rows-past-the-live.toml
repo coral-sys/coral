@@ -1,0 +1,8 @@
+# Control: The facts of the contract no longer say that a row past the live ones has no slot. Verus refuses lemma_table_asked.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-past-the-live"]
+site = "std/lowerings/stablehlo/src/proofs/stored.rs::lemma_table_asked"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-past-the-live".edit]]
+file = "std/lowerings/stablehlo/src/proofs/stored.rs"
+fn = "kv_rows_hold"
+replace = '&&& forall|r: int| live <= r < at.rows ==> #[trigger] at.slot(m, args, r) < 0'
+with = '&&& true'

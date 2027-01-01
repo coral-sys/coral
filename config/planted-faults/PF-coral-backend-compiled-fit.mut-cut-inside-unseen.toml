@@ -1,0 +1,8 @@
+# Control: A program that cuts a value inside itself is not seen.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-cut-inside-unseen"]
+site = "std/backends/compiled-fit/src/plans.rs::find_cut_inside"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-cut-inside-unseen".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "find_cut_inside"
+replace = 'if !has_ports(ps[i]) {'
+with = 'if false && !has_ports(ps[i]) {'

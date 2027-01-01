@@ -1,0 +1,8 @@
+# Control: the row that closed the last block is taken one too late. Verus refuses lemma_counts_told.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-a-row-late"]
+site = "std/lowerings/stablehlo/src/checked/entries/counted.rs::lemma_counts_told"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-a-row-late".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/counted.rs"
+fn = "last"
+replace = 'i - self.open_ones(w, i)'
+with = 'i + 1 - self.open_ones(w, i)'

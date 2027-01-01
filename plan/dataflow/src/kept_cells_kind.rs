@@ -415,11 +415,12 @@ proof fn lemma_stores_named(d: DeploymentData, p: int, c: PagedCacheLayout)
             assert(unit_writes_at_slots(d, p, u, c));
             reveal(unit_writes_at_slots);
         }
-        let at = choose|at: (int, int)| #[trigger]
-            names_at(e, m, args, at, closing_place(c.places, v));
-        assert(names_at(e, m, args, at, closing_place(c.places, v))) by {
+        let by = choose|by: (int, int, int)| #[trigger]
+            stores_at_own_slot(e, (m, args), by, closing_place(c.places, v), y);
+        assert(stores_at_own_slot(e, (m, args), by, closing_place(c.places, v), y)) by {
             reveal(event_writes_at_slots);
         }
+        let at = (by.0, by.1);
         reveal(named_cells);
         let o = (u, j);
         assert(names_at(

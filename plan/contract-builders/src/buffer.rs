@@ -9,6 +9,7 @@ use crate::num::{add, mul, sub};
 #[cfg(verus_keep_ghost)]
 use crate::said::bytes_of;
 use crate::table::MapElem;
+use coral_graph_ir::plugin::text::same_text;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::BufferIx;
 use coral_spec::execution::memory::View;
@@ -90,6 +91,8 @@ pub enum Usage {
     Scratch,
     /// Written, and read by nobody.
     Unread,
+    /// Taken by a launch that needs nothing of it: no port shows it and no fact speaks of it.
+    Idle,
     /// The pages of a pool.
     Pool,
     /// Named by facts and views; no launch needs it.
@@ -291,6 +294,29 @@ pub open spec fn is_shape(sizes: Seq<RowCount>, rows: RowCount, len: Option<usiz
         Some(n) => sizes.len() > 1 && n == elements_of(sizes, sizes.len()),
         None => sizes.len() == 1,
     }
+}
+
+/// The name of an array beside the last picks: chip 0 has the picks, and each of the seven others
+/// an array of its own in the same argument.
+// verus-lint: allow(no-new-open-spec): the names themselves, which a reader has to see
+pub open spec fn beside_the_picks(name: Seq<char>) -> bool {
+    ||| name == "beside1"@
+    ||| name == "beside2"@
+    ||| name == "beside3"@
+    ||| name == "beside4"@
+    ||| name == "beside5"@
+    ||| name == "beside6"@
+    ||| name == "beside7"@
+}
+
+/// `beside_the_picks`, decided.
+fn is_beside_the_picks(name: &str) -> (r: bool)
+    ensures
+        r == beside_the_picks(name@),
+{
+    same_text(name, "beside1") || same_text(name, "beside2") || same_text(name, "beside3")
+        || same_text(name, "beside4") || same_text(name, "beside5") || same_text(name, "beside6")
+        || same_text(name, "beside7")
 }
 
 /// Behind `before` the text says the buffer `r` of the name `name`, the next one, and nothing else.
@@ -574,6 +600,34 @@ impl Buf {
             ),
     {
         Buf::shaped(b, name, format, Usage::Unread, sizes)
+    }
+
+    /// `Idle![F; sizes]`: a launch takes it, writes nothing into it and needs nothing of it. No
+    /// port shows it and no fact speaks of it, so no value of the contract is made of it. **Only
+    /// the arrays beside the last picks may be named so** (`beside_the_picks`): no pool and no
+    /// state goes out of the sentence on isolation by this word.
+    ///
+    /// That whatever it holds changes no result is believed of the text, as `kernel-declarations`
+    /// is. A launch may read the place, so the sentence on isolation holds its bytes fixed
+    /// (`unnamed_reads`) and would not refuse a text that takes a number from there.
+    pub fn idle(b: &mut Builder, name: &'static str, format: NumFormat, sizes: Vec<RowCount>) -> (r:
+        Buf)
+        ensures
+            final(b).ok() ==> old(b).ok() && declares(
+                old(b).said(),
+                final(b).said(),
+                r,
+                name,
+                format,
+                Usage::Idle,
+                sizes@,
+            ),
+            final(b).ok() ==> beside_the_picks(name@),
+    {
+        if !is_beside_the_picks(name) {
+            b.refuse("only an array beside the last picks may be taken for nothing: `Idle!`");
+        }
+        Buf::shaped(b, name, format, Usage::Idle, sizes)
     }
 
     /// `Facts![F; sizes]`: named by facts and views.

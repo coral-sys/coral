@@ -75,6 +75,7 @@ use vstd::prelude::*;
 
 mod at_open;
 pub mod built_of;
+pub mod by_invariant;
 pub mod calls;
 pub(crate) mod clauses;
 mod clients;
@@ -592,6 +593,12 @@ impl<
             self.handle.steps(),
             w,
             self.path.startup().step_rule(),
+        )
+        // What the steps learned of the tokens that they took on the device.
+        &&& learned_right(
+            self.handle.steps(),
+            w,
+            self.links(),
         )
         // 9. What the records say, and their names.
         &&& records_right(w) && names_right(

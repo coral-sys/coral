@@ -26,6 +26,22 @@ pub struct PlanLimits {
     pub takes_answers: bool,
 }
 
+/// **The lists of rows that a plan's block has room for**, where its programs work on a request's
+/// rows in groups: a group is rows of one request that follow one another, cut from its first row
+/// on, and a request with few rows in a record stands in a list of its own. They are the lengths of
+/// the plan's own tables. The session refuses a record with more entries than a list has places.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RowListsWire {
+    /// The places for groups.
+    pub groups: u32,
+    /// The most rows of a group.
+    pub rows: u32,
+    /// The most rows of a request that needs no group.
+    pub small: u32,
+    /// The places for such requests, one for each.
+    pub small_requests: u32,
+}
+
 /// A record of a plan that only proposes, such as a small model that proposes a request's next
 /// tokens. It runs no step of a request and gives no output: the tokens that it leaves for the host
 /// still have to be judged.

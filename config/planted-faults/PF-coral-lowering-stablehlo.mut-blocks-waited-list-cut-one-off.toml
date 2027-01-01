@@ -1,0 +1,8 @@
+# Control: The list that waited for the round before is cut out one number too late. Verus refuses after.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-waited-list-cut-one-off"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::after"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-waited-list-cut-one-off".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "after"
+replace = 'b.slice(both, 0, 0, count)?'
+with = 'b.slice(both, 0, 1, count + 1)?'

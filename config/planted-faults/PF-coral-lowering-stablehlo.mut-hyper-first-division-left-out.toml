@@ -1,0 +1,8 @@
+# Control: The rounds begin with the softmax, which is not yet divided by the sums of its columns. Verus refuses matrices.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-first-division-left-out"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::matrices"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-first-division-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "matrices"
+replace = 'over_sums(b, first, (rows, copies), (over, under), true)?'
+with = 'first'

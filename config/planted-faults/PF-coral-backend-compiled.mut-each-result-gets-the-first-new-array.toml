@@ -1,0 +1,12 @@
+# Control: Every new result is given the first of the step's new arrays.
+[planted_features.expect."PF-coral-backend-compiled.mut-each-result-gets-the-first-new-array"]
+site = "std/backends/compiled/src/seam/memory/settle/after.rs::by_result"
+[[planted_features.expect."PF-coral-backend-compiled.mut-each-result-gets-the-first-new-array".edit]]
+file = "std/backends/compiled/src/seam/memory/settle/after.rs"
+fn = "by_result"
+replace = '''
+(chip, fresh[next])
+'''
+with = '''
+(chip, fresh[0])
+'''

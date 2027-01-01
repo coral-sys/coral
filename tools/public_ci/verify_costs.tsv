@@ -3,6 +3,7 @@
 # Optional fourth column (large crates): standalone proof memory in GB, rounded up (measured on 4 CPUs, shared pages counted once). verify_prove.py runs at most 4 proofs in parallel and caps their combined memory at 10 GB on 16 GB GitHub runners.
 # A crate without a line uses verify_plan.py's UNKNOWN cost. The table is used only to assign shards and cap concurrent proof memory.
 (together)	1.9	0
+coral-backend-compiled	1	2
 coral-backend-cuda	4	3
 coral-backend-gpu	15	53	2
 coral-backend-gpu-init	6	16
@@ -17,7 +18,6 @@ coral-device-mi210	4	6
 coral-driver-cuda	0	0
 coral-driver-ffi	5	18
 coral-driver-hip	0	0
-coral-executor-compiled	1	2
 coral-format-tensor	6	14
 coral-gemma3-mi210-session	7	18	2
 coral-graph-ir	2	9

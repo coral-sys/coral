@@ -5,7 +5,10 @@
     reason = "a refusal is built once, at the start, and ends it"
 )]
 use super::*;
-use crate::live::{longest, longest_request, pages_for_scheduler, piece, store_config, width};
+use crate::live::{
+    cuts_prompts_at, longest, longest_request, pages_at_once, pages_for_scheduler, piece,
+    store_config, width,
+};
 use crate::{
     BootConfig, Card, CardKernels, CopyPacing, token_settings, DecodeRule, LoadTakes, Measured,
     Root, TargetGroup, WorldConfig,
@@ -75,7 +78,8 @@ fn constants() -> TargetConstants {
 /// An entry for `gpus` GPUs, with pages of 16 positions.
 const fn on(gpus: usize, max_pages: u64, max_in_flight_batches: u32) -> WorldConfig {
     WorldConfig {
-        gpus,
+        devices: gpus,
+        ranks: gpus,
         max_pages: Some(max_pages),
         page_rows: 16,
         max_in_flight_batches,
@@ -99,11 +103,56 @@ const TWO: DecodeRule = DecodeRule {
     settings: token_settings,
 };
 
+/// **The scheduler gets the pages that the target's policy names**, eight where it names none, and
+/// one where it names 0, with which a request would wait for ever.
+#[test]
+fn a_target_names_the_pages_that_a_request_takes_at_once() {
+    struct Pages<const N: u32>;
+    impl<const N: u32> crate::policy::SchedulingPolicy for Pages<N> {
+        fn describe(&self) -> Vec<String> {
+            vec![format!("{N} pages at once")]
+        }
+        fn pages_at_once(&self) -> u32 {
+            N
+        }
+    }
+    let of: [crate::PolicyOf; 4] = [
+        || Box::new(ByArrival),
+        || Box::new(Pages::<1>),
+        || Box::new(Pages::<3>),
+        || Box::new(Pages::<0>),
+    ];
+    assert_eq!(of.map(pages_at_once), [8, 1, 3, 1]);
+}
+
+/// **A prompt is cut where the target's policy says**, and where a page ends if it says nothing. A
+/// model with recurrent states is cut where a page ends whatever the policy says, and one that
+/// takes a prompt token by token is not cut otherwise.
+#[test]
+fn a_target_names_where_a_prompt_is_cut() {
+    struct Cuts;
+    impl crate::policy::SchedulingPolicy for Cuts {
+        fn describe(&self) -> Vec<String> {
+            vec![]
+        }
+        fn cuts_prompts_at(&self) -> Option<std::num::NonZeroU32> {
+            std::num::NonZeroU32::new(64)
+        }
+    }
+    let cuts: crate::PolicyOf = || Box::new(Cuts);
+    let by_arrival: crate::PolicyOf = || Box::new(ByArrival);
+    assert_eq!(cuts_prompts_at(cuts, PromptForm::Pieces, false), Some(64));
+    assert_eq!(cuts_prompts_at(by_arrival, PromptForm::Pieces, false), None);
+    assert_eq!(cuts_prompts_at(cuts, PromptForm::Pieces, true), None);
+    assert_eq!(cuts_prompts_at(cuts, PromptForm::OneToken, false), None);
+}
+
 /// A target of a device that nobody has: one GPU, two folders of its own, and no kernel.
 const TOY: Application = Application {
     name: "toy",
     card: Card {
         device_noun: "Toy",
+        most_ranks: 1,
         gpus: || Ok(Listed { own: 1, all: 2 }),
         host_memory: || Some(1 << 40),
         nodes_memory: || None,
@@ -135,6 +184,10 @@ const TOY: Application = Application {
         ],
         several: None,
         host_copies_seen: false,
+        several_beside_a_window: false,
+        several_beside_states: false,
+        load_holds: None,
+        chips: None,
         root: Root {
             constants,
             runtime: || [0; 32],
@@ -146,7 +199,7 @@ const TOY: Application = Application {
                 ("toy/wider", "four times"),
             ],
             look_first: |_| Ok(()),
-            open: |_, _, _| Err(NoSession::Stopped),
+            open: |_, _, _, _| Err(NoSession::Stopped),
             untested_driver: None,
         },
     },
@@ -240,7 +293,7 @@ fn the_options_follow_from_the_groups() {
 fn with_drivers(unlisted: fn() -> Result<Option<String>, String>) -> Application {
     let start = UntestedDriverStart {
         unlisted,
-        open: |_, _, _| Err(NoSession::Stopped),
+        open: |_, _, _, _| Err(NoSession::Stopped),
         opened: || None,
     };
     let root = Root {
@@ -627,7 +680,7 @@ fn a_target_that_is_set_up_wrong_is_refused_by_name() -> Result<(), std::io::Err
             rules,
             step_limit_secs,
         };
-        let gpus = if world.gpus > 1 { "0,1" } else { "0" };
+        let gpus = if world.devices > 1 { "0,1" } else { "0" };
         serve(&Application { config, ..TOYS }, &empty, &["--gpus", gpus])
             .map(|said| (config.right_for(&TOYS.card), said))
     };
@@ -1772,6 +1825,163 @@ fn another_model_on_the_same_card_gets_to_the_planner() {
     assert!(kind(&TOY_QWEN, LLAMA).contains("a model of the kind `llama`"));
 }
 
+/// A mesh of eight chips that is one device, with Qwen3.6 cut into eight parts: the kernels' step
+/// sizes for one rank and for eight are two lists.
+const MESH: Application = Application {
+    name: "toy-mesh",
+    card: Card {
+        most_ranks: 8,
+        ..TOYS.card
+    },
+    catalog: sizes_by_ranks,
+    config: BootConfig {
+        world: WorldConfig {
+            window_kept_pages: Some(16),
+            ..ranks_on(1, 8)
+        },
+        ..TOY.config
+    },
+    ..TOY_QWEN
+};
+
+const fn ranks_on(devices: usize, ranks: usize) -> WorldConfig {
+    WorldConfig {
+        ranks,
+        ..on(devices, 100, 1)
+    }
+}
+
+/// One request a step for one rank, and four of 64 positions each for eight.
+fn sizes_by_ranks() -> KernelCatalogWire {
+    let list = |devices, requests, tokens| BatchBucketListWire {
+        devices,
+        buckets: vec![BatchBucketWire { requests, tokens }],
+    };
+    KernelCatalogWire {
+        batch_buckets: vec![list(1, 1, 1), list(8, 4, 256)],
+        ..one_token_classes()
+    }
+}
+
+/// **Each rank has a device, and neighbours are together**: one rank on each GPU, or eight on a
+/// mesh that is one device.
+#[test]
+fn ranks_lie_on_their_devices_in_blocks() {
+    let of = |devices, ranks| ranks_on(devices, ranks).device_of_each_rank(1);
+    assert_eq!((of(1, 1), of(2, 2)), (vec![1], vec![1, 2]));
+    assert_eq!(of(1, 8), [1; 8]);
+    assert_eq!(of(2, 8), [1, 1, 1, 1, 2, 2, 2, 2]);
+}
+
+/// **The placement of eight ranks on one device**: it names the device for each rank and has the
+/// pages of one device, and a store behind a window has the pages for the step sizes of eight
+/// ranks, not of one.
+#[test]
+fn eight_ranks_on_one_device_are_placed_by_ranks_and_sized_by_the_device() {
+    let options = Options::default();
+    let placed = |target: &Application| {
+        let mut sizing = target.sizing(QWEN, &options, None).expect("Qwen3.6");
+        assert_eq!(sizing.said_pages, Some(100), "the pages of one device");
+        sizing.model = two_stores();
+        sizing.placement(100, false).expect("100 pages")
+    };
+    let mesh = placed(&MESH);
+    assert_eq!(mesh.devices, [1; 8]);
+    // The same step sizes, given for one rank.
+    let of_eight = Application {
+        catalog: || KernelCatalogWire {
+            batch_buckets: vec![BatchBucketListWire {
+                devices: 1,
+                ..sizes_by_ranks().batch_buckets.remove(1)
+            }],
+            ..one_token_classes()
+        },
+        config: BootConfig {
+            world: WorldConfig {
+                ranks: 1,
+                ..MESH.config.world
+            },
+            ..MESH.config
+        },
+        ..MESH
+    };
+    let of_one = Application {
+        catalog: sizes_by_ranks,
+        ..of_eight
+    };
+    let (eight, one) = (placed(&of_eight), placed(&of_one));
+    assert_eq!((&eight.devices, &one.devices), (&vec![1], &vec![1]));
+    assert_eq!(mesh.pages, eight.pages);
+    assert_ne!(mesh.pages, one.pages, "the step sizes tell no fault");
+}
+
+/// **What a card does not take is refused by the target's own check**: no rank, a number of them
+/// that the devices do not share evenly, and more on a device than it has chips. A GPU takes one.
+#[test]
+fn ranks_that_a_device_does_not_take_are_refused_by_the_target() -> Result<(), std::io::Error> {
+    let right = |card: &Card, devices, ranks| {
+        BootConfig {
+            world: ranks_on(devices, ranks),
+            ..TOY.config
+        }
+        .right_for(card)
+    };
+    let mesh = |devices, ranks| right(&MESH.card, devices, ranks);
+    assert_eq!(
+        [(1, 1), (1, 8), (2, 16), (2, 2)].map(|(d, r)| mesh(d, r)),
+        [true; 4]
+    );
+    assert_eq!(
+        [(1, 0), (2, 3), (1, 16), (2, 1), (2, 18)].map(|(d, r)| mesh(d, r)),
+        [false; 5]
+    );
+    assert_eq!(
+        [(1, 1), (2, 2), (1, 2), (1, 8)].map(|(d, r)| right(&TOYS.card, d, r)),
+        [true, true, false, false]
+    );
+    let empty = dir("ranks")?;
+    let sixteen = Application {
+        config: BootConfig {
+            world: ranks_on(1, 16),
+            ..MESH.config
+        },
+        ..MESH
+    };
+    let serve = |target, gpus| {
+        let at = empty.display().to_string();
+        let words = [
+            "serve",
+            "toy-mesh",
+            &at,
+            "127.0.0.1:0",
+            FLAG,
+            "--gpus",
+            gpus,
+        ];
+        let mut out = vec![];
+        let code = coral_server_command::run(&words.map(str::to_string), &[target], &mut out)?;
+        assert_eq!(code, coral_server_command::REFUSED);
+        Ok::<_, std::io::Error>(String::from_utf8_lossy(&out).into_owned())
+    };
+    let said = serve(&sixteen, "0")?;
+    assert!(
+        said.contains("the target toy-mesh is set up wrong: "),
+        "{said}"
+    );
+    assert!(
+        said.contains(", as many ranks on each device and at most 8, and has"),
+        "{said}"
+    );
+    // Eight ranks are one device for `--gpus`: the right mesh gets past the check, to the pins.
+    assert!(serve(&MESH, "0")?.contains(coral_server_command::PINS));
+    let two = serve(&MESH, "0,1")?;
+    assert!(
+        two.ends_with("--gpus 0,1: the Toy target serves on one GPU\n"),
+        "{two}"
+    );
+    Ok(())
+}
+
 /// Qwen3.6's model with a second store of pages, one behind a window of 1,024 steps, and no store
 /// of states.
 fn two_stores() -> TokenModel {
@@ -2086,6 +2296,7 @@ fn a_number_of_host_cache_pages_goes_to_its_own_store() {
         table_bytes: 0,
         units: 1,
         reserved_pages: 0,
+        parts: 1,
         cells: 16,
         unit_bytes: 1,
         back,
@@ -2130,6 +2341,7 @@ fn fewer_places_than_gpu_pages_are_said() {
         table_bytes: 0,
         units,
         reserved_pages: 1,
+        parts: 1,
         cells: 16,
         unit_bytes: 1,
         back,
@@ -2195,6 +2407,7 @@ fn a_store_with_a_window_has_the_pages_that_the_request_slots_need() {
             request_slots: 32,
             places: 131_072,
             ahead: 1,
+            batches: 1,
             steps: 512,
             kept: 7
         }
@@ -2211,6 +2424,7 @@ fn a_store_with_a_window_has_the_pages_that_the_request_slots_need() {
             request_slots: 32,
             places: 2_048,
             ahead: 6,
+            batches: 1,
             steps: 512,
             kept: 0
         }
@@ -2220,6 +2434,9 @@ fn a_store_with_a_window_has_the_pages_that_the_request_slots_need() {
         12,
         "for each batch on its way"
     );
+    // With two in flight the pages of three batches are set apart in the place of one's.
+    let two = windowed_store_load(&classes, 32, 131_072, 2, 0);
+    assert_eq!((two.ahead, two.batches), (2, 2));
     let mut model = TOY_QWEN.model(QWEN).expect("Qwen3.6's configuration").1;
     assert_eq!(store_pages(&model, 8, 16, load(0)), Ok(vec![8]));
     model.stores.push(StoreWire {
@@ -2251,7 +2468,8 @@ fn a_store_with_a_window_has_the_pages_that_the_request_slots_need() {
     };
     assert_eq!(
         [1, 3].map(by),
-        [66, 67].map(|n| Ok(vec![9_000, 32 * n + 32 + 100]))
+        // With three on their way the pages of a fourth are set apart too, which is made meanwhile.
+        [(66, 1), (67, 4)].map(|(n, batches)| Ok(vec![9_000, 32 * n + 32 * batches + 100]))
     );
     assert_eq!(window_kept_pages(None, None, &model), Ok(None));
     assert_eq!(
@@ -2320,6 +2538,7 @@ fn a_request_is_as_long_as_its_pages_and_the_context_allow_and_pages_that_no_tab
     let told = |units, width, back| StoreConfigWire {
         units,
         reserved_pages: 0,
+        parts: 1,
         cells_per_unit: 16,
         table: Some(TableConfigWire {
             requests: 4,
@@ -2366,6 +2585,7 @@ fn a_request_is_as_long_as_its_pages_and_the_context_allow_and_pages_that_no_tab
     );
     let aside = StoreConfigWire {
         reserved_pages: 1,
+        parts: 1,
         ..told(8, 9, None)
     };
     assert_eq!(
@@ -2493,6 +2713,7 @@ fn without_a_store_each_request_slot_has_the_pages_of_the_longest_request() {
     let store = StoreConfigWire {
         units: 5,
         reserved_pages: 0,
+        parts: 1,
         cells_per_unit: 16,
         table: None,
         steps_read: None,
@@ -2506,6 +2727,7 @@ fn without_a_store_each_request_slot_has_the_pages_of_the_longest_request() {
     let aside = |units| StoreConfigWire {
         units,
         reserved_pages: 1,
+        parts: 1,
         ..store.clone()
     };
     assert_eq!(
@@ -2549,6 +2771,7 @@ fn several_stores_are_a_line_each() {
         table_bytes: 4,
         units,
         reserved_pages: 0,
+        parts: 1,
         cells: 16,
         unit_bytes: 1 << 20,
         back,
@@ -2574,6 +2797,7 @@ fn each_store_is_told_with_its_own_table_and_window() {
         table_bytes,
         units,
         reserved_pages: 0,
+        parts: 1,
         cells: 16,
         unit_bytes: 1 << 20,
         back,
@@ -2583,6 +2807,7 @@ fn each_store_is_told_with_its_own_table_and_window() {
         Ok(StoreConfigWire {
             units,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 16,
             table: Some(TableConfigWire {
                 requests: 4,

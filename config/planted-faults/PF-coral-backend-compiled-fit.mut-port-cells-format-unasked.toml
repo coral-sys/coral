@@ -1,0 +1,8 @@
+# Control: The bytes of a port are left out of the formats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-port-cells-format-unasked"]
+site = "std/backends/compiled-fit/src/formats.rs::check_ports"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-port-cells-format-unasked".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "check_ports"
+replace = 'if !check_cells(d, f, at, own, &v.cells, &x) {'
+with = 'if false && !check_cells(d, f, at, own, &v.cells, &x) {'

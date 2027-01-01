@@ -244,12 +244,18 @@ fn a_head_count_that_does_not_divide_is_refused() -> Result<(), String> {
         "{why}"
     );
     let (m, mut g, s) = plan(llama_8b_config()?)?;
-    // The word that counts the key heads, of the keys' rotation and of attention.
-    for (n, heads) in [(m.layers[0].rotated[1], 1), (m.layers[0].attention, 2)] {
+    // The word that counts the key heads, of the keys' rotation and of attention. An attention over
+    // one key head has a split of its own, by the query heads: the plan's parts, each over half of
+    // the key heads, are not that split's.
+    let uneven = "partition: the extent does not divide the split dimension";
+    let other_parts = "partition: a part's op is not the split op at the part's size";
+    for (n, heads, cause) in [
+        (m.layers[0].rotated[1], 1, uneven),
+        (m.layers[0].attention, 2, other_parts),
+    ] {
         let op = g.nodes[n.0 as usize].op;
         g.ops[op].attributes[heads] = 1;
-        let cause = Err("partition: the extent does not divide the split dimension");
-        assert_eq!(check(&g, row_of(&g, &s, n).ok_or("no row")?), cause);
+        assert_eq!(check(&g, row_of(&g, &s, n).ok_or("no row")?), Err(cause));
     }
     Ok(())
 }

@@ -1,0 +1,7 @@
+# Control: the check of the tables does not say that each codec spec is a linked format, which a verified plan then claims. Verus refuses verify_plan_by.
+[planted_features.expect."PF-coral-plan-verifier.mut-codec-rows-not-handed-on"]
+site = "plan/verifier/src/verify.rs::verify_plan_by"
+[[planted_features.expect."PF-coral-plan-verifier.mut-codec-rows-not-handed-on".edit]]
+file = "plan/ir/src/plugin/library.rs"
+replace = '&&& ops_ok::<Self::Ops>(*d) && codecs_ok::<Self::Codecs>(*d)'
+with = '&&& ops_ok::<Self::Ops>(*d)'

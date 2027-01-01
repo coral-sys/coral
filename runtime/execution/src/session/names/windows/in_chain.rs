@@ -128,7 +128,7 @@ pub(super) proof fn lemma_block_use(
         k.group >= 0,
 {
     let (b, (i, p, j)) = (rec.kind->Tokens_0.den(), ipj);
-    let block = r->block as int;
+    let block = r->Chain_block as int;
     lemma_members_end(x.binding.inputs[p].index, block, at.1 + 1);
     let y = closing_place(block, j);
     lemma_position_names_step(b, StepId(0), at.0, y);
@@ -139,7 +139,7 @@ pub(super) proof fn lemma_block_use(
 
 /// The steps that window `w` takes up to position `k` of the chain `c`: those that each end a block
 /// of `block`.
-pub(super) proof fn lemma_ends_window(
+pub(in crate::session::names) proof fn lemma_ends_window(
     d: StepGraph,
     c: Seq<StepId>,
     k: int,

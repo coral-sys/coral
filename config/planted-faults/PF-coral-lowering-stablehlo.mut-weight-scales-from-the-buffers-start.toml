@@ -1,0 +1,8 @@
+# Control: the scales are looked for from the first byte of their buffer, wherever the launch's pointer goes. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-from-the-buffers-start"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-from-the-buffers-start".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = '(to.1, from.1)'
+with = '(to.1, 0)'

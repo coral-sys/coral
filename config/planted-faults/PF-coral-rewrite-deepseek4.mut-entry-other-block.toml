@@ -1,0 +1,8 @@
+# Control: a part may be an entry of blocks of another length (expected refusal: check_parts).
+[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-other-block"]
+site = "std/rewrites/deepseek4/src/entry.rs::check_parts"
+[[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-other-block".edit]]
+file = "std/rewrites/deepseek4/src/entry.rs"
+fn = "check_parts"
+replace = '[z.block, z.before, m, z.format]'
+with = '[word_of(x.ops, u.ops[k], 0), z.before, m, z.format]'

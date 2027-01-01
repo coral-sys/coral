@@ -1,0 +1,8 @@
+# Control: The value of a read is held by another list of rows than the one that the walk names. Verus refuses check_read_one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-word-of-the-text"]
+site = "std/lowerings/stablehlo/src/checked/for_some/of_lines.rs::check_read_one"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-word-of-the-text".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/of_lines.rs"
+fn = "check_read_one"
+replace = 'Some(which) if which.0 == s.which.0 => {},'
+with = 'Some(_) => {},'

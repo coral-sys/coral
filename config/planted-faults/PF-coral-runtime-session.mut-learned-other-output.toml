@@ -1,0 +1,8 @@
+# Control: a step learns the output of the record's first batched request, whoever's that is.
+[planted_features.expect."PF-coral-runtime-session.mut-learned-other-output"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/learned.rs::learns_read_token"
+[[planted_features.expect."PF-coral-runtime-session.mut-learned-other-output".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/learned.rs"
+fn = "learns_read_token"
+replace = 'match (s.back[i].ids.as_slice(), s.back[i].token_ids.as_slice()) {'
+with = 'match (s.back[0].ids.as_slice(), s.back[i].token_ids.as_slice()) {'

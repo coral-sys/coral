@@ -147,7 +147,7 @@ impl Given {
                     args.join(", ")
                 )
             }
-            OperandWire::Carry { .. } => panic!("{of:?}"),
+            OperandWire::Carry { .. } | OperandWire::Extended { .. } => panic!("{of:?}"),
         }
     }
 

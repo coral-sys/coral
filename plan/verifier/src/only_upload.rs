@@ -499,17 +499,20 @@ pub closed spec fn binding_loads(bd: BindingData, b: u64) -> bool {
     ||| exists|i: int| 0 <= i < bd.outputs@.len() && target_loads(#[trigger] bd.outputs@[i], b)
 }
 
-/// Operand `o` tells through a word of buffer `b` where an item goes on from the item before it:
-/// the term of a carry operand.
+/// Operand `o` tells through a word of buffer `b` which items it takes values from: the term of a
+/// carry operand, or the count or the last item of an extended one.
 pub closed spec fn operand_loads(o: OperandData, b: u64) -> bool {
     match o {
         OperandData::Input(_) | OperandData::Body(_) => false,
         OperandData::Carry { init: _, body: _, cont } => affine_loads(cont, b),
+        OperandData::Extended { init: _, body: _, count, own } => affine_loads(count, b)
+            || affine_loads(own.last, b),
     }
 }
 
-/// An operand of contract `k` tells through a word of buffer `b` where an item goes on from the
-/// item before it, and so takes no member of its port.
+/// An operand of contract `k` tells through a word of buffer `b` which items it takes values from:
+/// where an item goes on from the item before it, and so takes no member of its port, or how many
+/// members it has.
 pub closed spec fn carries_load(k: ContractData, b: u64) -> bool {
     exists|y: int, a: int|
         0 <= y < k.body@.len() && 0 <= a < k.body@[y].args@.len() && operand_loads(
@@ -716,8 +719,8 @@ fn add_binding(bd: &BindingData, out: &mut Vec<u64>)
     }
 }
 
-/// Adds to `out` every buffer that an operand of `args` tells through where an item goes on from
-/// the item before it.
+/// Adds to `out` every buffer that an operand of `args` tells through which items it takes values
+/// from.
 fn add_operands(args: &Vec<OperandData>, out: &mut Vec<u64>)
     ensures
         forall|b: u64| old(out)@.contains(b) ==> final(out)@.contains(b),
@@ -739,6 +742,10 @@ fn add_operands(args: &Vec<OperandData>, out: &mut Vec<u64>)
         match &args[i] {
             OperandData::Input(_) | OperandData::Body(_) => {},
             OperandData::Carry { init: _, body: _, cont } => add_affine(cont, out),
+            OperandData::Extended { init: _, body: _, count, own } => {
+                add_affine(count, out);
+                add_affine(&own.last, out);
+            },
         }
         i += 1;
     }

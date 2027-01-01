@@ -1,0 +1,8 @@
+# Control: An argument lies on a chip that the program does not run on.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-argument-beyond-the-mesh"]
+site = "std/backends/compiled-fit/src/chips.rs::check_chips"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-argument-beyond-the-mesh".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "check_chips"
+replace = 'if !is_in_mesh(w.takes[i].array.place, w.mesh) {'
+with = 'if false && !is_in_mesh(w.takes[i].array.place, w.mesh) {'

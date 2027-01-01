@@ -1,0 +1,8 @@
+# Control: Two ranks' weights are exchanged in a program's data, and no array is asked for its chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-an-array-unasked"]
+site = "std/backends/compiled-fit/src/chips.rs::keep_with"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-chip-of-an-array-unasked".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "keep_with"
+replace = 'if !is_on(place, k) {'
+with = 'if false && !is_on(place, k) {'

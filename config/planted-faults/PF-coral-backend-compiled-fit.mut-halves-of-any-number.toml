@@ -1,0 +1,8 @@
+# Control: two halves of 32 bits may have a number of any format with two words, also one without a bound.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-halves-of-any-number"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_in_pairs"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-halves-of-any-number".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_in_pairs"
+replace = ' && same_text(s.id.as_str(), "coral/i64-within")'
+with = ''

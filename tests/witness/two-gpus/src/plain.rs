@@ -9,17 +9,18 @@ use vstd::prelude::*;
 
 verus! {
 
-/// No operand of `k` reads the item before it.
-pub open spec fn takes_no_carry(k: KernelContract) -> bool {
+/// No operand of `k` reads a value of another item.
+pub open spec fn takes_no_other_item(k: KernelContract) -> bool {
     forall|bi: int, a: int|
         #![trigger k.body[bi].args[a]]
         0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() ==> !(k.body[bi].args[a] is Carry)
+            && !(k.body[bi].args[a] is Extended)
 }
 
 /// Every port of `k` reads its cells at every point, none has a pinned coordinate, and no operand
-/// reads the item before it.
+/// reads a value of another item.
 pub open spec fn plain_ports(k: KernelContract) -> bool {
-    &&& takes_no_carry(k)
+    &&& takes_no_other_item(k)
     &&& forall|p: int|
         0 <= p < k.inputs.len() ==> (#[trigger] k.inputs[p]).zero.len() == 0
             && k.inputs[p].pin.get() is None
@@ -42,6 +43,7 @@ pub proof fn lemma_plain_words(k: KernelContract, args: Args)
                 i,
             ) == ISet::<Addr>::empty(),
 {
+    reveal(operand_words);
     assert forall|p: int| 0 <= p < k.inputs.len() implies #[trigger] zero_words(args, k.inputs[p])
         == ISet::<Addr>::empty() by {
         assert(zero_words(args, k.inputs[p]) =~= ISet::empty());
@@ -123,7 +125,7 @@ pub proof fn lemma_counts_no_index_words(m: Mem, args: Args, k: KernelContract, 
 /// item count.
 pub proof fn lemma_counts_defined(k: KernelContract, args: Args, m: Mem, n: int)
     requires
-        takes_no_carry(k),
+        takes_no_other_item(k),
         eval_affine(m, args, Seq::empty(), k.items) == Some(n),
         n >= 0,
         forall|i: int, p: int|

@@ -1,0 +1,8 @@
+# Control: a step may take its token on the device from any step of its own request; control_two_steps_back must not verify.
+[planted_features.expect."PF-coral-theorems.mut-fed-from-any-own-step"]
+site = "core/theorems/src/serving/seen_claim.rs::control_two_steps_back"
+[[planted_features.expect."PF-coral-theorems.mut-fed-from-any-own-step".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "fed_by_own_step_before"
+replace = '&&& l.feed is Some && follows(c.r.step_graph, s, p, l.input_edge) &&& follows(c.r.step_graph, s, p, l.across) || follows(c.r.step_graph, s, p, l.within)'
+with = '&&& l.feed is Some'

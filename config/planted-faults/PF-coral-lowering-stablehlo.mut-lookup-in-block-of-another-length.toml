@@ -1,0 +1,8 @@
+# Control: the place in the block by another number than the length less one. Verus refuses place_in_block.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-in-block-of-another-length"]
+site = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs::place_in_block"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-in-block-of-another-length".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs"
+fn = "place_in_block"
+replace = 'Number::Int((block - 1) as i64)'
+with = 'Number::Int(block as i64)'

@@ -1,0 +1,8 @@
+# Control: the kernel that is written down for V4's experts reads each scale as twice what its byte names. Verus refuses lemma_its_powers.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-known-experts-twice-the-scale"]
+site = "std/lowerings/stablehlo/src/proofs/experts/tiled_known.rs::lemma_its_powers"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-known-experts-twice-the-scale".edit]]
+file = "std/lowerings/stablehlo/src/proofs/experts/tiled_known.rs"
+fn = "powers_of"
+replace = 'pow2_real(bytes[i].floor() - 127)'
+with = 'pow2_real(bytes[i].floor() - 126)'

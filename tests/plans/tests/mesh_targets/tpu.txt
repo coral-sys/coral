@@ -1,0 +1,733 @@
+text 3ee0057cc111c6912435b0ce09325cae06c41ed991471efc49a39da248e4eb4f merged_3ee0057cc111
+// coral program 1
+// mesh 8
+// takes slot 0 ui16 [32, 512] on 0
+// takes slot 1 ui16 [32, 512] on 1
+// takes slot 2 ui16 [32, 512] on 2
+// takes slot 3 ui16 [32, 512] on 3
+// takes slot 4 ui16 [32, 512] on 4
+// takes slot 5 ui16 [32, 512] on 5
+// takes slot 6 ui16 [32, 512] on 6
+// takes slot 7 ui16 [32, 512] on 7
+// takes slot 8 ui16 [2048, 128, 2, 1, 128] on 0
+// takes slot 9 ui16 [2048, 128, 2, 1, 128] on 1
+// takes slot 10 ui16 [2048, 128, 2, 1, 128] on 2
+// takes slot 11 ui16 [2048, 128, 2, 1, 128] on 3
+// takes slot 12 ui16 [2048, 128, 2, 1, 128] on 4
+// takes slot 13 ui16 [2048, 128, 2, 1, 128] on 5
+// takes slot 14 ui16 [2048, 128, 2, 1, 128] on 6
+// takes slot 15 ui16 [2048, 128, 2, 1, 128] on 7
+// takes slot 16 i32 [32, 64] whole
+// takes slot 17 i32 [32] whole
+// takes slot 18 i32 [33] whole
+// takes slot 19 bf16 [4096, 512] on 0
+// takes slot 20 bf16 [4096, 512] on 1
+// takes slot 21 bf16 [4096, 512] on 2
+// takes slot 22 bf16 [4096, 512] on 3
+// takes slot 23 bf16 [4096, 512] on 4
+// takes slot 24 bf16 [4096, 512] on 5
+// takes slot 25 bf16 [4096, 512] on 6
+// takes slot 26 bf16 [4096, 512] on 7
+// takes slot 27 ui16 [32, 4096] on 0
+// takes slot 28 ui16 [32, 4096] on 1
+// takes slot 29 ui16 [32, 4096] on 2
+// takes slot 30 ui16 [32, 4096] on 3
+// takes slot 31 ui16 [32, 4096] on 4
+// takes slot 32 ui16 [32, 4096] on 5
+// takes slot 33 ui16 [32, 4096] on 6
+// takes slot 34 ui16 [32, 4096] on 7
+// takes slot 35 bf16 [4096] on 0
+// takes slot 36 bf16 [4096] on 1
+// takes slot 37 bf16 [4096] on 2
+// takes slot 38 bf16 [4096] on 3
+// takes slot 39 bf16 [4096] on 4
+// takes slot 40 bf16 [4096] on 5
+// takes slot 41 bf16 [4096] on 6
+// takes slot 42 bf16 [4096] on 7
+// takes slot 43 bf16 [1792, 4096] on 0
+// takes slot 44 bf16 [1792, 4096] on 1
+// takes slot 45 bf16 [1792, 4096] on 2
+// takes slot 46 bf16 [1792, 4096] on 3
+// takes slot 47 bf16 [1792, 4096] on 4
+// takes slot 48 bf16 [1792, 4096] on 5
+// takes slot 49 bf16 [1792, 4096] on 6
+// takes slot 50 bf16 [1792, 4096] on 7
+// takes slot 51 bf16 [1792, 4096] on 0
+// takes slot 52 bf16 [1792, 4096] on 1
+// takes slot 53 bf16 [1792, 4096] on 2
+// takes slot 54 bf16 [1792, 4096] on 3
+// takes slot 55 bf16 [1792, 4096] on 4
+// takes slot 56 bf16 [1792, 4096] on 5
+// takes slot 57 bf16 [1792, 4096] on 6
+// takes slot 58 bf16 [1792, 4096] on 7
+// takes slot 59 bf16 [4096, 1792] on 0
+// takes slot 60 bf16 [4096, 1792] on 1
+// takes slot 61 bf16 [4096, 1792] on 2
+// takes slot 62 bf16 [4096, 1792] on 3
+// takes slot 63 bf16 [4096, 1792] on 4
+// takes slot 64 bf16 [4096, 1792] on 5
+// takes slot 65 bf16 [4096, 1792] on 6
+// takes slot 66 bf16 [4096, 1792] on 7
+// takes slot 67 bf16 [4096] on 0
+// takes slot 68 bf16 [4096] on 1
+// takes slot 69 bf16 [4096] on 2
+// takes slot 70 bf16 [4096] on 3
+// takes slot 71 bf16 [4096] on 4
+// takes slot 72 bf16 [4096] on 5
+// takes slot 73 bf16 [4096] on 6
+// takes slot 74 bf16 [4096] on 7
+// takes slot 75 bf16 [16032, 4096] on 0
+// takes slot 76 bf16 [16032, 4096] on 1
+// takes slot 77 bf16 [16032, 4096] on 2
+// takes slot 78 bf16 [16032, 4096] on 3
+// takes slot 79 bf16 [16032, 4096] on 4
+// takes slot 80 bf16 [16032, 4096] on 5
+// takes slot 81 bf16 [16032, 4096] on 6
+// takes slot 82 bf16 [16032, 4096] on 7
+// takes slot 83 ui32 [32, 7] whole
+// takes slot 84 i64 [32] whole
+// gives slot 85 i64 [32] on 0
+// gives slot 86 i64 [32] on 1
+// gives slot 87 i64 [32] on 2
+// gives slot 88 i64 [32] on 3
+// gives slot 89 i64 [32] on 4
+// gives slot 90 i64 [32] on 5
+// gives slot 91 i64 [32] on 6
+// gives slot 92 i64 [32] on 7
+// end of head
+text 40231a268a6a28337ae58d52728c609a6fdb19f334cf67e40a975cab906625b1 all8_picked_heads_sampled_k4096_n16032_of512_r32_bf16
+// coral program 1
+// mesh 8
+// takes slot 0 i32 [32] whole
+// takes slot 1 ui16 [512, 4096] on 0
+// takes slot 2 ui16 [512, 4096] on 1
+// takes slot 3 ui16 [512, 4096] on 2
+// takes slot 4 ui16 [512, 4096] on 3
+// takes slot 5 ui16 [512, 4096] on 4
+// takes slot 6 ui16 [512, 4096] on 5
+// takes slot 7 ui16 [512, 4096] on 6
+// takes slot 8 ui16 [512, 4096] on 7
+// takes slot 9 bf16 [16032, 4096] on 0
+// takes slot 10 bf16 [16032, 4096] on 1
+// takes slot 11 bf16 [16032, 4096] on 2
+// takes slot 12 bf16 [16032, 4096] on 3
+// takes slot 13 bf16 [16032, 4096] on 4
+// takes slot 14 bf16 [16032, 4096] on 5
+// takes slot 15 bf16 [16032, 4096] on 6
+// takes slot 16 bf16 [16032, 4096] on 7
+// takes slot 17 ui32 [32, 7] whole
+// takes slot 18 i64 [32] whole
+// gives slot 19 ui16 [32, 4096] on 0
+// gives slot 20 ui16 [32, 4096] on 1
+// gives slot 21 ui16 [32, 4096] on 2
+// gives slot 22 ui16 [32, 4096] on 3
+// gives slot 23 ui16 [32, 4096] on 4
+// gives slot 24 ui16 [32, 4096] on 5
+// gives slot 25 ui16 [32, 4096] on 6
+// gives slot 26 ui16 [32, 4096] on 7
+// gives slot 27 i64 [32] on 0
+// gives slot 28 i64 [32] on 1
+// gives slot 29 i64 [32] on 2
+// gives slot 30 i64 [32] on 3
+// gives slot 31 i64 [32] on 4
+// gives slot 32 i64 [32] on 5
+// gives slot 33 i64 [32] on 6
+// gives slot 34 i64 [32] on 7
+// end of head
+text 742456447e05952dfd21bc7f1db16113693a377ddbaa58279a101df78b988f3d merged_742456447e05
+// coral program 1
+// mesh 8
+// takes slot 0 i32 [32] whole
+// takes slot 1 ui16 [128256, 4096] on 0
+// takes slot 2 ui16 [128256, 4096] on 1
+// takes slot 3 ui16 [128256, 4096] on 2
+// takes slot 4 ui16 [128256, 4096] on 3
+// takes slot 5 ui16 [128256, 4096] on 4
+// takes slot 6 ui16 [128256, 4096] on 5
+// takes slot 7 ui16 [128256, 4096] on 6
+// takes slot 8 ui16 [128256, 4096] on 7
+// takes slot 17 i64 [32] whole
+// takes slot 18 ui16 [131072, 128] on 0
+// takes slot 19 ui16 [131072, 128] on 1
+// takes slot 20 ui16 [131072, 128] on 2
+// takes slot 21 ui16 [131072, 128] on 3
+// takes slot 22 ui16 [131072, 128] on 4
+// takes slot 23 ui16 [131072, 128] on 5
+// takes slot 24 ui16 [131072, 128] on 6
+// takes slot 25 ui16 [131072, 128] on 7
+// takes slot 42 bf16 [4096] on 0
+// takes slot 43 bf16 [4096] on 1
+// takes slot 44 bf16 [4096] on 2
+// takes slot 45 bf16 [4096] on 3
+// takes slot 46 bf16 [4096] on 4
+// takes slot 47 bf16 [4096] on 5
+// takes slot 48 bf16 [4096] on 6
+// takes slot 49 bf16 [4096] on 7
+// takes slot 50 bf16 [512, 4096] on 0
+// takes slot 51 bf16 [512, 4096] on 1
+// takes slot 52 bf16 [512, 4096] on 2
+// takes slot 53 bf16 [512, 4096] on 3
+// takes slot 54 bf16 [512, 4096] on 4
+// takes slot 55 bf16 [512, 4096] on 5
+// takes slot 56 bf16 [512, 4096] on 6
+// takes slot 57 bf16 [512, 4096] on 7
+// takes slot 58 bf16 [128, 4096] on 0
+// takes slot 59 bf16 [128, 4096] on 1
+// takes slot 60 bf16 [128, 4096] on 2
+// takes slot 61 bf16 [128, 4096] on 3
+// takes slot 62 bf16 [128, 4096] on 4
+// takes slot 63 bf16 [128, 4096] on 5
+// takes slot 64 bf16 [128, 4096] on 6
+// takes slot 65 bf16 [128, 4096] on 7
+// takes slot 66 bf16 [128, 4096] on 0
+// takes slot 67 bf16 [128, 4096] on 1
+// takes slot 68 bf16 [128, 4096] on 2
+// takes slot 69 bf16 [128, 4096] on 3
+// takes slot 70 bf16 [128, 4096] on 4
+// takes slot 71 bf16 [128, 4096] on 5
+// takes slot 72 bf16 [128, 4096] on 6
+// takes slot 73 bf16 [128, 4096] on 7
+// takes slot 82 ui16 [2048, 128, 2, 1, 128] on 0 donated
+// takes slot 83 ui16 [2048, 128, 2, 1, 128] on 1 donated
+// takes slot 84 ui16 [2048, 128, 2, 1, 128] on 2 donated
+// takes slot 85 ui16 [2048, 128, 2, 1, 128] on 3 donated
+// takes slot 86 ui16 [2048, 128, 2, 1, 128] on 4 donated
+// takes slot 87 ui16 [2048, 128, 2, 1, 128] on 5 donated
+// takes slot 88 ui16 [2048, 128, 2, 1, 128] on 6 donated
+// takes slot 89 ui16 [2048, 128, 2, 1, 128] on 7 donated
+// takes slot 90 i64 [32] whole
+// gives slot 9 ui16 [32, 4096] on 0
+// gives slot 10 ui16 [32, 4096] on 1
+// gives slot 11 ui16 [32, 4096] on 2
+// gives slot 12 ui16 [32, 4096] on 3
+// gives slot 13 ui16 [32, 4096] on 4
+// gives slot 14 ui16 [32, 4096] on 5
+// gives slot 15 ui16 [32, 4096] on 6
+// gives slot 16 ui16 [32, 4096] on 7
+// gives slot 26 ui16 [32, 128] on 0
+// gives slot 27 ui16 [32, 128] on 1
+// gives slot 28 ui16 [32, 128] on 2
+// gives slot 29 ui16 [32, 128] on 3
+// gives slot 30 ui16 [32, 128] on 4
+// gives slot 31 ui16 [32, 128] on 5
+// gives slot 32 ui16 [32, 128] on 6
+// gives slot 33 ui16 [32, 128] on 7
+// gives slot 34 ui16 [32, 128] on 0
+// gives slot 35 ui16 [32, 128] on 1
+// gives slot 36 ui16 [32, 128] on 2
+// gives slot 37 ui16 [32, 128] on 3
+// gives slot 38 ui16 [32, 128] on 4
+// gives slot 39 ui16 [32, 128] on 5
+// gives slot 40 ui16 [32, 128] on 6
+// gives slot 41 ui16 [32, 128] on 7
+// gives slot 74 ui16 [32, 512] on 0
+// gives slot 75 ui16 [32, 512] on 1
+// gives slot 76 ui16 [32, 512] on 2
+// gives slot 77 ui16 [32, 512] on 3
+// gives slot 78 ui16 [32, 512] on 4
+// gives slot 79 ui16 [32, 512] on 5
+// gives slot 80 ui16 [32, 512] on 6
+// gives slot 81 ui16 [32, 512] on 7
+// gives in place of 50 ui16 [2048, 128, 2, 1, 128] on 0
+// gives in place of 51 ui16 [2048, 128, 2, 1, 128] on 1
+// gives in place of 52 ui16 [2048, 128, 2, 1, 128] on 2
+// gives in place of 53 ui16 [2048, 128, 2, 1, 128] on 3
+// gives in place of 54 ui16 [2048, 128, 2, 1, 128] on 4
+// gives in place of 55 ui16 [2048, 128, 2, 1, 128] on 5
+// gives in place of 56 ui16 [2048, 128, 2, 1, 128] on 6
+// gives in place of 57 ui16 [2048, 128, 2, 1, 128] on 7
+// end of head
+text 9a68f901a69b5eabd389185b7442ef09659ea79cbbb8a13e91d4c4518cb17b7b merged_9a68f901a69b
+// coral program 1
+// mesh 8
+// takes slot 0 ui16 [512, 512] on 0
+// takes slot 1 ui16 [512, 512] on 1
+// takes slot 2 ui16 [512, 512] on 2
+// takes slot 3 ui16 [512, 512] on 3
+// takes slot 4 ui16 [512, 512] on 4
+// takes slot 5 ui16 [512, 512] on 5
+// takes slot 6 ui16 [512, 512] on 6
+// takes slot 7 ui16 [512, 512] on 7
+// takes slot 8 ui16 [2048, 128, 2, 1, 128] on 0
+// takes slot 9 ui16 [2048, 128, 2, 1, 128] on 1
+// takes slot 10 ui16 [2048, 128, 2, 1, 128] on 2
+// takes slot 11 ui16 [2048, 128, 2, 1, 128] on 3
+// takes slot 12 ui16 [2048, 128, 2, 1, 128] on 4
+// takes slot 13 ui16 [2048, 128, 2, 1, 128] on 5
+// takes slot 14 ui16 [2048, 128, 2, 1, 128] on 6
+// takes slot 15 ui16 [2048, 128, 2, 1, 128] on 7
+// takes slot 16 i32 [32, 64] whole
+// takes slot 17 i32 [32] whole
+// takes slot 18 i32 [33] whole
+// takes slot 19 bf16 [4096, 512] on 0
+// takes slot 20 bf16 [4096, 512] on 1
+// takes slot 21 bf16 [4096, 512] on 2
+// takes slot 22 bf16 [4096, 512] on 3
+// takes slot 23 bf16 [4096, 512] on 4
+// takes slot 24 bf16 [4096, 512] on 5
+// takes slot 25 bf16 [4096, 512] on 6
+// takes slot 26 bf16 [4096, 512] on 7
+// takes slot 27 ui16 [512, 4096] on 0
+// takes slot 28 ui16 [512, 4096] on 1
+// takes slot 29 ui16 [512, 4096] on 2
+// takes slot 30 ui16 [512, 4096] on 3
+// takes slot 31 ui16 [512, 4096] on 4
+// takes slot 32 ui16 [512, 4096] on 5
+// takes slot 33 ui16 [512, 4096] on 6
+// takes slot 34 ui16 [512, 4096] on 7
+// takes slot 35 bf16 [4096] on 0
+// takes slot 36 bf16 [4096] on 1
+// takes slot 37 bf16 [4096] on 2
+// takes slot 38 bf16 [4096] on 3
+// takes slot 39 bf16 [4096] on 4
+// takes slot 40 bf16 [4096] on 5
+// takes slot 41 bf16 [4096] on 6
+// takes slot 42 bf16 [4096] on 7
+// takes slot 43 bf16 [1792, 4096] on 0
+// takes slot 44 bf16 [1792, 4096] on 1
+// takes slot 45 bf16 [1792, 4096] on 2
+// takes slot 46 bf16 [1792, 4096] on 3
+// takes slot 47 bf16 [1792, 4096] on 4
+// takes slot 48 bf16 [1792, 4096] on 5
+// takes slot 49 bf16 [1792, 4096] on 6
+// takes slot 50 bf16 [1792, 4096] on 7
+// takes slot 51 bf16 [1792, 4096] on 0
+// takes slot 52 bf16 [1792, 4096] on 1
+// takes slot 53 bf16 [1792, 4096] on 2
+// takes slot 54 bf16 [1792, 4096] on 3
+// takes slot 55 bf16 [1792, 4096] on 4
+// takes slot 56 bf16 [1792, 4096] on 5
+// takes slot 57 bf16 [1792, 4096] on 6
+// takes slot 58 bf16 [1792, 4096] on 7
+// takes slot 59 bf16 [4096, 1792] on 0
+// takes slot 60 bf16 [4096, 1792] on 1
+// takes slot 61 bf16 [4096, 1792] on 2
+// takes slot 62 bf16 [4096, 1792] on 3
+// takes slot 63 bf16 [4096, 1792] on 4
+// takes slot 64 bf16 [4096, 1792] on 5
+// takes slot 65 bf16 [4096, 1792] on 6
+// takes slot 66 bf16 [4096, 1792] on 7
+// takes slot 75 bf16 [4096] on 0
+// takes slot 76 bf16 [4096] on 1
+// takes slot 77 bf16 [4096] on 2
+// takes slot 78 bf16 [4096] on 3
+// takes slot 79 bf16 [4096] on 4
+// takes slot 80 bf16 [4096] on 5
+// takes slot 81 bf16 [4096] on 6
+// takes slot 82 bf16 [4096] on 7
+// takes slot 83 bf16 [512, 4096] on 0
+// takes slot 84 bf16 [512, 4096] on 1
+// takes slot 85 bf16 [512, 4096] on 2
+// takes slot 86 bf16 [512, 4096] on 3
+// takes slot 87 bf16 [512, 4096] on 4
+// takes slot 88 bf16 [512, 4096] on 5
+// takes slot 89 bf16 [512, 4096] on 6
+// takes slot 90 bf16 [512, 4096] on 7
+// takes slot 91 bf16 [128, 4096] on 0
+// takes slot 92 bf16 [128, 4096] on 1
+// takes slot 93 bf16 [128, 4096] on 2
+// takes slot 94 bf16 [128, 4096] on 3
+// takes slot 95 bf16 [128, 4096] on 4
+// takes slot 96 bf16 [128, 4096] on 5
+// takes slot 97 bf16 [128, 4096] on 6
+// takes slot 98 bf16 [128, 4096] on 7
+// takes slot 99 bf16 [128, 4096] on 0
+// takes slot 100 bf16 [128, 4096] on 1
+// takes slot 101 bf16 [128, 4096] on 2
+// takes slot 102 bf16 [128, 4096] on 3
+// takes slot 103 bf16 [128, 4096] on 4
+// takes slot 104 bf16 [128, 4096] on 5
+// takes slot 105 bf16 [128, 4096] on 6
+// takes slot 106 bf16 [128, 4096] on 7
+// takes slot 107 ui16 [512, 128] on 0
+// takes slot 108 ui16 [512, 128] on 1
+// takes slot 109 ui16 [512, 128] on 2
+// takes slot 110 ui16 [512, 128] on 3
+// takes slot 111 ui16 [512, 128] on 4
+// takes slot 112 ui16 [512, 128] on 5
+// takes slot 113 ui16 [512, 128] on 6
+// takes slot 114 ui16 [512, 128] on 7
+// takes slot 115 ui16 [512, 128] on 0
+// takes slot 116 ui16 [512, 128] on 1
+// takes slot 117 ui16 [512, 128] on 2
+// takes slot 118 ui16 [512, 128] on 3
+// takes slot 119 ui16 [512, 128] on 4
+// takes slot 120 ui16 [512, 128] on 5
+// takes slot 121 ui16 [512, 128] on 6
+// takes slot 122 ui16 [512, 128] on 7
+// takes slot 131 ui16 [2048, 128, 2, 1, 128] on 0 donated
+// takes slot 132 ui16 [2048, 128, 2, 1, 128] on 1 donated
+// takes slot 133 ui16 [2048, 128, 2, 1, 128] on 2 donated
+// takes slot 134 ui16 [2048, 128, 2, 1, 128] on 3 donated
+// takes slot 135 ui16 [2048, 128, 2, 1, 128] on 4 donated
+// takes slot 136 ui16 [2048, 128, 2, 1, 128] on 5 donated
+// takes slot 137 ui16 [2048, 128, 2, 1, 128] on 6 donated
+// takes slot 138 ui16 [2048, 128, 2, 1, 128] on 7 donated
+// takes slot 139 i64 [512] whole
+// gives slot 67 ui16 [512, 4096] on 0
+// gives slot 68 ui16 [512, 4096] on 1
+// gives slot 69 ui16 [512, 4096] on 2
+// gives slot 70 ui16 [512, 4096] on 3
+// gives slot 71 ui16 [512, 4096] on 4
+// gives slot 72 ui16 [512, 4096] on 5
+// gives slot 73 ui16 [512, 4096] on 6
+// gives slot 74 ui16 [512, 4096] on 7
+// gives slot 123 ui16 [512, 512] on 0
+// gives slot 124 ui16 [512, 512] on 1
+// gives slot 125 ui16 [512, 512] on 2
+// gives slot 126 ui16 [512, 512] on 3
+// gives slot 127 ui16 [512, 512] on 4
+// gives slot 128 ui16 [512, 512] on 5
+// gives slot 129 ui16 [512, 512] on 6
+// gives slot 130 ui16 [512, 512] on 7
+// gives in place of 115 ui16 [2048, 128, 2, 1, 128] on 0
+// gives in place of 116 ui16 [2048, 128, 2, 1, 128] on 1
+// gives in place of 117 ui16 [2048, 128, 2, 1, 128] on 2
+// gives in place of 118 ui16 [2048, 128, 2, 1, 128] on 3
+// gives in place of 119 ui16 [2048, 128, 2, 1, 128] on 4
+// gives in place of 120 ui16 [2048, 128, 2, 1, 128] on 5
+// gives in place of 121 ui16 [2048, 128, 2, 1, 128] on 6
+// gives in place of 122 ui16 [2048, 128, 2, 1, 128] on 7
+// end of head
+text ab3adbd8e8eff9942a67a8127f3b7ee38d92af8eca15b45647530e535bf3eba2 merged_ab3adbd8e8ef
+// coral program 1
+// mesh 8
+// takes slot 0 ui16 [32, 512] on 0
+// takes slot 1 ui16 [32, 512] on 1
+// takes slot 2 ui16 [32, 512] on 2
+// takes slot 3 ui16 [32, 512] on 3
+// takes slot 4 ui16 [32, 512] on 4
+// takes slot 5 ui16 [32, 512] on 5
+// takes slot 6 ui16 [32, 512] on 6
+// takes slot 7 ui16 [32, 512] on 7
+// takes slot 8 ui16 [2048, 128, 2, 1, 128] on 0
+// takes slot 9 ui16 [2048, 128, 2, 1, 128] on 1
+// takes slot 10 ui16 [2048, 128, 2, 1, 128] on 2
+// takes slot 11 ui16 [2048, 128, 2, 1, 128] on 3
+// takes slot 12 ui16 [2048, 128, 2, 1, 128] on 4
+// takes slot 13 ui16 [2048, 128, 2, 1, 128] on 5
+// takes slot 14 ui16 [2048, 128, 2, 1, 128] on 6
+// takes slot 15 ui16 [2048, 128, 2, 1, 128] on 7
+// takes slot 16 i32 [32, 64] whole
+// takes slot 17 i32 [32] whole
+// takes slot 18 i32 [33] whole
+// takes slot 19 bf16 [4096, 512] on 0
+// takes slot 20 bf16 [4096, 512] on 1
+// takes slot 21 bf16 [4096, 512] on 2
+// takes slot 22 bf16 [4096, 512] on 3
+// takes slot 23 bf16 [4096, 512] on 4
+// takes slot 24 bf16 [4096, 512] on 5
+// takes slot 25 bf16 [4096, 512] on 6
+// takes slot 26 bf16 [4096, 512] on 7
+// takes slot 27 ui16 [32, 4096] on 0
+// takes slot 28 ui16 [32, 4096] on 1
+// takes slot 29 ui16 [32, 4096] on 2
+// takes slot 30 ui16 [32, 4096] on 3
+// takes slot 31 ui16 [32, 4096] on 4
+// takes slot 32 ui16 [32, 4096] on 5
+// takes slot 33 ui16 [32, 4096] on 6
+// takes slot 34 ui16 [32, 4096] on 7
+// takes slot 35 bf16 [4096] on 0
+// takes slot 36 bf16 [4096] on 1
+// takes slot 37 bf16 [4096] on 2
+// takes slot 38 bf16 [4096] on 3
+// takes slot 39 bf16 [4096] on 4
+// takes slot 40 bf16 [4096] on 5
+// takes slot 41 bf16 [4096] on 6
+// takes slot 42 bf16 [4096] on 7
+// takes slot 43 bf16 [1792, 4096] on 0
+// takes slot 44 bf16 [1792, 4096] on 1
+// takes slot 45 bf16 [1792, 4096] on 2
+// takes slot 46 bf16 [1792, 4096] on 3
+// takes slot 47 bf16 [1792, 4096] on 4
+// takes slot 48 bf16 [1792, 4096] on 5
+// takes slot 49 bf16 [1792, 4096] on 6
+// takes slot 50 bf16 [1792, 4096] on 7
+// takes slot 51 bf16 [1792, 4096] on 0
+// takes slot 52 bf16 [1792, 4096] on 1
+// takes slot 53 bf16 [1792, 4096] on 2
+// takes slot 54 bf16 [1792, 4096] on 3
+// takes slot 55 bf16 [1792, 4096] on 4
+// takes slot 56 bf16 [1792, 4096] on 5
+// takes slot 57 bf16 [1792, 4096] on 6
+// takes slot 58 bf16 [1792, 4096] on 7
+// takes slot 59 bf16 [4096, 1792] on 0
+// takes slot 60 bf16 [4096, 1792] on 1
+// takes slot 61 bf16 [4096, 1792] on 2
+// takes slot 62 bf16 [4096, 1792] on 3
+// takes slot 63 bf16 [4096, 1792] on 4
+// takes slot 64 bf16 [4096, 1792] on 5
+// takes slot 65 bf16 [4096, 1792] on 6
+// takes slot 66 bf16 [4096, 1792] on 7
+// takes slot 75 bf16 [4096] on 0
+// takes slot 76 bf16 [4096] on 1
+// takes slot 77 bf16 [4096] on 2
+// takes slot 78 bf16 [4096] on 3
+// takes slot 79 bf16 [4096] on 4
+// takes slot 80 bf16 [4096] on 5
+// takes slot 81 bf16 [4096] on 6
+// takes slot 82 bf16 [4096] on 7
+// takes slot 83 bf16 [512, 4096] on 0
+// takes slot 84 bf16 [512, 4096] on 1
+// takes slot 85 bf16 [512, 4096] on 2
+// takes slot 86 bf16 [512, 4096] on 3
+// takes slot 87 bf16 [512, 4096] on 4
+// takes slot 88 bf16 [512, 4096] on 5
+// takes slot 89 bf16 [512, 4096] on 6
+// takes slot 90 bf16 [512, 4096] on 7
+// takes slot 91 bf16 [128, 4096] on 0
+// takes slot 92 bf16 [128, 4096] on 1
+// takes slot 93 bf16 [128, 4096] on 2
+// takes slot 94 bf16 [128, 4096] on 3
+// takes slot 95 bf16 [128, 4096] on 4
+// takes slot 96 bf16 [128, 4096] on 5
+// takes slot 97 bf16 [128, 4096] on 6
+// takes slot 98 bf16 [128, 4096] on 7
+// takes slot 99 bf16 [128, 4096] on 0
+// takes slot 100 bf16 [128, 4096] on 1
+// takes slot 101 bf16 [128, 4096] on 2
+// takes slot 102 bf16 [128, 4096] on 3
+// takes slot 103 bf16 [128, 4096] on 4
+// takes slot 104 bf16 [128, 4096] on 5
+// takes slot 105 bf16 [128, 4096] on 6
+// takes slot 106 bf16 [128, 4096] on 7
+// takes slot 107 ui16 [32, 128] on 0
+// takes slot 108 ui16 [32, 128] on 1
+// takes slot 109 ui16 [32, 128] on 2
+// takes slot 110 ui16 [32, 128] on 3
+// takes slot 111 ui16 [32, 128] on 4
+// takes slot 112 ui16 [32, 128] on 5
+// takes slot 113 ui16 [32, 128] on 6
+// takes slot 114 ui16 [32, 128] on 7
+// takes slot 115 ui16 [32, 128] on 0
+// takes slot 116 ui16 [32, 128] on 1
+// takes slot 117 ui16 [32, 128] on 2
+// takes slot 118 ui16 [32, 128] on 3
+// takes slot 119 ui16 [32, 128] on 4
+// takes slot 120 ui16 [32, 128] on 5
+// takes slot 121 ui16 [32, 128] on 6
+// takes slot 122 ui16 [32, 128] on 7
+// takes slot 131 ui16 [2048, 128, 2, 1, 128] on 0 donated
+// takes slot 132 ui16 [2048, 128, 2, 1, 128] on 1 donated
+// takes slot 133 ui16 [2048, 128, 2, 1, 128] on 2 donated
+// takes slot 134 ui16 [2048, 128, 2, 1, 128] on 3 donated
+// takes slot 135 ui16 [2048, 128, 2, 1, 128] on 4 donated
+// takes slot 136 ui16 [2048, 128, 2, 1, 128] on 5 donated
+// takes slot 137 ui16 [2048, 128, 2, 1, 128] on 6 donated
+// takes slot 138 ui16 [2048, 128, 2, 1, 128] on 7 donated
+// takes slot 139 i64 [32] whole
+// gives slot 67 ui16 [32, 4096] on 0
+// gives slot 68 ui16 [32, 4096] on 1
+// gives slot 69 ui16 [32, 4096] on 2
+// gives slot 70 ui16 [32, 4096] on 3
+// gives slot 71 ui16 [32, 4096] on 4
+// gives slot 72 ui16 [32, 4096] on 5
+// gives slot 73 ui16 [32, 4096] on 6
+// gives slot 74 ui16 [32, 4096] on 7
+// gives slot 123 ui16 [32, 512] on 0
+// gives slot 124 ui16 [32, 512] on 1
+// gives slot 125 ui16 [32, 512] on 2
+// gives slot 126 ui16 [32, 512] on 3
+// gives slot 127 ui16 [32, 512] on 4
+// gives slot 128 ui16 [32, 512] on 5
+// gives slot 129 ui16 [32, 512] on 6
+// gives slot 130 ui16 [32, 512] on 7
+// gives in place of 115 ui16 [2048, 128, 2, 1, 128] on 0
+// gives in place of 116 ui16 [2048, 128, 2, 1, 128] on 1
+// gives in place of 117 ui16 [2048, 128, 2, 1, 128] on 2
+// gives in place of 118 ui16 [2048, 128, 2, 1, 128] on 3
+// gives in place of 119 ui16 [2048, 128, 2, 1, 128] on 4
+// gives in place of 120 ui16 [2048, 128, 2, 1, 128] on 5
+// gives in place of 121 ui16 [2048, 128, 2, 1, 128] on 6
+// gives in place of 122 ui16 [2048, 128, 2, 1, 128] on 7
+// end of head
+text aca3b89e04fb490d6407186698317baf0d326f3284ee78a33499fe3dfaf31225 merged_aca3b89e04fb
+// coral program 1
+// mesh 8
+// takes slot 0 i32 [512] whole
+// takes slot 1 ui16 [128256, 4096] on 0
+// takes slot 2 ui16 [128256, 4096] on 1
+// takes slot 3 ui16 [128256, 4096] on 2
+// takes slot 4 ui16 [128256, 4096] on 3
+// takes slot 5 ui16 [128256, 4096] on 4
+// takes slot 6 ui16 [128256, 4096] on 5
+// takes slot 7 ui16 [128256, 4096] on 6
+// takes slot 8 ui16 [128256, 4096] on 7
+// takes slot 17 i64 [512] whole
+// takes slot 18 ui16 [131072, 128] on 0
+// takes slot 19 ui16 [131072, 128] on 1
+// takes slot 20 ui16 [131072, 128] on 2
+// takes slot 21 ui16 [131072, 128] on 3
+// takes slot 22 ui16 [131072, 128] on 4
+// takes slot 23 ui16 [131072, 128] on 5
+// takes slot 24 ui16 [131072, 128] on 6
+// takes slot 25 ui16 [131072, 128] on 7
+// takes slot 42 bf16 [4096] on 0
+// takes slot 43 bf16 [4096] on 1
+// takes slot 44 bf16 [4096] on 2
+// takes slot 45 bf16 [4096] on 3
+// takes slot 46 bf16 [4096] on 4
+// takes slot 47 bf16 [4096] on 5
+// takes slot 48 bf16 [4096] on 6
+// takes slot 49 bf16 [4096] on 7
+// takes slot 50 bf16 [512, 4096] on 0
+// takes slot 51 bf16 [512, 4096] on 1
+// takes slot 52 bf16 [512, 4096] on 2
+// takes slot 53 bf16 [512, 4096] on 3
+// takes slot 54 bf16 [512, 4096] on 4
+// takes slot 55 bf16 [512, 4096] on 5
+// takes slot 56 bf16 [512, 4096] on 6
+// takes slot 57 bf16 [512, 4096] on 7
+// takes slot 58 bf16 [128, 4096] on 0
+// takes slot 59 bf16 [128, 4096] on 1
+// takes slot 60 bf16 [128, 4096] on 2
+// takes slot 61 bf16 [128, 4096] on 3
+// takes slot 62 bf16 [128, 4096] on 4
+// takes slot 63 bf16 [128, 4096] on 5
+// takes slot 64 bf16 [128, 4096] on 6
+// takes slot 65 bf16 [128, 4096] on 7
+// takes slot 66 bf16 [128, 4096] on 0
+// takes slot 67 bf16 [128, 4096] on 1
+// takes slot 68 bf16 [128, 4096] on 2
+// takes slot 69 bf16 [128, 4096] on 3
+// takes slot 70 bf16 [128, 4096] on 4
+// takes slot 71 bf16 [128, 4096] on 5
+// takes slot 72 bf16 [128, 4096] on 6
+// takes slot 73 bf16 [128, 4096] on 7
+// takes slot 82 ui16 [2048, 128, 2, 1, 128] on 0 donated
+// takes slot 83 ui16 [2048, 128, 2, 1, 128] on 1 donated
+// takes slot 84 ui16 [2048, 128, 2, 1, 128] on 2 donated
+// takes slot 85 ui16 [2048, 128, 2, 1, 128] on 3 donated
+// takes slot 86 ui16 [2048, 128, 2, 1, 128] on 4 donated
+// takes slot 87 ui16 [2048, 128, 2, 1, 128] on 5 donated
+// takes slot 88 ui16 [2048, 128, 2, 1, 128] on 6 donated
+// takes slot 89 ui16 [2048, 128, 2, 1, 128] on 7 donated
+// takes slot 90 i64 [512] whole
+// gives slot 9 ui16 [512, 4096] on 0
+// gives slot 10 ui16 [512, 4096] on 1
+// gives slot 11 ui16 [512, 4096] on 2
+// gives slot 12 ui16 [512, 4096] on 3
+// gives slot 13 ui16 [512, 4096] on 4
+// gives slot 14 ui16 [512, 4096] on 5
+// gives slot 15 ui16 [512, 4096] on 6
+// gives slot 16 ui16 [512, 4096] on 7
+// gives slot 26 ui16 [512, 128] on 0
+// gives slot 27 ui16 [512, 128] on 1
+// gives slot 28 ui16 [512, 128] on 2
+// gives slot 29 ui16 [512, 128] on 3
+// gives slot 30 ui16 [512, 128] on 4
+// gives slot 31 ui16 [512, 128] on 5
+// gives slot 32 ui16 [512, 128] on 6
+// gives slot 33 ui16 [512, 128] on 7
+// gives slot 34 ui16 [512, 128] on 0
+// gives slot 35 ui16 [512, 128] on 1
+// gives slot 36 ui16 [512, 128] on 2
+// gives slot 37 ui16 [512, 128] on 3
+// gives slot 38 ui16 [512, 128] on 4
+// gives slot 39 ui16 [512, 128] on 5
+// gives slot 40 ui16 [512, 128] on 6
+// gives slot 41 ui16 [512, 128] on 7
+// gives slot 74 ui16 [512, 512] on 0
+// gives slot 75 ui16 [512, 512] on 1
+// gives slot 76 ui16 [512, 512] on 2
+// gives slot 77 ui16 [512, 512] on 3
+// gives slot 78 ui16 [512, 512] on 4
+// gives slot 79 ui16 [512, 512] on 5
+// gives slot 80 ui16 [512, 512] on 6
+// gives slot 81 ui16 [512, 512] on 7
+// gives in place of 50 ui16 [2048, 128, 2, 1, 128] on 0
+// gives in place of 51 ui16 [2048, 128, 2, 1, 128] on 1
+// gives in place of 52 ui16 [2048, 128, 2, 1, 128] on 2
+// gives in place of 53 ui16 [2048, 128, 2, 1, 128] on 3
+// gives in place of 54 ui16 [2048, 128, 2, 1, 128] on 4
+// gives in place of 55 ui16 [2048, 128, 2, 1, 128] on 5
+// gives in place of 56 ui16 [2048, 128, 2, 1, 128] on 6
+// gives in place of 57 ui16 [2048, 128, 2, 1, 128] on 7
+// end of head
+text e94a42b3362914a7be91523f2695407907aace7f6a68f745c4601c1fbb516d2f merged_e94a42b33629
+// coral program 1
+// mesh 8
+// takes slot 0 ui16 [512, 512] on 0
+// takes slot 1 ui16 [512, 512] on 1
+// takes slot 2 ui16 [512, 512] on 2
+// takes slot 3 ui16 [512, 512] on 3
+// takes slot 4 ui16 [512, 512] on 4
+// takes slot 5 ui16 [512, 512] on 5
+// takes slot 6 ui16 [512, 512] on 6
+// takes slot 7 ui16 [512, 512] on 7
+// takes slot 8 ui16 [2048, 128, 2, 1, 128] on 0
+// takes slot 9 ui16 [2048, 128, 2, 1, 128] on 1
+// takes slot 10 ui16 [2048, 128, 2, 1, 128] on 2
+// takes slot 11 ui16 [2048, 128, 2, 1, 128] on 3
+// takes slot 12 ui16 [2048, 128, 2, 1, 128] on 4
+// takes slot 13 ui16 [2048, 128, 2, 1, 128] on 5
+// takes slot 14 ui16 [2048, 128, 2, 1, 128] on 6
+// takes slot 15 ui16 [2048, 128, 2, 1, 128] on 7
+// takes slot 16 i32 [32, 64] whole
+// takes slot 17 i32 [32] whole
+// takes slot 18 i32 [33] whole
+// takes slot 19 bf16 [4096, 512] on 0
+// takes slot 20 bf16 [4096, 512] on 1
+// takes slot 21 bf16 [4096, 512] on 2
+// takes slot 22 bf16 [4096, 512] on 3
+// takes slot 23 bf16 [4096, 512] on 4
+// takes slot 24 bf16 [4096, 512] on 5
+// takes slot 25 bf16 [4096, 512] on 6
+// takes slot 26 bf16 [4096, 512] on 7
+// takes slot 27 ui16 [512, 4096] on 0
+// takes slot 28 ui16 [512, 4096] on 1
+// takes slot 29 ui16 [512, 4096] on 2
+// takes slot 30 ui16 [512, 4096] on 3
+// takes slot 31 ui16 [512, 4096] on 4
+// takes slot 32 ui16 [512, 4096] on 5
+// takes slot 33 ui16 [512, 4096] on 6
+// takes slot 34 ui16 [512, 4096] on 7
+// takes slot 35 bf16 [4096] on 0
+// takes slot 36 bf16 [4096] on 1
+// takes slot 37 bf16 [4096] on 2
+// takes slot 38 bf16 [4096] on 3
+// takes slot 39 bf16 [4096] on 4
+// takes slot 40 bf16 [4096] on 5
+// takes slot 41 bf16 [4096] on 6
+// takes slot 42 bf16 [4096] on 7
+// takes slot 43 bf16 [1792, 4096] on 0
+// takes slot 44 bf16 [1792, 4096] on 1
+// takes slot 45 bf16 [1792, 4096] on 2
+// takes slot 46 bf16 [1792, 4096] on 3
+// takes slot 47 bf16 [1792, 4096] on 4
+// takes slot 48 bf16 [1792, 4096] on 5
+// takes slot 49 bf16 [1792, 4096] on 6
+// takes slot 50 bf16 [1792, 4096] on 7
+// takes slot 51 bf16 [1792, 4096] on 0
+// takes slot 52 bf16 [1792, 4096] on 1
+// takes slot 53 bf16 [1792, 4096] on 2
+// takes slot 54 bf16 [1792, 4096] on 3
+// takes slot 55 bf16 [1792, 4096] on 4
+// takes slot 56 bf16 [1792, 4096] on 5
+// takes slot 57 bf16 [1792, 4096] on 6
+// takes slot 58 bf16 [1792, 4096] on 7
+// takes slot 59 bf16 [4096, 1792] on 0
+// takes slot 60 bf16 [4096, 1792] on 1
+// takes slot 61 bf16 [4096, 1792] on 2
+// takes slot 62 bf16 [4096, 1792] on 3
+// takes slot 63 bf16 [4096, 1792] on 4
+// takes slot 64 bf16 [4096, 1792] on 5
+// takes slot 65 bf16 [4096, 1792] on 6
+// takes slot 66 bf16 [4096, 1792] on 7
+// takes slot 67 bf16 [4096] on 0
+// takes slot 68 bf16 [4096] on 1
+// takes slot 69 bf16 [4096] on 2
+// takes slot 70 bf16 [4096] on 3
+// takes slot 71 bf16 [4096] on 4
+// takes slot 72 bf16 [4096] on 5
+// takes slot 73 bf16 [4096] on 6
+// takes slot 74 bf16 [4096] on 7
+// gives slot 75 ui16 [512, 4096] on 0
+// gives slot 76 ui16 [512, 4096] on 1
+// gives slot 77 ui16 [512, 4096] on 2
+// gives slot 78 ui16 [512, 4096] on 3
+// gives slot 79 ui16 [512, 4096] on 4
+// gives slot 80 ui16 [512, 4096] on 5
+// gives slot 81 ui16 [512, 4096] on 6
+// gives slot 82 ui16 [512, 4096] on 7
+// end of head

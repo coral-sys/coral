@@ -1,5 +1,5 @@
 # plan/ir (coral-plan-ir): the plan data types a builder writes, their meaning in the core's types, the plugin traits, and refusals. The parts of
-# the plan verifier stand on it, and it on core/spec alone.
+# the plan verifier stand on it, and it on the core and on graph/ir. Of plan/schema it uses the plain types of a compiled program, whose fields it tells Verus (program_types.rs).
 [[layer]]
 name = "plan/ir"
 dir = "plan/ir"
@@ -8,6 +8,7 @@ may_depend_on = [
   "core/theorems",
   "graph/ir",
   "plan/ir",
+  "plan/schema",
 ]
 external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
 external_build = true

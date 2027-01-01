@@ -7,6 +7,7 @@
 )]
 use coral_graph_ir::data::*;
 use coral_graph_ir::ids::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::*;
 use coral_plan_ir::data::*;
 use coral_plan_ir::each_part::Sequential;
@@ -230,7 +231,7 @@ fn deployment(events: Vec<EventData>) -> (DeploymentData, Arc<NodesData>, Arc<Le
         hints: vec![],
     };
     let node = |op, inputs| ExpansionNodes {
-        subs: vec![Some(NodeData { op, inputs })],
+        subs: Places::of(vec![Some(NodeData { op, inputs })], None),
     };
     let reads = InputData {
         source: id(0),
@@ -240,7 +241,7 @@ fn deployment(events: Vec<EventData>) -> (DeploymentData, Arc<NodesData>, Arc<Le
         pick: PickData::Each,
     };
     let length = || ExpansionLens {
-        subs: vec![E as u64],
+        subs: Places::of(vec![E as u64], 0),
     };
     let d = DeploymentData {
         policy: PolicyData {

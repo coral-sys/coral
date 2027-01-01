@@ -37,7 +37,7 @@ use super::{
     },
     units::ReadWord,
     whole_written::{lemma_whole_one, lemma_whole_rest, lemma_whole_item},
-    windows::request_lows,
+    step_words::{request_step_words, StepWord},
 };
 #[cfg(verus_keep_ghost)]
 use super::super::{
@@ -1111,7 +1111,12 @@ proof fn lemma_columns_give_window<R: BatchSource>(
         source,
         BlockColumn { at: listed, what: ColumnContent::Listed(w.store, at.cells) },
     );
-    lemma_one_says(b, ts, source, BlockColumn { at: low, what: ColumnContent::Low(w.back) });
+    lemma_one_says(
+        b,
+        ts,
+        source,
+        BlockColumn { at: low, what: ColumnContent::ByStep(StepWord::Low(w.back)) },
+    );
     reveal(says);
     reveal(room_in);
     reveal(window_written);
@@ -1134,8 +1139,9 @@ proof fn lemma_columns_give_window<R: BatchSource>(
         w.low.1,
         tokens_before(batch, s) + i,
     ) == lowest(batch.requests@[s].old + i, w.back as int) by {
-        assert(request_lows(b, low, batch, w.back as int, s, batch.requests@[s].count as int));
-        reveal(request_lows);
+        let word = StepWord::Low(w.back);
+        assert(request_step_words(b, low, batch, word, s, batch.requests@[s].count as int));
+        reveal(request_step_words);
         lemma_packed_word(b, low, tokens_before(batch, s) + i);
     }
     assert forall|t: int| tokens_before(batch, n) <= t < at.tokens implies #[trigger] word_at(

@@ -1,0 +1,8 @@
+# Control: nobody asks that the scales which the step stored are those of the node that the count's list goes on with. Verus refuses find_count_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-scales-not-stored"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/count.rs::find_count_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-scales-not-stored".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/count.rs"
+fn = "find_count_behind"
+replace = 'check_scales(x, b, &d, &scales)?;'
+with = ''

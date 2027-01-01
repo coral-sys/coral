@@ -1,0 +1,8 @@
+# Control: a node may read a token that another one draws. Verus refuses is_no_draw.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-token-is-read"]
+site = "std/lowerings/stablehlo/src/checked/choices.rs::is_no_draw"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-token-is-read".edit]]
+file = "std/lowerings/stablehlo/src/checked/choices.rs"
+fn = "is_no_draw"
+replace = 'Some(ProvedOperator::Sample) | None => false,'
+with = 'None => false,'

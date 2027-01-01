@@ -425,7 +425,7 @@ impl WorldConfig {
         limit: u64,
         built: impl FnOnce(u64) -> Result<PlannedDeployment, String>,
     ) -> Result<u64, String> {
-        let gpus = self.gpus as u64;
+        let gpus = self.devices as u64;
         let least = context.div_ceil(self.page_rows).next_multiple_of(gpus);
         let plans = built(least)?;
         let sizing = load_sizing(&plans)?;
@@ -567,6 +567,7 @@ pub(super) fn windowed_store_load(
         request_slots,
         places: word(places),
         ahead: depth.saturating_mul(word(each)),
+        batches: depth,
         steps: word(most(|c| c.tokens)),
         kept,
     }

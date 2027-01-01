@@ -1,0 +1,8 @@
+# Control: one entry more than the words say is taken. Verus refuses the cut.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-takes-one-more"]
+site = "std/lowerings/stablehlo/src/emit/chosen.rs::chosen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-takes-one-more".edit]]
+file = "std/lowerings/stablehlo/src/emit/chosen.rs"
+fn = "chosen"
+replace = 'Number::Int(take.most as i64)'
+with = 'Number::Int(take.most as i64 + 1)'

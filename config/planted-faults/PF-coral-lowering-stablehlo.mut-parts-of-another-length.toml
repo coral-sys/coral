@@ -1,0 +1,12 @@
+# Control: the words of the join are not read, so its parts may be of other lengths. Verus refuses check_all_parts.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-of-another-length"]
+site = "std/lowerings/stablehlo/src/checked/parts.rs::check_all_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-of-another-length".edit]]
+file = "std/lowerings/stablehlo/src/checked/parts.rs"
+fn = "check_all_parts"
+replace = '''if own.shape.len() != 2 || !is_float(own.element) || !are_even(
+        &row.attributes,
+        own.shape[1],
+        chips,
+    ) {'''
+with = '''if own.shape.len() != 2 || !is_float(own.element) {'''

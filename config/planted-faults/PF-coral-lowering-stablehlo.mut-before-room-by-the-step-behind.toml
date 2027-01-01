@@ -1,0 +1,8 @@
+# Control: What a request had before the step is counted from its own first row twice, so the step's rows count as had. Verus refuses check_before_guards.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-before-room-by-the-step-behind"]
+site = "std/lowerings/stablehlo/src/checked/entries/before.rs::check_before_guards"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-before-room-by-the-step-behind".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/before.rs"
+fn = "check_before_guards"
+replace = 'times: -1, at: t.starts, by: (3, 1)'
+with = 'times: -1, at: t.starts, by: (3, 0)'

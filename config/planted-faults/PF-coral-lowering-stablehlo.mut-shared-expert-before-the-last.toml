@@ -1,0 +1,8 @@
+# Control: the expert of index 0 stands in the place of the shared one. Verus refuses sum_with_the_shared.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-expert-before-the-last"]
+site = "std/lowerings/stablehlo/src/emit/experts/fused.rs::sum_with_the_shared"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-expert-before-the-last".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/fused.rs"
+fn = "sum_with_the_shared"
+replace = 'Number::Int(count as i64 - 1)'
+with = 'Number::Int(0)'

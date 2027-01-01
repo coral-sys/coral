@@ -1,0 +1,8 @@
+# Control: Nothing says that the live requests are among those of the tables. Verus refuses lemma_reads_one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-more-requests-than-the-tables"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_reads_one"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-more-requests-than-the-tables".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "one_step"
+replace = '0 <= self.served <= self.call.z.requests'
+with = '0 <= self.served'

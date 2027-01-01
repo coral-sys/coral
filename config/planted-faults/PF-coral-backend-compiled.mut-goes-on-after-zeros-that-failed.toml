@@ -1,0 +1,13 @@
+# Control: Zeros could not be sent to a chip, and the start goes on as if they were there.
+[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-after-zeros-that-failed"]
+site = "std/backends/compiled/src/seam/memory/launch/unwritten.rs::RangeContents::lay_zeros_early"
+[[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-after-zeros-that-failed".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/unwritten.rs"
+fn = "lay_zeros_early"
+replace = '''
+            told_after(gave)?;
+            early.zeros_went(value, len);
+'''
+with = '''
+            early.zeros_went(value, len);
+'''

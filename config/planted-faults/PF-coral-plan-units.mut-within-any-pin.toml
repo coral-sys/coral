@@ -1,0 +1,8 @@
+# Control: an operand of one rank may be held against the table of first tokens of another rank (expected refusal: check_by_rows).
+[planted_features.expect."PF-coral-plan-units.mut-within-any-pin"]
+site = "plan/units/src/operands_within.rs::check_by_rows"
+[[planted_features.expect."PF-coral-plan-units.mut-within-any-pin".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_by_rows"
+replace = '!pin_is_of(pin, x)'
+with = 'false'

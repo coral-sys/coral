@@ -1,7 +1,8 @@
 //! The rotary table of the served model: every entry is its exact value, rounded, and a changed one
 //! is refused.
 use coral_plan_schema::rope::{
-    check_rope_table, check_yarn_frequencies, rope_table, yarn_frequencies, TableError,
+    check_rope_table, check_yarn_frequencies, check_yarn_rope_table, made_yarn_table, rope_table,
+    yarn_frequencies, yarn_rope_table, TableError,
 };
 
 /// 131,072 positions, heads of 128, theta 500,000, stretched by 8 between 1 and 4 turns of 8,192
@@ -321,4 +322,128 @@ fn both_routes_to_the_yarn_range_agree() {
         made > 100 && none > 5,
         "{made} made, {none} without a range"
     );
+}
+
+/// DeepSeek-V2-Lite's table: 131,072 positions, the longest text that is served, and its rule.
+const YARN_SERVED: [u64; 8] = [131_072, 64, 10_000, 40, 32, 1, 4096, 1];
+
+/// The served size passes, as the tensor that a checkpoint has to carry; row 0 is 32 ones and 32
+/// zeros, and row 1 has the angles of the frequencies themselves: the plain ones up to frequency
+/// 10, a fortieth from frequency 23 on.
+#[test]
+fn the_served_yarn_table_passes() -> Result<(), String> {
+    let made = made_yarn_table("rope.cos_sin", &YARN_SERVED)?;
+    assert_eq!(
+        (
+            made.name,
+            made.dtype,
+            made.shape.as_slice(),
+            made.bytes.len()
+        ),
+        ("rope.cos_sin", "F32", [131_072, 64].as_slice(), 33_554_432)
+    );
+    let t = yarn_rope_table(&YARN_SERVED).map_err(|e| format!("{e:?}"))?;
+    let at = |p: usize, i: usize| t.entries.get(p * 64 + i).map(|&w| f32::from_bits(w));
+    let plain = |i: usize| 10_000f64.powf(-(i as f64) / 32.0);
+    for i in 0..32 {
+        assert_eq!((at(0, i), at(0, 32 + i)), (Some(1.0), Some(0.0)));
+        let frequency = match i {
+            0..=10 => plain(i),
+            23.. => plain(i) / 40.0,
+            _ => continue,
+        };
+        assert_eq!(at(1, i), Some(frequency.cos() as f32), "{i}");
+        assert_eq!(at(1, 32 + i), Some(frequency.sin() as f32), "{i}");
+    }
+    Ok(())
+}
+
+/// Each refused at its first wrong entry: the table without the stretch; the one of a neighbouring
+/// rule; the sines in front of the cosines; the angles of the rounded frequencies, which drift from
+/// the exact ones by the last position. A table one row short, and words that name no positions or
+/// no range, are refused too.
+#[test]
+fn another_yarn_table_is_refused() -> Result<(), TableError> {
+    let words = YARN_SERVED;
+    let t = yarn_rope_table(&words)?;
+    check_yarn_rope_table(&words, &t)?;
+    let plain = rope_table(&[131_072, 64, 10_000, 0, 0, 0, 0, 0, 1])?;
+    let refused = check_yarn_rope_table(&words, &plain);
+    assert!(
+        matches!(
+            refused,
+            Err(TableError::Entry {
+                position: 1,
+                element: 11 | 43,
+                ..
+            })
+        ),
+        "without the stretch: {refused:?}"
+    );
+    for (place, other) in [(2, 10_001), (3, 41), (4, 20), (5, 2), (4, 31), (6, 4097)] {
+        let mut others = words;
+        if let Some(w) = others.get_mut(place) {
+            *w = other;
+        }
+        let refused = check_yarn_rope_table(&words, &yarn_rope_table(&others)?);
+        // The last two move no end of the range, so they are the same rule by other words.
+        assert_eq!(
+            refused.is_ok(),
+            [31, 4097].contains(&other),
+            "{others:?}: {refused:?}"
+        );
+    }
+    let mut swapped = t.clone();
+    for row in swapped.entries.chunks_exact_mut(64) {
+        row.rotate_left(32);
+    }
+    let refused = check_yarn_rope_table(&words, &swapped);
+    assert!(
+        matches!(
+            refused,
+            Err(TableError::Entry {
+                position: 0,
+                element: 0,
+                ..
+            })
+        ),
+        "the sines first: {refused:?}"
+    );
+    let mut drifted = t.clone();
+    let rounded: Vec<f64> = yarn_frequencies(&YARN)?
+        .entries
+        .iter()
+        .map(|&w| f64::from(f32::from_bits(w)))
+        .collect();
+    let last = 131_071;
+    for (i, f) in rounded.iter().enumerate() {
+        let angle = last as f64 * f;
+        for (at, x) in [(i, angle.cos()), (32 + i, angle.sin())] {
+            if let Some(entry) = drifted.entries.get_mut(last * 64 + at) {
+                *entry = (x as f32).to_bits();
+            }
+        }
+    }
+    let refused = check_yarn_rope_table(&words, &drifted);
+    assert!(
+        matches!(
+            refused,
+            Err(TableError::Entry {
+                position: 131_071,
+                ..
+            })
+        ),
+        "the rounded frequencies: {refused:?}"
+    );
+    let mut short = t.clone();
+    short.positions -= 1;
+    short.entries.truncate(131_071 * 64);
+    assert_eq!(check_yarn_rope_table(&words, &short), Err(TableError::Size));
+    let mut none = words;
+    none[0] = 0;
+    assert_eq!(yarn_rope_table(&none), Err(TableError::Words));
+    assert_eq!(check_yarn_rope_table(&none, &t), Err(TableError::Words));
+    assert_eq!(yarn_rope_table(&words[1..]), Err(TableError::Words));
+    assert_eq!(yarn_rope_table(&[]), Err(TableError::Words));
+    Ok(())
 }

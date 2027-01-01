@@ -1,0 +1,8 @@
+# Control: a healthy row has 255 for each of its scales, and a sick one its own. Verus refuses coded.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-healthy-row-marked"]
+site = "std/lowerings/stablehlo/src/emit/coded_rows.rs::coded"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-healthy-row-marked".edit]]
+file = "std/lowerings/stablehlo/src/emit/coded_rows.rs"
+fn = "coded"
+replace = 'let scale_bytes = where_sick(b, sick, mark, names)?;'
+with = 'let scale_bytes = where_sick(b, sick, names, mark)?;'

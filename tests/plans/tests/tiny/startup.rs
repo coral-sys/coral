@@ -34,7 +34,9 @@ use coral_graph_ir::plugin::list::Named;
 use coral_plan_ir::plugin::{Library, Plugins};
 use coral_plan_ir::refusal::Refusal;
 use coral_plan_units::key_forms::KeyParts;
+use coral_decode_rules::token::rule::token_links_exec;
 use coral_plan_dataflow::entry_kinds::CAUSE_NO_KIND;
+use coral_plan_dataflow::fed_outputs_promised::{check_fed_outputs_promised, CAUSE_FED_UNPROMISED};
 use coral_plan_dataflow::std_stores::{KeptPages, KeptPicks, KeptBufferParts};
 use coral_plan_dataflow::stores::StoreSpec;
 use coral_plan_verifier::model_wire::model_of;
@@ -45,7 +47,9 @@ use coral_plan_units::paged_read::TableAt;
 use coral_plan_schema::model::{ModelWire, CheckpointTensorWire, WeightSourceWire};
 use coral_runtime_plugin::plugin::checkpoint::pieces::file_digest;
 use coral_test_plans::read::ReadPlans;
-use coral_test_plans::tiny::paged::{build_layers, build_paged, state_ranges, Linked, Operators};
+use coral_test_plans::tiny::paged::{
+    build_fed, build_layers, build_paged, state_ranges, Linked, Operators,
+};
 use coral_test_plans::tiny::{model, weights};
 use coral_test_plans::{checkpoint, made_up};
 use coral_spec::model::value::WordKindData;
@@ -151,6 +155,68 @@ fn refusal_from(
 
 #[test]
 fn a_session_opens_on_the_paged_plans() {
+    assert_eq!(refusal(|digest| digest, &[]), None);
+}
+
+/// What the check of a later step's token says of the token that `d`'s rule puts out.
+#[allow(
+    clippy::result_large_err,
+    reason = "a test: the check returns the crate's Refusal"
+)]
+fn promised(d: &DeploymentData) -> Result<(), Refusal> {
+    let output = NodeIdData {
+        base: token_links_exec(&d.policy.decode[0].attributes).output,
+        sub: 0,
+    };
+    check_fed_outputs_promised::<Operators, <Linked as Library>::Codecs>(d, &[output], &mut 0)
+}
+
+/// **A session opens on plans whose steps take their token on the device**, and not once a sampler
+/// of theirs promises nothing of its token, though the plan verifier takes that too: the start
+/// names the check, the plan, the unit and the output.
+#[test]
+fn a_feed_whose_sampler_promises_nothing_is_refused_by_name() {
+    let (plans, reference) = build_fed().expect("plans");
+    let m = model_of(reference.data);
+    assert_eq!(refusal_in(plans, &m, |digest| digest, &[]), None);
+
+    let (mut plans, _) = build_fed().expect("plans");
+    let d = &mut plans.deployment;
+    let token = token_links_exec(&d.policy.decode[0].attributes).output;
+    let samples = |d: &DeploymentData, u: &UnitData| {
+        !d.contracts[u.contract.0 as usize].body.is_empty()
+            && u.binding.outputs.iter().any(|t| t.node.base == token)
+    };
+    let units = d.plans.iter().enumerate();
+    let (plan, unit) = units
+        .flat_map(|(q, p)| p.units.iter().enumerate().map(move |(u, x)| (q, u, x)))
+        .find(|(_, _, x)| samples(d, x))
+        .map(|(q, u, _)| (q, u))
+        .expect("a sampler");
+    let k = d.plans[plan].units[unit].contract.0 as usize;
+    d.contracts[k].events[0].int_post.clear();
+    let why = refusal_in(plans, &m, |digest| digest, &[]);
+    let Some(VerifiedStartupError::FedOutput(refused)) = why else {
+        panic!("{why:?}")
+    };
+    assert_eq!(refused.cause, CAUSE_FED_UNPROMISED);
+    let site = refused.site;
+    assert_eq!(
+        (site.plan, site.unit, site.port),
+        (Some(plan as u64), Some(UnitIx(unit as u64)), Some(0))
+    );
+}
+
+/// Where the host gives each token, nobody asks for the promise: the plans' sampler makes none, and
+/// the session opens.
+#[test]
+fn a_rule_without_a_feed_is_not_asked() {
+    let mut plans = build_paged().expect("plans");
+    state_ranges(&mut plans.deployment);
+    let Err(Refusal::Failed { cause, .. }) = promised(&plans.deployment) else {
+        panic!("the sampler promises its token")
+    };
+    assert_eq!(cause, CAUSE_FED_UNPROMISED);
     assert_eq!(refusal(|digest| digest, &[]), None);
 }
 

@@ -1,0 +1,8 @@
+# Control: What a program takes is not held against the other plan.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-of-two-plans-unnoted"]
+site = "std/backends/compiled-fit/src/two_plans.rs::note_arrays"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-of-two-plans-unnoted".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "note_arrays"
+replace = 'if !note_from_kept(frames, common, notes, &taken[i], &w.takes[i].array, false) {'
+with = 'if false && !note_from_kept(frames, common, notes, &taken[i], &w.takes[i].array, false) {'

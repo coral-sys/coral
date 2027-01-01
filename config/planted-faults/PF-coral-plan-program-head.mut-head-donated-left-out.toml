@@ -1,0 +1,8 @@
+# Control: The writer never says that an argument is taken for good. Verus refuses append_argument: the line is not the one of the data.
+[planted_features.expect."PF-coral-plan-program-head.mut-head-donated-left-out"]
+site = "plan/program-head/src/head.rs::append_argument"
+[[planted_features.expect."PF-coral-plan-program-head.mut-head-donated-left-out".edit]]
+file = "plan/program-head/src/head.rs"
+fn = "append_argument"
+replace = 'if t.donated {'
+with = 'if false && t.donated {'

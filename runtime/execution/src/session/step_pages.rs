@@ -55,13 +55,12 @@ use {
     },
     coral_plan_analysis::tiles::run_listed,
     coral_theorems::execution::run::past_run::contract_reads,
-    coral_plan_dataflow::cache_writers::event_off_cache,
     coral_plan_dataflow::pool_reads::{
         cell_loads, cells_elsewhere, event_reads_listed, lemma_pages_apart, lemma_read_page,
         lemma_cached_position_in_page, page_bytes, cached_positions_within, views_cells, word_at,
     },
     coral_plan_dataflow::kept_cache_writes::{
-        event_writes_at_slots, names_at, names_slots, cached_position_bytes,
+        event_writes_at_slots, names_slots, cached_position_bytes, stores_at_own_slot,
     },
     coral_spec::execution::plan_verifier::{args_ok, Deployment},
     coral_spec::execution::kernel_contract::{ints_hold, views_write_bytes},
@@ -80,6 +79,9 @@ use coral_spec::model::graph::StepGraph;
 use coral_runtime_table_checks::batch::Batch;
 use coral_runtime_table_checks::staged_facts::apart_kv::KvIds;
 use coral_runtime_table_checks::staged_facts::record_cells::{CellTables, BatchPages};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::table_of::{fact_over, lemma_stored_by_table, writes_on};
+use coral_runtime_table_checks::staged_facts::table_words::SpecTableShape;
 use coral_plan_ir::data::{EventData, FrameData};
 use coral_plan_ir::ids::BufferIx;
 use coral_plan_dataflow::kept_named::PageKey;
@@ -266,20 +268,24 @@ pub open spec fn slot_table(
     &&& cells_match(mem.0, mem.1, by.0, by.1, t)
 }
 
-/// **Each slot table by which the event stores is the checked one.** `cache_kept::slots_checked`
-/// says this of a finished record, but it rests on the run having no races. A proof that a copy and
-/// a step do not race has to show it from the step's own past instead.
+/// **Each slot table that a fact of the event over the table `t` names is the checked one of that
+/// store.** An event may store into several stores, and a fact over another table names another
+/// store's slots. `cache_kept::slots_checked` says this of a finished record, but it rests on the
+/// run having no races. A proof that a copy and a step do not race has to show it from the step's
+/// own past instead.
 #[verifier::opaque]
 pub open spec fn slots_here(
     e: AtomicEvent,
     mem: (Mem, Args),
     cells: int,
     by: (BatchPages, Batch),
+    t: SpecTableShape,
 ) -> bool {
     forall|i: int|
-        0 <= i < e.int_pre.len() && names_slots(#[trigger] e.int_pre[i]) ==> exists|
-            it: (KvIds, CellTables),
-        | #[trigger]
+        0 <= i < e.int_pre.len() && names_slots(#[trigger] e.int_pre[i]) && fact_over(
+            e.int_pre[i],
+            t,
+        ) ==> exists|it: (KvIds, CellTables)| #[trigger]
             slot_table(e.int_pre[i], mem, it, cells, by)
 }
 
@@ -317,11 +323,12 @@ proof fn lemma_new_cell_placed(mem: (Mem, Args), t: CellTables, by: (BatchPages,
     reveal(placed);
 }
 
-/// If the event stores into a row of a cache, the row's page holds a new step.
+/// If the event stores into a row of a cache, the row's page holds a new step. `ct`: the cache and
+/// the table of its store.
 proof fn lemma_write_placed(
     dq: (Deployment, nat),
     e: AtomicEvent,
-    c: PagedCacheLayout,
+    ct: (PagedCacheLayout, SpecTableShape),
     mem: (Mem, Args),
     by: (BatchPages, Batch),
     v: int,
@@ -332,30 +339,28 @@ proof fn lemma_write_placed(
             dq.0,
             dq.1,
             e,
-            c,
-        ),
-        slots_here(e, mem, c.places * c.rows_per_page, by) && 0 < c.rows_per_page && 1 <= c.places,
-        0 <= v && cached_position_bytes(mem.1, c, v).subset_of(
+            ct.0,
+        ) && writes_on(dq.0, dq.1, e, ct.0, ct.1),
+        slots_here(e, mem, ct.0.places * ct.0.rows_per_page, by, ct.1) && 0 < ct.0.rows_per_page
+            && 1 <= ct.0.places,
+        0 <= v && cached_position_bytes(mem.1, ct.0, v).subset_of(
             coral_spec::execution::plan_verifier::buffer_bytes(
                 mem.1,
                 dq.0.plans[dq.1 as int].frame,
-                c.layout.pool,
+                ct.0.layout.pool,
             ),
         ),
-        cached_position_bytes(mem.1, c, v).contains(x) && views_write_bytes(
+        cached_position_bytes(mem.1, ct.0, v).contains(x) && views_write_bytes(
             mem.0,
             mem.1,
             e.writes,
         ).contains(x),
     ensures
-        placed(by.0, by.1, c.places * c.rows_per_page, true).contains(v / c.rows_per_page),
+        placed(by.0, by.1, ct.0.places * ct.0.rows_per_page, true).contains(v / ct.0.rows_per_page),
 {
-    let (m, args) = mem;
+    let ((m, args), (c, t)) = (mem, ct);
     let w = closing_place(c.places, v);
-    let at = choose|at: (int, int)| #[trigger] names_at(e, m, args, at, w);
-    assert(names_at(e, m, args, at, w)) by {
-        reveal(event_writes_at_slots);
-    }
+    let at = lemma_stored_by_table(dq, e, c, t, mem, (v, x));
     let it = choose|it: (KvIds, CellTables)| #[trigger]
         slot_table(e.int_pre[at.0], mem, it, c.places * c.rows_per_page, by);
     assert(slot_table(e.int_pre[at.0], mem, it, c.places * c.rows_per_page, by)) by {
@@ -409,13 +414,14 @@ pub proof fn lemma_reads_placed(
 }
 
 /// **An event stores only into the pages of its record's new steps**: the slots by which it stores
-/// are the record's.
+/// are the record's. `t`: the table of the cache's store.
 pub proof fn lemma_writes_placed(
     dq: (Deployment, nat),
     e: AtomicEvent,
     on: (PagedCacheLayout, int),
     mem: (Mem, Args),
     j: JudgedTables,
+    t: SpecTableShape,
 )
     requires
         args_ok(dq.0, dq.1, mem.1) && ints_hold(e.int_pre, mem.0, mem.1) && event_writes_at_slots(
@@ -423,7 +429,7 @@ pub proof fn lemma_writes_placed(
             dq.1,
             e,
             on.0,
-        ),
+        ) && writes_on(dq.0, dq.1, e, on.0, t),
         pool_pages(mem.1, dq.0.plans[dq.1 as int].frame, on.0, on.1) && 0 < on.0.rows_per_page && 1
             <= on.0.places,
         j.cells.cells == on.0.places * on.0.rows_per_page && slots_here(
@@ -431,6 +437,7 @@ pub proof fn lemma_writes_placed(
             mem,
             j.cells.cells as int,
             (j.pages, j.batch),
+            t,
         ),
     ensures
         writes_placed(mem, e, on.0, on.1, j),
@@ -446,7 +453,7 @@ pub proof fn lemma_writes_placed(
         true,
     ).contains(v / c.rows_per_page) by {
         lemma_row_in_pool(args, dq.0.plans[dq.1 as int].frame, c, on.1, v);
-        lemma_write_placed(dq, e, c, mem, (j.pages, j.batch), v, x);
+        lemma_write_placed(dq, e, (c, t), mem, (j.pages, j.batch), v, x);
     }
 }
 
@@ -487,37 +494,7 @@ pub proof fn lemma_reads_none(
     reveal(reads_placed);
 }
 
-/// An event that stores no byte of the pool's buffer stores into no page.
-pub proof fn lemma_writes_none(
-    dq: (Deployment, nat),
-    e: AtomicEvent,
-    on: (PagedCacheLayout, int),
-    mem: (Mem, Args),
-    j: JudgedTables,
-)
-    requires
-        args_ok(dq.0, dq.1, mem.1) && ints_hold(e.int_pre, mem.0, mem.1) && event_off_cache(
-            dq.0,
-            dq.1,
-            e,
-            on.0,
-        ),
-        pool_pages(mem.1, dq.0.plans[dq.1 as int].frame, on.0, on.1),
-    ensures
-        writes_placed(mem, e, on.0, on.1, j),
-{
-    let ((m, args), c) = (mem, on.0);
-    reveal(writes_placed);
-    assert forall|v: int, x: Addr|
-        0 <= v < on.1 * c.rows_per_page && #[trigger] cached_position_bytes(args, c, v).contains(
-            x,
-        ) implies !views_write_bytes(m, args, e.writes).contains(x) by {
-        lemma_row_in_pool(args, dq.0.plans[dq.1 as int].frame, c, on.1, v);
-        reveal(event_off_cache);
-    }
-}
-
-/// An event that names no slot stores into no page either: a load, or a table update.
+/// An event that names no slot stores into no page: a load, or a table update.
 pub proof fn lemma_writes_no_slot(
     dq: (Deployment, nat),
     e: AtomicEvent,
@@ -553,7 +530,8 @@ pub proof fn lemma_writes_no_slot(
             lemma_row_in_pool(args, dq.0.plans[dq.1 as int].frame, c, on.1, v);
             reveal(event_writes_at_slots);
             let w = closing_place(c.places, v);
-            let at = choose|at: (int, int)| #[trigger] names_at(e, m, args, at, w);
+            let at = choose|at: (int, int, int)| #[trigger] stores_at_own_slot(e, mem, at, w, x);
+            assert(stores_at_own_slot(e, mem, at, w, x));
             assert(names_slots(e.int_pre[at.0]));
         }
     }

@@ -33,6 +33,15 @@ impl<W> ServedActiveRequests<W> {
         }
     }
 
+    /// How often a request lost the text of its steps since the start (`ActiveRequest::text_lost`):
+    /// it went on, and no later page of it went to the cache. 0 is what to expect.
+    pub fn texts_lost(&self) -> (n: u64) {
+        match &self.of {
+            Some(all) => all.texts_lost,
+            None => 0,
+        }
+    }
+
     /// The tokens of the request in slot `s` that are on its list
     /// (`ActiveRequestTable::token_ids_of`). `None` also if the request slots are gone.
     pub fn token_ids_of(&self, s: u16) -> (w: Option<&[u32]>) {

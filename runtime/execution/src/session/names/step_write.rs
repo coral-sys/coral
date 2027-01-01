@@ -5,12 +5,16 @@
 //! file says which unit writes it, and at which point.
 //!
 //! **At verified startup** (`block_written`, once for each port that reads an entry for each closed
-//! block): the plan verifier says which output of which earlier unit stores there what the port
-//! reads (`closed_block_reads`: the value, the entries, who computes it, and that nobody stores
-//! there in between). One thing it cannot say. A plan has a slot table for each of its stores, and
-//! the value of a token has to go to the entry of that token's own position. So the slots by which
-//! the output stores must be those beside the port's own page table, as the writing unit finds them
-//! in its device's copy of the block.
+//! block, those that the record closes with them): the plan verifier says which output of which
+//! earlier unit stores there what the port reads (`closed_block_reads`: the value, the entries, who
+//! computes it, and that nobody stores there in between). One thing it cannot say. A plan has a
+//! slot table for each of its stores, and the value of a token has to go to the entry of that
+//! token's own position. So the slots by which the output stores must be those beside the port's
+//! own page table, as the writing unit finds them in its device's copy of the block.
+//!
+//! A port that has the blocks from before the record alone needs no such unit. Its own guards have
+//! to say so (`own_pages::shows_older_blocks`): whose the token is, that the block ends before the
+//! request's old length, and the page and the cached position of it.
 //!
 //! **In a record** (`written_there`, by `lemma_written_there`): the output's point and the port's
 //! have one value, one element and one address, and the writing unit ended before the reader
@@ -55,6 +59,8 @@ use coral_plan_analysis::{inside::lemma_frame_params, ranges::params_in, start_f
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::{by_blocks, is_const, is_var, batch_token_key};
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::own_pages::shows_older_blocks;
+#[cfg(verus_keep_ghost)]
 use coral_plan_units::packed_out::slot_word;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::packed_position::{
@@ -71,7 +77,8 @@ use coral_plan_dataflow::closed_block_reads::closed_blocks_by;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::closed_block_reads::{
     block_of, closed_block_port, closed_blocks_stored, computed_at, computes_node, names_value,
-    closed_blocks_from, read_place, rows_among, starts_with, stores_read_positions, unit_data,
+    closed_blocks_from, read_place, rows_among, starts_with, stored_port, stores_read_positions,
+    unit_data,
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::card_rows::{all_tokens, reads::lemma_items_of_step, has_tokens, CardTokens};
@@ -148,8 +155,11 @@ pub open spec fn store_of(po: InvocationPlaces, e: int, b: BufferIx) -> bool {
     0 <= e < po.cells@.len() && (po.cells@.len() == 1 || po.cells@[e].blocks@.contains(b))
 }
 
-/// **An earlier unit writes what port `p` of unit `u` reads**, if the port reads an entry for each
-/// closed block: it stores by the slots of the store whose pages the port reads.
+/// **What port `p` of unit `u` reads is there**, if the port reads an entry for each closed block.
+/// A port that has only those from before the record (`stored_port`) says so by its own guards, for
+/// blocks of the length that its name counts, over the requests of the record
+/// (`shows_older_blocks`). For any other an earlier unit writes what the record closes: it stores
+/// by the slots of the store whose pages the port reads.
 #[verifier::opaque]
 pub open spec fn block_written(
     d: DeploymentData,
@@ -159,9 +169,23 @@ pub open spec fn block_written(
     p: int,
 ) -> bool {
     let us = d.plans@[q].units@;
-    by_blocks(us[u].binding.inputs@[p].index.den()) ==> exists|e: int, by: (int, int)|
-        store_of(po, e, page_buffer(d.contracts@[us[u].contract.0 as int], p))
-            && #[trigger] write_found(d, q, po.cells@[e].at, by, (u, p))
+    let (k, index) = (d.contracts@[us[u].contract.0 as int], us[u].binding.inputs@[p].index.den());
+    by_blocks(index) ==> if stored_port(k, p) {
+        po.requests_param matches Some(s) && shows_older_blocks(
+            k.inputs@[p].view.den(),
+            block_of(index),
+            s,
+        )
+    } else {
+        exists|e: int, by: (int, int)|
+            store_of(po, e, page_buffer(k, p)) && #[trigger] write_found(
+                d,
+                q,
+                po.cells@[e].at,
+                by,
+                (u, p),
+            )
+    }
 }
 
 // ---------------------------------------------------------------- Deciding it
@@ -185,9 +209,9 @@ fn has_buffer(bs: &[BufferIx], b: BufferIx) -> (r: bool)
     false
 }
 
-/// Checks `block_written` for a port that names its members by the ends of blocks: the output that
-/// the plan verifier's fact names for the port must store by the slots of the store whose pages the
-/// port reads, as the writing unit finds them.
+/// Checks `block_written` for a port that names its members by the ends of blocks and has those
+/// that the record closes: the output that the plan verifier's fact names for the port must store
+/// by the slots of the store whose pages the port reads, as the writing unit finds them.
 pub(super) fn check_written(
     d: &DeploymentData,
     at: (usize, usize),
@@ -198,6 +222,7 @@ pub(super) fn check_written(
     requires
         input_bounds_ok(*d) && closed_blocks_stored(*d),
         closed_block_port(*d, at.0 as int, at.1 as int, p as int),
+        !stored_port(unit_data(*d, at.0 as int, at.1 as int).0, p as int),
         old(cs).of(*d, at.0 as int),
     ensures
         final(cs).of(*d, at.0 as int),

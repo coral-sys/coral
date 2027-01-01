@@ -1,0 +1,8 @@
+# Control: each chip goes on with the experts of its own choice. Verus refuses chosen_for_all.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-choice-of-each-chip"]
+site = "std/lowerings/stablehlo/src/emit/experts/choice.rs::chosen_for_all"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-choice-of-each-chip".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/choice.rs"
+fn = "chosen_for_all"
+replace = 'note_choice(b, words, rows, (logits, Ghost(chosen.m(ids))), given[0]);'
+with = 'note_choice(b, words, rows, (logits, Ghost(chosen.m(ids))), ids);'

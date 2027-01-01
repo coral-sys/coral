@@ -1,0 +1,8 @@
+# Control: All closed entries are read from the second page of a request's list on. Verus refuses entries_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-entries-from-the-second-page"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::entries_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-entries-from-the-second-page".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "entries_of"
+replace = 'let all = (0, pages[1], of.page);'
+with = 'let all = (1, pages[1], of.page);'

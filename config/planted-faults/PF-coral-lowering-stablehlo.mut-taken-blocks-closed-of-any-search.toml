@@ -1,0 +1,9 @@
+# Control: the attention over taken entries has its closed blocks from any search, as one by blocks of
+# another length. Verus refuses that the value is the contract's table.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-closed-of-any-search"]
+site = "std/lowerings/stablehlo/src/checked/attend_taken.rs::find_closed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-closed-of-any-search".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_taken.rs"
+fn = "find_closed"
+replace = 'if same_lies(&seen, at) {'
+with = 'if true {'

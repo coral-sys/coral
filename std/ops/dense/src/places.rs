@@ -22,6 +22,18 @@ pub open spec fn single(ins: Seq<Seq<Tensor>>, n: nat) -> bool {
     ins.len() == n && forall|k: int| 0 <= k < n ==> (#[trigger] ins[k]).len() == 1
 }
 
+/// `n` inputs of which each is one tensor are `single`: for a proof elsewhere that an operator has
+/// a value.
+pub proof fn lemma_each_is_one(ins: Seq<Seq<Tensor>>, n: nat)
+    requires
+        ins.len() == n,
+        forall|k: int| 0 <= k < n ==> (#[trigger] ins[k]).len() == 1,
+    ensures
+        single(ins, n),
+{
+    reveal(single);
+}
+
 /// The length of `n` rows of `width`.
 pub proof fn lemma_by_row_len(n: nat, width: nat, f: spec_fn(nat) -> Tensor)
     ensures

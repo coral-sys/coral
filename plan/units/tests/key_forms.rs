@@ -1624,6 +1624,346 @@ fn a_token_may_go_on_from_the_token_ahead() {
     );
 }
 
+/// The words of a request's length, of the end of its tokens in the record and of their first, at
+/// the pinned request.
+const LENGTH: i64 = 96;
+const END: i64 = 73;
+const FIRST: i64 = 72;
+
+/// `number` and once the token where `token` says so, and the pinned request's entry of each table,
+/// as many times as it says.
+fn sum(number: i64, token: bool, of: &[(i64, i64)]) -> AffineData {
+    let terms = if token {
+        vec![(1, VarData::Dim(0))]
+    } else {
+        vec![]
+    };
+    let words = of
+        .iter()
+        .map(|(k, at)| (*k, pinned(*at, WordKindData::I32).words.remove(0).1))
+        .collect();
+    AffineData {
+        linear: linear(number, terms),
+        words,
+    }
+}
+
+/// Node 5 attends to value 4 at every step of the request's chain up to the token's own, in the
+/// unit that computes node 4. Port 1 has the positions from before the record, and the operand goes
+/// on with what the unit computed for the request's tokens.
+fn whole_step() -> DeploymentData {
+    let mut d = reading(
+        input(1, 0, 0, Some(1)),
+        number(1),
+        target(1, number(-2), item()),
+    );
+    d.reference_graph.nodes.push(NodeData {
+        op: 1,
+        inputs: vec![input(4, CHAIN, 0, None)],
+    });
+    d.reference_graph.lens.push(1);
+    d.reference_graph.stages[0].nodes.push(5);
+    let pin = || {
+        Some(PinData {
+            guards: vec![
+                sum(0, true, &[(-1, FIRST)]),
+                AffineData {
+                    linear: linear(-1, vec![(-1, VarData::Dim(0))]),
+                    ..sum(0, false, &[(1, END)])
+                },
+            ],
+            count: linear(0, vec![(1, VarData::Param(ParamIx(PICKS)))]),
+        })
+    };
+    let k = &mut d.contracts[3];
+    let mut before = PortData {
+        pin: pin(),
+        ..port(sum(0, false, &[(1, LENGTH), (-1, END), (1, FIRST)]))
+    };
+    before.view.guards = pin().map_or_else(Vec::new, |p| p.guards);
+    before.view.guards.push(AffineData {
+        linear: linear(-1, vec![(-1, VarData::Dim(1))]),
+        ..before.members.clone()
+    });
+    k.inputs.push(before);
+    k.body.push(BodyNodeData {
+        op: 1,
+        args: vec![OperandData::Extended {
+            init: 1,
+            body: 0,
+            count: sum(1, true, &[(1, LENGTH), (-1, END)]),
+            own: OwnItemsData::up_to_reader(),
+        }],
+        len: number(1),
+    });
+    let b = &mut d.plans[0].units[3].binding;
+    b.body_nodes.push(node(5));
+    b.inputs.push(TargetData {
+        pin: pin(),
+        ..target(4, variable(VarData::Dim(3)), ends(1))
+    });
+    d
+}
+
+/// The sum of port 1 changes, in the guard that ends it and in its count.
+fn change_sum(d: &mut DeploymentData, change: &dyn Fn(&mut Words)) {
+    let port = &mut d.contracts[3].inputs[1];
+    change(&mut port.view.guards[2].words);
+    change(&mut port.members.words);
+}
+
+/// The count of the operand that goes on with the unit's own values.
+fn count_of_all(d: &mut DeploymentData) -> &mut AffineData {
+    match &mut d.contracts[3].body[1].args[0] {
+        OperandData::Extended { count, .. } => count,
+        _ => panic!("the second node reads by an extended operand"),
+    }
+}
+
+/// The rows of the step that this operand takes.
+fn own_rows(d: &mut DeploymentData) -> &mut OwnItemsData {
+    match &mut d.contracts[3].body[1].args[0] {
+        OperandData::Extended { own, .. } => own,
+        _ => panic!("the second node reads by an extended operand"),
+    }
+}
+
+#[test]
+fn a_whole_step_may_read_the_positions_before_it_and_go_on_with_its_own() {
+    let f = check(&whole_step()).expect("each key is of a known form");
+    // The edge is learned from the extended operand: no other reads the chain.
+    assert_eq!(f.parts.chain, CHAIN);
+    assert_eq!(
+        f.plans[0].stages.iter().map(|s| s.kept).collect::<Vec<_>>(),
+        [true, false, false]
+    );
+}
+
+#[test]
+fn a_whole_step_that_counts_otherwise_is_refused() {
+    let refused = |change: &dyn Fn(&mut DeploymentData)| refused_at_port(whole_step(), 1, change);
+    // The operand leaves the token's own position out, or takes one more; or it counts by the first
+    // token and not by the end, or by the port's own count.
+    refused(&|d| count_of_all(d).linear.constant = 0);
+    refused(&|d| count_of_all(d).linear.constant = 2);
+    refused(&|d| *count_of_all(d) = sum(1, true, &[(1, LENGTH), (-1, FIRST)]));
+    refused(&|d| *count_of_all(d) = sum(0, false, &[(1, LENGTH), (-1, END), (1, FIRST)]));
+    // The port has one member more or fewer, counts as a read up to the token does, or by another
+    // table than the pin's.
+    for more in [1, -1] {
+        refused(&|d| d.contracts[3].inputs[1].members.linear.constant = more);
+    }
+    refused(&|d| d.contracts[3].inputs[1].members = sum(1, true, &[(1, LENGTH), (-1, END)]));
+    refused(&|d| change_sum(d, &|w| w[2].1.index.constant = FIRST + 8));
+    // The guard that ends the port's members is no sum of its count: of another table, of one
+    // member more or fewer, or without the member; or there is none.
+    refused(&|d| d.contracts[3].inputs[1].members.words[2].1.index.constant = FIRST + 8);
+    refused(&|d| {
+        d.contracts[3].inputs[1].view.guards[2].words[2]
+            .1
+            .index
+            .constant = FIRST + 8
+    });
+    for end in [0, -2] {
+        refused(&|d| {
+            d.contracts[3].inputs[1].view.guards[2].linear.constant = end;
+        });
+    }
+    refused(&|d| {
+        d.contracts[3].inputs[1].view.guards[2].linear.terms.clear();
+    });
+    refused(&|d| d.contracts[3].inputs[1].view.guards.truncate(2));
+    // The own rows end one before the reader, or stand two apart.
+    refused(&|d| own_rows(d).last.linear.constant = -1);
+    refused(&|d| own_rows(d).every = 2);
+    // The pin has no guard, or its first is of the token after.
+    refused(&|d| {
+        d.contracts[3].inputs[1].pin.as_mut().expect("a pin").guards = vec![];
+    });
+    refused(&|d| {
+        d.contracts[3].inputs[1].pin.as_mut().expect("a pin").guards[0]
+            .linear
+            .constant = 1
+    });
+}
+
+#[test]
+fn positions_before_a_whole_step_under_another_key_or_reader_are_refused() {
+    let refused = |change: &dyn Fn(&mut DeploymentData)| refused_at_port(whole_step(), 1, change);
+    // An operand that reads the port alone, beside the extended one and in its place: the graph
+    // asks for the record's own positions too.
+    refused(&|d| {
+        d.reference_graph.nodes[5]
+            .inputs
+            .push(input(4, CHAIN, 0, None));
+        d.contracts[3].body[1].args.push(OperandData::Input(1));
+    });
+    refused(&|d| d.contracts[3].body[1].args[0] = OperandData::Input(1));
+    refused(&|d| {
+        d.contracts[3].body[1].args[0] = OperandData::Input(1);
+        d.reference_graph.nodes[5].inputs[0].pick = PickData::Group;
+    });
+    // Two reads, of which one is over another edge than the chain.
+    refused(&|d| {
+        let again = d.contracts[3].body[1].args[0].clone();
+        d.contracts[3].body[1].args.push(again);
+        d.reference_graph.nodes[5]
+            .inputs
+            .push(input(4, BACK, 0, None));
+    });
+    // The graph leaves the token out, or stops at some step of the chain; it reads the ends of
+    // blocks. (Of a group: `a_whole_step_of_tokens_alone_in_their_group_goes_on`.)
+    for (lo, hi) in [(1, None), (0, Some(WINDOW)), (0, Some(1))] {
+        refused(&|d| d.reference_graph.nodes[5].inputs[0] = input(4, CHAIN, lo, hi));
+    }
+    refused(&|d| d.reference_graph.nodes[5].inputs[0].pick = PickData::Ends(4));
+    // The port names the ends of blocks of four, or positions from a word of the token on; another
+    // request; or no pinned one.
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].index = ends(4));
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].index = behind_word());
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].group = number(0));
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].pin = None);
+}
+
+/// [`whole_step`] behind a window of [`WINDOW`] steps: the port has the positions from the first
+/// one that the token reads on, word 40 of the token's, and both counts are less by it.
+fn whole_step_in_window() -> DeploymentData {
+    let mut d = whole_step();
+    d.reference_graph.nodes[5].inputs[0] = input(4, CHAIN, 0, Some(WINDOW));
+    let low = || (-1, word(40).words.remove(0).1);
+    count_of_all(&mut d).words.push(low());
+    let port = &mut d.contracts[3].inputs[1];
+    port.members.words.push(low());
+    port.view.guards[2].words.push(low());
+    port.view.bounds = vec![count(TOKENS).linear, linear(WINDOW as i64, vec![])];
+    d.plans[0].units[3].binding.inputs[1].index = behind_word();
+    d
+}
+
+#[test]
+fn a_whole_step_may_read_the_last_positions_before_it_through_a_window() {
+    let f = check(&whole_step_in_window()).expect("each key is of a known form");
+    assert_eq!(f.parts.chain, CHAIN);
+    assert_eq!(
+        f.plans[0].stages.iter().map(|s| s.kept).collect::<Vec<_>>(),
+        [true, false, false]
+    );
+}
+
+/// The words of a term, each with its factor.
+type Words = Vec<(i64, WordData)>;
+
+/// Each differs from [`whole_step_in_window`] in one thing.
+#[test]
+fn a_whole_step_that_counts_its_window_otherwise_is_refused() {
+    let refused =
+        |change: &dyn Fn(&mut DeploymentData)| refused_at_port(whole_step_in_window(), 1, change);
+    let members = change_sum;
+    // The port keeps what is before the window: the count without the first position read.
+    refused(&|d| {
+        members(d, &|w| {
+            w.pop();
+        })
+    });
+    // The first token of the request is counted twice, by its factor and by a word more, or taken
+    // away.
+    refused(&|d| members(d, &|w| w[2].0 = 2));
+    refused(&|d| members(d, &|w| w[2].0 = -1));
+    refused(&|d| {
+        members(d, &|w| {
+            let first = w[2].clone();
+            w.insert(3, first)
+        })
+    });
+    // The first position read is that of the token before: in the port's count, in the operand's,
+    // in both, and in the name alone.
+    let before = |w: &mut (i64, WordData)| w.1.index.constant -= 1;
+    refused(&|d| members(d, &|w| before(&mut w[3])));
+    refused(&|d| before(&mut count_of_all(d).words[2]));
+    refused(&|d| {
+        members(d, &|w| before(&mut w[3]));
+        before(&mut count_of_all(d).words[2]);
+    });
+    refused(&|d| before(&mut d.plans[0].units[3].binding.inputs[1].index.words[0]));
+    // It is added, or stands before the pin's word.
+    refused(&|d| members(d, &|w| w[3].0 = 1));
+    refused(&|d| members(d, &|w| w.swap(2, 3)));
+    // The operand's count leaves it out, or has the pin's word too.
+    refused(&|d| {
+        count_of_all(d).words.pop();
+    });
+    refused(&|d| {
+        let first = d.contracts[3].inputs[1].members.words[2].clone();
+        count_of_all(d).words.insert(2, first);
+    });
+    // The name is the member's number alone, as without a window.
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].index = ends(1));
+    // The graph's window is longer or shorter than the port's bound, has no end, or leaves the
+    // token out; and the port's bound is another, or missing.
+    for (lo, hi) in [
+        (0, Some(WINDOW + 1)),
+        (0, Some(WINDOW - 1)),
+        (0, None),
+        (1, Some(WINDOW)),
+    ] {
+        refused(&|d| d.reference_graph.nodes[5].inputs[0] = input(4, CHAIN, lo, hi));
+    }
+    refused(&|d| d.contracts[3].inputs[1].view.bounds[1].constant = WINDOW as i64 - 1);
+    refused(&|d| d.contracts[3].inputs[1].view.bounds.truncate(1));
+}
+
+/// **A whole step without a picture in a graph that reads groups.** Its unit names no token by its
+/// place, so it is for tokens that are each alone in their group, and the operand goes on as if the
+/// graph read none.
+#[test]
+fn a_whole_step_of_tokens_alone_in_their_group_goes_on() {
+    let by_group = |mut d: DeploymentData| {
+        d.reference_graph.nodes[5].inputs[0].pick = PickData::Group;
+        d
+    };
+    for whole in [whole_step, whole_step_in_window] {
+        let d = by_group(whole());
+        assert!(check(&d).is_ok() && alone(&d));
+        // One change each. The unit names its token by its place, as one with a picture does.
+        refused_at_port(by_group(whole()), 1, |d| {
+            d.plans[0].units[3].binding.inputs[0] = target(1, word(40), word(56));
+            assert!(!alone(d));
+        });
+        // The graph leaves the token's own step out, or the operand is the port alone.
+        refused_at_port(by_group(whole()), 1, |d| {
+            d.reference_graph.nodes[5].inputs[0].lo = 1
+        });
+        refused_at_port(by_group(whole()), 1, |d| {
+            d.contracts[3].body[1].args[0] = OperandData::Input(1)
+        });
+    }
+    // The group is read over another window than the port's.
+    for hi in [None, Some(WINDOW - 1), Some(WINDOW + 1)] {
+        refused_at_port(by_group(whole_step_in_window()), 1, |d| {
+            d.reference_graph.nodes[5].inputs[0].hi = hi
+        });
+    }
+    refused_at_port(by_group(whole_step()), 1, |d| {
+        d.reference_graph.nodes[5].inputs[0].hi = Some(WINDOW)
+    });
+}
+
+/// Behind a window too the port lacks the step's own tokens: an operand that reads it alone, in the
+/// place of the one that goes on or beside it, would miss them. Its last members are shown all the
+/// same (`last_members` speaks of what goes on from it), so this rule alone refuses it.
+#[test]
+fn the_last_positions_before_a_whole_step_read_alone_are_refused() {
+    let refused =
+        |change: &dyn Fn(&mut DeploymentData)| refused_at_port(whole_step_in_window(), 1, change);
+    refused(&|d| d.contracts[3].body[1].args[0] = OperandData::Input(1));
+    refused(&|d| {
+        d.reference_graph.nodes[5]
+            .inputs
+            .push(input(4, CHAIN, 0, Some(WINDOW)));
+        d.contracts[3].body[1].args.push(OperandData::Input(1));
+    });
+}
+
 /// A token that goes on starts from the state before its request's piece, and from no other port.
 #[test]
 fn a_token_that_starts_from_another_port_is_refused() {
@@ -1694,4 +2034,294 @@ fn a_token_that_starts_from_another_port_is_refused() {
             .push(input(4, BACK, 1, Some(2)));
         d.contracts[3].body[0].args.push(OperandData::Input(0));
     });
+}
+
+/// The tables of the host's words, a word a row: of how many rows from before the step it reads
+/// behind the window, and behind another one, and how many blocks are closed at it. And a word a
+/// request: how many blocks were closed before the step.
+const HAD: i64 = 120;
+const OTHER_HAD: i64 = 130;
+const CLOSED: i64 = 140;
+const BEFORE: i64 = 150;
+/// Positions a block.
+const FOUR: i64 = 4;
+
+/// Entry `d + more` of the table at word `at`, `k` times.
+fn of_table(k: i64, at: i64, more: i64, d: u64) -> (i64, WordData) {
+    let mut w = word(at + more).words.remove(0).1;
+    w.index.terms[0].1 = VarData::Dim(d);
+    (k, w)
+}
+
+/// `len[r] - T[r + 1] + T[r]`, `k` times, for the request at coordinate `d`.
+fn old_length(k: i64, d: u64) -> Words {
+    vec![
+        of_table(k, LENGTH, 0, d),
+        of_table(-k, FIRST, 1, d),
+        of_table(k, FIRST, 0, d),
+    ]
+}
+
+/// `c >= 0` for each row of each request, and only where `more` holds.
+fn for_rows(more: Vec<AffineData>, constant: i64, words: Words) -> AssertData {
+    let mut guards = vec![
+        AffineData {
+            linear: linear(0, vec![(1, VarData::Dim(0))]),
+            words: vec![of_table(-1, FIRST, 0, 1)],
+        },
+        AffineData {
+            linear: linear(-1, vec![(-1, VarData::Dim(0))]),
+            words: vec![of_table(1, FIRST, 1, 1)],
+        },
+    ];
+    guards.extend(more);
+    AssertData::AllHold {
+        rank: 2,
+        bounds: vec![count(TOKENS).linear, count(PICKS).linear],
+        guards,
+        conclusion: AffineData {
+            linear: linear(constant, vec![]),
+            words,
+        },
+    }
+}
+
+/// `c >= 0` for each request.
+fn for_requests(constant: i64, words: Words) -> AssertData {
+    AssertData::AllHold {
+        rank: 1,
+        bounds: vec![count(PICKS).linear],
+        guards: vec![],
+        conclusion: AffineData {
+            linear: linear(constant, vec![]),
+            words,
+        },
+    }
+}
+
+/// Both halves of what table `had` is behind the window that begins at the words of table `low`.
+fn said_of_had(had: i64, low: i64) -> [AssertData; 2] {
+    let word = |k| of_table(k, had, 0, 0);
+    let mut below = vec![word(1)];
+    below.extend(old_length(-1, 1));
+    below.push(of_table(1, low, 0, 0));
+    let mut above = old_length(1, 1);
+    above.extend([of_table(-1, low, 0, 0), word(-1)]);
+    let some = AffineData {
+        linear: linear(-1, vec![]),
+        words: vec![word(1)],
+    };
+    [for_rows(vec![], 0, below), for_rows(vec![some], 0, above)]
+}
+
+/// Both halves of what table `BEFORE` is for blocks of `block`.
+fn said_of_before(block: i64) -> [AssertData; 2] {
+    let mut below = vec![of_table(block, BEFORE, 0, 0)];
+    below.extend(old_length(-1, 0));
+    let mut above = old_length(1, 0);
+    above.push(of_table(-block, BEFORE, 0, 0));
+    [for_requests(block - 1, below), for_requests(0, above)]
+}
+
+/// Both halves of what table `CLOSED` is for blocks of `block`.
+fn said_of_closed(block: i64) -> [AssertData; 2] {
+    let half = |k: i64, constant| {
+        let words = vec![
+            of_table(k, LENGTH, 0, 1),
+            of_table(-k, FIRST, 1, 1),
+            of_table(-k * block, CLOSED, 0, 0),
+        ];
+        let AssertData::AllHold {
+            rank,
+            bounds,
+            guards,
+            mut conclusion,
+        } = for_rows(vec![], constant, words)
+        else {
+            panic!("a fact over rows");
+        };
+        conclusion.linear.terms = vec![(k, VarData::Dim(0))];
+        AssertData::AllHold {
+            rank,
+            bounds,
+            guards,
+            conclusion,
+        }
+    };
+    [half(1, 1), half(-1, block - 2)]
+}
+
+/// The facts of the first launch of the unit that computes a whole step.
+fn first_facts(d: &mut DeploymentData) -> &mut Vec<AssertData> {
+    let events = &mut d.contracts[3].events;
+    if events.is_empty() {
+        events.push(EventData {
+            launches: vec![],
+            preds: vec![],
+            int_pre: vec![],
+            reads: vec![],
+            writes: vec![],
+            int_post: vec![],
+        });
+    }
+    &mut events[0].int_pre
+}
+
+/// The count of the port with the positions from before the step.
+fn port_count(d: &mut DeploymentData) -> &mut AffineData {
+    &mut d.contracts[3].inputs[1].members
+}
+
+/// [`whole_step_in_window`] for steps longer than the window: the host says how many rows each row
+/// reads from before the step. The guard that ends them stays the sum.
+fn whole_step_past_window() -> DeploymentData {
+    let mut d = whole_step_in_window();
+    *port_count(&mut d) = word(HAD);
+    first_facts(&mut d).extend(said_of_had(HAD, 40));
+    d
+}
+
+/// [`whole_step`] over entries that stand for blocks of [`FOUR`] positions: the port has the blocks
+/// that were closed before the step, and the operand goes on with the rows that each close one.
+fn whole_step_by_blocks() -> DeploymentData {
+    let mut d = whole_step();
+    d.reference_graph.nodes[5].inputs[0].pick = PickData::Ends(FOUR as u64);
+    let port = &mut d.contracts[3].inputs[1];
+    port.members = pinned(BEFORE, WordKindData::I32);
+    port.view.guards[2].linear = linear(-FOUR, vec![(-FOUR, VarData::Dim(1))]);
+    *count_of_all(&mut d) = word(CLOSED);
+    *own_rows(&mut d) = OwnItemsData {
+        last: AffineData {
+            linear: linear(-1, vec![]),
+            words: vec![
+                of_table(1, FIRST, 1, 3),
+                of_table(-1, LENGTH, 0, 3),
+                of_table(FOUR, CLOSED, 0, 0),
+            ],
+        },
+        every: FOUR as u64,
+    };
+    d.plans[0].units[3].binding.inputs[1].index = ends(FOUR);
+    first_facts(&mut d).extend(said_of_before(FOUR));
+    first_facts(&mut d).extend(said_of_closed(FOUR));
+    d
+}
+
+#[test]
+fn a_whole_step_may_count_the_rows_before_it_by_a_word_of_the_host() {
+    for whole in [whole_step_past_window(), whole_step_by_blocks()] {
+        let f = check(&whole).expect("each key is of a known form");
+        assert_eq!(f.parts.chain, CHAIN);
+    }
+}
+
+/// **A word in the count's place is held against this port's own tables.** In each case the first
+/// launch says of the word what it truly is, and it is not the number of this port's rows.
+#[test]
+fn a_word_that_is_not_this_ports_count_is_refused() {
+    let refused =
+        |change: &dyn Fn(&mut DeploymentData)| refused_at_port(whole_step_past_window(), 1, change);
+    // The word of another window, whose first positions are another table; in short requests the
+    // two agree.
+    refused(&|d| {
+        *port_count(d) = word(OTHER_HAD);
+        first_facts(d).extend(said_of_had(OTHER_HAD, 56));
+    });
+    // The word of the row before.
+    refused(&|d| *port_count(d) = word(HAD - 1));
+    // The word of another store: of the rows of other lengths, or by other first rows.
+    for (from, to) in [(LENGTH, LENGTH + 8), (FIRST, FIRST + 8)] {
+        refused(&|d| {
+            for f in first_facts(d) {
+                let AssertData::AllHold { conclusion, .. } = f else {
+                    panic!("a fact over rows");
+                };
+                for (_, w) in &mut conclusion.words {
+                    if w.index.constant == from {
+                        w.index.constant = to;
+                    }
+                }
+            }
+        });
+    }
+    // How many blocks are closed at the row, itself among them; how many were before the step.
+    refused(&|d| {
+        *port_count(d) = word(CLOSED);
+        first_facts(d).extend(said_of_closed(FOUR));
+        first_facts(d).extend(said_of_closed(1));
+    });
+    refused(&|d| {
+        *port_count(d) = pinned(BEFORE, WordKindData::I32);
+        first_facts(d).extend(said_of_before(FOUR));
+        first_facts(d).extend(said_of_before(1));
+    });
+    // Both halves, with first positions that are not those of the guard.
+    refused(&|d| *first_facts(d) = said_of_had(HAD, 56).to_vec());
+    // One half alone, in one launch or with the other in a later one; or nothing.
+    for half in [0, 1] {
+        refused(&|d| {
+            first_facts(d).remove(half);
+        });
+        refused(&|d| {
+            let one = first_facts(d).remove(half);
+            let mut later = d.contracts[3].events[0].clone();
+            later.int_pre = vec![one];
+            d.contracts[3].events.push(later);
+        });
+    }
+    refused(&|d| first_facts(d).clear());
+    // The word is counted twice, or one more is added.
+    refused(&|d| port_count(d).words[0].0 = 2);
+    refused(&|d| port_count(d).linear.constant = 1);
+    // The pin finds the row's request otherwise than the facts.
+    refused(&|d| {
+        d.contracts[3].inputs[1].pin.as_mut().expect("a pin").guards[1]
+            .linear
+            .constant = 0;
+    });
+}
+
+/// Each differs from [`whole_step_by_blocks`] in one thing.
+#[test]
+fn a_whole_step_that_counts_its_blocks_otherwise_is_refused() {
+    let refused =
+        |change: &dyn Fn(&mut DeploymentData)| refused_at_port(whole_step_by_blocks(), 1, change);
+    // A word a row in the place of the word a request.
+    refused(&|d| {
+        *port_count(d) = word(HAD);
+        first_facts(d).extend(said_of_had(HAD, 40));
+    });
+    refused(&|d| *port_count(d) = pinned(BEFORE + 1, WordKindData::I32));
+    // One of the four facts is missing, or all four speak of blocks of another length.
+    for i in 0..4 {
+        refused(&|d| {
+            first_facts(d).remove(i);
+        });
+    }
+    refused(&|d| {
+        *first_facts(d) = [said_of_before(2), said_of_closed(2)].concat();
+    });
+    // The guard ends the port at open blocks, or counts positions.
+    refused(&|d| d.contracts[3].inputs[1].view.guards[2].linear.constant = -1);
+    refused(&|d| {
+        d.contracts[3].inputs[1].view.guards[2].linear = linear(-1, vec![(-1, VarData::Dim(1))]);
+    });
+    // The operand has a member more or fewer, or counts by the port's word.
+    refused(&|d| count_of_all(d).linear.constant = 1);
+    refused(&|d| *count_of_all(d) = pinned(BEFORE, WordKindData::I32));
+    refused(&|d| *count_of_all(d) = word(CLOSED - 1));
+    // Its last row is the one behind, that of an open block, or of the request behind; or its rows
+    // stand one apart.
+    refused(&|d| own_rows(d).last.linear.constant = 0);
+    refused(&|d| *own_rows(d) = OwnItemsData::up_to_reader());
+    refused(&|d| own_rows(d).last.words[0] = of_table(1, FIRST, 2, 3));
+    refused(&|d| own_rows(d).last.words[2].0 = 1);
+    refused(&|d| own_rows(d).every = 1);
+    // The name is that of positions, or of longer blocks; or the graph reads others.
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].index = ends(1));
+    refused(&|d| d.plans[0].units[3].binding.inputs[1].index = ends(8));
+    for pick in [PickData::Each, PickData::Group, PickData::Ends(8)] {
+        refused(&|d| d.reference_graph.nodes[5].inputs[0].pick = pick);
+    }
+    refused(&|d| d.reference_graph.nodes[5].inputs[0].hi = Some(WINDOW));
 }

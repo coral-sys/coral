@@ -25,6 +25,7 @@ use coral_llama31_h100::H100;
 use coral_runtime_serving::RootPicks;
 use std::collections::BTreeMap;
 
+use crate::served_plans::as_started::TARGETS;
 use crate::served_plans::{alone, each_served, ServedOrWhy};
 
 /// The plans of every listed target, on each number of its GPUs. `served_plans` refuses a listed
@@ -303,7 +304,7 @@ fn the_room_for_squares_goes_to_the_delta_rule_over_runs() {
 
 /// **Every port of a served contract can have a member**, in some item of some step: a tester
 /// leaves a port out that never has one, so none is asked less. One is excepted, and no other
-/// target may have one: of the target with pictures the look-up of a text's rows has a port for an
+/// target may have one: of a target with pictures each look-up of a text's rows has a port for an
 /// auxiliary input of a request, and no record of a plan for text has one.
 #[test]
 fn no_port_of_a_served_contract_is_always_empty() -> Result<(), String> {
@@ -318,14 +319,14 @@ fn no_port_of_a_served_contract_is_always_empty() -> Result<(), String> {
                 .iter()
                 .map(|u| &d.contracts[u.contract.0 as usize])
             {
-                let looks_up = c
-                    .body
-                    .iter()
-                    .any(|b| d.policy.ops[b.op as usize].id == LOOKUP_OR_AUX_INPUT);
+                // On a mesh one contract looks up for every chip.
+                let looks_up = (c.body.iter())
+                    .filter(|b| d.policy.ops[b.op as usize].id == LOOKUP_OR_AUX_INPUT)
+                    .count();
                 let never = c.inputs.iter().filter(|p| never_has_a_member(p)).count();
                 assert_eq!(
                     never,
-                    usize::from(of_text && looks_up),
+                    if of_text { looks_up } else { 0 },
                     "{}: plan {n}",
                     s.name()
                 );
@@ -341,4 +342,18 @@ fn no_port_of_a_served_contract_is_always_empty() -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// **No card says that several steps may be under way beside recurrent states.** It would say so of
+/// a run on that card which shows the states with two steps under way, and there is none. Asked of
+/// each target's card, those that are being built too: three kinds of card.
+#[test]
+fn no_card_has_two_steps_beside_states() {
+    let mut cards = std::collections::BTreeSet::new();
+    for (target, _) in TARGETS {
+        let kind = target.name.split('-').next().expect("a name");
+        assert!(!target.card.several_beside_states, "{}", target.name);
+        cards.insert(kind);
+    }
+    assert_eq!(cards, ["h100", "mi210", "tpu"].into());
 }

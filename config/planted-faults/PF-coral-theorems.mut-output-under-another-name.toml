@@ -1,0 +1,8 @@
+# Control: an output that a unit computed may be stored under the name of another node, as GPU 0's join for GPU 1's; lemma_output_body must not verify.
+[planted_features.expect."PF-coral-theorems.mut-output-under-another-name"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_output_body"
+[[planted_features.expect."PF-coral-theorems.mut-output-under-another-name".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "output_follows"
+replace = '''bi < k.body.len() && b.outputs[o].node == b.body_nodes[bi as int]'''
+with = '''bi < k.body.len()'''

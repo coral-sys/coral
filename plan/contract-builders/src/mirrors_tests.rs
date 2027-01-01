@@ -1,5 +1,5 @@
-//! An input holds the values of another one if it is the same buffer on another GPU, and is refused
-//! else.
+//! An input holds the values of another one if it is the same buffer on another GPU, or the same
+//! view in another buffer of the one device, and is refused else.
 use super::*;
 use crate::buffer::{dim, live_rows, Buf, OnGpu};
 use crate::contract::{AskedSizes, Builder};
@@ -47,4 +47,40 @@ fn a_mirror_is_no_input_of_its_own() {
     assert_eq!(refuses_mirrors(&b.contract, 2), None);
     b.port(live_rows(x.on(1)));
     assert!(refuses_mirrors(&b.contract, 2).is_some_and(|w| w.ends_with("of its own too")));
+}
+
+/// A contract of one device that shows `x` and, as holders of its values, what `others` makes of
+/// the buffers `x`, `y` and `z`, all of one shape, and `short`, of another.
+fn on_one_device(others: fn([Buf; 4]) -> Vec<Buf>) -> Option<WhyNot> {
+    let asked = AskedSizes {
+        sizes: vec![4],
+        params: vec![ParamIx(0)],
+    };
+    let mut b = Builder::new(asked, OnGpu { this: 0, of: 1 });
+    let mut buf = |name, len: usize| Buf::input(&mut b, name, f32, vec![dim(8usize), dim(len)]);
+    let all = [buf("x", 4), buf("y", 4), buf("z", 4), buf("short", 2)];
+    let first = b.port(live_rows(all[0]));
+    for other in others(all) {
+        b.mirror(live_rows(other), first);
+    }
+    assert_eq!(b.refused, None);
+    refuses_mirrors(&b.contract, 1)
+}
+
+/// **On a mesh a copy is the same view in another buffer.** That it is a copy of the same values
+/// the builder does not see: `y` and `z` might be other weights.
+#[test]
+fn a_copy_on_a_mesh_lies_in_another_buffer() {
+    let why = Some("an input holds the values of another one: the same view in another buffer");
+    assert_eq!(on_one_device(|[_, y, z, _]| vec![y, z]), None);
+    assert_eq!(
+        on_one_device(|[x, ..]| vec![x]),
+        why,
+        "the port's own buffer"
+    );
+    assert_eq!(
+        on_one_device(|[_, y, _, short]| vec![y, short]),
+        why,
+        "another shape"
+    );
 }

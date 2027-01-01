@@ -1,0 +1,8 @@
+# Control: A contract is said to have no window by a guard that counts the member any number of times. Verus refuses the lemma of that guard.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-no-window-by-any-factor"]
+site = "std/lowerings/stablehlo/src/checked/first_member.rs::is_at_most_the_member"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-no-window-by-any-factor".edit]]
+file = "std/lowerings/stablehlo/src/checked/first_member.rs"
+fn = "is_at_most_the_member"
+replace = '(found || *times != 1)'
+with = 'found'

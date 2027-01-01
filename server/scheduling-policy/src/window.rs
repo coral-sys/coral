@@ -35,6 +35,8 @@ pub struct WindowPoolSizing {
     /// The decode steps that a request may have in flight, beside prompt tokens: the batches
     /// in flight at once, times the steps that one adds to it.
     pub ahead: u32,
+    /// The most batches in flight at once.
+    pub batches: u32,
     /// The most steps of a batch, over all its requests.
     pub steps: u32,
     /// Further pages, for the ends of earlier texts that a later request may continue from
@@ -44,8 +46,21 @@ pub struct WindowPoolSizing {
 }
 
 /// `a` over `b`, rounded up, as a number of pages; at most `u32::MAX`.
-fn pages(a: u64, b: u32) -> u32 {
-    u32::try_from(a.div_ceil(b.max(1).into())).unwrap_or(u32::MAX)
+const fn pages(a: u64, b: u32) -> u32 {
+    let n = a.div_ceil(if b == 0 { 1 } else { b as u64 });
+    if n > u32::MAX as u64 {
+        u32::MAX
+    } else {
+        n as u32
+    }
+}
+
+const fn least(a: u32, b: u32) -> u32 {
+    if a < b {
+        a
+    } else {
+        b
+    }
 }
 
 impl Window {
@@ -83,9 +98,10 @@ impl Window {
     }
 
     /// **The pool and the page-list width that such a store needs** so that every request slot can
-    /// be in use: the pages of each slot, those for the prompt tokens of one batch, and
-    /// `load.kept`, which no slot counts on. With fewer pages fewer requests get a slot.
-    pub fn sized(steps: u32, cells: u32, load: WindowPoolSizing) -> Window {
+    /// be in use: the pages of each slot, those for the prompt tokens of the batches
+    /// ([`Window::apart`]), and `load.kept`, which no slot counts on. With fewer pages fewer
+    /// requests get a slot.
+    pub const fn sized(steps: u32, cells: u32, load: WindowPoolSizing) -> Window {
         let w = Window {
             steps,
             cells,
@@ -95,10 +111,10 @@ impl Window {
         let request_slots = w
             .costs(load.places, load.ahead)
             .saturating_mul(load.request_slots);
-        let width = w.listed(load.steps).min(w.filled(load.places));
+        let width = least(w.listed(load.steps), w.filled(load.places));
         Window {
             pages: request_slots
-                .saturating_add(w.apart(load.steps))
+                .saturating_add(w.apart(load.steps, load.batches))
                 .saturating_add(load.kept),
             max_listed_pages: width,
             ..w
@@ -119,8 +135,8 @@ impl Window {
     }
 
     /// The pages that `pos` steps fill, including those that have left.
-    pub fn filled(&self, pos: u32) -> u32 {
-        pos.div_ceil(self.cells.max(1))
+    pub const fn filled(&self, pos: u32) -> u32 {
+        pages(pos as u64, self.cells)
     }
 
     /// **The pages that a request slot costs**: the most that a request of `places` positions holds
@@ -130,24 +146,31 @@ impl Window {
     /// The steps in flight and the window before them span `steps + ahead` cells, which lie on at
     /// most `(steps + ahead - 2) / cells + 2` pages, wherever they begin. `n` prompt tokens more
     /// add at most `n / cells`.
-    pub fn costs(&self, places: u32, ahead: u32) -> u32 {
-        let span = u64::from(self.steps) + u64::from(ahead);
-        pages(span.saturating_sub(2), self.cells)
-            .saturating_add(2)
-            .min(self.filled(places))
+    pub const fn costs(&self, places: u32, ahead: u32) -> u32 {
+        let span = self.steps as u64 + ahead as u64;
+        least(
+            pages(span.saturating_sub(2), self.cells).saturating_add(2),
+            self.filled(places),
+        )
     }
 
-    /// The pages set apart for the prompt tokens of one batch of at most `steps` steps. Only one
-    /// such batch is in flight at a time, and all of its requests share its steps, so this counts
-    /// once.
-    pub fn apart(&self, steps: u32) -> u32 {
-        pages(steps.into(), self.cells)
+    /// **The pages set apart for prompt tokens**, with at most `batches` batches in flight of at
+    /// most `steps` steps each. All requests of a batch share its steps, so each batch counts once.
+    /// With one in flight the next takes its pages as they come free. With more, the one that is
+    /// composed while they run counts too, or it would wait for pages that only the end of the
+    /// oldest brings, and the devices for it.
+    ///
+    /// A page that left a request's window is free only once the batches that may read it are over.
+    /// A request that lacks a page waits for them, so no number here lets two wait for each other.
+    pub const fn apart(&self, steps: u32, batches: u32) -> u32 {
+        let composed = if batches > 1 { 1 } else { 0 };
+        pages(steps as u64, self.cells).saturating_mul(batches.saturating_add(composed))
     }
 
     /// The most pages in the list of a request with `steps` new steps.
-    pub fn listed(&self, steps: u32) -> u32 {
+    pub const fn listed(&self, steps: u32) -> u32 {
         pages(
-            (u64::from(self.steps) + u64::from(steps)).saturating_sub(1),
+            (self.steps as u64 + steps as u64).saturating_sub(1),
             self.cells,
         )
         .saturating_add(1)
@@ -169,11 +192,11 @@ pub(crate) struct WindowRequests {
 }
 
 impl WindowRequests {
-    pub(crate) fn new(window: Window, ahead: u32, steps: u32) -> Self {
+    pub(crate) fn new(window: Window, ahead: u32, (steps, batches): (u32, u32)) -> Self {
         WindowRequests {
             window,
             ahead,
-            apart: window.apart(steps),
+            apart: window.apart(steps, batches),
             lost: 0,
             of: BTreeMap::new(),
         }

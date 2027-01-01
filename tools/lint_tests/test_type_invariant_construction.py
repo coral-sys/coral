@@ -142,7 +142,7 @@ class TypeInvariantConstruction(Base):
     def test_only_the_trusted_base_is_excluded(self):
         # Verified code outside the trusted crates of support/ (the SIMT Backend impl, say) is never exempt by its file.
         rule = tomllib.loads((WS / CONFIG).read_text())["ast"]["rules"][RULE]
-        self.assertEqual(rule["exclude"], [crate_path("coral-tcb") + "/**", crate_path("coral-real-axioms") + "/**", crate_path("coral-driver-ffi") + "/**", crate_path("coral-driver-cuda") + "/**", crate_path("coral-driver-hip") + "/**"])
+        self.assertEqual(rule["exclude"], [crate_path("coral-tcb") + "/**", crate_path("coral-real-axioms") + "/**", crate_path("coral-driver-ffi") + "/**", crate_path("coral-driver-cuda") + "/**", crate_path("coral-driver-hip") + "/**", crate_path("coral-driver-pjrt") + "/**"])
         self.assertIs(rule.get("guarded_fields"), True)
 
     def test_the_landed_entries_only_shrink(self):

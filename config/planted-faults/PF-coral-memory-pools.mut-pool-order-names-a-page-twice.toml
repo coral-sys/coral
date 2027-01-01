@@ -1,0 +1,9 @@
+# Control: the order in which free pages are dealt names one page twice: it puts the page at its new place and leaves it at the old one.
+# Verus refuses deal.
+[planted_features.expect."PF-coral-memory-pools.mut-pool-order-names-a-page-twice"]
+site = "std/memory/pools/src/pool.rs::deal"
+[[planted_features.expect."PF-coral-memory-pools.mut-pool-order-names-a-page-twice".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "deal"
+replace = 'free.set(from, other);'
+with = ''

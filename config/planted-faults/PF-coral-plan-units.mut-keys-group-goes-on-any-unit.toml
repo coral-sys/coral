@@ -1,0 +1,8 @@
+# Control: an operand goes on over a group in a unit that names its token by its place, so that the token need not be alone (expected refusal: check_goes_on_window).
+[planted_features.expect."PF-coral-plan-units.mut-keys-group-goes-on-any-unit"]
+site = "plan/units/src/key_reads.rs::check_goes_on_window"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-group-goes-on-any-unit".edit]]
+file = "plan/units/src/key_reads.rs"
+fn = "check_goes_on_window"
+replace = ' && check_steps_alone(b)'
+with = ''

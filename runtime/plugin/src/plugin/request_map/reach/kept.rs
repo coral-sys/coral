@@ -15,7 +15,7 @@ use coral_spec::serving::session::{
     output_chain_reads_own_only, chain_ok, goes_on, group_of_one, load_alone,
 };
 #[cfg(verus_keep_ghost)]
-use coral_spec::model::graph::group_whole;
+use coral_spec::model::graph::{group_whole, step_graph_pads_ok, step_pads_ok};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::TensorDataV;
 #[cfg(verus_keep_ghost)]
@@ -26,6 +26,49 @@ use coral_spec::serving::aux_inputs::aux_input_edge;
 use super::{lemma_aux_input_ends, lemma_aux_input_leaf};
 
 verus! {
+
+/// **Padding stands on padding alone**: a padding step has no parent that is none. It is the half
+/// of `step_graph_pads_ok` that the lemmas of this file use, and it holds of a run as it is read
+/// too, where a step may have lost its parent on a feed edge.
+#[verifier::opaque]
+pub open spec fn pads_alone(g: OperatorGraph, d: StepGraph) -> bool {
+    forall|s: StepId, e: EdgeId|
+        #![trigger parent(d, s, e)]
+        s.0 < d.steps.len() && is_pad(g, d, s) ==> (parent(d, s, e) matches Some(p) ==> is_pad(
+            g,
+            d,
+            p,
+        ))
+}
+
+/// A graph that pads as the reference graph says has it.
+pub proof fn lemma_pads_alone(g: OperatorGraph, d: StepGraph)
+    requires
+        step_graph_pads_ok(g, d),
+    ensures
+        pads_alone(g, d),
+{
+    reveal(pads_alone);
+    assert forall|s: StepId, e: EdgeId|
+        #![trigger parent(d, s, e)]
+        s.0 < d.steps.len() && is_pad(g, d, s) implies (parent(d, s, e) matches Some(p) ==> is_pad(
+        g,
+        d,
+        p,
+    )) by {
+        assert(step_pads_ok(g, d, s, e));
+    }
+}
+
+/// The parent of a padding step, if it has one, is a padding step.
+pub(super) proof fn lemma_pad_parent(g: OperatorGraph, d: StepGraph, s: StepId, e: EdgeId)
+    requires
+        pads_alone(g, d) && is_pad(g, d, s),
+    ensures
+        parent(d, s, e) matches Some(p) ==> is_pad(g, d, p),
+{
+    reveal(pads_alone);
+}
 
 /// Request `q` keeps step `s`: some entry of the history `h` committed it. Its token may still not
 /// have gone out, where a stop token or the budget cut inside the record.
@@ -224,7 +267,7 @@ proof fn lemma_kept_back(
     requires
         request_map_ok(w, l),
         closed_among(w, l, q, ks),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(q),
         stays(w, l, q, ks, s),
         names_edge(l, e) && e != l.load_edge,
@@ -242,7 +285,7 @@ proof fn lemma_kept_back(
         lemma_kept_back(w, l, q, ks, s, e, k1);
         if let Some(t) = ancestor(w.r.step_graph, s, e, k1) {
             if is_pad(optimized_graph(w.d), w.r.step_graph, t) {
-                assert(step_pads_ok(optimized_graph(w.d), w.r.step_graph, t, e));
+                lemma_pad_parent(optimized_graph(w.d), w.r.step_graph, t, e);
             } else if holds_aux_input(w, l, w.m[q].input, t) {
                 lemma_aux_input_ends(w, l, w.m[q].input, t, e);
             } else {
@@ -293,7 +336,7 @@ proof fn lemma_input_kept(
         closed_among(w, l, q, ks),
         forall|s: StepId| #[trigger] ks.contains(s) ==> group_of_one(w.r.step_graph, s),
         links_ok(optimized_graph(w.d), l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(q),
         value_among(w, l, q, ks, v),
         instantiated(optimized_graph(w.d), w.r.step_graph, v),
@@ -362,7 +405,7 @@ pub proof fn lemma_kept_reads(
         closed_among(w, l, q, ks),
         forall|s: StepId| #[trigger] ks.contains(s) ==> group_of_one(w.r.step_graph, s),
         links_ok(optimized_graph(w.d), l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(q),
         read_path(optimized_graph(w.d), w.r.step_graph, p),
         ks.contains(p[0].step),
@@ -410,7 +453,7 @@ pub proof fn lemma_chain_alone(w: Served, l: LinksV, q: ReqId, c: Seq<StepId>)
         closed_among(w, l, q, ISet::new(|s: StepId| c.contains(s))),
         all_alone(w.r.step_graph, c),
         links_ok(optimized_graph(w.d), l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(q),
     ensures
         output_chain_reads_own_only(w, l, q, c),
@@ -443,6 +486,7 @@ pub proof fn lemma_kept_alone<S>(w: Served, l: LinksV, h: Deliveries<S>, q: ReqI
         output_chain_reads_own_only(w, l, q, c),
 {
     lemma_kept_closed(w, l, h, q);
+    lemma_pads_alone(optimized_graph(w.d), w.r.step_graph);
     assert(kept_steps(h, q) =~= ISet::new(|s: StepId| c.contains(s)));
     lemma_chain_alone(w, l, q, c);
 }
@@ -477,7 +521,7 @@ pub proof fn lemma_first_alone<S>(w: Served, l: LinksV, h: Deliveries<S>, q: Req
     requires
         request_map_ok(w, l) && committed_closed(w, l, h),
         links_ok(optimized_graph(w.d), l),
-        step_graph_pads_ok(optimized_graph(w.d), w.r.step_graph),
+        pads_alone(optimized_graph(w.d), w.r.step_graph),
         w.m.contains_key(q),
         first_kept_steps(h, q, c),
         all_alone(w.r.step_graph, c),

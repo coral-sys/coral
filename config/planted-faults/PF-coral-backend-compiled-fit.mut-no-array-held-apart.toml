@@ -1,0 +1,8 @@
+# Control: No array is held apart from a result.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-no-array-held-apart"]
+site = "std/backends/compiled-fit/src/bytes.rs::check_apart_from"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-no-array-held-apart".edit]]
+file = "std/backends/compiled-fit/src/bytes.rs"
+fn = "check_apart_from"
+replace = 'if !is_own && !check_apart(f, p, &others[i]) {'
+with = 'if false && !is_own && !check_apart(f, p, &others[i]) {'

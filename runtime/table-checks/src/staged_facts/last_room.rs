@@ -6,9 +6,9 @@
 //! walks only the values between.
 //!
 //! What is left out is proved to ask nothing: there every guard has a value and one is below 0
-//! (`FactBox::point_ok`). A guard whose words read the last coordinate rules nothing out, and then
-//! every value is walked.
-use super::eval::along_last;
+//! (`FactBox::point_ok`). A guard whose words read the last coordinate rules nothing out. If they
+//! are staged for each of its values, the other guards still do; else every value is walked.
+use super::eval::{along_last, is_valued_along};
 #[cfg(verus_keep_ghost)]
 use super::eval::extends;
 use super::FactBox;
@@ -23,11 +23,12 @@ use {
 verus! {
 
 impl FactBox<'_> {
-    /// The first `n` guards have a value at each point that `p` and one more coordinate make.
+    /// The first `n` guards have a value at each point that `p` and one more coordinate, from 0 up
+    /// to but not including `b`, make.
     #[verifier::opaque]
-    spec fn valued(self, p: Point, n: int) -> bool {
+    spec fn valued(self, p: Point, n: int, b: int) -> bool {
         forall|m: Mem, args: Args, v: int, j: int| #[trigger]
-            self.ok(m, args) && 0 <= j < n ==> #[trigger] eval_affine(
+            self.ok(m, args) && 0 <= j < n && 0 <= v < b ==> #[trigger] eval_affine(
                 m,
                 args,
                 p.push(v),
@@ -78,9 +79,9 @@ impl FactBox<'_> {
     }
 
     /// Every guard has a value and one is below 0, so nothing is asked.
-    proof fn lemma_falls_ok(self, p: Point, v: int)
+    proof fn lemma_falls_ok(self, p: Point, v: int, b: int)
         requires
-            self.valued(p, self.guards@.len() as int),
+            0 <= v < b && self.valued(p, self.guards@.len() as int, b),
             self.falls(p, v, self.guards@.len() as int),
         ensures
             self.point_ok(p.push(v)),
@@ -101,10 +102,10 @@ impl FactBox<'_> {
     }
 
     /// One more guard, whose value along the last coordinate is `at.0 + at.1 * v`.
-    proof fn lemma_one_more(self, p: Point, n: int, at: (i64, i64))
+    proof fn lemma_one_more(self, p: Point, n: int, b: int, at: (i64, i64))
         requires
             0 <= n < self.guards@.len(),
-            self.valued(p, n),
+            self.valued(p, n, b),
             forall|m: Mem, args: Args, v: int| #[trigger]
                 self.ok(m, args) ==> #[trigger] eval_affine(
                     m,
@@ -113,7 +114,7 @@ impl FactBox<'_> {
                     affines_den(self.guards@)[n],
                 ) == Some(at.0 + at.1 * v),
         ensures
-            self.valued(p, n + 1),
+            self.valued(p, n + 1, b),
             forall|v: int| #[trigger] self.falls(p, v, n) ==> self.falls(p, v, n + 1),
             forall|v: int| at.0 + at.1 * v < 0 ==> #[trigger] self.falls(p, v, n + 1),
     {
@@ -125,6 +126,30 @@ impl FactBox<'_> {
         }
         assert forall|v: int| at.0 + at.1 * v < 0 implies #[trigger] self.falls(p, v, n + 1) by {
             assert(self.guard_falls(p, v, n));
+        }
+    }
+
+    /// One more guard, which has a value along the last coordinate and rules nothing out.
+    proof fn lemma_one_silent(self, p: Point, n: int, b: int)
+        requires
+            0 <= n < self.guards@.len(),
+            self.valued(p, n, b),
+            forall|m: Mem, args: Args, v: int| #[trigger]
+                self.ok(m, args) && 0 <= v < b ==> #[trigger] eval_affine(
+                    m,
+                    args,
+                    p.push(v),
+                    affines_den(self.guards@)[n],
+                ) is Some,
+        ensures
+            self.valued(p, n + 1, b),
+            forall|v: int| #[trigger] self.falls(p, v, n + 1) <== self.falls(p, v, n),
+    {
+        reveal(FactBox::valued);
+        reveal(FactBox::falls);
+        assert forall|v: int| self.falls(p, v, n) implies #[trigger] self.falls(p, v, n + 1) by {
+            let j = choose|j: int| 0 <= j < n && #[trigger] self.guard_falls(p, v, j);
+            assert(0 <= j < n + 1 && self.guard_falls(p, v, j));
         }
     }
 
@@ -148,7 +173,7 @@ impl FactBox<'_> {
         let (mut from, mut to) = (0i64, b);
         let mut i: usize = 0;
         proof {
-            assert(self.valued(p, 0)) by {
+            assert(self.valued(p, 0, b as int)) by {
                 reveal(FactBox::valued);
             }
         }
@@ -159,20 +184,27 @@ impl FactBox<'_> {
                 pt@ == old(pt)@,
                 p == pt_den(pt@),
                 0 < b && 0 <= from && to <= b,
-                self.valued(p, i as int),
+                self.valued(p, i as int, b as int),
                 forall|v: int|
                     0 <= v < b && !(from <= v < to) ==> #[trigger] self.falls(p, v, i as int),
             decreases self.guards@.len() - i,
         {
+            assert(affines_den(self.guards@)[i as int] == self.guards@[i as int].den());
             let Some((x, c)) = along_last(&self.guards[i], self.params, pt, self.tables) else {
-                proof {
-                    reveal(FactBox::asks_nothing_outside);
+                if !is_valued_along(&self.guards[i], self.params, pt, self.tables, b) {
+                    proof {
+                        reveal(FactBox::asks_nothing_outside);
+                    }
+                    return (0, b);
                 }
-                return (0, b);
+                proof {
+                    self.lemma_one_silent(p, i as int, b as int);
+                }
+                i += 1;
+                continue;
             };
             proof {
-                assert(affines_den(self.guards@)[i as int] == self.guards@[i as int].den());
-                self.lemma_one_more(p, i as int, (x, c));
+                self.lemma_one_more(p, i as int, b as int, (x, c));
             }
             let ghost (from0, to0) = (from, to);
             // By growth 1, -1 or 0 the guard holds from `-x` on, up to `x`, or everywhere or
@@ -222,7 +254,7 @@ impl FactBox<'_> {
                 #[trigger] p.push(v),
             ) by {
                 assert(self.falls(p, v, self.guards@.len() as int));
-                self.lemma_falls_ok(p, v);
+                self.lemma_falls_ok(p, v, b as int);
             }
         }
         (from, to)

@@ -1,0 +1,8 @@
+# Control: a row that ends a block does not count its own block.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-by-the-place-before"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs::find_step_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-by-the-place-before".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step_words.rs"
+fn = "find_step_word"
+replace = '(next / block as usize) as i64'
+with = '((next - 1) / block as usize) as i64'

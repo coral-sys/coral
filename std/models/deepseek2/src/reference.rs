@@ -9,14 +9,14 @@
 //!
 //! The walk interprets each op by its id and words, as the operators' meanings say: it tests which
 //! value feeds which op, not the operators themselves (coral-op-dense tests those).
-use crate::config::DeepSeekConfig;
+use crate::config::{Angles, DeepSeekConfig};
 use crate::graph::{own, tensors, DeepSeekModel, LeafTensors, FREQUENCIES};
 use crate::tests::{each_tensor, reader};
 use coral_plan_schema::config::ConfigValue;
 use coral_plan_schema::graph::Reach;
 use coral_plan_schema::ids::NodeIxWire;
-use coral_plan_schema::rope::yarn_frequencies;
-use coral_plan_schema::token_step::{elements, ops, slot};
+use coral_plan_schema::rope::{rope_table, yarn_frequencies, yarn_rope_table};
+use coral_plan_schema::token_step::{elements, ops, slot, ROPE_TABLE};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Row = Vec<f64>;
@@ -45,7 +45,7 @@ const TOKENS: [u64; 9] = [3, 17, 5, 29, 11, 3, 24, 8, 1];
 /// A different, deterministic value for every element of every tensor: a hash `x` of the name and
 /// the index, in [-0.5, 0.5), used as `1 + x / 2` in a norm's weight and `3 x` elsewhere. So every
 /// layer influences which token is best, and the tests of this model's plans compare that token.
-/// The frequencies are the file's.
+/// The frequencies are the file's, and so is the table of a model that has one.
 fn weights(c: &DeepSeekConfig) -> BTreeMap<String, Row> {
     let value = |seed: u64, i: u64| {
         let mut x = seed ^ i.wrapping_mul(0x9e37_79b9_7f4a_7c15);
@@ -77,7 +77,19 @@ fn weights(c: &DeepSeekConfig) -> BTreeMap<String, Row> {
             .map(|&w| f64::from(f32::from_bits(w)))
             .collect(),
     );
+    if let Angles::Table { positions } = c.angles {
+        let table = yarn_rope_table(&c.table_words(positions)).expect("a table");
+        out.insert(ROPE_TABLE.into(), numbers(&table.entries));
+    }
     out
+}
+
+/// The numbers whose 32-bit words these are.
+fn numbers(words: &[u32]) -> Row {
+    words
+        .iter()
+        .map(|&w| f64::from(f32::from_bits(w)))
+        .collect()
 }
 
 /// What each leaf holds, in the order of [`tensors`]: the numbers of its tensors, one tensor after
@@ -178,6 +190,10 @@ fn by_graph(m: &DeepSeekModel, w: &[Row], tokens: &[u64]) -> Vec<Row> {
                     let rows = now(0).chunks_exact(k(1)).zip(now(1).chunks_exact(k(2)));
                     rows.flat_map(|(a, b)| [a, b].concat()).collect()
                 }
+                ops::REPEAT_SLICE if k(3) == 1 => now(0)
+                    .chunks_exact(k(0))
+                    .flat_map(|r| r[k(1)..k(1) + k(2)].to_vec())
+                    .collect(),
                 own::TURN_COS => now(1).iter().map(|f| (now(0)[0] * f).cos()).collect(),
                 own::TURN_SIN => now(1).iter().map(|f| (now(0)[0] * f).sin()).collect(),
                 own::ROTATE_PAIRS => {
@@ -656,6 +672,60 @@ fn the_published_program_gives_the_same_tokens_and_logits() {
                 );
             }
             compared += case.tokens.len();
+        }
+    }
+    assert!(compared >= 100, "only {compared} tokens were compared");
+}
+
+/// **With its angles from a table the model is the same**: the graph that looks them up gives the
+/// authors' logits, up to what 32 bits an entry leave, and the published program's tokens.
+/// Controls: the sines in front of the cosines, a table without YaRN's stretch, and one row for all
+/// positions are each seen. A table shifted by a position is no fault: attention reads only how far
+/// apart two positions are.
+#[test]
+fn the_graph_with_a_table_is_the_published_model() {
+    let mut compared = 0;
+    for file in [PUBLISHED, PUBLISHED_DENSE] {
+        let c = config(file);
+        let positions = c.max_context_tokens;
+        let c = c.by_table(positions).expect("a table");
+        let w = weights(&c);
+        let m = DeepSeekModel::new(c.clone()).expect("graph");
+        let held = by_leaf(&tensors(&c), &w);
+        let authors = by_authors(&c, &w, &TOKENS).0;
+        let error = worst(&by_graph(&m, &held, &TOKENS), &authors);
+        assert!(
+            error < 1e-5,
+            "the graph and the authors' forward differ by {error}"
+        );
+        for case in cases(file) {
+            let (last, given) = case.tokens.split_last().expect("tokens");
+            let tokens = [&case.prompt[..], given].concat();
+            let best: Vec<u64> = by_graph(&m, &held, &tokens)[case.prompt.len() - 1..]
+                .iter()
+                .map(|row| largest(row, 1)[0] as u64)
+                .collect();
+            assert_eq!((&best[..given.len()], best[given.len()]), (given, *last));
+            compared += case.tokens.len();
+        }
+        let table = held.last().expect("the table");
+        let rope = c.rope_dim as usize;
+        let sines_first: Row = table
+            .chunks_exact(rope)
+            .flat_map(|r| [&r[rope / 2..], &r[..rope / 2]].concat())
+            .collect();
+        let plain = [positions, c.rope_dim, c.theta, 0, 0, 0, 0, 0, 1];
+        let unstretched = numbers(&rope_table(&plain).expect("a table").entries);
+        let one_row = table[..rope].repeat(table.len() / rope);
+        for (what, wrong) in [
+            ("the sines first", sines_first),
+            ("no stretch", unstretched),
+            ("one row for all positions", one_row),
+        ] {
+            let mut held = held.clone();
+            *held.last_mut().expect("the table") = wrong;
+            let error = worst(&by_graph(&m, &held, &TOKENS), &authors);
+            assert!(error > 1e-3, "{what} went unseen ({error})");
         }
     }
     assert!(compared >= 100, "only {compared} tokens were compared");

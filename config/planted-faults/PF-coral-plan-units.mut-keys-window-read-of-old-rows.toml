@@ -1,0 +1,8 @@
+# Control: an operand may read alone, as the last steps up to the token, a port that has those from before the record only (expected refusal: member_bound).
+[planted_features.expect."PF-coral-plan-units.mut-keys-window-read-of-old-rows"]
+site = "plan/units/src/key_forms.rs::member_bound"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-window-read-of-old-rows".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "member_bound"
+replace = '''k.inputs[p].members.words.len() != 3'''
+with = '''k.inputs[p].members.words.len() < 3'''

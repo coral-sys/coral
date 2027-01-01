@@ -98,7 +98,7 @@ fn lists_cover_their_steps(d: &DeploymentData) -> Result<usize, String> {
 
 /// Asks it of `target`; and once more with one of its kernels gone, which has to be refused.
 fn ask(target: &Application, config: &str) -> Result<(), String> {
-    let gpus = target.config.world.gpus;
+    let gpus = target.config.world.devices;
     let d = ReadPlans::from(as_started::started(target, config)?.plans).deployment;
     let (mut kernels, products) = (kernels_of(&d)?, products_of(&d)?);
     println!(
@@ -150,7 +150,7 @@ fn startup_takes_the_kernels_of_every_target() -> Result<(), String> {
             .iter()
             .map(|(t, c)| {
                 s.spawn(move || {
-                    let gpus = t.config.world.gpus;
+                    let gpus = t.config.world.devices;
                     ask(t, c).map_err(|why| format!("{} on {gpus} GPUs: {why}", t.name))
                 })
             })

@@ -1,0 +1,16 @@
+[package]
+name = "coral-driver-arguments"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "What a driver of the tests asks of an execution's arguments: are they those of the program? For the drivers without hardware; never in a serving build."
+
+[lib]
+name = "coral_driver_arguments"
+path = "src/lib.rs"
+
+[dependencies]
+coral-backend-compiled-driver = { path = "../../std/backends/compiled-driver", version = "0.1.0" }
+
+[lints]
+workspace = true

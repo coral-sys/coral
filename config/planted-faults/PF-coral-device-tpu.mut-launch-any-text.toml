@@ -1,0 +1,8 @@
+# Control: A launch is content with the text of another program.
+[planted_features.expect."PF-coral-device-tpu.mut-launch-any-text"]
+site = "std/devices/tpu/src/programs.rs::check_has_text"
+[[planted_features.expect."PF-coral-device-tpu.mut-launch-any-text".edit]]
+file = "std/devices/tpu/src/programs.rs"
+fn = "check_has_text"
+replace = 'if same_bytes(programs[i].text_sha256.as_slice(), digest) {'
+with = 'if true || same_bytes(programs[i].text_sha256.as_slice(), digest) {'

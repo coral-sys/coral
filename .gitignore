@@ -5,5 +5,7 @@
 __pycache__/
 # The pre-merge bar's controls rerun writes this configuration while it runs (tools/bar.sh controls_rerun).
 /.verus-mutants.bar.toml
+# And lint.sh's step `sites` these, behind a red, for as long as one question takes (tools/manual_sites.py).
+/.verus-mutants.asked-*.toml
 # Built from the source beside it.
 std/kernels/*/kernels/*/tuner/*.so

@@ -151,6 +151,7 @@ fn serve(asks: &[Case], arrivals: Arrivals<'_>, pages: u64) -> Told {
         request_slots: REQUEST_SLOTS as u32,
         places: TABLE.1 as u32 * cells,
         ahead: 1,
+        batches: 1,
         steps,
         kept: KEPT,
     };

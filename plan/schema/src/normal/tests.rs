@@ -185,9 +185,9 @@ fn a_number_without_a_slot_is_named_by_what_is_said_of_it() {
 }
 
 /// Buffers 8 and 9 have no slot either, and by the facts 9 comes first. The term of an operand that
-/// reads the item before it names 8: then 8 comes first, whatever the facts say.
+/// reads other items names 8: then 8 comes first, whatever the facts say.
 #[test]
-fn a_number_in_a_carrys_term_is_named_by_it() {
+fn a_number_in_an_operands_term_is_named_by_it() {
     let facts = || vec![fact(8, 0, 0), fact(9, 0, 5)];
     let mut c = contract(&[1], &[8, 1, 9], facts());
     assert_eq!(read(&normal(c.clone()).expect("two free")), [1, 9, 8]);
@@ -200,17 +200,35 @@ fn a_number_in_a_carrys_term_is_named_by_it() {
         linear: linear(-1, &[]),
         words: vec![(-1, word)],
     };
-    let args = vec![OperandWire::Carry {
+    let carry = OperandWire::Carry {
         init: 0,
         body: 0,
-        cont,
-    }];
-    c.body = vec![BodyNodeWire {
-        op: 0,
-        args,
-        len: affine(1, &[]),
-    }];
-    assert_eq!(read(&normal(c).expect("one free")), [1, 8, 9]);
+        cont: cont.clone(),
+    };
+    let extended = OperandWire::Extended {
+        init: 0,
+        body: 0,
+        count: cont.clone(),
+        own: OwnItemsWire::up_to_reader(),
+    };
+    // A word that says which item has the last member is one of the contract's too.
+    let by_table = OperandWire::Extended {
+        init: 0,
+        body: 0,
+        count: affine(1, &[]),
+        own: OwnItemsWire {
+            last: cont,
+            every: 4,
+        },
+    };
+    for of in [carry, extended, by_table] {
+        c.body = vec![BodyNodeWire {
+            op: 0,
+            args: vec![of],
+            len: affine(1, &[]),
+        }];
+        assert_eq!(read(&normal(c.clone()).expect("one free")), [1, 8, 9]);
+    }
 }
 
 #[test]

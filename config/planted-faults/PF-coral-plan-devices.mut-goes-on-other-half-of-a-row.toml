@@ -1,0 +1,8 @@
+# Control: a port may read other bytes of the row than the output stores. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-other-half-of-a-row"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_step"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-other-half-of-a-row".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "goes_on"
+replace = ''' && piece_of(out.view).at == x.at'''
+with = ''''''

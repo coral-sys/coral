@@ -1,0 +1,18 @@
+# Control: the shared expert's gate and up matrices are exchanged. Verus refuses check_products.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-matrices-exchanged"]
+site = "std/lowerings/stablehlo/src/checked/routed/shared.rs::check_products"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-matrices-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/checked/routed/shared.rs"
+fn = "check_products"
+replace = '''
+let first = if up {
+                at.up
+            } else {
+                at.gate
+            };'''
+with = '''
+let first = if up {
+                at.gate
+            } else {
+                at.up
+            };'''

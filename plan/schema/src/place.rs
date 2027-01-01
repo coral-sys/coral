@@ -58,9 +58,9 @@ pub fn place(
     places: &[Placed],
 ) -> Result<(ContractWire, BindingWire), PlaceError> {
     let BuiltWire {
-        mut contract,
+        contract,
         run_first: before,
-        mut binding,
+        binding,
         buffers,
         origin: _,
     } = built;
@@ -70,6 +70,19 @@ pub fn place(
     if before.is_some() {
         return Err(PlaceError::Before);
     }
+    put(contract, binding, places)
+}
+
+/// [`place`] of a contract and its binding whose buffers are those of a whole plan: `places` has
+/// one for each of them, and is made once for all its units.
+///
+/// # Errors
+/// What [`place`] says of a buffer without a place, or of a place that does not fit.
+pub fn put(
+    mut contract: ContractWire,
+    mut binding: BindingWire,
+    places: &[Placed],
+) -> Result<(ContractWire, BindingWire), PlaceError> {
     let p = Places(places);
     p.contract(&mut contract)?;
     p.binding(&mut binding)?;
@@ -135,6 +148,15 @@ impl Places<'_> {
                         body: _,
                         cont,
                     } => self.affine(cont)?,
+                    OperandWire::Extended {
+                        init: _,
+                        body: _,
+                        count,
+                        own: OwnItemsWire { last, every: _ },
+                    } => {
+                        self.affine(count)?;
+                        self.affine(last)?;
+                    }
                 }
             }
             self.affine(len)?;
@@ -481,11 +503,22 @@ mod tests {
             }],
             body: vec![BodyNodeWire {
                 op: 0,
-                args: vec![OperandWire::Carry {
-                    init: 0,
-                    body: 0,
-                    cont: affine(1),
-                }],
+                args: vec![
+                    OperandWire::Carry {
+                        init: 0,
+                        body: 0,
+                        cont: affine(1),
+                    },
+                    OperandWire::Extended {
+                        init: 0,
+                        body: 0,
+                        count: affine(1),
+                        own: OwnItemsWire {
+                            last: affine(1),
+                            every: 1,
+                        },
+                    },
+                ],
                 len: affine(1),
             }],
             outputs: vec![OutputWire {
@@ -602,13 +635,17 @@ mod tests {
         ] {
             n.affines(s);
         }
-        let OperandWire::Carry { cont, .. } = &k.body[0].args[0] else {
-            panic!("a carry")
+        let [OperandWire::Carry { cont, .. }, OperandWire::Extended { count, own, .. }] =
+            &k.body[0].args[..]
+        else {
+            panic!("a carry and an extended operand")
         };
         for a in [
             &k.items,
             &port.members,
             cont,
+            count,
+            &own.last,
             &k.body[0].len,
             &b.item_group,
             &b.item_index,

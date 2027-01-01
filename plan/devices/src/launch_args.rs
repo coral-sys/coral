@@ -32,6 +32,7 @@ use coral_plan_analysis::contract_check::NO_CONTRACT;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
 use coral_plan_analysis::inside::*;
+use crate::devices::from_near;
 use crate::launch_comm::*;
 use coral_plan_ir::refusal::*;
 use coral_spec::execution::plan_verifier::*;
@@ -339,8 +340,9 @@ fn view_has(v: &ViewData, stores: bool, b: u64, steps: &mut u64) -> (ok: bool)
         || guards_have(&v.guards, b, steps)
 }
 
-/// A view of the list does.
-fn views_have(vs: &Vec<ViewData>, stores: bool, b: u64, steps: &mut u64) -> (ok: bool)
+/// A view of the list does, looked for from view `near` on, which becomes the one that is found.
+fn views_have(vs: &Vec<ViewData>, stores: bool, b: u64, near: &mut usize, steps: &mut u64) -> (ok:
+    bool)
     ensures
         ok ==> exists|i: int|
             0 <= i < views_den(vs@).len() && (coral_spec::execution::plan_verifier::cells_in(
@@ -358,10 +360,12 @@ fn views_have(vs: &Vec<ViewData>, stores: bool, b: u64, steps: &mut u64) -> (ok:
             i <= vs@.len(),
         decreases vs@.len() - i,
     {
-        if view_has(&vs[i], stores, b, steps) {
+        let at = from_near(*near, i, vs.len());
+        if view_has(&vs[at], stores, b, steps) {
             proof {
-                assert(views_den(vs@)[i as int] == vs@[i as int].den());
+                assert(views_den(vs@)[at as int] == vs@[at as int].den());
             }
+            *near = at;
             return true;
         }
         i += 1;
@@ -370,8 +374,9 @@ fn views_have(vs: &Vec<ViewData>, stores: bool, b: u64, steps: &mut u64) -> (ok:
 }
 
 /// Event `e` accesses buffer `b` (`event_accesses`): a view of it loads from there or stores there,
-/// or a fact of it is about a word there.
-fn event_has(e: &EventData, b: u64, steps: &mut u64) -> (ok: bool)
+/// or a fact of it is about a word there. It is looked for where the last one was found (`near`:
+/// among the writes, and at which view), since arguments stand in the order of what they point to.
+fn event_has(e: &EventData, b: u64, near: &mut (bool, usize), steps: &mut u64) -> (ok: bool)
     ensures
         ok ==> event_accesses(e.den(), BufferId(b as nat)),
 {
@@ -379,11 +384,20 @@ fn event_has(e: &EventData, b: u64, steps: &mut u64) -> (ok: bool)
         lemma_event_parts(*e);
         reveal(event_accesses);
     }
-    views_have(&e.reads, false, b, steps) || views_have(&e.writes, true, b, steps) || facts_have(
-        &e.int_pre,
-        b,
-        steps,
-    ) || facts_have(&e.int_post, b, steps)
+    let stores = near.0;
+    let (first, second) = if stores {
+        (&e.writes, &e.reads)
+    } else {
+        (&e.reads, &e.writes)
+    };
+    if views_have(first, stores, b, &mut near.1, steps) {
+        return true;
+    }
+    if views_have(second, !stores, b, &mut near.1, steps) {
+        near.0 = !stores;
+        return true;
+    }
+    facts_have(&e.int_pre, b, steps) || facts_have(&e.int_post, b, steps)
 }
 
 // ---------------------------------------------------------------- Is this buffer behind a pointer
@@ -406,8 +420,14 @@ fn check_launch_reaches(f: &FrameData, l: &LaunchData, b: u64) -> (ok: bool)
     }
 }
 
-/// `slot_names`, soundly.
-fn check_slot_names_buffer(f: &FrameData, e: &EventData, b: u64, steps: &mut u64) -> (ok: bool)
+/// `slot_names`, soundly; looked for from argument `near` on, which becomes the one that is found.
+fn check_slot_names_buffer(
+    f: &FrameData,
+    e: &EventData,
+    b: u64,
+    near: &mut usize,
+    steps: &mut u64,
+) -> (ok: bool)
     ensures
         ok ==> slot_names(e.den(), f.den(), BufferId(b as nat)),
 {
@@ -418,15 +438,16 @@ fn check_slot_names_buffer(f: &FrameData, e: &EventData, b: u64, steps: &mut u64
         decreases e.launches@.len() - l,
     {
         let args = &e.launches[l].args;
-        let mut s: usize = 0;
-        while s < args.len()
+        let mut i: usize = 0;
+        while i < args.len()
             invariant
                 l < e.launches@.len(),
                 args@ == e.launches@[l as int].args@,
-                s <= args@.len(),
-            decreases args@.len() - s,
+                i <= args@.len(),
+            decreases args@.len() - i,
         {
             *steps = steps.saturating_add(1);
+            let s = from_near(*near, i, args.len());
             if let ArgData::Ptr { buffer, offset: _ } = &args[s] {
                 if buffer.0 == b && check_launch_reaches(f, &e.launches[l], b) {
                     proof {
@@ -435,10 +456,11 @@ fn check_slot_names_buffer(f: &FrameData, e: &EventData, b: u64, steps: &mut u64
                         lemma_launch_parts(e.launches@[l as int]);
                         assert(e.den().launches[l as int].slots[s as int] == args@[s as int].den());
                     }
+                    *near = s;
                     return true;
                 }
             }
-            s += 1;
+            i += 1;
         }
         l += 1;
     }
@@ -446,7 +468,13 @@ fn check_slot_names_buffer(f: &FrameData, e: &EventData, b: u64, steps: &mut u64
 }
 
 /// A table `a` loads that is not passed to `e` (`slot_names`); `None` when there is none.
-fn affine_missing(f: &FrameData, e: &EventData, a: &AffineData, steps: &mut u64) -> (r: Option<u64>)
+fn affine_missing(
+    f: &FrameData,
+    e: &EventData,
+    a: &AffineData,
+    near: &mut usize,
+    steps: &mut u64,
+) -> (r: Option<u64>)
     ensures
         r is None ==> forall|b: BufferId| #[trigger]
             affine_uses_buffer(a.den(), b) ==> slot_names(e.den(), f.den(), b),
@@ -460,7 +488,7 @@ fn affine_missing(f: &FrameData, e: &EventData, a: &AffineData, steps: &mut u64)
         decreases a.words@.len() - i,
     {
         let b = a.words[i].1.buffer.0;
-        if !check_slot_names_buffer(f, e, b, steps) {
+        if !check_slot_names_buffer(f, e, b, near, steps) {
             return Some(b);
         }
         proof {
@@ -472,8 +500,13 @@ fn affine_missing(f: &FrameData, e: &EventData, a: &AffineData, steps: &mut u64)
 }
 
 /// The same for a list of guards.
-fn guards_missing(f: &FrameData, e: &EventData, gs: &Vec<AffineData>, steps: &mut u64) -> (r:
-    Option<u64>)
+fn guards_missing(
+    f: &FrameData,
+    e: &EventData,
+    gs: &Vec<AffineData>,
+    near: &mut usize,
+    steps: &mut u64,
+) -> (r: Option<u64>)
     ensures
         r is None ==> forall|i: int, b: BufferId|
             0 <= i < gs@.len() && #[trigger] affine_uses_buffer(affines_den(gs@)[i], b)
@@ -491,7 +524,7 @@ fn guards_missing(f: &FrameData, e: &EventData, gs: &Vec<AffineData>, steps: &mu
                 ),
         decreases gs@.len() - i,
     {
-        let r = affine_missing(f, e, &gs[i], steps);
+        let r = affine_missing(f, e, &gs[i], near, steps);
         if r.is_some() {
             return r;
         }
@@ -504,9 +537,13 @@ fn guards_missing(f: &FrameData, e: &EventData, gs: &Vec<AffineData>, steps: &mu
 }
 
 /// The same for a list of cells: their buffers, and the tables their offsets load.
-fn cells_missing(f: &FrameData, e: &EventData, cs: &Vec<CellData>, steps: &mut u64) -> (r: Option<
-    u64,
->)
+fn cells_missing(
+    f: &FrameData,
+    e: &EventData,
+    cs: &Vec<CellData>,
+    near: &mut usize,
+    steps: &mut u64,
+) -> (r: Option<u64>)
     ensures
         r is None ==> forall|b: BufferId| #[trigger]
             cells_touch(cells_den(cs@), b) ==> slot_names(e.den(), f.den(), b),
@@ -523,10 +560,10 @@ fn cells_missing(f: &FrameData, e: &EventData, cs: &Vec<CellData>, steps: &mut u
         decreases cs@.len() - i,
     {
         let c = &cs[i];
-        if !check_slot_names_buffer(f, e, c.buffer.0, steps) {
+        if !check_slot_names_buffer(f, e, c.buffer.0, near, steps) {
             return Some(c.buffer.0);
         }
-        let r = affine_missing(f, e, &c.offset, steps);
+        let r = affine_missing(f, e, &c.offset, near, steps);
         if r.is_some() {
             return r;
         }
@@ -539,9 +576,13 @@ fn cells_missing(f: &FrameData, e: &EventData, cs: &Vec<CellData>, steps: &mut u
 }
 
 /// The same for a list of views.
-fn views_missing(f: &FrameData, e: &EventData, vs: &Vec<ViewData>, steps: &mut u64) -> (r: Option<
-    u64,
->)
+fn views_missing(
+    f: &FrameData,
+    e: &EventData,
+    vs: &Vec<ViewData>,
+    near: &mut usize,
+    steps: &mut u64,
+) -> (r: Option<u64>)
     ensures
         r is None ==> forall|i: int, b: BufferId|
             0 <= i < vs@.len() && #[trigger] view_touches(views_den(vs@)[i], b) ==> slot_names(
@@ -563,11 +604,11 @@ fn views_missing(f: &FrameData, e: &EventData, vs: &Vec<ViewData>, steps: &mut u
         decreases vs@.len() - i,
     {
         let v = &vs[i];
-        let r = match cells_missing(f, e, &v.cells, steps) {
+        let r = match cells_missing(f, e, &v.cells, near, steps) {
             Some(b) => Some(b),
-            None => match cells_missing(f, e, &v.write_units, steps) {
+            None => match cells_missing(f, e, &v.write_units, near, steps) {
                 Some(b) => Some(b),
-                None => guards_missing(f, e, &v.guards, steps),
+                None => guards_missing(f, e, &v.guards, near, steps),
             },
         };
         if r.is_some() {
@@ -755,9 +796,10 @@ fn event_missing(devices: &Vec<DeviceData>, f: &FrameData, e: &EventData, steps:
     if check_launches_on_host(devices, e) {
         return None;
     }
-    match views_missing(f, e, &e.reads, steps) {
+    let mut near: usize = 0;
+    match views_missing(f, e, &e.reads, &mut near, steps) {
         Some(b) => Some(b),
-        None => views_missing(f, e, &e.writes, steps),
+        None => views_missing(f, e, &e.writes, &mut near, steps),
     }
 }
 
@@ -812,6 +854,7 @@ fn check_launch(
     let launch = &k.events[j].launches[l];
     let args = &launch.args;
     let none: Vec<LinearData> = Vec::new();
+    let mut near: (bool, usize) = (false, 0);
     let mut s: usize = 0;
     while s < args.len()
         invariant
@@ -830,7 +873,7 @@ fn check_launch(
         *steps = steps.saturating_add(1);
         match &args[s] {
             ArgData::Ptr { buffer, offset } => {
-                let cause = if !event_has(&k.events[j], buffer.0, steps) {
+                let cause = if !event_has(&k.events[j], buffer.0, &mut near, steps) {
                     STRAY_POINTER
                 } else if !check_launch_reaches(f, launch, buffer.0) {
                     OFF_DEVICE

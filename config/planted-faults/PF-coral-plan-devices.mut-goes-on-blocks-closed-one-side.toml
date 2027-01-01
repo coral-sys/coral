@@ -1,0 +1,8 @@
+# Control: the count of closed blocks may be too small. Verus refuses the lemma that gives the facts.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-blocks-closed-one-side"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-blocks-closed-one-side".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "block_asks"
+replace = ''' && still_asked(a, k, closed_no_fewer(x))'''
+with = ''''''

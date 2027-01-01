@@ -1,0 +1,8 @@
+# Control: a port whose numbers may be 2^31 is taken as low words, where the low word has a sign of its own. Verus refuses bounds_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-bound-unasked"]
+site = "std/lowerings/stablehlo/src/checked/ports/words.rs::bounds_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-bound-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/words.rs"
+fn = "bounds_of"
+replace = 'most > i32::MAX as u64'
+with = 'most > i32::MAX as u64 + 1'

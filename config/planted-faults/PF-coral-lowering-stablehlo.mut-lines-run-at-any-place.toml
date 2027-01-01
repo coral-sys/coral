@@ -1,0 +1,8 @@
+# Control: A run is said to be one of so many numbers though it begins elsewhere, so the port reads a run beside it. Verus refuses check_kept_lines.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-run-at-any-place"]
+site = "std/lowerings/stablehlo/src/checked/kept_lines.rs::check_kept_lines"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-run-at-any-place".edit]]
+file = "std/lowerings/stablehlo/src/checked/kept_lines.rs"
+fn = "check_kept_lines"
+replace = 'if many == 0 || from % many != 0 ||'
+with = 'if many == 0 ||'

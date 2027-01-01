@@ -1,0 +1,8 @@
+# Control: An array counts as apart from the next one by its first byte alone.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-apart-by-the-first-byte"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_agree"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-apart-by-the-first-byte".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_agree"
+replace = 'from + a.place.len as i128 <= own'
+with = 'from <= own'

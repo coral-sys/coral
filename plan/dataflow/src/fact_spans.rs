@@ -299,6 +299,13 @@ fn by_window(guards: &[AffineData], pieces: &[PieceData]) -> (r: bool) {
     guards.len() == 1 && pieces.len() == 2 && pieces[1].reindex.sig.len() == 0
 }
 
+/// The port names its members from a word: a read through a window that ends before the step has
+/// one piece, and takes its unit's own start facts too (`values_in_window::old_rows`).
+fn names_by_word(u: &UnitData, port: u64) -> (r: bool) {
+    let all = &u.binding.inputs;
+    port < all.len() as u64 && all[port as usize].index.words.len() != 0
+}
+
 /// Walks the start facts of unit `u`, those that each of its events asks: a read through a window
 /// takes its own from there, and a unit on several GPUs has an event for each.
 fn add_start_facts(
@@ -544,7 +551,7 @@ pub fn build_fact_spans(
     let mut h = p.hints.len();
     while h > 0
         invariant
-            q < d.plans@.len(),
+            q < d.plans@.len() && *p == d.plans@[q as int],
             contracts_named(*d, q as int),
             *ix matches Some(x) ==> index_ok(*d, q as int, x),
             spans_ok(*d, q as int, s),
@@ -553,8 +560,8 @@ pub fn build_fact_spans(
         decreases h,
     {
         h -= 1;
-        let (unit, guards, pieces) = match &p.hints[h] {
-            ProofHint::Pieces { unit, guards, pieces, .. } => (unit, guards, pieces),
+        let (unit, port, guards, pieces) = match &p.hints[h] {
+            ProofHint::Pieces { unit, port, guards, pieces } => (unit, port, guards, pieces),
         };
         let c = match unit {
             Some(u) => if u.0 < n as u64 {
@@ -564,7 +571,8 @@ pub fn build_fact_spans(
             },
             None => n,
         };
-        if c < n && by_window(guards.as_slice(), pieces.as_slice()) {
+        if c < n && (by_window(guards.as_slice(), pieces.as_slice()) || pieces.len() == 1
+            && names_by_word(&p.units[c], *port)) {
             add_start_facts(d, q, c, ix, &mut s, steps);
         }
         let mut k: usize = 0;

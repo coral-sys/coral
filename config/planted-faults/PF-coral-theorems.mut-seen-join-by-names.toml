@@ -1,8 +1,8 @@
-# Control: the join is a fault if the value that memory names is one, though the seen run has no such input; lemma_join_seen must not verify.
+# Control: the unit is judged by the value that memory names, a fault or not, though the word stands there; lemma_sides must not verify.
 [planted_features.expect."PF-coral-theorems.mut-seen-join-by-names"]
-site = "core/theorems/src/execution/run/read_back/unit/made.rs::lemma_join_seen"
+site = "core/theorems/src/execution/run/read_back/unit/beside.rs::lemma_sides"
 [[planted_features.expect."PF-coral-theorems.mut-seen-join-by-names".edit]]
 file = "core/theorems/src/execution/run/read_back.rs"
-fn = "own_faults"
-replace = 'word_read(r, a, rd, s) is Some'
-with = 'false'
+fn = "found_env"
+replace = '''is_source(sn.a, id.node) && word_out(sn.rd, sn.a, id) is Some'''
+with = '''false'''

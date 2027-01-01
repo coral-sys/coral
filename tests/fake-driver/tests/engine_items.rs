@@ -901,6 +901,24 @@ fn a_word_that_moves_along_a_run_is_refused() {
     assert!(why.ends_with(items::MOVES_ALONG), "{why}");
 }
 
+/// An operand that takes values of several items of the launch has no question here: the check does
+/// not begin.
+#[test]
+fn an_extended_operand_is_refused() {
+    let mut c = contract(last(), Picks::None);
+    let OperandData::Carry { init, body, cont } = c.body[0].args[0].clone() else {
+        panic!("the state goes on")
+    };
+    c.body[0].args[0] = OperandData::Extended {
+        init,
+        body,
+        count: cont,
+        own: OwnItemsData::up_to_reader(),
+    };
+    let why = at_unit(c, &[], items_at).expect_err("an extended operand");
+    assert_eq!(why, unit::EXTENDED);
+}
+
 /// **A pick that an earlier unit made is a word like an uploaded one**, unless a fact ties it to a
 /// word that nobody can see from outside: then it is told as left alone.
 #[test]

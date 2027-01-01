@@ -74,7 +74,7 @@ use coral_runtime_execution::session::leaves_given::leaf_value_rules;
 use coral_runtime_execution::session::path::calls::given::lemma_build_asked;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::{
-    lemma_batched_requests_lines, batched_requests_in_step_graph,
+    lemma_batched_requests_lines, batched_requests_in_step_graph, none_earlier, older_apart,
     served::in_step_graph,
     staged::{ends_staged, gives_as},
 };
@@ -106,6 +106,8 @@ use coral_runtime_table_checks::frame_names::last_step::{last_step_names, lemma_
 use coral_runtime_table_checks::frame_names::BatchedRequest;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::frame_names::{frame_names, lemma_names_below};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::record_keys::earlier_in_batch;
 use coral_runtime_table_checks::staged_facts::record_keys::{OneRequestEntry, InvocationKeys};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_picks::{
@@ -378,7 +380,8 @@ proof fn lemma_output_step(
 }
 
 // ---------------------------------------------------------------- The names of the token record
-/// Every step on the chain that link `l` ends is an older one, or one of the link's own.
+/// Every step on the chain that link `l` ends is an older one, or one of the link's own; and those
+/// before the link's own were in the graph before any link of the record.
 proof fn lemma_chain_below(a: Lineage, l: StepsToLink, r: BatchedRequestSteps, j: int)
     requires
         a.inv(),
@@ -388,6 +391,8 @@ proof fn lemma_chain_below(a: Lineage, l: StepsToLink, r: BatchedRequestSteps, j
         0 <= j < next_chain(a, l, r).len(),
     ensures
         next_chain(a, l, r)[j].0 < r.first + r.count,
+        j < next_chain(a, l, r).len() - r.count ==> next_chain(a, l, r)[j].0
+            < a.step_graph().steps.len(),
 {
     lemma_next_lines(a, l, r.first as int, r);
     let (u, old) = (
@@ -419,6 +424,61 @@ proof fn lemma_rising(c: Seq<StepId>, j: int)
     if j + 1 < c.len() {
         lemma_rising(c, j + 1);
         assert(c[j + 1 - 1].0 < c[j + 1].0);
+    }
+}
+
+/// **The older steps of the batched requests were in the graph before the record's links**, so
+/// their numbers are below those of its steps.
+proof fn lemma_older_below(a: Lineage, links: Seq<StepsToLink>, bt: Batch, st: StepId)
+    requires
+        a.inv(),
+        forall|i: int| 0 <= i < links.len() ==> may_link(a, #[trigger] links[i]),
+        kind_matches_links(a, links, SubmittedAs::Tokens(bt)),
+        earlier_in_batch(bt.den(), st),
+    ensures
+        st.0 < a.step_graph().steps.len(),
+{
+    reveal(earlier_in_batch);
+    let at = choose|at: spec_fn(int) -> (int, BatchedRequestSteps)| #[trigger]
+        rows_ahead(a, links, bt, at);
+    let (x, j) = choose|x: int, j: int|
+        0 <= x < bt.den().len() && 0 <= j < bt.den()[x].chain.len() - bt.den()[x].count
+            && #[trigger] bt.den()[x].chain[j] == st;
+    bt.lemma_batch();
+    let (i, r) = at(x);
+    assert(bt.den()[x].chain == next_chain(a, links[i], r));
+    lemma_next_lines(a, links[i], r.first as int, r);
+    lemma_chain_below(a, links[i], r, j);
+}
+
+/// **No older step of a batched request is a step of the token record** (`older_apart`).
+pub(super) proof fn lemma_token_older_apart<
+    'a,
+    't,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(t: SessionTransition<'a, P, L, R, F, B, K, W>, s: Sending<'t, L::Ops, R>)
+    requires
+        t.turned(),
+        submitted(t, s),
+        sent_record(t, s),
+    ensures
+        older_apart(s.kind, s.at.steps@.steps),
+{
+    lemma_sent_lists(t, s);
+    lemma_may_all(t, s);
+    reveal(sent_record);
+    reveal(none_earlier);
+    if let SubmittedAs::Tokens(bt) = s.kind {
+        assert forall|st: StepId| #[trigger]
+            earlier_in_batch(bt.den(), st) implies !s.at.steps@.steps.contains(st) by {
+            lemma_older_below(t.old.handle.steps(), s.links, bt, st);
+        }
     }
 }
 

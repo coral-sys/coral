@@ -472,7 +472,7 @@ proof fn lemma_slot_words(kd: ContractData, mv: CopyMove, args: Args, m: Mem, sp
 }
 
 /// **The launch's words name the block** (`block_at`).
-proof fn lemma_block_facts(
+pub proof fn lemma_block_facts(
     kd: ContractData,
     mv: CopyMove,
     args: Args,

@@ -110,19 +110,20 @@ ROOTS_FILE = "coral/tools/claim_roots.toml"
 # LOCK_PATHS is named inside PREMISE_PATHS, so that there is one list: the lander evaluates the assignment of PREMISE_PATHS alone, with only `re` in scope,
 # and a name from outside it would be an error there. A pull request that began before the folder of the premise rows moved changes them at an old place, so
 # each place is measured (claim_reach.EARLIER).
-PREMISE_PATHS = re.compile(r"^coral/Cargo\.toml$|^coral/((core|std|support|graph|plan|runtime|server|tests/(simulated-(driver|backend)|block-diffusion-plugins))/(.*/)?(src/.*\.rs|Cargo\.toml)|(engines|cli)/(.*/)?Cargo\.toml|(config/lint-rules|verus-lint\.d)/tcb-inventory\.toml|core/(spec|verify)/premises(\.d)?/.*\.toml|tools/claim_roots\.toml)$"
+PREMISE_PATHS = re.compile(r"^coral/Cargo\.toml$|^coral/((core|std|support|graph|plan|runtime|server|tests/witness/tpu-root|tests/(simulated-(driver|backend)|block-diffusion-plugins))/(.*/)?(src/.*\.rs|Cargo\.toml)|(engines|cli)/(.*/)?Cargo\.toml|(config/lint-rules|verus-lint\.d)/tcb-inventory\.toml|core/(spec|verify)/premises(\.d)?/.*\.toml|tools/claim_roots\.toml)$"
                         r"|^coral/std/kernels/[^/]+/kernels/[^/]+/closure-files\Z"  # for REPLAY_PATHS
                         r"|^coral/(verus-lint|(config/lint-rules|verus-lint\.d)/([^/]+-callsite|tcb-[^/]+|simt-device-makers|choose|axioms-at-home|ends|no-(assume-new|self-trust|verifier-external)|type-invariant-construction|uninterp-outside-tcb|[^/]+-in-text|counted-places))\.toml\Z"  # for RULES
                         r"|^coral/(strata\.toml|(config/layers|strata\.d)/[^/]+\.toml)\Z|^coral/tools/([^/]+\.py|(lint|bar)\.sh)\Z|^ci/mutants_(not_in_build|undecided)\.tsv\Z|^coral/\.verus-mutants\.toml\Z|^\.github/workflows/coral-(main-probes|vacuity-judged)\.yml\Z"
                         r"|^\.github/workflows/coral-main-verus\.yml\Z|^ci/(main_verus_plan\.py|proof_store\.py|select_crates\.py|verus-oracle/Dockerfile|(in-)?image\.sh)\Z|"  # for in_lock, LOCK_LINES, EXCUSES and PROBES
                         + (LOCK_PATHS := re.compile(r"^coral/(std/(open|devices|backends/gpu-init)|runtime/(serving|executor|root-session|requests)|server/(command|devices|frontends|startup|worker)|engines|cli|release/replays|tests/block-diffusion-plugins)/(?!.*\.md\Z)|(^|/)\.cargo/config(\.toml)?\Z"
-                        r"|^coral/plan/schema/(?!.*\.md\Z)|^coral/std/models/(?!llama31/src/(plans|tp2)\.rs\Z).+\.(rs|json)\Z|^coral/std/drafters/.+\.(rs|json)\Z"
+                        r"|^coral/plan/(schema|program-head)/(?!.*\.md\Z)|^coral/std/models/(?!llama31/src/(plans|tp2)\.rs\Z).+\.(rs|json)\Z|^coral/std/drafters/.+\.(rs|json)\Z"
                         r"|^coral/std/planners/(?!(lm/src/(plan/.+|walk)|block-diffusion/src/plan)\.rs\Z).+\.(rs|json)\Z"  # what stands beside the plan builders
                         r"|^coral/(graph/ir/src/(ids|plugin/op)|plan/ir/src/plugin/codec|std/(ops|formats)/(.+/)?src/.+)\.rs\Z"  # the contract core
                         r"|^coral/(core|std|engines|cli|support|graph|plan|runtime|server|tests/(simulated-(driver|backend)|block-diffusion-plugins))/(?!(.*/)?src/)(.*/)?build(\.rs|/.+)\Z|^(coral/(.*/)?)?rust-toolchain(\.toml)?\Z|^ci/((vacuity|mutants)_verdict|vacuity_judged|standing_faults)\.py\Z|^(ci/(prove_crates|below_built)|coral/tools/ghost_cargo)\.sh\Z|^\.github/workflows/coral-main-whole\.yml\Z"
                         r"|^coral/(tools/(served_rustc|served_build_guard|hardware/lease-kit/(node-build|lease-lib))\.sh"
                         r"|(config/lint-rules|verus-lint\.d)/(claim-premises|crate-classes|wire-data-only|held-session-callsite|claim-home-[^/]+|decides-at-home|no-tolerance-in-core|one-exact-one-op|serving-shows)\.toml|tests/plans/(tests/llama/mi210_target|support/as_started)\.rs|std/backends/gpu/src/(pack|layout|table|key|launch_digest|capture)(/.+)?\.rs|(std/drivers/ffi/src/(blaslt|lib_call)|std/drivers/[^/]+/src/tensormap)(/.+)?\.rs"
                         r"|std/kernels/(?!.*_tests\.rs)([^/]+/src/(contracts|binaries|declared|lib|pools|picks|launch_digests)|(contract-parts|contract-forms)/src)(/.+)?\.rs|plan/(kernel-declarations|contract-builders)/(?!.*_tests\.rs)src(/.+)?\.rs"
+                        r"|std/lowerings/stablehlo/(src/(?!(.+/)?tests(/|\.rs\Z)).+\.rs|calls/.+)"  # the emitter, and the kernels' texts that it takes whole: the text of each program of a TPU, which nothing proves to be its contract's
                         r"|plan/devices/src/(declared|contract_bytes)(/.+)?\.rs"
                         r"|std/(kernels/host/src/weights|rewrites/quant/src/fp8|rewrites/deepseek4/src/lists|rewrites/dense/src/partition/laws)\.rs"  # the shared plugin lists
                         r"|tools/(?!.*_tests\.rs)coral-oracle/src(/.+)?\.rs"
@@ -182,7 +183,7 @@ LOCK_LINES = {"coral/tools/hygiene.py": re.compile(r"^(?:@.*\n)*def (?:check_all
 # Verus release, the profiles and the lints that every crate takes (`unsafe_code = "forbid"`); a crate's names its build script, the files that
 # it and its programs are built from, whether Verus reads it, that it runs inside the compiler (a proc macro), a library
 # name that is not its own, and its lints where they are not the workspace's, and may name a vstd of its own (hygiene.py refuses that). Other edits of a manifest ask nothing.
-MANIFEST = re.compile(r"^coral/(Cargo\.toml|(core|std|engines|cli|support|graph|plan|runtime|server|tests/(simulated-(driver|backend)|block-diffusion-plugins))/(.*/)?Cargo\.toml)\Z")
+MANIFEST = re.compile(r"^coral/(Cargo\.toml|(core|std|engines|cli|support|graph|plan|runtime|server|tests/witness/tpu-root|tests/(simulated-(driver|backend)|block-diffusion-plugins))/(.*/)?Cargo\.toml)\Z")
 MANIFEST_SAYS = (("patch",), ("replace",), ("profile",), ("workspace", "dependencies"), ("workspace", "metadata", "verus"), ("workspace", "lints"),
                  ("package", "build"), ("package", "metadata", "verus"), ("lib", "path"), ("lib", "name"), ("lib", "proc-macro"),
                  ("lib", "proc_macro"), ("bin",), ("lints",))
@@ -225,6 +226,7 @@ JUDGE_ASK = "it says what the right result of a kernel is, how far one may be fr
 INPUTS = ((re.compile(r"(^|/)rust-toolchain(\.toml)?\Z"), "the compiler that builds the server and that Verus runs in"),
           (re.compile(r"(^|/)\.cargo/config(\.toml)?\Z"), "cargo reads it on every build: it can change flags and put another crate in one's place"),
           (re.compile(r"^coral/(?!(.*/)?src/)(.*/)?build(\.rs|/.+)\Z"), "a build script: it runs at build time, and can set a cfg or write code"),
+          (re.compile(r"^coral/std/lowerings/"), "what writes the text of a program that the chips run; nothing proves that the text computes what its contract says: is it right?"),
           (re.compile(r"^coral/(std/kernels|plan/(kernel-declarations|contract-builders))/"), "what a kernel is said to do, and up to which sizes; nothing proves it, and startup believes it: is the text right?"),
           (re.compile(r"^coral/(std/(models/|planners/)|plan/schema/src/graph\.rs\Z)"), "the reference model: its graph, op words, tensor names and settings are what the claim says the server runs, and nothing proves them"),
           (re.compile(r"^ci/(vacuity|mutants)_verdict\.py\Z"), "it decides whether a lemma whose requires prove false is red"),
@@ -243,7 +245,7 @@ INPUTS = ((re.compile(r"(^|/)rust-toolchain(\.toml)?\Z"), "the compiler that bui
 # left out (gpu/src/capture.rs), but for ffi's runtime/, which goes by folder: its cluster.rs makes a launch's attributes and its branch.rs the waits inside a capture. The files of hipBLASLt, RCCL and its tuner are in the digests that the plan names; how
 # hip calls them is not, and a call that is recorded may go another way than one that is not; its closure.rs, with ffi's opening.rs, sets variables that the runtime reads before a capture. ffi's checks/lt.rs, checks/coll.rs and checks/env.rs hold what lib_call.rs, both vendors' calls of a collective,
 # coll_env.rs and opening.rs decide of such a call and of those variables, and coll_lib.rs and coll.rs make the collective's call; the rest of checks/ is off the list. lib_call.rs is the lock's too, as the files below. cuda's files are here for the
-# same reasons, but for tensormap.rs, which lays out an argument as pack.rs does and is the lock's; and a card's lists are held to its own vendor's alone (release/replays/*/vendor.toml).
+# same reasons, but for tensormap.rs, which lays out an argument as pack.rs does and is the lock's; and a card's lists are held to its own vendor's alone (std/devices/*/vendor.toml).
 # The startup calls of gpu's vendor.rs are asked for at their old place and at the one that they move to, the vendor's own folder of
 # std/backends. There it goes by folder, so another vendor's files are asked for from their first day. peer.rs (which cards see each other) and fake.rs (a test build's stand-in for the driver) make no graph.
 # gpu's lib_words.rs says which word of a launch is which operand of a library's call.
@@ -255,10 +257,11 @@ REPLAY_PATHS = re.compile(r"^coral/(?!.*(/|_)tests\.rs\Z)" r"((std/drivers/(?!ff
                           r"|std/drivers/ffi/src/(coll|coll_env|coll_lib|gpu|blaslt|lib_call|opening|checks/(coll|env|lt)|runtime(/.+)?))\.rs"
                           r"|std/backends/gpu/src/(device(\.rs|/.+\.rs)|(backend/vendor|lib_words|capture/needless)(/.+)?\.rs)|runtime/execution/src/session/path/capture(/.+)?\.rs"
                           r"|runtime/runner/src/runner/(packed|runs|plan_events/grouped|sides/(replay|pack))(/.+)?\.rs"
+                          r"|plan/ir/src/program_types\.rs"  # what Verus is told of a program's data: it stood with the driver of compiled programs
                           r"|std/kernels/[^/]+/kernels/[^/]+/closure-files)\Z")
 REPLAY_ASK = "were the plans that release/replays/* names compared again, or why need they not be?"
 ROOTS = tomllib.loads((Path(__file__).resolve().parent / "claim_roots.toml").read_text())
-LISTS = ("premises", "conclusions", "contracts", "ends", "sign", "coming", "outside")  # its lists; `outside` last: only it asks when it grows
+LISTS = ("premises", "believed", "conclusions", "contracts", "ends", "sign", "coming", "outside")  # its lists; `believed` is followed by assumed_changes.py alone; `outside` last: only it asks when it grows
 MAX_LISTED = 8  # names shown per ask; the rest are counted
 UNASKED = {"note", "owner"}  # the fields of a premise row that nothing but a reader reads; a field not named here asks
 

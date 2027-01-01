@@ -14,7 +14,7 @@ from lint_harness import Base, Tree
 
 class Clean(Base):
     def test_clean_tree_passes_both(self):
-        self.assertEqual(self.t.strata(), [])
+        self.assertEqual(self.t.strata(whole=True), [])
         # the whole tree, caps included, less main's own listed findings (tools/lint_baseline.tsv): the lines of the run that warmed the
         # cache on this very tree, not a second run of it (ParseCache holds that a second one gives the same lines)
         raw = Base.BASELINE if Base.BASELINE is not None else sorted(lint_harness._whole())

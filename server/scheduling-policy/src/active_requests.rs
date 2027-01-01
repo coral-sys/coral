@@ -31,8 +31,10 @@
 use crate::{fits, Asks, Knobs};
 use coral_runtime_requests::PlanLimits;
 
+mod groups;
 mod mix;
 mod timed;
+pub use groups::{check_row_lists, groups_needed, keep_to_groups};
 pub use mix::{pack_batch_mixed, MixRoom};
 pub use timed::ByTimes;
 

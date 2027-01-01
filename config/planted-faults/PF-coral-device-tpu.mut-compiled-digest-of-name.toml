@@ -1,0 +1,8 @@
+# Control: A compiled file is taken by the digest of its name, whatever its bytes are.
+[planted_features.expect."PF-coral-device-tpu.mut-compiled-digest-of-name"]
+site = "std/devices/tpu/src/programs.rs::with_digests"
+[[planted_features.expect."PF-coral-device-tpu.mut-compiled-digest-of-name".edit]]
+file = "std/devices/tpu/src/programs.rs"
+fn = "with_digests"
+replace = 'sha256(file.1.as_slice())'
+with = 'sha256(file.0.as_str().as_bytes())'

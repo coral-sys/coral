@@ -1,0 +1,8 @@
+# Control: two halves of 32 bits may have a number of another width than 8 bytes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-halves-of-any-width"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_in_pairs"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-halves-of-any-width".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_in_pairs"
+replace = ' && width == 8'
+with = ''

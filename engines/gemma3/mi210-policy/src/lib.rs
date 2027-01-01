@@ -148,7 +148,7 @@ impl SchedulingPolicy for GemmaPictures {
             "the size of a step with prompt tokens goes by the times of this server's steps".into(),
         ]
     }
-    fn most_beside_answers(&self) -> Option<u32> {
+    fn most_beside_answers(&self, _: usize) -> Option<u32> {
         Some(BESIDE_ANSWERS)
     }
     fn inputs_together(&self) -> Option<InputsTogether> {

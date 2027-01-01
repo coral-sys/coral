@@ -5,6 +5,7 @@ Usage: assumed_changes.py BASE HEAD --git-dir DIR   (two commits of any git dire
 
 What the claim assumes, read from the repository's own lists:
   - each statement under `premises` of claim_roots.toml, and the predicate of each row of core/spec/premises/;
+  - what each theorem under `believed` of claim_roots.toml asks: its `requires`, for it speaks of a machine that no proof of ours reaches (the text that a TPU's compiler takes, the kernels that it calls, the chips). Never its `ensures`;
   - each definition that one of these reads, over any number of others, wherever it stands. A definition, never a file or a folder;
   - a new `requires` on one of the `contracts` of claim_roots.toml, what the server promises at the top: whoever stands on it assumes more. A changed `ensures` does not count;
   - the rows themselves, but for the fields that ask no sign (needs_sign.py UNASKED), and the list `premises`;
@@ -452,7 +453,16 @@ def measure(git_dir, base, head, seen=None):
         keys = t.row_premises()
         if (lost := [r for r in lists["premises"] if r not in t.defs]) and len(lost) < len(lists["premises"]):  # a tree with none of them is none of Coral's: a tool's test
             raise RuntimeError(f"{lost[0]} of {ROOTS} is defined nowhere at {rev[:12]}")
-        trees.append(t), roots.append(set(lists["premises"]))
+        believed = {k for k in lists.get("believed", []) if t.add_requires(k)}
+        if (lost := sorted(set(lists.get("believed", [])) - believed)) and any(r in t.defs for r in lists["premises"]):  # as for the premises: a tool's test has none of them
+            raise RuntimeError(f"{lost[0]}, under `believed` of {ROOTS}, is defined nowhere at {rev[:12]}")
+        if rev == head and (left := {x for crate in {k.split("::")[0] for k in believed} for x in t.claims(crate, "release_claim")} - believed):  # the list is kept by hand, so the tool looks
+            raise RuntimeError(f"{min(left)} promises the release claim and is not under `believed` of {ROOTS}: nobody would be asked of what it takes for true")
+        t.reach(sorted(believed))
+        if believed and t.unknown:  # a name that is not followed is a belief that nobody is asked of
+            name, by = min(t.unknown.items())
+            raise RuntimeError(f"`{name}`, read by {min(by)} under a theorem of `believed`, is defined nowhere at {rev[:12]}")
+        trees.append(t), roots.append({*lists["premises"], *believed})
         rows.append({f: (parse(x, needs_sign.UNASKED), [k for g, ks in keys.items() if g.split(" ")[0] == f.removeprefix(ROWS) for k in ks]) for f, x in said.items()})
     out = compare(*trees, *roots, *rows)  # before the contracts are added to the trees: they are no assumption
     at = trees[0].reach(sorted({k for k in (*roots[0], *(k for _, keys in rows[0].values() for k in keys)) if k in trees[0].defs}))

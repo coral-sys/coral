@@ -1,0 +1,12 @@
+# Control: it is not asked that a window begins on a page that the request still lists. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-before-the-pages"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-before-the-pages".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slid_asks"
+replace = '''
+        &&& still_asked(a, k, low_listed(x, s))
+'''
+with = '''
+        &&& true
+'''

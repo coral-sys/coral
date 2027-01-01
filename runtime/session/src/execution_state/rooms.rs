@@ -103,6 +103,7 @@ mod tests {
         let shape = |units, rows, width| StoreShape {
             units,
             reserved_pages: 0,
+            parts: 1,
             rows,
             width,
             cells: 16,
@@ -120,6 +121,7 @@ mod tests {
         let aside = |units, reserved_pages| StoreShape {
             units,
             reserved_pages,
+            parts: 1,
             rows: 1,
             width: 3,
             cells: 64,

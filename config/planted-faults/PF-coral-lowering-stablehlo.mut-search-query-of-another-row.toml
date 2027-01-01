@@ -1,0 +1,8 @@
+# Control: each piece of rows is scored with the queries of the first piece. Verus refuses taken_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-query-of-another-row"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::taken_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-query-of-another-row".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "taken_rows"
+replace = 'b.slice(asked.query, 0, from, to)?'
+with = 'b.slice(asked.query, 0, 0, to - from)?'

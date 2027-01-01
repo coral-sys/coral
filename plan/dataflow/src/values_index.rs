@@ -1372,12 +1372,63 @@ proof fn lemma_listed_spare(
     }
 }
 
-/// Every unit of the rising list `s` that lies in `span` spares the read, or the first one that
-/// does not, with its refusal.
+/// Every unit of plan `q` stores inside its buffers alone.
+#[verifier::opaque]
+spec fn plan_stays(d: DeploymentData, q: int) -> bool {
+    forall|u: int|
+        0 <= u < d.plans@[q].units@.len() ==> unit_stays(
+            d.plans@[q].frame,
+            #[trigger] unit_contract(d, q, u),
+        )
+}
+
+/// **`plan_stays`, from the index alone**: it was asked of each unit when the index was built, and
+/// a unit that did not pass stands in `always`. A read then asks no write of it again.
+fn check_all_stay(d: Ghost<DeploymentData>, q: Ghost<int>, ix: &WriterIndex) -> (r: bool)
+    requires
+        index_ok(d@, q@, *ix),
+    ensures
+        r ==> plan_stays(d@, q@),
+{
+    let none = ix.always.is_empty();
+    proof {
+        if none {
+            let f = d@.plans@[q@].frame;
+            reveal(plan_stays);
+            assert forall|u: int| 0 <= u < d@.plans@[q@].units@.len() implies unit_stays(
+                f,
+                #[trigger] unit_contract(d@, q@, u),
+            ) by {
+                let k = unit_contract(d@, q@, u);
+                lemma_known(d@, q@, *ix, u);
+                assert(!in_seq(ix.always@, u));
+                reveal(unit_stays);
+                assert forall|j: int| 0 <= j < k.events@.len() implies writes_stay(
+                    f,
+                    #[trigger] k.events@[j],
+                ) by {
+                    reveal(writes_stay);
+                    let e = k.events@[j];
+                    assert forall|w: int| 0 <= w < e.writes@.len() implies view_fits_pre(
+                        f,
+                        #[trigger] e.writes@[w],
+                        e.int_pre@,
+                    ) by {
+                        assert(view_plain(f, k.events@[j].writes@[w], k.events@[j].int_pre@));
+                    }
+                }
+            }
+        }
+    }
+    none
+}
+
+/// Every unit of the rising list `of.0` that lies in `span` spares the read, or the first one that
+/// does not, with its refusal. `of.1` says that `plan_stays` is shown already.
 fn check_listed(
     d: &DeploymentData,
     q: usize,
-    s: &[usize],
+    of: (&[usize], bool),
     span: (usize, usize),
     rd: &ReadGiven<'_>,
     at: (Option<usize>, usize),
@@ -1386,16 +1437,18 @@ fn check_listed(
     requires
         q < d.plans@.len() && contracts_named(*d, q as int),
         span.1 <= d.plans@[q as int].units@.len(),
-        sorted_lt(s@),
+        sorted_lt(of.0@),
         rd.ok(),
+        of.1 ==> plan_stays(*d, q as int),
     ensures
         r matches Err((w, _)) ==> w < span.1,
         forall|u: int| #[trigger]
-            in_seq(s@, u) && span.0 <= u < (match r {
+            in_seq(of.0@, u) && span.0 <= u < (match r {
                 Ok(()) => span.1,
                 Err((w, _)) => w,
             }) ==> unit_spares(*d, q as int, u, rd.rs(), rd.sources@),
 {
+    let (s, stay) = of;
     let (lo, c) = span;
     let mut i = lower_bound(s, lo);
     count(steps, 1);
@@ -1403,10 +1456,12 @@ fn check_listed(
     while i < s.len() && s[i] < c
         invariant
             (lo, c) == span,
+            (s, stay) == of,
             q < d.plans@.len() && contracts_named(*d, q as int),
             c <= d.plans@[q as int].units@.len(),
             sorted_lt(s@),
             rd.ok(),
+            stay ==> plan_stays(*d, q as int),
             0 <= i0 <= i <= s@.len(),
             forall|j: int| 0 <= j < i0 ==> s@[j] < lo,
             forall|j: int|
@@ -1420,7 +1475,10 @@ fn check_listed(
         decreases s@.len() - i,
     {
         let u = s[i];
-        if let Err(why) = check_unit_spares_read(d, q, u, rd, at, steps) {
+        proof {
+            reveal(plan_stays);
+        }
+        if let Err(why) = check_unit_spares_read(d, q, u, stay, rd, at, steps) {
             proof {
                 lemma_listed_spare(
                     *d,
@@ -1518,14 +1576,16 @@ fn check_span(
         Some(rt) => rt,
         None => return Ok(false),
     };
-    if let Err((_, why)) = check_listed(d, q, ix.always.as_slice(), span, rd, at, steps) {
+    if let Err((_, why)) = check_listed(d, q, (ix.always.as_slice(), false), span, rd, at, steps) {
         return Err(why);
     }
+    let stay = check_all_stay(Ghost(*d), Ghost(q as int), ix);
     let mut i: usize = 0;
     while i < rt.len()
         invariant
             q < d.plans@.len() && contracts_named(*d, q as int),
             index_ok(*d, q as int, *ix),
+            stay ==> plan_stays(*d, q as int),
             span.1 <= d.plans@[q as int].units@.len(),
             rd.ok(),
             forall|n: int| 0 <= n < rt@.len() ==> #[trigger] rt@[n] < ix.tile_count,
@@ -1542,7 +1602,7 @@ fn check_span(
             Some(row) => row,
             None => return Ok(false),
         };
-        if let Err((_, why)) = check_listed(d, q, row, span, rd, at, steps) {
+        if let Err((_, why)) = check_listed(d, q, (row, stay), span, rd, at, steps) {
             return Err(why);
         }
         i += 1;
@@ -1727,14 +1787,24 @@ fn find_writer(
     let rt = read_tiles(f, ix, rd.places, steps)?;
     let at = (None, 0);
     let mut hi = c;
-    if let Err((w, _)) = check_listed(d, q, ix.always.as_slice(), (lo, hi), rd, at, steps) {
+    if let Err((w, _)) = check_listed(
+        d,
+        q,
+        (ix.always.as_slice(), false),
+        (lo, hi),
+        rd,
+        at,
+        steps,
+    ) {
         hi = w;
     }
+    let stay = check_all_stay(Ghost(*d), Ghost(q as int), ix);
     let mut i: usize = 0;
     while i < rt.len()
         invariant
             q < d.plans@.len() && contracts_named(*d, q as int),
             index_ok(*d, q as int, *ix),
+            stay ==> plan_stays(*d, q as int),
             hi <= d.plans@[q as int].units@.len(),
             rd.ok(),
             forall|n: int| 0 <= n < rt@.len() ==> #[trigger] rt@[n] < ix.tile_count,
@@ -1756,7 +1826,7 @@ fn find_writer(
             reveal(index_upto);
         }
         let row = ix.writers.list(rt[i])?;
-        if let Err((w, _)) = check_listed(d, q, row, (lo, hi), rd, at, steps) {
+        if let Err((w, _)) = check_listed(d, q, (row, stay), (lo, hi), rd, at, steps) {
             hi = w;
         }
         i += 1;

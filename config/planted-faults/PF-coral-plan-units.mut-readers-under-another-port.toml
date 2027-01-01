@@ -1,0 +1,8 @@
+# Control: an operand stands in the list of another port, and its own port's list does not have it. PortReaders::of must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-readers-under-another-port"]
+site = "plan/units/src/port_readers.rs::PortReaders::of"
+[[planted_features.expect."PF-coral-plan-units.mut-readers-under-another-port".edit]]
+file = "plan/units/src/port_readers.rs"
+fn = "PortReaders::of"
+replace = 'at.push(q as usize, (bi, a))'
+with = 'at.push(n - 1 - q as usize, (bi, a))'

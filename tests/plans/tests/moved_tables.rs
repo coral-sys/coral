@@ -346,7 +346,7 @@ type Steps = Result<Vec<(String, Sums)>, String>;
 fn asked_of(name: &str, gpus: usize, checks: Checks) -> Steps {
     let (target, config) = TARGETS
         .iter()
-        .find(|(t, _)| t.name == name && t.config.world.gpus == gpus)
+        .find(|(t, _)| t.name == name && t.config.world.devices == gpus)
         .ok_or("no such target on so many GPUs")?;
     let built = started(target, &few_layers(config)?)?;
     let model = model_of(built.model);

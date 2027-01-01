@@ -113,6 +113,7 @@ fn the_sizes_of_two_windows() {
         request_slots: 32,
         places: 131_072,
         ahead: 1,
+        batches: 1,
         steps: 512,
         kept: 0,
     };
@@ -141,6 +142,7 @@ fn the_sizes_of_two_windows() {
         request_slots: 1,
         places: 64,
         ahead: 1,
+        batches: 1,
         steps: 8,
         kept: 0,
     };
@@ -153,6 +155,34 @@ fn the_sizes_of_two_windows() {
             max_listed_pages: 4
         }
     );
+}
+
+/// **Gemma 3 27B on eight TPU chips**: a window of 1,024 steps on pages of 128, 64 request slots
+/// and batches of 1,024. With one batch in flight a slot costs 10 pages and 8 are set apart, with
+/// two 10 and 24: the third batch is composed while they run.
+#[test]
+fn a_second_batch_in_flight_sets_more_pages_apart() {
+    let load = |batches| WindowPoolSizing {
+        request_slots: 64,
+        places: 131_072,
+        ahead: batches,
+        batches,
+        steps: 1_024,
+        kept: 0,
+    };
+    let w = window(1_024, 128);
+    let of = |n| {
+        (
+            w.costs(131_072, n),
+            w.apart(1_024, n),
+            Window::sized(1_024, 128, load(n)).pages,
+        )
+    };
+    assert_eq!([1, 2].map(of), [(10, 8, 648), (10, 24, 664)]);
+    // Held at the most by a request that writes: behind the window of the oldest batch that may
+    // read, the steps of two in flight and of the next one.
+    let held = |pos: u32| w.filled(pos + 4) - w.pages_left_behind(pos);
+    assert_eq!((0..8_192).map(held).max(), Some(10));
 }
 
 /// Without a window there is none to report. Of several stores the longest window and the smallest

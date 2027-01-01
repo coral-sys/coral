@@ -1,0 +1,8 @@
+# Control: a fed output may be an input of a client; lemma_entry_carries must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-source-from-a-client"]
+site = "core/theorems/src/execution/run/read_back/took.rs::lemma_entry_carries"
+[[planted_features.expect."PF-coral-theorems.mut-seen-source-from-a-client".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "sources_apart"
+replace = '''.nodes[n].op] is ClientInput)'''
+with = '''.nodes[n].op] is ClientInput && false)'''

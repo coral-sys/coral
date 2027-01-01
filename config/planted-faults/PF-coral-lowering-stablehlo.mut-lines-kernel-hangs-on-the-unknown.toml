@@ -1,0 +1,8 @@
+# Control: What a kernel gives is taken though it hangs on an operand of which nothing is known. Verus refuses lemma_nothing_where_it_hangs.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-kernel-hangs-on-the-unknown"]
+site = "std/lowerings/stablehlo/src/proofs/unknown_filled.rs::lemma_nothing_where_it_hangs"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-kernel-hangs-on-the-unknown".edit]]
+file = "std/lowerings/stablehlo/src/proofs/unknown_filled.rs"
+fn = "known_of"
+replace = 'if gives_always(kernels, k, xs, n, (c, i), r) && ('
+with = 'if ('

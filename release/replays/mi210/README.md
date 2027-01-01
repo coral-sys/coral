@@ -9,7 +9,7 @@ each number of GPUs, of the longest plan and with the collectives that it has, a
 |---|---|
 | `one-gpu.txt`, `two-gpus.txt`, `drafter-two-gpus.txt`, `gemma3-two-gpus.txt`, `gemma3-pictures-two-gpus.txt` | for how many GPUs (`gpus 1`), and each compared plan of Llama 3.1 8B, of the same with a trained drafter, and of Gemma 3 27B without and with pictures, with the job and the commit of the program that compared it. `tools/hardware/compared-replays` writes them |
 | `programs.txt` | for each of those commits, the digest of its capture and launch code and of the ROCm files it ran with |
-| `vendor.toml` | which vendor's GPU this is and the list of its runtime files, held to what is opened by `std/devices/mi210/tests/pins.rs`. A change of what only another target's file claims leaves these comparisons good |
+| `runtime-files.toml` | the list of the vendor's runtime files that this card opens. Whose GPU it is stands in `std/devices/mi210/vendor.toml`. `std/devices/mi210/tests/pins.rs` holds both to what is opened. A change of what only another card's two files claim leaves these comparisons good, and so does one of a crate that nothing of this card is built with |
 | `compared/<digest>.txt` | what the digest of the code is of, a line a file. Its own SHA-256 is its name |
 | `judged/<path with / as __>.txt` | for one file that is not the compared one: who read all that changed in it since, and why the comparisons hold; or that a card owes the comparison, and since which commit |
 

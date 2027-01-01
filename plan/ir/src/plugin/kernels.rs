@@ -53,6 +53,23 @@ pub struct DeclaredKernel {
     pub masked: Vec<ViewData>,
 }
 
+/// **One part of a merged unit, as a target is asked for the unit's program**: the kernel that is
+/// declared, and how it is wired to the other parts.
+pub struct PartAsked {
+    /// The kernel.
+    pub name: String,
+    /// Its row.
+    pub row: u64,
+    /// Its sizes.
+    pub args: Vec<i64>,
+    /// For each buffer of its declaration which buffer of the unit it is, and the byte there at
+    /// which it begins. The buffers of a unit are counted from 0 over all its parts, so two parts
+    /// that name one share it.
+    pub wires: Vec<(u64, i64)>,
+    /// For each parameter of its declaration the plan's.
+    pub params: Vec<u64>,
+}
+
 /// **The kernels that a target has.** Plain Rust behind it, trusted (assumption
 /// `kernel-declarations`): what is trusted of a kernel is that it does what is declared here, for
 /// every row and size that has a declaration. A plan is asked for its contract and never the other
@@ -79,6 +96,22 @@ pub trait KernelDeclarations: Sized + Send + Sync + 'static {
         ensures
             r matches Some(x) ==> Self::answered(name@, row, args@, x),
     ;
+
+    /// **`digest` is an answer of `program`** for these parts, in this order and wired so, of whose
+    /// buffers those stay inside that `inner` says. Without a definition where the answers are
+    /// trusted, and never `true`, as `answered`.
+    // verus-lint: allow(bytes): a digest is bytes
+    spec fn program_answered(parts: Seq<PartAsked>, inner: Seq<bool>, digest: Seq<u8>) -> bool;
+
+    /// **The code of the one program that does what `parts` do, one after the other**: its digest.
+    /// `None`: the target has no such program, and then no merged unit of these parts is declared.
+    /// Trusted like `declared`: that the program with this digest keeps the parts' joined contract
+    /// (`joined` of `coral-plan-devices`) is a sentence of its own, and does not follow from what
+    /// the parts' declarations say.
+    fn program(parts: &[PartAsked], inner: &[bool]) -> (r: Option<Vec<u8>>)
+        ensures
+            r matches Some(x) ==> Self::program_answered(parts@, inner@, x@),
+    ;
 }
 
 /// No kernels: every plan with a kernel of a device is refused.
@@ -102,6 +135,20 @@ impl KernelDeclarations for NoKernels {
     }
 
     fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKernel> {
+        None
+    }
+
+    /// No answer.
+    // verus-lint: allow(bytes): a digest is bytes
+    closed spec fn program_answered(
+        parts: Seq<PartAsked>,
+        inner: Seq<bool>,
+        digest: Seq<u8>,
+    ) -> bool {
+        false
+    }
+
+    fn program(parts: &[PartAsked], inner: &[bool]) -> Option<Vec<u8>> {
         None
     }
 }

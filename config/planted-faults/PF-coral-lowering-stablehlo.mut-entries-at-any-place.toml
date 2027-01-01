@@ -1,0 +1,8 @@
+# Control: A run of an entry is taken though the store's lines are of another width than the run's. Verus refuses check_run.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-at-any-place"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::check_run"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-at-any-place".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "check_run"
+replace = 'run.wide == note.wide && '
+with = ''

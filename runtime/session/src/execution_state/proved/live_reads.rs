@@ -16,6 +16,11 @@
 //! after a request's pages, which may name another's. So this gives no protection from such a
 //! kernel.
 //!
+//! **A port with the blocks from before the record alone** (`stored_port`) needs no count for it.
+//! Its own guards end its members at the request's old length, which they work out from the tables
+//! of lengths and starts, and the record check compares these with the batch (`older_form`). What
+//! the host or a kernel says of a count makes no such read reach another request's page.
+//!
 //! The parts, none of them proved twice: the place and its page (`own_pages`), the record's batched
 //! requests and the cells' writers (`live_read`, over `sources::paged_ready`), the port's cell
 //! against the store's (`store_cells`, asked by the plan verifier), and the words of the page table
@@ -50,7 +55,9 @@ use coral_runtime_execution::session::names::live_read::{
 };
 use coral_runtime_execution::session::names::live_read::InvocationCells;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::names::pins::blocks_over;
+use coral_runtime_execution::session::names::pins::{blocks_over, steps_before, word_at};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::names::step_write::block_written;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::plan_takes::lemma_unit;
 #[cfg(verus_keep_ghost)]
@@ -59,8 +66,8 @@ use coral_plan_dataflow::store_cells::{cell_of_fact, cell_on, lemma_moved_addr, 
 use coral_runtime_execution::session::names::windows::NamedUnit;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::words::{
-    blocks_read, from_first_token, lemma_blocks_form, names_words, port_reads, port_words,
-    range_form, tables_before, unit_words,
+    blocks_read, counts_own_alike, cut_over, from_first_token, lemma_blocks_form, names_words,
+    port_reads, port_words, range_form, tables_before, unit_words,
 };
 use coral_runtime_session_tables::origins::CellContents;
 use coral_runtime_execution::session::names::words_there::SentBlock;
@@ -82,6 +89,8 @@ use coral_runtime_table_checks::batch::Batch;
 use coral_runtime_table_checks::staged_facts::exit_lens::first_page_table_matches;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_cells::{cells_match, first_matches};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::{params_are, record_check::block_checked};
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 use coral_plan_ir::data::{AssertData, BindingData, ContractData, DeploymentData, FrameData};
 #[cfg(verus_keep_ghost)]
@@ -95,10 +104,15 @@ use coral_plan_analysis::ranges::lemma_const_at;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::by_blocks;
 #[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::closed_block_reads::block_of;
+use coral_plan_units::key_forms::from_token_word;
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::closed_block_reads::{block_of, stored_port};
+#[cfg(verus_keep_ghost)]
+use coral_math::blocks::closing_place;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::own_pages::{
-    in_own_pages, lemma_own_pages, member_place, member_places, page_places,
+    in_own_pages, lemma_older_pages, lemma_own_pages, member_place, member_places, older_form,
+    older_guard, page_places, shows_older_blocks,
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::read_at_token::lemma_held_here;
@@ -119,7 +133,7 @@ use coral_plan_analysis::ranges::{params_in, within, Ivl};
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::inside::lemma_frame_params;
 #[cfg(verus_keep_ghost)]
-use coral_plan_units::paged_read::{lemma_no_words, lemma_param_at, scaled_param};
+use coral_plan_units::paged_read::{lemma_no_words, lemma_param_at, scaled_param, table};
 use coral_plan_units::read_points::ReadForm;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::read_points::{lemma_port_parts, lemma_read_points};
@@ -180,17 +194,13 @@ pub(super) ghost struct StoreRead {
     pub(super) facts: PageFacts,
     /// The record's batched requests in the store.
     pub(super) h: InvocationCells,
-    /// The unit as the names' check asked it: as it stands, or, where it has the batch tokens of
-    /// one GPU, said as the step's.
-    pub(super) ks: (ContractData, BindingData),
-    /// The read, as the port of `ks` has it.
-    pub(super) f: ReadForm,
+    /// How many places a member of the port stands for: member `j` is there for the last place of
+    /// block `j` (`closing_place`).
+    pub(super) block: int,
 }
 
 /// **`o` is port `at.2` of unit `at.1` of record `at.0` together with the session's own store**,
-/// and nothing in it that the theorem reads is free (the read's table of lengths, `o.f.lens`, and
-/// its number of requests, `o.f.r.n`, are not tied when the name counts blocks, and nothing here
-/// reads them):
+/// and nothing in it is free:
 ///
 /// - its records are the run of the session's store `o.e`: what each record was checked with and
 ///   took there (`paging_of`, `paged_run`), and record `at.0`'s are of the batch that the session
@@ -201,10 +211,8 @@ pub(super) ghost struct StoreRead {
 /// - its cells are those of entry fact `o.x` of the record's own plan, whose page table is that
 ///   store's (`store_parts`, the same statement by which the session's kept values have their
 ///   source);
-/// - and that fact has the port's cell, for the blocks that the port's name counts, as its form
-///   does. The form is that of the port of `o.ks`: the unit itself, or the unit said as the step's,
-///   where each batch token `t` that it names `t + c` is token `t + c` of the step. Which request a
-///   point is of, its place, its page and its bytes are the same in both.
+/// - and that fact has the port's cell, for blocks of `o.block` places, which is the length that
+///   the port's name counts.
 // verus-lint: allow(no-new-open-spec): the ties of a read to the session, which the theorem states and a reader looks up
 pub(super) open spec fn of_session<
     'a,
@@ -236,12 +244,7 @@ pub(super) open spec fn of_session<
         o.facts,
         o.h.held,
     )
-    &&& cell_of_fact(dx, st.plan as int, o.x, c.inputs[p].view, block) && member_places(o.f)
-        == block
-    &&& unit_said(dx, st.plan as int, u, o.ks) && o.f.port(
-        o.ks.0.inputs@[p].den(),
-        o.ks.0.items.den(),
-    )
+    &&& cell_of_fact(dx, st.plan as int, o.x, c.inputs[p].view, block) && o.block == block
 }
 
 /// **Point `pt` of port `p` loads its own request's cached position**: the place that its item
@@ -251,8 +254,8 @@ pub(super) open spec fn of_session<
 #[verifier::opaque]
 pub(super) open spec fn loads_own(o: StoreRead, m: Mem, args: Args, p: Port, pt: Point) -> bool {
     let (place, y) = (
-        member_place(o.f, pt[1]),
-        cell_there(o.h.paged_run, o.h.record, pt[3], member_place(o.f, pt[1]), pt[4]),
+        closing_place(o.block, pt[1]),
+        cell_there(o.h.paged_run, o.h.record, pt[3], closing_place(o.block, pt[1]), pt[4]),
     );
     &&& pt.len() == 6 && reads_own_position(o.h, (pt[3], place, pt[4])) && p.view.cells.len() == 1
     &&& cell_bytes(m, args, pt, p.view.cells[0]).subset_of(
@@ -279,7 +282,8 @@ pub(super) ghost struct PortFound {
     pub(super) ks: (ContractData, BindingData),
     /// Which batch tokens of the step the unit has, where it was asked as the step's.
     pub(super) by: Option<CardTokens>,
-    /// The form of the port of `ks`.
+    /// The form of the port of `ks`. Of a port with the older blocks alone it has the tables and
+    /// the sizes (`older_form`).
     pub(super) f: ReadForm,
     /// The entry fact.
     pub(super) x: int,
@@ -319,8 +323,26 @@ pub(super) open spec fn read_said(
         ) && f.held_at(m, args, pt[0] + c)
 }
 
+/// **Each point of the view `v` is in its own request's pages** (`in_own_pages`), by the tables and
+/// the sizes of `f`, where its token is token `pt[0] + c` of the step. For a port that counts
+/// closed blocks this rests on the facts of the count (`lemma_said_there`), for one with the older
+/// blocks alone on its own guards (`lemma_older_there`).
+#[verifier::opaque]
+pub(super) open spec fn points_there(m: Mem, args: Args, v: View, f: ReadForm, c: int) -> bool {
+    &&& v.bounds.len() == 6 && v.bounds[2] == lin_c(f.e) && v.bounds[5] == lin_c(f.r.pp)
+    &&& forall|pt: Point| #[trigger]
+        point_ok(m, args, v, pt) ==> pt.len() == 6 && in_own_pages(m, args, f, step_point(pt, c))
+            && 0 <= pt[1] && 0 <= pt[2] < f.e && 0 <= pt[5] < f.r.pp
+}
+
+/// Port `p` that was found has the blocks from before the record alone (`stored_port`).
+#[verifier::opaque]
+pub(super) open spec fn has_older_alone(o: PortFound, p: int) -> bool {
+    stored_port(o.kd, p)
+}
+
 /// The port reads one item for each closed block, and verified startup found its tables, its form
-/// and the store's cell.
+/// and the store's cell. What the form says is the port's kind (`counted_found`, `older_found`).
 pub(super) open spec fn port_found(
     dx: DeploymentData,
     q: int,
@@ -331,11 +353,6 @@ pub(super) open spec fn port_found(
     &&& o.bd == dx.plans@[q].units@[at.0].binding && o.kd
         == dx.contracts@[dx.plans@[q].units@[at.0].contract.0 as int]
     &&& 0 <= at.1 < o.kd.inputs@.len() == o.bd.inputs@.len()
-    &&& match o.by {
-        None => o.ks == (o.kd, o.bd),
-        Some(x) => unit_as_step(dx, q, at.0, o.ks, x),
-    }
-    &&& o.ks.1.inputs@[at.1].index.den() == o.bd.inputs@[at.1].index.den()
     &&& 0 <= o.e < s.table_places.cells@.len() && tables_before(
         dx,
         q,
@@ -343,6 +360,45 @@ pub(super) open spec fn port_found(
         o.there,
         at.0,
     )
+    &&& cell_of_fact(
+        dx,
+        q,
+        o.x,
+        o.kd.inputs@[at.1].view.den(),
+        block_of(o.bd.inputs@[at.1].index.den()),
+    )
+    &&& if has_older_alone(o, at.1) {
+        older_found(s, at.1, o)
+    } else {
+        counted_found(dx, q, s, at, o)
+    }
+}
+
+/// Port `p` has the closed blocks from before the record alone: its guards say so by the store's
+/// tables, for blocks of the length that its name counts and for the record's requests.
+#[verifier::opaque]
+pub(super) open spec fn older_found(s: SentBlock, p: int, o: PortFound) -> bool {
+    &&& o.by is None && stored_port(o.kd, p) && older_form(o.f, o.kd.inputs@[p].view.den())
+        && cut_over(o.kd, o.bd, p, o.there)
+    &&& member_places(o.f) == block_of(o.bd.inputs@[p].index.den()) && by_blocks(
+        o.bd.inputs@[p].index.den(),
+    ) && s.table_places.requests_param == Some(o.f.r.s)
+}
+
+/// The port has the blocks that its record closes too, and an earlier unit counts them: its form is
+/// the read's over the store's tables, asked of the unit as it stands or as the step's.
+pub(super) open spec fn counted_found(
+    dx: DeploymentData,
+    q: int,
+    s: SentBlock,
+    at: (int, int),
+    o: PortFound,
+) -> bool {
+    &&& match o.by {
+        None => o.ks == (o.kd, o.bd),
+        Some(x) => unit_as_step(dx, q, at.0, o.ks, x),
+    }
+    &&& o.ks.1.inputs@[at.1].index.den() == o.bd.inputs@[at.1].index.den()
     &&& port_reads(
         dx,
         q,
@@ -353,13 +409,6 @@ pub(super) open spec fn port_found(
         (s.table_places.cells@[o.e].at, o.there),
     )
     &&& blocks_read(dx.plans@[q].frame, o.ks.0, o.ks.1, at.1, o.there, o.f)
-    &&& cell_of_fact(
-        dx,
-        q,
-        o.x,
-        o.kd.inputs@[at.1].view.den(),
-        block_of(o.bd.inputs@[at.1].index.den()),
-    )
 }
 
 /// Verified startup found the port's tables, form and cell.
@@ -378,10 +427,11 @@ proof fn lemma_port_found(dx: DeploymentData, q: int, s: SentBlock, at: (int, in
         dx.plans@[q].units@[u].binding,
         dx.contracts@[dx.plans@[q].units@[u].contract.0 as int],
     );
+    let index = bd.inputs@[p].index.den();
     reveal(names_words);
     assert(unit_words(dx, q, s.table_places, u));
     reveal(unit_words);
-    assert(port_words(dx, q, s.table_places, u, p));
+    assert(port_words(dx, q, s.table_places, u, p) && block_written(dx, q, s.table_places, u, p));
     reveal(port_words);
     let (ks, e, there) = choose|ks: (ContractData, BindingData), e: int, there: CellTables|
         0 <= e < s.table_places.cells@.len() && #[trigger] unit_said(dx, q, u, ks)
@@ -393,27 +443,42 @@ proof fn lemma_port_found(dx: DeploymentData, q: int, s: SentBlock, at: (int, in
             ks.1,
             p,
             (s.table_places.cells@[e].at, there),
-        ) && tables_before(dx, q, s.table_places.cells@[e].at, there, u);
-    let by = lemma_said_by(dx, q, u, ks);
-    if let Some(x) = by {
-        reveal(unit_as_step);
-        assert(port_as_step((kd, bd), ks, p, x));
-        reveal(port_as_step);
-        reveal(is_port_as_step);
-        lemma_moved_block_end(bd.inputs@[p].index.den(), x.c);
-    }
-    assert(ks.1.inputs@[p].index.den() == bd.inputs@[p].index.den());
-    let f = lemma_blocks_form(
-        dx,
-        q,
-        s.table_places.requests_param,
-        (ks.0, ks.1, p),
-        (s.table_places.cells@[e].at, there),
-    );
+        ) && tables_before(dx, q, s.table_places.cells@[e].at, there, u) && counts_own_alike(
+            kd,
+            ks.0,
+            p,
+        ) && cut_over(kd, bd, p, there);
     reveal(reads_store);
     let x = choose|x: int| #[trigger]
-        cell_of_fact(dx, q, x, kd.inputs@[p].view.den(), block_of(bd.inputs@[p].index.den()));
-    PortFound { kd, bd, e, there, ks, by, f, x }
+        cell_of_fact(dx, q, x, kd.inputs@[p].view.den(), block_of(index));
+    reveal(has_older_alone);
+    if stored_port(kd, p) {
+        reveal(block_written);
+        reveal(shows_older_blocks);
+        reveal(older_found);
+        let f = choose|f: ReadForm| #[trigger]
+            older_form(f, kd.inputs@[p].view.den()) && member_places(f) == block_of(index) && f.r.s
+                == s.table_places.requests_param->Some_0;
+        PortFound { kd, bd, e, there, ks: (kd, bd), by: None, f, x }
+    } else {
+        let by = lemma_said_by(dx, q, u, ks);
+        if let Some(x) = by {
+            reveal(unit_as_step);
+            assert(port_as_step((kd, bd), ks, p, x));
+            reveal(port_as_step);
+            reveal(is_port_as_step);
+            lemma_moved_block_end(index, x.c);
+        }
+        assert(ks.1.inputs@[p].index.den() == index);
+        let f = lemma_blocks_form(
+            dx,
+            q,
+            s.table_places.requests_param,
+            (ks.0, ks.1, p),
+            (s.table_places.cells@[e].at, there),
+        );
+        PortFound { kd, bd, e, there, ks, by, f, x }
+    }
 }
 
 /// How the unit was asked: as it stands, or with the batch tokens that it has of the step.
@@ -713,7 +778,7 @@ proof fn lemma_port_counts(
         input_bounds_ok(dx) && unfinished_physical(dx.den(), r, kn.0),
         0 <= kn.1 <= kn.0 && kn.1 < r.invocations.len() && rows_read(dx, r, kn.1, s, bt),
         0 <= at.0 < r.invocations[kn.1].units.len(),
-        port_found(dx, r.invocations[kn.1].plan as int, s, at, o),
+        port_found(dx, r.invocations[kn.1].plan as int, s, at, o) && !has_older_alone(o, at.1),
     ensures
         ({
             let (m, args, k) = (
@@ -782,6 +847,134 @@ proof fn lemma_port_counts(
             lemma_said_on_card(dx, r, kn, at, o, c);
         },
     }
+}
+
+/// **The points of a read of older blocks are in their own requests' pages**, by the port's own
+/// guards, over the tables that the record check compares with its batch. No count is asked.
+proof fn lemma_older_there(m: Mem, args: Args, f: ReadForm, v: View)
+    requires
+        older_form(f, v),
+    ensures
+        points_there(m, args, v, f, 0),
+{
+    assert(v.bounds.len() == 6 && v.bounds[5] == lin_c(f.r.pp)) by {
+        reveal(coral_plan_units::paged_read::TokenStarts::shape);
+    }
+    assert forall|pt: Point| #[trigger] point_ok(m, args, v, pt) implies pt.len() == 6
+        && in_own_pages(m, args, f, step_point(pt, 0)) && 0 <= pt[1] && 0 <= pt[2] < f.e && 0
+        <= pt[5] < f.r.pp by {
+        lemma_older_pages(m, args, f, v, pt);
+        assert(step_point(pt, 0) =~= pt);
+    }
+    reveal(points_there);
+}
+
+/// The points of a read that counts closed blocks are in their own requests' pages, by the facts of
+/// the count. `on`: the port as it was asked, its items, and the first of its tokens.
+proof fn lemma_said_there(m: Mem, args: Args, v: View, f: ReadForm, on: (Port, Affine, int))
+    requires
+        read_said(m, args, v, f, (on.0, on.1), on.2),
+    ensures
+        points_there(m, args, v, f, on.2),
+{
+    let (said, items, c) = on;
+    assert(f.port(said, items) && v.bounds.len() == 6 && said.view.bounds == v.bounds.update(
+        0,
+        said.view.bounds[0],
+    )) by {
+        reveal(read_said);
+    }
+    assert(v.bounds[2] == lin_c(f.e) && v.bounds[5] == lin_c(f.r.pp)) by {
+        assert(v.bounds[2] == said.view.bounds[2] && v.bounds[5] == said.view.bounds[5]);
+        reveal(ReadForm::port);
+        reveal(coral_plan_units::paged_read::TokenStarts::shape);
+    }
+    assert forall|pt: Point| #[trigger] point_ok(m, args, v, pt) implies pt.len() == 6
+        && in_own_pages(m, args, f, step_point(pt, c)) && 0 <= pt[1] && 0 <= pt[2] < f.e && 0
+        <= pt[5] < f.r.pp by {
+        let far = step_point(pt, c);
+        assert(pt.len() == 6 && point_ok(m, args, said.view, far) && f.held_at(m, args, far[0]))
+            by {
+            reveal(read_said);
+        }
+        assert(far.len() == 6 && far[1] == pt[1] && far[2] == pt[2] && far[5] == pt[5]);
+        lemma_own_pages(m, args, f, said, items, far);
+        lemma_point_row(m, args, f, said, items, far);
+    }
+    reveal(points_there);
+}
+
+/// The tables of a read of older blocks are the store's.
+proof fn lemma_older_tables(o: PortFound, p: int)
+    requires
+        stored_port(o.kd, p) && cut_over(o.kd, o.bd, p, o.there),
+        older_form(o.f, o.kd.inputs@[p].view.den()) && by_blocks(o.bd.inputs@[p].index.den()),
+    ensures
+        o.f.lens == o.there.lens && o.f.r.b == o.there.starts && o.there.kind is I32,
+{
+    let (f, t, x) = (o.f, o.there, o.bd.inputs@[p].index.den());
+    assert(!from_token_word(x));
+    let (ws, us) = (older_guard(f).words, steps_before(t).words);
+    assert(ws == us);
+    assert(ws[0] == (1int, table(f.lens, 0, 3)) && ws[2] == (1int, table(f.r.b, 0, 3)));
+    assert(us[0] == (1int, word_at(t.lens, t.kind, 0)) && us[2] == (
+        1int,
+        word_at(t.starts, t.kind, 0),
+    ));
+}
+
+/// The record's parameter of the request count is how many requests its batch has.
+proof fn lemma_requests_param(dx: DeploymentData, r: Run, n: int, s: SentBlock, bt: Batch, x: u64)
+    requires
+        rows_read(dx, r, n, s, bt) && s.table_places.requests_param == Some(x),
+    ensures
+        r.invocations[n].args.ints.contains_key(ParamId(x as nat)),
+        r.invocations[n].args.ints[ParamId(x as nat)] == bt.requests@.len(),
+{
+    reveal(rows_read);
+    reveal(block_checked);
+    reveal(params_are);
+}
+
+/// A read of older blocks counts by the record's batch, where unit `at.0` starts, and its points
+/// are in their own requests' pages.
+proof fn lemma_older_counts(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    s: SentBlock,
+    bt: Batch,
+    at: (int, int),
+    o: PortFound,
+)
+    requires
+        input_bounds_ok(dx) && unfinished_physical(dx.den(), r, kn.0),
+        0 <= kn.1 <= kn.0 && kn.1 < r.invocations.len() && rows_read(dx, r, kn.1, s, bt),
+        0 <= at.0 < r.invocations[kn.1].units.len(),
+        port_found(dx, r.invocations[kn.1].plan as int, s, at, o) && has_older_alone(o, at.1),
+    ensures
+        ({
+            let (m, args, k) = (
+                entry(r.invocations[kn.1].units[at.0]),
+                r.invocations[kn.1].args,
+                contract_of(dx.den(), r.invocations[kn.1].plan, at.0),
+            );
+            &&& at.1 < k.inputs.len() && k.inputs[at.1] == o.kd.inputs@[at.1].den()
+            &&& points_there(m, args, k.inputs[at.1].view, o.f, 0) && batch_read(m, args, o.f, bt)
+        }),
+{
+    let (st, (u, p), f) = (r.invocations[kn.1], at, o.f);
+    let m = entry(st.units[u]);
+    lemma_plan_shape(dx, r, kn, at, (s, bt));
+    lemma_tables_there(dx, r, kn, s, bt, u, (o.e, o.there));
+    reveal(older_found);
+    lemma_older_tables(o, p);
+    lemma_requests_param(dx, r, kn.1, s, bt, f.r.s);
+    assert(bt.requests@.len() <= o.there.requests) by {
+        reveal(cells_match);
+    }
+    lemma_batch_read(m, st.args, f, (s.made.pages[o.e], bt), o.there);
+    lemma_older_there(m, st.args, f, o.kd.inputs@[p].view.den());
 }
 
 /// The tables list every page of each request, from the first one on. It has a name of its own so
@@ -859,9 +1052,10 @@ proof fn lemma_store_read<U>(
             &&& entry_judged(st, a, paged_at(g, at.0).tables) && is_page_fact(facts.entry, a, false)
             &&& batch_read(entry(st.units[at.1]), st.args, y.f, paged_at(g, at.0).tables.batch)
         }),
-        y.f.port(y.ks.0.inputs@[p].den(), y.ks.0.items.den()) && y.ks.0.inputs@[p].den().view.bounds
-            == y.kd.inputs@[p].view.den().bounds.update(0, y.ks.0.inputs@[p].den().view.bounds[0])
-            && y.kd.inputs@[p].view.den().bounds.len() == 6,
+        ({
+            let v = y.kd.inputs@[p].view.den();
+            v.bounds.len() == 6 && v.bounds[5] == lin_c(y.f.r.pp)
+        }) && member_places(y.f) == block_of(y.bd.inputs@[p].index.den()),
     ensures
         ({
             let (st, a) = (
@@ -906,14 +1100,7 @@ proof fn lemma_store_read<U>(
     lemma_table_there(g, n, (q, y.x), key, block);
     lemma_all_listed(g, n, fact.den(), (key, facts.entry, block));
     // The read's pages: its block, times the cached positions of a page, which are the fact's.
-    assert(blocks_over(y.f, y.bd.inputs@[p].index.den(), y.there)) by {
-        reveal(blocks_read);
-    }
-    lemma_port_parts(y.f, y.ks.0.inputs@[p].den(), y.ks.0.items.den());
-    assert(y.ks.0.inputs@[p].den().view.bounds[5] == v.bounds[5]);
-    assert(y.f.r.pp == key.rows) by {
-        reveal(coral_plan_units::paged_read::TokenStarts::shape);
-    }
+    assert(y.f.r.pp == key.rows);
     assert(page_places(y.f) == block * key.rows);
     let (st, j) = (g.lw.r.invocations[n], paged_at(g, n).tables);
     assert(pages_at(entry(st.units[u]), st.args, key, block, j));
@@ -947,53 +1134,40 @@ proof fn lemma_reads_over<U>(g: Paging<U>, n: int, mem: (Mem, Args), f: ReadForm
 }
 
 /// The bytes of a point: those of the store's cached position in the page that the table names
-/// there. `on` is the port as it was asked, `v` the view of the unit's own.
+/// there. `on`: the read's tables and sizes, and the first token of the step that the unit has.
 proof fn lemma_point_bytes(
     o: StoreRead,
     mem: (Mem, Args),
     port: Port,
-    on: (Port, Affine, int),
+    on: (ReadForm, int),
     pt: Point,
     by: (MemAssert, PageKey, int),
 )
     requires
-        read_said(mem.0, mem.1, port.view, o.f, (on.0, on.1), on.2) && point_ok(
-            mem.0,
-            mem.1,
-            port.view,
-            pt,
-        ),
-        o.h.ready() && read_over(mem.0, mem.1, o.f, o.h.paged_run, o.h.record)
-            && reads_own_position(o.h, (pt[3], member_place(o.f, pt[1]), pt[4])),
+        points_there(mem.0, mem.1, port.view, on.0, on.1) && point_ok(mem.0, mem.1, port.view, pt),
+        o.h.ready() && read_over(mem.0, mem.1, on.0, o.h.paged_run, o.h.record)
+            && reads_own_position(o.h, (pt[3], member_place(on.0, pt[1]), pt[4])),
         pages_at(mem.0, mem.1, by.1, by.2, o.h.paged_run.records[o.h.record].tables),
-        found_at(by.0, by.1, None) && o.f.r.pp == by.1.rows && stores_cached_positions(
-            by.0,
-            o.facts.entry.c,
-        ),
+        found_at(by.0, by.1, None) && on.0.r.pp == by.1.rows && o.block == member_places(on.0)
+            && stores_cached_positions(by.0, o.facts.entry.c),
         by.0 matches MemAssert::Stores { view, .. } && view.cells.len() == 1
             && port.view.cells.len() == 1 && cell_on(port.view.cells[0], view.cells[0])
             && port.view.bounds[2] == view.bounds[1],
     ensures
         loads_own(o, mem.0, mem.1, port, pt),
 {
-    let ((m, args), (said, items, first), (a, key, block)) = (mem, on, by);
-    let (h, f, c, v) = (o.h, o.f, o.facts.entry.c, a->Stores_view);
+    let ((m, args), (f, first), (a, key, block)) = (mem, on, by);
+    let (h, c, v) = (o.h, o.facts.entry.c, a->Stores_view);
     let (j, tk) = (h.paged_run.records[h.record].tables, h.paged_run.records[h.record].taken);
     let (s, x, q) = (pt[3], member_place(f, pt[1]), pt[4]);
     let far = step_point(pt, first);
-    assert(f.port(said, items) && pt.len() == 6 && point_ok(m, args, said.view, far) && f.held_at(
-        m,
-        args,
-        far[0],
-    ) && said.view.bounds[2] == port.view.bounds[2]) by {
-        reveal(read_said);
+    assert(pt.len() == 6 && in_own_pages(m, args, f, far) && 0 <= pt[1] && 0 <= pt[2] < f.e && 0
+        <= pt[5] < f.r.pp && port.view.bounds[2] == lin_c(f.e)) by {
+        reveal(points_there);
     }
-    assert(far.len() == 6 && far[1] == pt[1] && far[2] == pt[2] && far[3] == s && far[4] == q
-        && far[5] == pt[5]);
-    lemma_own_pages(m, args, f, said, items, far);
+    assert(far[1] == pt[1] && far[3] == s && far[4] == q && far[5] == pt[5]);
     lemma_paged_elements(a, c);
     lemma_paged_cell(a, c);
-    lemma_point_row(m, args, f, said, items, far);
     // The page's word.
     assert(first_listed_page(j, s) == 0 && 0 <= s < j.batch.requests@.len()
         && j.batch.requests@[s].old + j.batch.requests@[s].count == tk.requests[s].chain.len() && x
@@ -1085,16 +1259,16 @@ impl<U> ReadGround<U> {
                 record: n,
                 held: self.held,
             },
-            ks: self.y.ks,
-            f: self.y.f,
+            block: member_places(self.y.f),
         }
     }
 }
 
 /// **The ground of a read**: port `at.2` of unit `at.1` of record `at.0` has the form that verified
-/// startup found, its facts hold where the unit starts, it counts by the record's batch `bt`, whose
-/// block is `b`, and its cell is that of an entry fact whose page table then has the record's
-/// words.
+/// startup found, its points are in their own requests' pages where the unit starts, it counts by
+/// the record's batch `bt`, whose block is `b`, and its cell is that of an entry fact whose page
+/// table then has the record's words. The facts of a count of closed blocks hold there, if the port
+/// has one.
 #[verifier::opaque]
 pub(super) open spec fn read_ground<U>(
     z: ReadGround<U>,
@@ -1120,14 +1294,20 @@ pub(super) open spec fn read_ground<U>(
         == y.kd.items.den()
     &&& paging_right(g) && found_here(g, q, y.x) && paged(fact)
     &&& z.beside(n).h.ready() && j.batch == bt
-    &&& read_said(
+    &&& has_older_alone(y, p) || read_said(
         m,
         st.args,
         k.inputs[p].view,
         f,
         (y.ks.0.inputs@[p].den(), y.ks.0.items.den()),
         first_of(y.by),
-    ) && batch_read(m, st.args, f, bt)
+    )
+    &&& points_there(m, st.args, k.inputs[p].view, f, first_of(y.by)) && batch_read(
+        m,
+        st.args,
+        f,
+        bt,
+    )
     &&& found_at(fact.den(), z.key, None) && f.r.pp == z.key.rows && read_over(
         m,
         st.args,
@@ -1164,34 +1344,57 @@ proof fn lemma_port_ground(
             &&& 0 <= q < dx.plans@.len() && st.units.len() == dx.plans@[q].units@.len()
             &&& port_found(dx, q, by.0, at, y) && k.inputs[at.1] == y.kd.inputs@[at.1].den()
                 && k.items == y.kd.items.den()
-            &&& read_said(
+            &&& has_older_alone(y, at.1) || read_said(
                 m,
                 st.args,
                 k.inputs[at.1].view,
                 y.f,
                 (y.ks.0.inputs@[at.1].den(), y.ks.0.items.den()),
                 first_of(y.by),
-            ) && batch_read(m, st.args, y.f, by.1)
+            )
+            &&& points_there(m, st.args, k.inputs[at.1].view, y.f, first_of(y.by)) && batch_read(
+                m,
+                st.args,
+                y.f,
+                by.1,
+            )
             &&& plan_unit(dx.den(), st.plan, at.0).binding.inputs[at.1].index
                 == y.bd.inputs@[at.1].index.den()
         }),
 {
     lemma_plan_shape(dx, r, kn, at, by);
     let y = lemma_port_found(dx, r.invocations[kn.1].plan as int, by.0, at);
-    lemma_port_counts(dx, r, kn, by.0, by.1, at, y);
+    if has_older_alone(y, at.1) {
+        lemma_older_counts(dx, r, kn, by.0, by.1, at, y);
+        assert(first_of(y.by) == 0) by {
+            reveal(older_found);
+        }
+    } else {
+        lemma_port_counts(dx, r, kn, by.0, by.1, at, y);
+        let (said, items) = (y.ks.0.inputs@[at.1].den(), y.ks.0.items.den());
+        lemma_said_there(
+            entry(r.invocations[kn.1].units[at.0]),
+            r.invocations[kn.1].args,
+            y.kd.inputs@[at.1].view.den(),
+            y.f,
+            (said, items, first_of(y.by)),
+        );
+    }
     y
 }
 
 /// An item of the read stands for as many places as the port's name counts.
-proof fn lemma_blocks_named(y: PortFound, frame: FrameData, p: int)
+proof fn lemma_blocks_named(dx: DeploymentData, q: int, b: SentBlock, at: (int, int), y: PortFound)
     requires
-        blocks_read(frame, y.ks.0, y.ks.1, p, y.there, y.f),
-        y.ks.1.inputs@[p].index.den() == y.bd.inputs@[p].index.den(),
+        port_found(dx, q, b, at, y),
     ensures
-        member_places(y.f) == block_of(y.bd.inputs@[p].index.den()),
+        member_places(y.f) == block_of(y.bd.inputs@[at.1].index.den()),
 {
-    reveal(blocks_read);
-    assert(blocks_over(y.f, y.bd.inputs@[p].index.den(), y.there));
+    reveal(older_found);
+    if !has_older_alone(y, at.1) {
+        reveal(blocks_read);
+        assert(blocks_over(y.f, y.bd.inputs@[at.1].index.den(), y.there));
+    }
 }
 
 /// The store of the session that has entry fact `at.1` of the plan of record `at.0`, whose batch is
@@ -1297,14 +1500,20 @@ proof fn lemma_ground_put<U>(
                 && rows_read(dx, r, n, by.0, by.1)
             &&& port_found(dx, q, by.0, (u, p), y) && k.inputs[p] == y.kd.inputs@[p].den()
                 && k.items == y.kd.items.den()
-            &&& read_said(
+            &&& has_older_alone(y, p) || read_said(
                 m,
                 st.args,
                 k.inputs[p].view,
                 y.f,
                 (y.ks.0.inputs@[p].den(), y.ks.0.items.den()),
                 first_of(y.by),
-            ) && batch_read(m, st.args, y.f, by.1)
+            )
+            &&& points_there(m, st.args, k.inputs[p].view, y.f, first_of(y.by)) && batch_read(
+                m,
+                st.args,
+                y.f,
+                by.1,
+            )
             &&& paging_right(g) && found_here(g, q, y.x) && InvocationCells {
                 r,
                 paged_run: paged_run(g),
@@ -1323,16 +1532,13 @@ proof fn lemma_ground_put<U>(
     assert(0 <= y.x < dx.plans@[q].entry@.len() && paged(dx.plans@[q].entry@[y.x])) by {
         reveal(cell_of_fact);
     }
-    assert(y.f.port(y.ks.0.inputs@[p].den(), y.ks.0.items.den())
-        && y.ks.0.inputs@[p].den().view.bounds == y.kd.inputs@[p].view.den().bounds.update(
-        0,
-        y.ks.0.inputs@[p].den().view.bounds[0],
-    ) && y.kd.inputs@[p].view.den().bounds.len() == 6) by {
-        reveal(read_said);
-        assert(y.kd.inputs@[p].den().view == y.kd.inputs@[p].view.den());
+    let v = y.kd.inputs@[p].view.den();
+    assert(v.bounds.len() == 6 && v.bounds[5] == lin_c(y.f.r.pp)) by {
+        reveal(points_there);
+        assert(y.kd.inputs@[p].den().view == v);
     }
+    lemma_blocks_named(dx, q, by.0, (u, p), y);
     let key = lemma_store_read(g, (n, u), p, by.0, y, o.0);
-    lemma_blocks_named(y, dx.plans@[q].frame, p);
     let z = ReadGround { y, g, facts: o.0, key, held: o.1 };
     assert(read_ground(z, at, by.0, by.1)) by {
         reveal(read_ground);
@@ -1377,8 +1583,6 @@ proof fn lemma_ground_of_session<
         of_session(s, w, k, at, z.beside(at.0)),
 {
     reveal(read_ground);
-    reveal(read_said);
-    reveal(unit_said);
     assert(paged_run(z.g).records[at.0] == paged_at(z.g, at.0));
 }
 
@@ -1435,10 +1639,10 @@ pub(super) proof fn lemma_read_ground<
     z
 }
 
-/// **A point of the unit's port, as the read has it**: it is of the request that owns its batch
-/// token, its place is one of that request's own, in the page and the cell of that place, and it is
-/// one of the unit's items. `on`: the memory where the unit starts, the arguments and the port.
-pub(super) proof fn lemma_point_said_at<U>(
+/// **A point of the unit's port is of the request that owns its batch token**: its place is one of
+/// that request's own, in the page and the cell of that place. `on`: the memory where the unit
+/// starts, the arguments and the port.
+pub(super) proof fn lemma_point_there<U>(
     z: ReadGround<U>,
     at: (int, int, int),
     by: (SentBlock, Batch),
@@ -1447,6 +1651,35 @@ pub(super) proof fn lemma_point_said_at<U>(
 )
     requires
         read_ground(z, at, by.0, by.1),
+        on.0 == entry(z.g.lw.r.invocations[at.0].units[at.1]) && on.1
+            == z.g.lw.r.invocations[at.0].args,
+        on.2 == contract_of(z.g.x.raw.den(), z.g.lw.r.invocations[at.0].plan, at.1).inputs[at.2],
+        point_ok(on.0, on.1, on.2.view, pt),
+    ensures
+        pt.len() == 6 && in_own_pages(on.0, on.1, z.y.f, step_point(pt, first_of(z.y.by))),
+        reads_own_position(z.beside(at.0).h, (pt[3], member_place(z.y.f, pt[1]), pt[4])),
+        0 <= pt[1] && 0 <= pt[2] < z.y.f.e && 0 <= pt[5] < z.y.f.r.pp,
+        on.2.view.bounds.len() == 6 && on.2.view.bounds[2] == lin_c(z.y.f.e) && on.2.view.bounds[5]
+            == lin_c(z.y.f.r.pp),
+{
+    reveal(read_ground);
+    reveal(points_there);
+    let (o, far) = (z.beside(at.0), step_point(pt, first_of(z.y.by)));
+    assert(far[1] == pt[1] && far[3] == pt[3] && far[4] == pt[4]);
+    lemma_live_read(o.h, (on.0, on.1), z.y.f, far);
+}
+
+/// **A point of a port that counts closed blocks, as the read has it**: what it counts holds at its
+/// token, and it is one of the unit's items. `on`: as in `lemma_point_there`.
+pub(super) proof fn lemma_point_said_at<U>(
+    z: ReadGround<U>,
+    at: (int, int, int),
+    by: (SentBlock, Batch),
+    on: (Mem, Args, Port),
+    pt: Point,
+)
+    requires
+        read_ground(z, at, by.0, by.1) && !has_older_alone(z.y, at.2),
         on.0 == entry(z.g.lw.r.invocations[at.0].units[at.1]) && on.1
             == z.g.lw.r.invocations[at.0].args,
         on.2 == contract_of(z.g.x.raw.den(), z.g.lw.r.invocations[at.0].plan, at.1).inputs[at.2],
@@ -1461,30 +1694,13 @@ pub(super) proof fn lemma_point_said_at<U>(
                 said.view,
                 far,
             ) && f.held_at(on.0, on.1, far[0])
-            &&& in_own_pages(on.0, on.1, f, far)
-            &&& reads_own_position(z.beside(at.0).h, (pt[3], member_place(f, pt[1]), pt[4]))
-            &&& said.view.bounds[2] == lin_c(f.e) && 0 <= pt[2] < f.e && 0 <= pt[5] < f.r.pp && 0
-                <= pt[1]
-            &&& on.2.view.bounds.len() == 6 && on.2.view.bounds[2] == said.view.bounds[2]
-                && on.2.view.bounds[5] == said.view.bounds[5]
+            &&& on.2.view.bounds.len() == 6 && on.2.view.bounds[5] == said.view.bounds[5]
             &&& 0 <= pt[0] && (eval_linear(on.1, pt, on.2.view.bounds[0]) matches Some(n) && pt[0]
                 < n)
         }),
 {
     reveal(read_ground);
-    let ((n, u, p), g, f) = (at, z.g, z.y.f);
-    let (o, far) = (z.beside(n), step_point(pt, first_of(z.y.by)));
-    let (said, items) = (z.y.ks.0.inputs@[p].den(), z.y.ks.0.items.den());
-    assert(o.h.paged_run.records[n] == paged_at(g, n));
-    assert(f.port(said, items) && pt.len() == 6 && point_ok(on.0, on.1, said.view, far)
-        && f.held_at(on.0, on.1, far[0]) && on.2.view.bounds.len() == 6 && said.view.bounds
-        == on.2.view.bounds.update(0, said.view.bounds[0])) by {
-        reveal(read_said);
-    }
-    lemma_live_read(o.h, (on.0, on.1), f, (said, items, far));
-    lemma_own_pages(on.0, on.1, f, said, items, far);
-    lemma_point_row(on.0, on.1, f, said, items, far);
-    reveal(point_ok);
+    reveal(read_said);
     reveal(in_box);
 }
 
@@ -1511,13 +1727,13 @@ pub(super) proof fn lemma_reads_own<U>(
     let ((n, u, p), g, st) = (at, z.g, z.g.lw.r.invocations[at.0]);
     let (o, q) = (z.beside(n), st.plan as int);
     let fact = g.x.raw.plans@[q].entry@[z.y.x];
-    lemma_point_said_at(z, at, by, on, pt);
+    lemma_point_there(z, at, by, on, pt);
     assert(o.h.paged_run.records[n] == paged_at(g, n));
     lemma_point_bytes(
         o,
         (on.0, on.1),
         on.2,
-        (z.y.ks.0.inputs@[p].den(), z.y.ks.0.items.den(), first_of(z.y.by)),
+        (z.y.f, first_of(z.y.by)),
         pt,
         (fact.den(), z.key, block_of(z.y.bd.inputs@[p].index.den())),
     );

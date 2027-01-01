@@ -5,6 +5,8 @@
     allow(unused_imports, reason = "proofs: plain cargo erases what reads them")
 )]
 #[cfg(verus_keep_ghost)]
+use coral_spec::execution::kernel_contract::up_to_reader;
+#[cfg(verus_keep_ghost)]
 use crate::execution::decisions::lemma_right_item_matches;
 #[cfg(verus_keep_ghost)]
 use crate::execution::run::past_run::{constant_linear, plain};
@@ -533,6 +535,49 @@ spec fn carrier() -> KernelContract {
             BodyNode {
                 op: OpId(1),
                 args: seq![Operand::Carry { init: 0, body: 1, cont: plain(constant_linear(0)) }],
+                len: plain(constant_linear(1)),
+            },
+        ],
+        ..k
+    }
+}
+
+/// Control: **a choice hidden behind the items up to this one.** Card 2 stores weights that it made
+/// from a port's members and from values of the call's own items, and one of those may be a choice
+/// of its own: they count as resting on it.
+proof fn control_choice_behind_an_extended_operand(sem: Sem, g: OperatorGraph)
+    requires
+        kind_of(g, OpId(0)) == Some(OpKind::Discrete),
+    ensures
+        !decisions_stored(sem, on_two_cards(), g, extender()),
+{
+    reveal(rests_on);
+    let k = extender();
+    assert(rests_on(k, 0, 0));
+    assert(k.body[1].args[0] is Extended);
+    assert(rests_on(k, 1, 0));
+    lemma_one_buffer(0);
+    lemma_one_buffer(1);
+    assert(k.outputs[0].view == one_byte(0) && k.outputs[1].view == one_byte(1));
+    lemma_choice_missing_on_card_two(sem, g, k);
+}
+
+/// [`hider`], whose weights are made from the choices of the items up to this one.
+spec fn extender() -> KernelContract {
+    let k = hider();
+    KernelContract {
+        body: seq![
+            k.body[0],
+            BodyNode {
+                op: OpId(1),
+                args: seq![
+                    Operand::Extended {
+                        init: 0,
+                        body: 0,
+                        count: plain(constant_linear(1)),
+                        own: up_to_reader(),
+                    },
+                ],
                 len: plain(constant_linear(1)),
             },
         ],

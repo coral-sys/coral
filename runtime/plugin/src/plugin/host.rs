@@ -420,6 +420,43 @@ proof fn lemma_ran_matches_push(
     }
 }
 
+/// Each unit of `ran` wrote a slot on `host`.
+#[verifier::opaque]
+pub closed spec fn slots_here(ran: Seq<HostWorkEntry>, host: DeviceId) -> bool {
+    forall|n: int|
+        0 <= n < ran.len() ==> (#[trigger] ran[n] matches HostWorkEntry::Unit { dst, .. }
+            ==> dst.device() == host)
+}
+
+/// One more entry, whose slot is on the host if it has one, keeps it.
+proof fn lemma_slots_here_push(ran: Seq<HostWorkEntry>, host: DeviceId, w: HostWorkEntry)
+    requires
+        slots_here(ran, host),
+        w matches HostWorkEntry::Unit { dst, .. } ==> dst.device() == host,
+    ensures
+        slots_here(ran.push(w), host),
+{
+    reveal(slots_here);
+    assert forall|n: int| 0 <= n < ran.len() + 1 implies (#[trigger] ran.push(
+        w,
+    )[n] matches HostWorkEntry::Unit { dst, .. } ==> dst.device() == host) by {
+        if n < ran.len() {
+            assert(ran.push(w)[n] == ran[n]);
+        }
+    }
+}
+
+/// Control: a unit whose slot is on another host is refused.
+proof fn lemma_slot_elsewhere_refused(ran: Seq<HostWorkEntry>, host: DeviceId, n: int)
+    requires
+        0 <= n < ran.len(),
+        ran[n] matches HostWorkEntry::Unit { dst, .. } && dst.device() != host,
+    ensures
+        !slots_here(ran, host),
+{
+    reveal(slots_here);
+}
+
 impl HostSide {
     /// The side of the host and session `registration` is of. Only startup makes one.
     pub(super) fn new(registration: DeviceRegistration) -> (h: HostSide)
@@ -432,6 +469,9 @@ impl HostSide {
     {
         let host_id = registration.device_id();
         let (log, _, _, _) = registration.into_records();
+        proof {
+            reveal(slots_here);
+        }
         HostSide { log, ran: Ghost(Seq::empty()), host_id }
     }
 
@@ -466,10 +506,13 @@ impl HostSide {
     }
 
     /// The log is well formed, and every entry's work is kept: a `Saw` was run exactly where one
-    /// was logged.
+    /// was logged, and each unit wrote a slot on this host.
     pub closed spec fn wf(&self) -> bool {
         self.log.wf() && self.ran@.len() == self.log.entries().len() && self.host_id as nat
-            == self.log.dev().0 && ran_matches(self.ran@, self.log.entries())
+            == self.log.dev().0 && ran_matches(self.ran@, self.log.entries()) && slots_here(
+            self.ran@,
+            self.log.dev(),
+        )
     }
 
     /// **Entry `n`'s work is a `Saw` exactly when entry `n` is a `Saw`** (nothing ran at a `Saw`
@@ -492,6 +535,17 @@ impl HostSide {
         ensures
             slot_filled(self.ran()[n]),
     {
+    }
+
+    /// The slot that a unit wrote is on this host.
+    pub proof fn lemma_ran_here(&self, n: int)
+        requires
+            self.wf(),
+            0 <= n < self.ran().len(),
+        ensures
+            self.ran()[n] matches HostWorkEntry::Unit { dst, .. } ==> dst.device() == self.host(),
+    {
+        reveal(slots_here);
     }
 
     /// Every entry's work is kept.
@@ -604,6 +658,7 @@ impl HostSide {
         proof {
             reveal(recorded);
             lemma_ran_matches_push(ran0, log0, self.ran@.last(), self.log.entries().last());
+            lemma_slots_here_push(ran0, self.log.dev(), self.ran@.last());
             assert(self.ran@ == ran0.push(self.ran@.last()));
             assert(self.log.entries() == log0.push(self.log.entries().last()));
         }
@@ -645,6 +700,7 @@ impl HostSide {
         proof {
             reveal(recorded);
             lemma_ran_matches_push(ran0, log0, self.ran@.last(), self.log.entries().last());
+            lemma_slots_here_push(ran0, self.log.dev(), self.ran@.last());
             assert(self.ran@ == ran0.push(self.ran@.last()));
             assert(self.log.entries() == log0.push(self.log.entries().last()));
         }
@@ -741,6 +797,7 @@ impl HostSide {
         proof {
             reveal(recorded);
             lemma_ran_matches_push(ran0, log0, self.ran@.last(), self.log.entries().last());
+            lemma_slots_here_push(ran0, self.log.dev(), self.ran@.last());
             assert(self.ran@ == ran0.push(self.ran@.last()));
             assert(self.log.entries() == log0.push(self.log.entries().last()));
         }

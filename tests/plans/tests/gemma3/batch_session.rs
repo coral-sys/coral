@@ -63,6 +63,7 @@ fn made(kept: u32) -> (Plans, ModelWire, Window) {
         request_slots: 4,
         places: TABLE.1 as u32 * cells,
         ahead: 1,
+        batches: 1,
         steps: most,
         kept,
     };
@@ -138,7 +139,7 @@ fn run(shares: Shares, kept: u32, all: &[Published], clients: usize) -> Heard {
         .max()
         .expect("a class");
     let counted =
-        (window.costs(TABLE.1 as u32 * PAGE_ROWS as u32, 1) + window.apart(steps)) as usize;
+        (window.costs(TABLE.1 as u32 * PAGE_ROWS as u32, 1) + window.apart(steps, 1)) as usize;
     let mut near = 0;
     let comes = |c: usize| {
         if c < AT_ONCE {

@@ -1,0 +1,12 @@
+# Control: Two arrays with as many lengths and other numbers in them are said to be of one type.
+[planted_features.expect."PF-coral-backend-compiled-driver.mut-calls-other-lengths-one-type"]
+site = "std/backends/compiled-driver/src/arrays.rs::ArrayType::same_type"
+[[planted_features.expect."PF-coral-backend-compiled-driver.mut-calls-other-lengths-one-type".edit]]
+file = "std/backends/compiled-driver/src/arrays.rs"
+fn = "same_type"
+replace = '''
+if self.dims[at] != other.dims[at] {
+'''
+with = '''
+if false && self.dims[at] != other.dims[at] {
+'''

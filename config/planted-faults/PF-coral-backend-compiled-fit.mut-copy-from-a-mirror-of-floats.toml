@@ -1,0 +1,8 @@
+# Control: Another chip's copy of a port that is handed on is of floats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-copy-from-a-mirror-of-floats"]
+site = "std/backends/compiled-fit/src/copies.rs::check_port_whole"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-copy-from-a-mirror-of-floats".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "check_port_whole"
+replace = 'if q as u64 == p || copy {'
+with = 'if q as u64 == p {'

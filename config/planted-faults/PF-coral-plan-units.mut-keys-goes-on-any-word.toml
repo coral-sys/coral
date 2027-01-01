@@ -1,17 +1,8 @@
 # Control: a batch token may go on by another word than the one that its port's name has for the piece's first batch token (expected refusal: check_read_with).
 [planted_features.expect."PF-coral-plan-units.mut-keys-goes-on-any-word"]
-site = "plan/units/src/key_forms.rs::check_read_with"
+site = "plan/units/src/key_reads.rs::check_read_with"
 [[planted_features.expect."PF-coral-plan-units.mut-keys-goes-on-any-word".edit]]
-file = "plan/units/src/key_forms.rs"
+file = "plan/units/src/key_reads.rs"
 fn = "check_read_with"
-replace = '''
-PortReach::Piece) || !later_token_x(
-                            cont,
-                            &b.inputs[p].index,
-                        ) {
-                            return false;
-                        }'''
-with = '''
-PortReach::Piece) {
-                            return false;
-                        }'''
+replace = 'PortReach::Piece) || !later_token_x(cont, &b.inputs[p].index) {'
+with = 'PortReach::Piece) {'

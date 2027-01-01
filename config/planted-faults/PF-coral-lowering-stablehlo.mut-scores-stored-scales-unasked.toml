@@ -1,0 +1,8 @@
+# Control: what the step stores as scales may be other numbers than those of the node. Verus refuses find_scores_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-stored-scales-unasked"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs::find_scores_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-stored-scales-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs"
+fn = "find_scores_behind"
+replace = 'check_scales(x, b, &d, &scales)?;'
+with = ''

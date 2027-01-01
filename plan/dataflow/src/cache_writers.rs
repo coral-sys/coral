@@ -2,9 +2,9 @@
 //! (`cache_writers`).
 //!
 //! With several stores of cells an event that stores into a cache has to name its rows by the lists
-//! of that cache's own store: `kept_cache_writes::event_writes_at_slots` says only that some fact
-//! of the event names them. Whoever compares the facts with the store asks here which events that
-//! concerns.
+//! of that cache's own store: `kept_cache_writes::event_writes_at_slots` says only that a fact of
+//! the write's own names them. Whoever compares the facts with the store asks here which events
+//! that concerns.
 //!
 //! "May" is by tiles, as in `kept_cache_writes`: an event that writes no tile of the cache's buffer
 //! stores no byte there (`event_off_cache`), and every other one is listed. Two buffers over one

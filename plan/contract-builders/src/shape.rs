@@ -175,50 +175,58 @@ fn are_named(ops: &Vec<OpSaid>) -> (r: bool)
     true
 }
 
-/// None of `all` is the value that an item goes on from.
-spec fn none_goes_on(all: Seq<OperandData>) -> bool {
-    forall|a: int| 0 <= a < all.len() ==> !(#[trigger] all[a] is Carry)
+/// The operand takes a value of another item: one that an item goes on from, or members after those
+/// of a port.
+spec fn goes_on(o: OperandData) -> bool {
+    o is Carry || o is Extended
 }
 
-/// The node `b` takes the value that an item goes on from only if it computes: a store and a copy
-/// keep what the contract has made.
+/// None of `all` takes a value of another item.
+spec fn none_goes_on(all: Seq<OperandData>) -> bool {
+    forall|a: int| 0 <= a < all.len() ==> !goes_on(#[trigger] all[a])
+}
+
+/// The node `b` takes a value of another item only if it computes: a store and a copy keep what the
+/// contract has made.
 spec fn keeps_made(b: BodyNodeData, ops: Seq<OpSaid>) -> bool {
     b.op < ops.len() && !(ops[b.op as int].does is Compute) ==> none_goes_on(b.args@)
 }
 
-/// The value that an item goes on from goes into an operation alone: into no output, no store and
-/// no copy.
+/// A value of another item goes into an operation alone: into no output, no store and no copy.
 closed spec fn goes_on_in_ops(c: ContractData, ops: Seq<OpSaid>) -> bool {
-    &&& forall|o: int| 0 <= o < c.outputs@.len() ==> !((#[trigger] c.outputs@[o]).source is Carry)
+    &&& forall|o: int| 0 <= o < c.outputs@.len() ==> !goes_on((#[trigger] c.outputs@[o]).source)
     &&& forall|n: int| 0 <= n < c.body@.len() ==> keeps_made(#[trigger] c.body@[n], ops)
 }
 
-/// Whether one of `all` is the value that an item goes on from.
+/// Whether one of `all` takes a value of another item.
 fn one_goes_on(all: &Vec<OperandData>) -> (r: bool)
     ensures
         !r ==> none_goes_on(all@),
 {
     for a in 0..all.len()
         invariant
-            forall|j: int| 0 <= j < a ==> !(#[trigger] all@[j] is Carry),
+            forall|j: int| 0 <= j < a ==> !goes_on(#[trigger] all@[j]),
     {
-        if matches!(all[a], OperandData::Carry { .. }) {
+        if matches!(all[a], OperandData::Carry { .. } | OperandData::Extended { .. }) {
             return true;
         }
     }
     false
 }
 
-/// Whether the value that an item goes on from goes into an operation alone.
+/// Whether a value of another item goes into an operation alone.
 fn is_only_taken_by_ops(c: &ContractData, ops: &Vec<OpSaid>) -> (r: bool)
     ensures
         r ==> goes_on_in_ops(*c, ops@),
 {
     for o in 0..c.outputs.len()
         invariant
-            forall|j: int| 0 <= j < o ==> !((#[trigger] c.outputs@[j]).source is Carry),
+            forall|j: int| 0 <= j < o ==> !goes_on((#[trigger] c.outputs@[j]).source),
     {
-        if matches!(c.outputs[o].source, OperandData::Carry { .. }) {
+        if matches!(
+            c.outputs[o].source,
+            OperandData::Carry { .. } | OperandData::Extended { .. }
+        ) {
             return false;
         }
     }

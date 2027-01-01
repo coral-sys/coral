@@ -261,7 +261,7 @@ fault ranks/c30190 of one_gpu
 -     y = op("o/f", [], [v, u]);
 +     y = op("o/f", [], [v, u]);
 +     mirror![live_rows(x) of v];
-says another GPU
+says the same view in another buffer
 text one_gpu_two_outputs of one_gpu
 - ptr_("w")]
 + ptr_("w"), ptr_("z")]

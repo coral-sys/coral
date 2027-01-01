@@ -8,6 +8,7 @@
 //! core (`chained`, `core/spec/src/optimization/rewrite.rs`): a part reads its producer's part
 //! directly only if both name the same slice ops. Otherwise it reads a slice of the producer's
 //! joined result.
+use crate::partition::by_rows::Dense;
 use crate::partition::channels::*;
 use crate::partition::heads::*;
 use crate::partition::small_ops::*;
@@ -251,7 +252,7 @@ impl<H> SectionPartition<H> where
         ensures
             r is Ok && ids_distinct::<O>() ==> part_use_ok(operator_semantics_of::<O>(x.ops@), *u),
     {
-        let z = check_channels::<A>(x, u)?;
+        let z = check_channels::<A, Dense>(x, u)?;
         proof {
             if ids_distinct::<O>() {
                 lemma_channels_split::<
@@ -260,6 +261,7 @@ impl<H> SectionPartition<H> where
                     F,
                     PlaceIn<H, SectionSlice>,
                     PlaceIn<H, SectionConcat>,
+                    Dense,
                 >(*x, *u, z.more@, attr_words(z.ws@));
             }
         }

@@ -1,0 +1,19 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. kernels/attention/ calls them.
+
+[[file]]
+path = "kernel.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/kernel.py"
+license = "Apache-2.0"
+sha256 = "bc1651e6beb6c4ca394e6b2b207ad42fb537d5127fb751d79656ef35d7262600"
+
+[[file]]
+path = "util.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/ragged_paged_attention/v3/util.py"
+license = "Apache-2.0"
+sha256 = "f9a1c1f189ef0b5d9e9babaa9d221faf01f12bc9bb809fe227d17901867b56c0"

@@ -8,7 +8,7 @@ use coral_plan_schema::data::{
     ViewWire,
 };
 use coral_plan_schema::ids::{ContractIxWire, NodeIxWire, StreamIxWire};
-use coral_plan_schema::planned::{PlannedBuffer, StepLimits};
+use coral_plan_schema::planned::PlannedBuffer;
 use coral_plan_schema::token_step::{ProposingPlanLayout, PassLayout, TokenRule};
 
 /// The buffers of every plan here: the pages, the block table, and host memory for a page.
@@ -214,6 +214,7 @@ fn uses() -> PlanUses {
             table_bytes: 32,
             units: 6,
             reserved_pages: 0,
+            parts: 1,
             cells: 16,
             unit_bytes: 100,
             back: None,
@@ -252,6 +253,70 @@ fn what_the_plans_say_is_read_off_them() {
     assert_eq!(sized, [None, four, None, None, four]);
     let taken: Vec<_> = sizes(&u).iter().map(Option::is_some).collect();
     assert_eq!(taken, [false, true, false, false, false]);
+}
+
+/// **Two plans of the very same steps are twins, the later one greedy**, however the plans between
+/// them lie. Refused: a size that has one plan or three, and one that differs in anything that a
+/// step may hold. A plan of another purpose is nobody's twin.
+#[test]
+fn plans_of_the_same_steps_come_in_twins() {
+    let with = |more: &[&dyn Fn(&mut StepLimits)]| {
+        let mut u = uses();
+        for change in more {
+            let mut plan = u.plans[STEPS].clone();
+            if let PlanPurpose::Steps(l) = &mut plan.purpose {
+                change(l);
+            }
+            u.plans.push(plan);
+        }
+        greedy_twins(&u)
+    };
+    let steps = STEPS as u32;
+    assert_eq!(with(&[&|_| {}]), Ok(vec![(steps, 5)]));
+    let two: &[&dyn Fn(&mut StepLimits)] = &[&|l| l.steps = 64, &|_| {}, &|l| l.steps = 64];
+    assert_eq!(with(two), Ok(vec![(steps, 6), (5, 7)]));
+    let refused = |more: &[&dyn Fn(&mut StepLimits)], plans: &str| {
+        with(more).is_err_and(|why| why.ends_with(plans))
+    };
+    assert!(refused(
+        &[],
+        "there are 1 for steps of 4 requests and 32 tokens: plans [1]"
+    ));
+    assert!(refused(&[&|_| {}, &|_| {}], "plans [1, 5, 6]"));
+    for other in [
+        (&|l: &mut StepLimits| l.steps += 1) as &dyn Fn(&mut StepLimits),
+        &|l| l.requests += 1,
+        &|l| l.takes_silent_steps = !l.takes_silent_steps,
+        &|l| l.takes_prompts = !l.takes_prompts,
+        &|l| l.takes_answers = !l.takes_answers,
+        &|l| l.proposed_tokens += 1,
+    ] {
+        assert!(refused(&[other], "plans [1]"));
+    }
+}
+
+/// **Steps that read an auxiliary input have twins of their own.** A plan of tokens of the same
+/// size is not the twin of one of them.
+#[test]
+fn plans_that_read_an_input_come_in_twins_too() {
+    let with = |readers: usize| {
+        let mut u = uses();
+        let tokens = u.plans[STEPS].clone();
+        let PlanPurpose::Steps(l) = tokens.purpose else {
+            panic!("a plan of steps");
+        };
+        let reads = PlanUse {
+            purpose: PlanPurpose::StepsWithAuxiliaryInput(l),
+            ..tokens.clone()
+        };
+        u.plans.extend(vec![reads; readers]);
+        u.plans.push(tokens);
+        greedy_twins(&u)
+    };
+    let steps = STEPS as u32;
+    assert_eq!(with(2), Ok(vec![(steps, 7), (5, 6)]));
+    assert!(with(1).is_err_and(|why| why.ends_with("plans [5]")));
+    assert!(with(3).is_err_and(|why| why.ends_with("plans [5, 6, 7]")));
 }
 
 /// Each fault that a builder's word can have, and the reason that the start gives. None is a panic.

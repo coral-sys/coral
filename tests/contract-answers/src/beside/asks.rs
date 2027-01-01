@@ -1140,6 +1140,678 @@ pub const BESIDE: &[Beside] = &[
         }
         said!(coral_kernel_mi210::contracts::rows::sample::sampler::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), ))
     }, |from, row, args| proposed!(coral_kernel_mi210::contracts::rows::sample::sampler::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), )), || text!(coral_kernel_mi210::contracts::rows::sample::sampler)),
+    ("TPU/dealt_embed", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_embed::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_embed::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_embed)),
+    ("TPU/dealt_angles", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_angles::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_angles::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_angles)),
+    ("TPU/dealt_norm", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_norm::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_norm::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_norm)),
+    ("TPU/dealt_add", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_add::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_add::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_add)),
+    ("TPU/dealt_product", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_product::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_product::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_product)),
+    ("TPU/dealt_latent_in", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_latent_in::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_latent_in::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::dealt::dealt_latent_in)),
+    ("TPU/dealt_attend", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_attend::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_attend::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::dealt::dealt_attend)),
+    ("TPU/dealt_experts", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_experts::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_experts::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_experts)),
+    ("TPU/dealt_picked_head", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_picked_head::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_picked_head::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_picked_head)),
+    ("TPU/dealt_picked_head_greedy", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_picked_head_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_picked_head_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_picked_head_greedy)),
+    ("TPU/dealt_products", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_products::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_products::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_products)),
+    ("TPU/dealt_products_summed", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_products_summed::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_products_summed::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_products_summed)),
+    ("TPU/dealt_routes", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_routes::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_routes::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_routes)),
+    ("TPU/dealt_head", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_head::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_head::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_head)),
+    ("TPU/dealt_head_greedy", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_head_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_head_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_head_greedy)),
+    ("TPU/dealt_last_norm", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::dealt::dealt_last_norm::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::dealt::dealt_last_norm::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::dealt::dealt_last_norm)),
+    ("TPU/all_norm_queries", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::attention::all_norm_queries::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::attention::all_norm_queries::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::attention::all_norm_queries)),
+    ("TPU/all_turn_first", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::attention::all_turn_first::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::attention::all_turn_first::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::attention::all_turn_first)),
+    ("TPU/all_cut_gates", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::attention::all_cut_gates::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::attention::all_cut_gates::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::attention::all_cut_gates)),
+    ("TPU/all_attention_gate", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::attention::all_attention_gate::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::attention::all_attention_gate::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::attention::all_attention_gate)),
+    ("TPU/all_keep_own_head", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::attention::all_keep_own_head::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::attention::all_keep_own_head::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::attention::all_keep_own_head)),
+    ("TPU/all_attend_own_heads", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::attention::all_attend_own_heads::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::attention::all_attend_own_heads::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::attention::all_attend_own_heads)),
+    ("TPU/all_products_in_codes", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::coded::all_products_in_codes::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::coded::all_products_in_codes::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::coded::all_products_in_codes)),
+    ("TPU/all_norms_plus_one", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::dense::all_norms_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::dense::all_norms_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::dense::all_norms_plus_one)),
+    ("TPU/all_picked_heads_once_plus_one", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_once_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_once_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_once_plus_one)),
+    ("TPU/all_picked_heads_greedy_plus_one", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_greedy_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_greedy_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_greedy_plus_one)),
+    ("TPU/all_picked_heads_plus_one", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::dense::all_picked_heads_plus_one)),
+    ("TPU/all_routes", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::experts::all_routes::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::experts::all_routes::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::experts::all_routes)),
+    ("TPU/all_experts", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::experts::all_experts::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::experts::all_experts::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::experts::all_experts)),
+    ("TPU/all_experts_shared", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::experts::all_experts_shared::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::experts::all_experts_shared::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::experts::all_experts_shared)),
+    ("TPU/all_latent_in", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::latent::all_latent_in::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::latent::all_latent_in::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::latent::all_latent_in)),
+    ("TPU/all_attend_latent", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::latent::all_attend_latent::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::latent::all_attend_latent::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::latent::all_attend_latent)),
+    ("TPU/all_picture_patches", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_patches::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_patches::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_patches)),
+    ("TPU/all_picture_products", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_products::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_products::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_products)),
+    ("TPU/all_picture_biases", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biases::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biases::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biases)),
+    ("TPU/all_picture_biased_positions", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biased_positions::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biased_positions::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biased_positions)),
+    ("TPU/all_picture_biased_sums", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biased_sums::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biased_sums::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_biased_sums)),
+    ("TPU/all_picture_layer_norms", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_layer_norms::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_layer_norms::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_layer_norms)),
+    ("TPU/all_picture_attends", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_attends::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_attends::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_attends)),
+    ("TPU/all_picture_gelus", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_gelus::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_gelus::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_gelus)),
+    ("TPU/all_picture_means", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_means::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_means::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_means)),
+    ("TPU/all_picture_norms_plus_one", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_norms_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_norms_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_norms_plus_one)),
+    ("TPU/all_picture_projections", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture::all_picture_projections::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture::all_picture_projections::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture::all_picture_projections)),
+    ("TPU/all_picture_patches_cut", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_patches_cut::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_patches_cut::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_patches_cut)),
+    ("TPU/all_picture_biases_joined", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_biases_joined::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_biases_joined::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_biases_joined)),
+    ("TPU/all_picture_layer_norms_joined", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_layer_norms_joined::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_layer_norms_joined::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_layer_norms_joined)),
+    ("TPU/all_picture_attends_rows", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_attends_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_attends_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::picture_cut::all_picture_attends_rows)),
+    ("TPU/all_embeds_none_auxiliary", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_embeds_none_auxiliary::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_embeds_none_auxiliary::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_embeds_none_auxiliary)),
+    ("TPU/all_embeds_auxiliary", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_embeds_auxiliary::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_embeds_auxiliary::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_embeds_auxiliary)),
+    ("TPU/all_attend_group", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_attend_group::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_attend_group::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_attend_group)),
+    ("TPU/all_attend_group_slid", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_attend_group_slid::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_attend_group_slid::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_attend_group_slid)),
+    ("TPU/all_picture_projections_kept", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_picture_projections_kept::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_picture_projections_kept::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_picture_projections_kept)),
+    ("TPU/all_heads_greedy_unfed", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_heads_greedy_unfed::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_heads_greedy_unfed::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_heads_greedy_unfed)),
+    ("TPU/all_picked_heads_greedy_unfed_plus_one", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::pictures::all_picked_heads_greedy_unfed_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::pictures::all_picked_heads_greedy_unfed_plus_one::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::pictures::all_picked_heads_greedy_unfed_plus_one)),
+    ("TPU/all_head_norms", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::recurrent::all_head_norms::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::recurrent::all_head_norms::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::recurrent::all_head_norms)),
+    ("TPU/all_attend_window", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_window::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_window::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_window)),
+    ("TPU/all_attend_window_groups", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_window_groups::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_window_groups::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_window_groups)),
+    ("TPU/all_attend_entries", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_entries::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_entries::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_entries)),
+    ("TPU/all_attend_entries_groups", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_entries_groups::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_entries_groups::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_entries_groups)),
+    ("TPU/all_attend_taken_entries", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_taken_entries::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_taken_entries::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_taken_entries)),
+    ("TPU/all_attend_taken_entries_groups", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_taken_entries_groups::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_taken_entries_groups::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_attention::all_attend_taken_entries_groups)),
+    ("TPU/all_entry_rows", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_entries::all_entry_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_entries::all_entry_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_entries::all_entry_rows)),
+    ("TPU/all_entry_rows_of_128", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_entries::all_entry_rows_of_128::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_entries::all_entry_rows_of_128::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_entries::all_entry_rows_of_128)),
+    ("TPU/all_index_entry_rows", |row, args| {
+        if args.len() != 4 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_entries::all_index_entry_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), size(args, 3)?, ParamIxWire(4), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_entries::all_index_entry_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), size(args, 3)?, ParamIxWire(from + 4), )), || text!(coral_kernel_tpu::contracts::ranks::v4_entries::all_index_entry_rows)),
+    ("TPU/all_embeds_of_one_table", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_embeds_of_one_table::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_embeds_of_one_table::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_embeds_of_one_table)),
+    ("TPU/all_norms_of_one_weight", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_norms_of_one_weight::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_norms_of_one_weight::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_norms_of_one_weight)),
+    ("TPU/all_copies", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_copies::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_copies::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_copies)),
+    ("TPU/all_mix_in", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_in::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_in::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_in)),
+    ("TPU/all_mix_out_in", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_out_in::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_out_in::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_out_in)),
+    ("TPU/all_mix_out", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_out::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_out::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_out)),
+    ("TPU/all_mix_last", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_last::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_last::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_mix_last)),
+    ("TPU/all_rounded_rows", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_rounded_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_rounded_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_rounded_rows)),
+    ("TPU/all_raw_products", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_raw_products::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_raw_products::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_raw_products)),
+    ("TPU/all_raw_products_of_own", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_raw_products_of_own::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_raw_products_of_own::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_raw_products_of_own)),
+    ("TPU/all_products_in_codes_summed", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_products_in_codes_summed::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_products_in_codes_summed::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_products_in_codes_summed)),
+    ("TPU/all_grouped_products", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_grouped_products::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_grouped_products::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_grouped_products)),
+    ("TPU/all_queries", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_queries::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_queries::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_queries)),
+    ("TPU/all_turned_back", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_turned_back::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_turned_back::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_turned_back)),
+    ("TPU/all_routes_biased", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_routes_biased::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_routes_biased::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_routes_biased)),
+    ("TPU/all_routes_named", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_routes_named::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_routes_named::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_routes_named)),
+    ("TPU/all_cut_gates_mul", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_cut_gates_mul::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_cut_gates_mul::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_cut_gates_mul)),
+    ("TPU/all_experts_and_product", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_rows::all_experts_and_product::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_rows::all_experts_and_product::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::v4_rows::all_experts_and_product)),
+    ("TPU/all_choices_of_entries", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_search::all_choices_of_entries::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_search::all_choices_of_entries::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::v4_search::all_choices_of_entries)),
+    ("TPU/all_window_rows", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_stores::all_window_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_stores::all_window_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::v4_stores::all_window_rows)),
+    ("TPU/all_raw_rows", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_stores::all_raw_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_stores::all_raw_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::v4_stores::all_raw_rows)),
+    ("TPU/all_raw_rows_of_two", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::v4_stores::all_raw_rows_of_two::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::v4_stores::all_raw_rows_of_two::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::v4_stores::all_raw_rows_of_two)),
+    ("TPU/all_embeds_by_rows", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_embeds_by_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_embeds_by_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_embeds_by_rows)),
+    ("TPU/all_embeds_fed_by_rows", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_embeds_fed_by_rows::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_embeds_fed_by_rows::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_embeds_fed_by_rows)),
+    ("TPU/all_scales", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_scales::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_scales::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_scales)),
+    ("TPU/all_norms_of_heads", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_norms_of_heads::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_norms_of_heads::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_norms_of_heads)),
+    ("TPU/all_gelu_gates", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_gelu_gates::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_gelu_gates::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_gelu_gates)),
+    ("TPU/all_attend_scaled", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_attend_scaled::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_attend_scaled::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_attend_scaled)),
+    ("TPU/all_keep_slid", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_keep_slid::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_keep_slid::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_keep_slid)),
+    ("TPU/all_attend_slid", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::windowed::all_attend_slid::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::windowed::all_attend_slid::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::windowed::all_attend_slid)),
+    ("TPU/all_products_summed", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_products_summed::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_products_summed::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_products_summed)),
+    ("TPU/all_products", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_products::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_products::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_products)),
+    ("TPU/all_embeds", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_embeds::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_embeds::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_embeds)),
+    ("TPU/all_angles", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_angles::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_angles::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_angles)),
+    ("TPU/all_norms", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_norms::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_norms::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_norms)),
+    ("TPU/all_adds", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_adds::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_adds::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_adds)),
+    ("TPU/all_turn", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_turn::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_turn::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_turn)),
+    ("TPU/all_gate", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_gate::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_gate::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_gate)),
+    ("TPU/all_keep", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_keep::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_keep::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::all_keep)),
+    ("TPU/all_attend", |row, args| {
+        if args.len() != 3 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_attend::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ParamIxWire(2), size(args, 2)?, ParamIxWire(3), ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_attend::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, ParamIxWire(from + 2), size(args, 2)?, ParamIxWire(from + 3), )), || text!(coral_kernel_tpu::contracts::ranks::all_attend)),
+    ("TPU/all_heads_sampled", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_heads_sampled::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_heads_sampled::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_heads_sampled)),
+    ("TPU/all_picked_heads_sampled", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_picked_heads_sampled::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_picked_heads_sampled::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_picked_heads_sampled)),
+    ("TPU/all_feeds_once", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_feeds_once::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_feeds_once::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_feeds_once)),
+    ("TPU/all_embeds_fed", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_embeds_fed::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_embeds_fed::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_embeds_fed)),
+    ("TPU/all_heads_once", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_heads_once::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_heads_once::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_heads_once)),
+    ("TPU/all_heads_greedy", |row, args| {
+        if args.len() != 1 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_heads_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_heads_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_heads_greedy)),
+    ("TPU/all_picked_heads_once", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_picked_heads_once::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_picked_heads_once::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_picked_heads_once)),
+    ("TPU/all_picked_heads_greedy", |row, args| {
+        if args.len() != 2 {
+            return None;
+        }
+        said!(coral_kernel_tpu::contracts::ranks::all_picked_heads_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(0), size(args, 0)?, ParamIxWire(1), size(args, 1)?, ))
+    }, |from, row, args| proposed!(coral_kernel_tpu::contracts::ranks::all_picked_heads_greedy::variant(usize::try_from(row).ok()?, ParamIxWire(from), size(args, 0)?, ParamIxWire(from + 1), size(args, 1)?, )), || text!(coral_kernel_tpu::contracts::ranks::all_picked_heads_greedy)),
     ("CPU/embed_auxiliary", |row, args| {
         if args.len() != 1 {
             return None;

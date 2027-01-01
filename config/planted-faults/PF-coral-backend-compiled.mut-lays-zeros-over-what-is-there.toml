@@ -1,0 +1,14 @@
+# Control: Zeros are laid before the first launch over a range where something lies already.
+[planted_features.expect."PF-coral-backend-compiled.mut-lays-zeros-over-what-is-there"]
+site = "std/backends/compiled/src/seam/memory/launch/unwritten.rs::RangeContents::lay_zeros_early"
+[[planted_features.expect."PF-coral-backend-compiled.mut-lays-zeros-over-what-is-there".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/unwritten.rs"
+fn = "lay_zeros_early"
+replace = '''
+            _ => return Ok(()),
+        }
+        self.wait_for_unwritten'''
+with = '''
+            _ => {},
+        }
+        self.wait_for_unwritten'''

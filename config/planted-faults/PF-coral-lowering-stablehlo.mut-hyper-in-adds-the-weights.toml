@@ -1,0 +1,8 @@
+# Control: The weights of the copies are added to them, and not multiplied with them. Verus refuses hyper_in.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-in-adds-the-weights"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::hyper_in"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-in-adds-the-weights".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "hyper_in"
+replace = 'BinaryOperation::Multiply, open, lines'
+with = 'BinaryOperation::Add, open, lines'

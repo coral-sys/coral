@@ -2,7 +2,7 @@
 
 verus-lint's permanent-names (crate_hygiene): no era token (proto-v11, v2, v5, legacy, new, clean) as a word of a crate,
 module, file, type or trait name, and no name ending in bridge, adapter or compat. One planted name per token and per
-kind of name; function names stay free."""
+kind of name; function names stay free. And a trial's made-up operator, by its id."""
 
 from __future__ import annotations
 
@@ -50,6 +50,14 @@ class PermanentNames(Base):
             with self.subTest(name=name):
                 self.plant({"src/lib.rs": ""}, name=name)
                 self.only_vla("permanent-names", name)
+
+    def test_the_operator_of_a_trial_is_refused_as_a_string(self):
+        self.plant({"src/lib.rs": 'pub const PLANTED: &str = "coral/believed";\n'})
+        self.only_vla("permanent-names", "coral/believed")
+
+    def test_other_operators_and_the_word_itself_pass(self):
+        self.plant({"src/lib.rs": 'pub const PLANTED: [&str; 2] = ["coral/add", "it is believed of the text"];\n'})
+        self.assertFalse([e for e in self.t.vla(rules=("crate_hygiene",)) if "permanent-names" in e])
 
     def test_function_names_and_words_inside_words_pass(self):
         # Positive control: `fn new`, a field or local named `legacy_count`, and words inside words (`Newton`,

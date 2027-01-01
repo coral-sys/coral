@@ -18,16 +18,15 @@ impl Lineage {
             new.is_later_lineage_of(first),
     {
         reveal(Lineage::is_later_lineage_of);
-        lemma_prefix_trans(
-            first.step_graph().steps,
-            old.step_graph().steps,
-            new.step_graph().steps,
-        );
-        lemma_prefix_trans(
-            first.known_requests().steps,
-            old.known_requests().steps,
-            new.known_requests().steps,
-        );
+        let (a, b) = (old.known_requests().steps, new.known_requests().steps);
+        assert forall|n: int| 0 <= n < a.len() implies super::super::says::line_filled_in(
+            #[trigger] a[n],
+            b[n],
+        ) by {
+            assert(b.subrange(0, a.len() as int)[n] == b[n]);
+        }
+        assert(new.is_later_lineage_of(old));
+        Lineage::lemma_went_on_twice(first, old, new);
     }
 }
 

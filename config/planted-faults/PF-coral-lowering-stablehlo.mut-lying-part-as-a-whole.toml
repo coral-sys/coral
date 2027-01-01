@@ -1,0 +1,8 @@
+# Control: a row that brings a part of its page is put for the whole page. Verus refuses left_by_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-part-as-a-whole"]
+site = "std/lowerings/stablehlo/src/emit/lying_rows.rs::left_by_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-part-as-a-whole".edit]]
+file = "std/lowerings/stablehlo/src/emit/lying_rows.rs"
+fn = "left_by_rows"
+replace = 'if z.line == z.wide && z.many == z.wide {'
+with = 'if z.line == z.wide {'

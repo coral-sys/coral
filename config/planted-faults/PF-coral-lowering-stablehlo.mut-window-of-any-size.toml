@@ -1,0 +1,8 @@
+# Control: The check takes the window that the contract speaks of without holding its size against the one of the kernel. Verus refuses window_seen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-of-any-size"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::window_seen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-of-any-size".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "window_seen"
+replace = 'Some(own) if own.size == size && own.had.is_none() => Ok(Some(own)),'
+with = 'Some(own) if own.size > 0 && own.had.is_none() => Ok(Some(own)),'

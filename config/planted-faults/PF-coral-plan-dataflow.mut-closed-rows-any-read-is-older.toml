@@ -1,0 +1,8 @@
+# Control: a read that shows the blocks which the record closes itself is asked for no earlier unit that stores them (check_unit_closed).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-any-read-is-older"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_unit_closed"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-any-read-is-older".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_unit_closed"
+replace = 'if find_member_block(&k.inputs[p].view, &k.inputs[p].members).is_none() {'
+with = 'if false {'

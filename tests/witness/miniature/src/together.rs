@@ -55,7 +55,7 @@ use coral_runtime_plugin::plugin::checkpoint::CheckpointFormat;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::request_dependencies_and_leaves_valid;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::request_map::{rule_place, rule_request};
+use coral_runtime_plugin::plugin::request_map::{lemma_starts_placed, rule_place, rule_request};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::step_rule::*;
 use coral_spec::execution::plan_verifier::*;
@@ -171,6 +171,7 @@ pub proof fn lemma_mini_alone(dd: DeploymentData, s: nat)
     lemma_mini_rule_checked(dd);
     lemma_b1_rw_no_pad(true);
     reveal(rule_checked);
+    lemma_starts_placed(w, l);
     <ArgmaxOne as StepRule<MiniOps>>::lemma_committed_fed(&ArgmaxOne, w, h);
     assert(h[0] == claim_entry(2) && h[1] == claim_entry(3));
     assert(c[0] == StepId(s));

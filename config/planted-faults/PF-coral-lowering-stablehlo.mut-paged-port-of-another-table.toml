@@ -1,0 +1,8 @@
+# Control: The check takes a word of another buffer for one of the table's: another request's lengths. Verus refuses entry.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-of-another-table"]
+site = "std/lowerings/stablehlo/src/checked/paged/terms.rs::entry"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-of-another-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged/terms.rs"
+fn = "entry"
+replace = 'w.buffer.0 != t.buffer.0 || '
+with = ''

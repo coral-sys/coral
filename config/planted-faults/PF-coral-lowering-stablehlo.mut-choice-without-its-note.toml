@@ -1,0 +1,8 @@
+# Control: a node that chooses is settled by any note. Verus refuses check_settled.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-without-its-note"]
+site = "std/lowerings/stablehlo/src/checked/choices.rs::check_settled"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-without-its-note".edit]]
+file = "std/lowerings/stablehlo/src/checked/choices.rs"
+fn = "check_settled"
+replace = 'LoweringNote::Chosen { .. } | LoweringNote::Experts { .. }'
+with = '_'

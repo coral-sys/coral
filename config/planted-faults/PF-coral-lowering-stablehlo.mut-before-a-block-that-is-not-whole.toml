@@ -1,0 +1,8 @@
+# Control: A block counts as old once its first position was there before the step, though it was not whole. Verus refuses check_before_guards.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-before-a-block-that-is-not-whole"]
+site = "std/lowerings/stablehlo/src/checked/entries/before.rs::check_before_guards"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-before-a-block-that-is-not-whole".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/before.rs"
+fn = "check_before_guards"
+replace = 'constant: less,'
+with = 'constant: 0,'

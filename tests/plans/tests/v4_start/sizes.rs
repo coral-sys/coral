@@ -47,6 +47,7 @@ fn the_longest_text_needs_stores_behind_the_window() {
         request_slots: REQUEST_SLOTS as u32,
         places: LONGEST as u32,
         ahead: 1,
+        batches: 1,
         steps,
         kept: 0,
     };

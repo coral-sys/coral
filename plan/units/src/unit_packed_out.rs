@@ -159,7 +159,7 @@ fn check_one_member(k: &ContractData, o: usize) -> (ok: bool)
     }
     match k.outputs[o].source {
         OperandData::Body(_) => true,
-        OperandData::Carry { .. } => false,
+        OperandData::Carry { .. } | OperandData::Extended { .. } => false,
         OperandData::Input(p) => {
             if p >= k.inputs.len() as u64 {
                 return false;

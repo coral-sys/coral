@@ -14,6 +14,7 @@ use coral_server_startup::{LoadedSession, NoSession};
 pub(crate) fn open_and_start(
     config: OpenConfig,
     session: SessionConfig,
+    _: Option<u64>,
     on_opened: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     let mut opened = root::open(config).map_err(|n| {

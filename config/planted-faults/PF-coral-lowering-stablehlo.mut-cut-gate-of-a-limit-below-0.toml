@@ -1,0 +1,8 @@
+# Control: a limit of 0, or one that is below 0 once it is a signed number, passes. Verus refuses cut_gated_silu.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-cut-gate-of-a-limit-below-0"]
+site = "std/lowerings/stablehlo/src/emit/dense/cut_gate.rs::cut_gated_silu"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-cut-gate-of-a-limit-below-0".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/cut_gate.rs"
+fn = "cut_gated_silu"
+replace = 'if over == 0 || over > i64::MAX as u64 || under == 0 {'
+with = 'if under == 0 {'

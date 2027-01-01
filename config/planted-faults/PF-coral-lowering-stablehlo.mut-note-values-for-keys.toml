@@ -1,0 +1,8 @@
+# Control: The store notes its values as its keys. Verus refuses keep.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-note-values-for-keys"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::keep"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-note-values-for-keys".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'LoweringNote::Stored { rows, pool, slots, keys, values, value: made }'
+with = 'LoweringNote::Stored { rows, pool, slots, keys: values, values: keys, value: made }'

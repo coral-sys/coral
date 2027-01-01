@@ -21,9 +21,11 @@ use coral_spec::execution::session::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
-    client_output_valid_in_trace, inputs_whole, resumption_ids_unique_and_fresh, read_run,
-    reads_own, table_asked,
+    client_output_valid_in_trace, fed_by_own_steps, inputs_whole, resumption_ids_unique_and_fresh,
+    read_run, one_word_place, reads_own, seen_read, table_asked, word_place,
 };
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::join_right;
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::{release_claim, run_serves, shown};
 #[cfg(verus_keep_ghost)]
@@ -50,8 +52,10 @@ spec fn run_serves_flat(t: SessionTrace, w: Served) -> bool {
         t.opened.sem,
         d,
         c.r,
-    ) && calls_ran(t.opened.sem, d, c.r) && emitted_decisions_match(t, w)
+    ) && serve_holds(t.opened.sem, d, seen_read(t, w).r) && calls_ran(t.opened.sem, d, c.r)
+        && emitted_decisions_match(t, w)
     &&& forall|k: int| t.opened.rules.contains_key(k) ==> #[trigger] reads_own(t, w, k)
+    &&& fed_by_own_steps(t, w)
     &&& forall|q: ReqId| #[trigger]
         t.client_outputs.contains_key(q) ==> client_output_valid_in_trace(t, w, q)
     &&& forall|k: int| t.opened.rules.contains_key(k) ==> #[trigger] inputs_whole(t, w, k)
@@ -74,6 +78,7 @@ spec fn shown_flat(t: SessionTrace, w: Served) -> bool {
         c.r,
     ) && emitted_decisions_match(t, w)
     &&& forall|k: int| t.opened.rules.contains_key(k) ==> #[trigger] reads_own(t, w, k)
+    &&& fed_by_own_steps(t, w)
     &&& forall|q: ReqId| #[trigger]
         t.client_outputs.contains_key(q) ==> client_output_valid_in_trace(t, w, q)
     &&& forall|k: int| t.opened.rules.contains_key(k) ==> #[trigger] inputs_whole(t, w, k)
@@ -97,6 +102,8 @@ spec fn release_claim_flat(t: SessionTrace) -> bool {
     &&& rewrites_keep_reference(t.opened.sem.policy, t.opened.d.reference_graph, t.opened.d.cert)
     &&& reference_names_full(t.opened.sem.policy, t.opened.d.reference_graph, t.opened.d.cert)
     &&& contracts_declared(t.opened.d, t.opened.declared)
+    &&& one_word_place(t.opened)
+    &&& join_right(t.opened.sem, t.opened.d, word_place(t.opened))
 }
 
 /// What `theorem_release` and `theorem_release_any` ask of the trace and of the rewrites, written

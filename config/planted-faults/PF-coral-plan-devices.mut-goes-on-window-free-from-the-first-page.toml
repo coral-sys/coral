@@ -1,0 +1,8 @@
+# Control: the store's slots are free of the rows of pages counted from the request's first one, which it may have given back. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-free-from-the-first-page"]
+site = "plan/devices/src/declared/goes_on_slots.rs::Step::lemma_free_of"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-free-from-the-first-page".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slots_free"
+replace = 'and_gone(and_before(number(-1), x, 0), x, -x.page, 0)'
+with = 'and_before(number(-1), x, 0)'

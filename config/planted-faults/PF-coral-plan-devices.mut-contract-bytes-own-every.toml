@@ -1,0 +1,8 @@
+# Control: The bytes of a contract do not say how far apart the items stand that an operand takes values of. put_own_items must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-contract-bytes-own-every"]
+site = "plan/devices/src/contract_bytes/events.rs::put_own_items"
+[[planted_features.expect."PF-coral-plan-devices.mut-contract-bytes-own-every".edit]]
+file = "plan/devices/src/contract_bytes/events.rs"
+fn = "put_own_items"
+replace = 'put_leaf(out, own.every);'
+with = 'put_leaf(out, 1);'

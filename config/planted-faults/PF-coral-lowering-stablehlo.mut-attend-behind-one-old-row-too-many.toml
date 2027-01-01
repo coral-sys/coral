@@ -1,0 +1,8 @@
+# Control: The port shows one position more than the request had before the step. Verus refuses lemma_reads_own.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-one-old-row-too-many"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_reads_own"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-one-old-row-too-many".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "member"
+replace = 'if j < self.had(r)'
+with = 'if j <= self.had(r)'

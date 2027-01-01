@@ -1,0 +1,8 @@
+# Control: the emitter leaves out the conditions under which a port has zeros. Verus refuses lemma_port.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-zeros-of-a-port-left-out"]
+site = "std/backends/compiled-texts/src/reading.rs::lemma_port"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-zeros-of-a-port-left-out".edit]]
+file = "std/lowerings/stablehlo/src/meaning/wire.rs"
+fn = "read_port"
+replace = 'zero: read_affines(zero@),'
+with = 'zero: read_affines(Seq::empty()),'

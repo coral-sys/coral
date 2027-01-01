@@ -7,6 +7,7 @@
 )]
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
+use coral_graph_rewrites::places::Places;
 use coral_graph_rewrites::derived::*;
 use coral_graph_ir::ids::*;
 use coral_plan_ir::ids::*;
@@ -155,10 +156,10 @@ fn joint(
         nodes: NodesData {
             expansions: vec![
                 ExpansionNodes {
-                    subs: vec![leaf(), leaf(), leaf()],
+                    subs: Places::of(vec![leaf(), leaf(), leaf()], None),
                 },
                 ExpansionNodes {
-                    subs: vec![Some(sum)],
+                    subs: Places::of(vec![Some(sum)], None),
                 },
             ],
         },
@@ -166,10 +167,10 @@ fn joint(
         lens: LensData {
             expansion_lens: vec![
                 ExpansionLens {
-                    subs: vec![E as u64; 3],
+                    subs: Places::of(vec![E as u64; 3], 0),
                 },
                 ExpansionLens {
-                    subs: vec![len as u64],
+                    subs: Places::of(vec![len as u64], 0),
                 },
             ],
         },

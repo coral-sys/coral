@@ -728,6 +728,20 @@ class StopListDay0(unittest.TestCase):
             with self.subTest(ty):
                 self.refused({RT: f"static PLANTED: {ty};\n"}, {RT: ""}, "global", "`static PLANTED:")
 
+    def test_the_counters_that_are_let_out_are_these_two_and_stand_there(self):  # and no other static of their files, nor their name elsewhere
+        landed = {("std/drivers/pjrt/src/library.rs", "NEXT"), ("std/backends/compiled/src/seam/life.rs", "NEXT_HANDLE")}
+        self.assertEqual(set(stop_list().NUMBERS), landed)
+        counter = "static {}: AtomicU64 = AtomicU64::new(0);\n"
+        for file, name in sorted(landed):
+            with self.subTest(file):
+                source = (WS / file).read_text()
+                self.assertEqual(len(re.findall(rf"\bstatic {name}: AtomicU64\b", source)), 1)
+                self.assertEqual(len(re.findall(rf"\b{name}\b", source)), 2)  # it is declared and counted up: nobody else reads it
+                self.passes({file: counter.format(name)}, {file: ""})
+                self.refused({file: counter.format("PLANTED")}, {file: ""}, "global", "`static PLANTED:")
+                other = file.replace(".rs", "_planted.rs")
+                self.refused({other: counter.format(name)}, {other: ""}, "global", f"`static {name}:")
+
     def test_global_new_static_mutex_in_std_is_refused(self):  # planted control: std/ is in scope
         std = "/".join(("std", "backends", "planted", "src", "a.rs"))
         self.refused({std: "static PLANTED: Mutex<Vec<u8>> = Mutex::new(Vec::new());\n"}, {std: ""}, "global",

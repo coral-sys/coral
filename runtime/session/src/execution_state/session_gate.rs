@@ -501,7 +501,7 @@ impl<
     }
 
     /// **The trace's world is what this session's handles and host rows hold.**
-    proof fn lemma_trace_world(&self, pins: PinnedFiles)
+    pub(super) proof fn lemma_trace_world(&self, pins: PinnedFiles)
         requires
             self.holds(),
         ensures

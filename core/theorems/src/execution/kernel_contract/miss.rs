@@ -28,16 +28,17 @@ pub ghost struct TwoItems {
     pub i: int,
     /// The other item.
     pub i2: int,
-    /// The first item of the run that item `i2` ends: the items it goes on from (`run_sound`). `i2`
-    /// itself where a call takes one step of a request.
+    /// The first item of the run that item `i2` ends: no item of the run takes a value from one
+    /// before it (`run_sound`). `i2` itself where a call takes one step of a request.
     pub from: int,
     /// The body value.
     pub bi: int,
 }
 
 /// **One item missed, another did not.** Item `x.i` is one request's item and `x.i2` another's, in
-/// one call; no item that `x.i2` goes on from faulted or missed. Every value of `x.i` is `Fault` in
-/// the valuation, and every value of `x.i2` is the one the kernel computed, whatever `x.i` holds.
+/// one call; no item of the run that `x.i2` ends, the items that it takes values from among them,
+/// faulted or missed. Every value of `x.i` is `Fault` in the valuation, and every value of `x.i2`
+/// is the one the kernel computed, whatever `x.i` holds.
 pub proof fn lemma_miss_contained(
     w: EvaluationContext,
     u: Unit,

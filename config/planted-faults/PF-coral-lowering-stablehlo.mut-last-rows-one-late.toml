@@ -1,0 +1,8 @@
+# Control: Each place shows the position behind its own: the row itself stands one place early, and the last place has a position that the request has not reached. Verus refuses lemma_one_place.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-one-late"]
+site = "std/lowerings/stablehlo/src/proofs/last_rows.rs::lemma_one_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-last-rows-one-late".edit]]
+file = "std/lowerings/stablehlo/src/proofs/last_rows.rs"
+fn = "finds_lines"
+replace = 'o->Int_0 - (places - 1) + p'
+with = 'o->Int_0 - (places - 2) + p'

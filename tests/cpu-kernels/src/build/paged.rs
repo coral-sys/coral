@@ -18,11 +18,12 @@ mod keeps;
 mod reads;
 pub(crate) use attention::{Attention, attention, attention_apart, attention_from};
 pub(crate) use reads::{ReadInput, block_read, gather, row_of_block};
-pub(crate) use keeps::{KeptWidths, keep, keep_alone, keep_of_blocks, keep_part};
+pub(crate) use keeps::{KeptWidths, keep, keep_alone, keep_of_blocks, keep_part, keep_raw};
 pub(super) use reads::pick_facts;
 use attention::{
     KV, LENS, LOW, OUT, STARTS, TABLE, WHOLE, event_to, every_entry, facts_to, from_low,
-    low_of_row, read_view, request_pin, slid_facts, slid_view, table_facts, up_to_row, view_to,
+    before_facts, had_facts, low_of_row, read_view, request_pin, slid_facts, slid_view,
+    table_facts, up_to_row, view_to,
 };
 use keeps::{slides, without};
 

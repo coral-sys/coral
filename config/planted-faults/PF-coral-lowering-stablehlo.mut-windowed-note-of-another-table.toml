@@ -1,0 +1,8 @@
+# Control: The note says that the kernel was given the first rows of the requests for their lengths. Verus refuses attend_as_it_lies.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-note-of-another-table"]
+site = "std/lowerings/stablehlo/src/emit/pages/windowed.rs::attend_as_it_lies"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-note-of-another-table".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages/windowed.rs"
+fn = "attend_as_it_lies"
+replace = 'lens: over.lens,'
+with = 'lens: over.starts,'

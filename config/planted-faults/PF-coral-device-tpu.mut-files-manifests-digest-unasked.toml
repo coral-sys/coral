@@ -1,0 +1,12 @@
+# Control: Manifests of another digest than the pinned one are taken.
+[planted_features.expect."PF-coral-device-tpu.mut-files-manifests-digest-unasked"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::check"
+[[planted_features.expect."PF-coral-device-tpu.mut-files-manifests-digest-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::check"
+replace = 'pinned(&mut given, "kernel manifests", &self.pins.kernel_manifests)?;'
+with = '''
+match pinned_files(take(&mut given, "kernel manifests")?, &self.pins.kernel_manifests) {
+            Ok(x) => x,
+            Err(x) => x,
+        };'''

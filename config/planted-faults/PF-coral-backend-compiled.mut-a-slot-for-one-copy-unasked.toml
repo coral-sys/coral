@@ -1,0 +1,12 @@
+# Control: A slot that serves many copies is made as one whose bytes go with the first.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-slot-for-one-copy-unasked"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledDevice::alloc_slot"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-slot-for-one-copy-unasked".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "CompiledDevice::alloc_slot"
+replace = '''
+Ok(CompiledSlot { handle: self.handle, range, one_copy, bytes, of })
+'''
+with = '''
+Ok(CompiledSlot { handle: self.handle, range, one_copy: true, bytes, of })
+'''

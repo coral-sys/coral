@@ -1,0 +1,32 @@
+[package]
+name = "coral-compiled-backends"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "A small backend of a device that runs compiled programs, proved over the driver's promises, and one planted fault for each way in which it could lie."
+
+[lib]
+name = "coral_compiled_backends"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-compiled-driver = { path = "../../std/backends/compiled-driver", version = "0.1.0" }
+coral-backend-compiled-model = { path = "../../std/backends/compiled-model", version = "0.1.0" }
+coral-backend-compiled-ranges = { path = "../../std/backends/compiled-ranges", version = "0.1.0" }
+coral-backend-compiled-records = { path = "../../std/backends/compiled-records", version = "0.1.0" }
+coral-runtime-submission = { path = "../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

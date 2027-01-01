@@ -1,0 +1,19 @@
+# Control: A launch joins the log by an entry that names another file, or other bytes, than the driver was asked.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-a-launch-unlike-its-entry"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_launch"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-a-launch-unlike-its-entry".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_launch"
+replace = '''
+            entry_right(
+                old(self).book().table(),
+                old(self).calls(),
+                old(self).book().dev(),
+                old(self).book().memory(),
+                e@,
+            ),
+            held_in(
+'''
+with = '''
+            held_in(
+'''

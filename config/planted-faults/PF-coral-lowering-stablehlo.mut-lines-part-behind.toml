@@ -1,0 +1,8 @@
+# Control: The bits of a node are looked for among the parts of a row without counting the numbers before them. Verus refuses part_at.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-part-behind"]
+site = "std/lowerings/stablehlo/src/checked/read_lines.rs::part_at"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-part-behind".edit]]
+file = "std/lowerings/stablehlo/src/checked/read_lines.rs"
+fn = "part_at"
+replace = 'if before != at || k >= parts.len() {'
+with = 'if k >= parts.len() {'

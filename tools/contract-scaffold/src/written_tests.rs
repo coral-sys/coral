@@ -34,6 +34,16 @@ fn an_attribute_with_its_path_is_a_contract() {
     );
 }
 
+/// The mesh's contracts stand in no folder of a group, and are found: as many as its crate lists.
+#[test]
+fn contracts_beside_the_groups_are_found() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std/kernels/tpu/src/contracts");
+    let all = contracts(&dir).unwrap();
+    assert!(all.iter().any(|c| c.name == "ranks.rs::all_embeds"));
+    let list = std::fs::read_to_string(dir.join("mod.rs")).unwrap();
+    assert_eq!(all.len(), list.matches("::LAUNCHES").count());
+}
+
 /// The contracts of this checkout are found, the served norm among them, and a plan picks it.
 #[test]
 fn the_served_norm_is_found() {

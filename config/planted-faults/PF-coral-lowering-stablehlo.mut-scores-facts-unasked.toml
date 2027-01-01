@@ -1,0 +1,8 @@
+# Control: the check of the scores does not ask the contract what makes the tables right. Verus refuses find_tables.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-facts-unasked"]
+site = "std/lowerings/stablehlo/src/checked/part_scores.rs::find_tables"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-facts-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores.rs"
+fn = "find_tables"
+replace = 'check_entries_asked(facts, &t, &beside)?;'
+with = ''

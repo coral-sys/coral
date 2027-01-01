@@ -1,0 +1,8 @@
+# Control: A row is said to see one position more than its window. Verus refuses the lemma that the contract shows it these.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-begins-one-early"]
+site = "std/lowerings/stablehlo/src/checked/attended/node.rs::lemma_seen_from"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-begins-one-early".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/node.rs"
+fn = "sees_from"
+replace = 'own.size as int),'
+with = 'own.size + 1),'

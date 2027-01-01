@@ -492,6 +492,25 @@ fn a_state_overwritten_before_the_reader_is_refused() {
     assert_eq!(check(&d), failed(Some(2), CAUSE_WRITER_BETWEEN, vec![1, 0]));
 }
 
+/// The same writer with so many facts that the question whether it meets the read is given up: it
+/// is refused as before, and the refusal says that there is a limit to look at.
+#[test]
+fn a_question_that_is_given_up_is_refused_in_words_of_its_own() {
+    let mut d = chunk(&[], &[WRITE_STATE], port_name(), |_| {});
+    let asked = &mut d.contracts[usize::try_from(WRITE_STATE).expect("a place")].events[0].int_pre;
+    // Each names a word of its own, and so makes the question an unknown longer.
+    asked.extend((0..300).map(|at| AssertData::AllHold {
+        rank: 0,
+        bounds: vec![],
+        guards: vec![],
+        conclusion: start(0, 1, TABLE, lin(at, vec![])),
+    }));
+    assert_eq!(
+        check(&d),
+        failed(Some(2), CAUSE_BETWEEN_GIVEN_UP, vec![1, 0])
+    );
+}
+
 /// The last step of request `r`'s piece, by the word in `buf`.
 fn last(buf: u64) -> TargetData {
     name(-2, start(-1, 1, buf, dim(0, 1)), 1)

@@ -167,6 +167,7 @@ pub fn sizes(small: &Small, depth: usize) -> Result<PathSizes, String> {
         stores.push(StoreShape {
             units,
             reserved_pages,
+            parts: 1,
             rows: TABLE_ROWS,
             width,
             cells: at(s.cells),

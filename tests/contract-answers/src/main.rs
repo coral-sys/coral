@@ -2,12 +2,14 @@
 //! `contract-judge hold FILE [NAME..]` holds what they say against such a file of another tree. A
 //! name is `H100/kv_write` or `kv_write`, for each card that has one; without a name it is every
 //! contract. `contract-judge pin` writes the digest of each contract into the list of this tree,
-//! `src/contracts.rs`, and that of the sizes that it offers into `src/offered.rs`. Exit code 0:
-//! equal; 1: something is red; 2: nothing was judged, and why.
+//! `src/contracts.rs`, that of the sizes that it offers into `src/offered.rs`, and the first size
+//! that each of its rows takes into `src/firsts.rs`, which it looks for from the beginning: that
+//! takes minutes, and everything else begins at these. Exit code 0: equal; 1: something is red; 2:
+//! nothing was judged, and why.
 #![forbid(unsafe_code)]
 use coral_test_contract_answers::{
-    ask, contracts, digest_of, each, file, held_to_a_plan, judge, name_of, said, text_of,
-    said_from, ContractText, SaidContract, ToAPlan,
+    ask, asked, contracts, digest_of, each, file, held_to_a_plan, judge, name_of, said_from,
+    start_of, text_of, SearchedContract, ContractText, SaidContract, SearchStart, ToAPlan,
 };
 use coral_test_contract_answers::offered;
 use coral_test_contract_answers::offers::{
@@ -41,9 +43,11 @@ fn write(path: &str, names: &[String]) -> Result<bool, String> {
         .filter(|t| asked_for(&name_of(t), names))
         .collect();
     let answers = each(&texts, |t| -> Result<SaidContract, String> {
-        let mut own = said(t)?;
-        own.offers = offers(t, own.most.as_deref(), &own.asked, WHOLE);
-        Ok(own)
+        let SearchedContract {
+            mut said, known, ..
+        } = asked(t, start_of(&name_of(t)))?;
+        said.offers = offers(t, said.most.as_deref(), &said.asked, &known, WHOLE);
+        Ok(said)
     })
     .into_iter()
     .collect::<Result<Vec<_>, _>>()?;
@@ -178,25 +182,41 @@ const LIST: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/contracts.rs");
 /// The list of the sizes that they offer.
 const SIZES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/offered.rs");
 
-/// Writes `lines` into the list of the sizes, for the lines that it has.
-fn pin_sizes(lines: &str) -> Result<(), String> {
-    let list = std::fs::read_to_string(SIZES).map_err(|e| format!("{SIZES}: {e}"))?;
+/// The list of the first size that each of their rows takes.
+const FIRSTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/firsts.rs");
+
+/// Writes `lines` into the list `path`, for the lines that it has.
+fn pin_lines(path: &str, lines: &str) -> Result<(), String> {
+    let list = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
     let (head, _) = list
         .split_once("= &[\n")
-        .ok_or_else(|| format!("{SIZES} has no list"))?;
-    std::fs::write(SIZES, format!("{head}= &[\n{lines}];\n")).map_err(|e| format!("{SIZES}: {e}"))
+        .ok_or_else(|| format!("{path} has no list"))?;
+    std::fs::write(path, format!("{head}= &[\n{lines}];\n")).map_err(|e| format!("{path}: {e}"))
 }
 
 fn pin() -> Result<bool, String> {
     let made = each(contracts::ALL, |t| {
-        let own = said(t)?;
-        let sizes = in_short(&offers(t, own.most.as_deref(), &own.asked, PINNED));
-        Ok((digest_of(&own), sizes))
+        let SearchedContract {
+            said,
+            known,
+            firsts,
+            never,
+            ..
+        } = asked(t, SearchStart::default())?;
+        let sizes = in_short(&offers(
+            t,
+            said.most.as_deref(),
+            &said.asked,
+            &known,
+            PINNED,
+        ));
+        Ok((digest_of(&said), sizes, firsts, never))
     });
     let made = made.into_iter().collect::<Result<Vec<_>, String>>()?;
     let mut list = std::fs::read_to_string(LIST).map_err(|e| format!("{LIST}: {e}"))?;
     let (mut changed, mut sizes, mut others) = (0, String::new(), 0);
-    for (text, (new, now)) in contracts::ALL.iter().zip(made) {
+    let (mut begins, mut moved) = (String::new(), 0);
+    for (text, (new, now, first, never)) in contracts::ALL.iter().zip(made) {
         let (card, name, _, _, old) = text;
         // The line of a contract begins with its card and its name, and ends with its digest.
         let start = format!("    ({card:?}, {name:?}, ");
@@ -221,11 +241,19 @@ fn pin() -> Result<bool, String> {
             others += 1;
         }
         sizes += &format!("    {line:?},\n");
+        let old = start_of(&name);
+        if !(old.firsts.iter().eq(first.values()) && old.never.iter().eq(never.iter())) {
+            moved += 1;
+        }
+        let rows: Vec<_> = first.values().map(|args| format!("&{args:?}")).collect();
+        let never: Vec<_> = never.iter().collect();
+        begins += &format!("    ({name:?}, &[{}], &{never:?}),\n", rows.join(", "));
     }
     std::fs::write(LIST, list).map_err(|e| format!("{LIST}: {e}"))?;
-    pin_sizes(&sizes)?;
+    pin_lines(SIZES, &sizes)?;
+    pin_lines(FIRSTS, &begins)?;
     let all = contracts::ALL.len();
-    println!("{changed} of {all} digests are new, and the sizes of {others} of {all}");
+    println!("{changed} of {all} digests are new, the sizes of {others} of {all}, and the search's beginnings of {moved} of {all}");
     Ok(true)
 }
 

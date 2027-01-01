@@ -1,0 +1,8 @@
+# Control: Two units may have arrays that begin at two bytes of one another.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-shared-array-from-another-byte"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_agree"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-shared-array-from-another-byte".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_agree"
+replace = 'if from == own && '
+with = 'if '

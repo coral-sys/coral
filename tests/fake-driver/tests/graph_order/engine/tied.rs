@@ -481,7 +481,9 @@ pub fn go_by(at: &Step<'_>, c: &ContractData) -> Vec<Reach> {
         .filter_map(|p| p.pin.as_ref())
         .chain(c.outputs.iter().filter_map(|o| o.pin.as_ref()));
     let conts = c.body.iter().flat_map(|n| &n.args).filter_map(|a| match a {
-        OperandData::Carry { cont, .. } => Some(cont),
+        OperandData::Carry { cont: term, .. } | OperandData::Extended { count: term, .. } => {
+            Some(term)
+        }
         _ => None,
     });
     let launches = || c.events.iter().flat_map(|e| &e.launches);

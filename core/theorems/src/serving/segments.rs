@@ -20,6 +20,8 @@ use coral_spec::serving::response::{
     client_output_from_segments,
 };
 #[cfg(verus_keep_ghost)]
+use coral_spec::serving::session::one_word_place;
+#[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
     output_chain_reads_own_only, output_chain_valid_from, chain_ok, gave, given_before,
     token_came_from_host, goes_on, later_run, resumption_ids_unique_and_fresh, put_out_unread,
@@ -212,7 +214,8 @@ pub proof fn lemma_client_output_chain(w: Served, rule: ClaimRule, q: ReqId, x: 
 }
 
 /// **For a request that was never set aside `one_client` says what it says of one chain**: the
-/// steps that gave its outputs are that chain, and an output is clean where it is clean there.
+/// steps that gave its outputs are that chain, and an output is clean where it is clean there. That
+/// there is one place where steps take a token on the device it says in the same words.
 pub proof fn lemma_client_in_one(t: SessionTrace, w: Served, q: ReqId, items: Seq<ItemV>)
     requires
         runs_after(t, q).len() == 0,
@@ -220,9 +223,10 @@ pub proof fn lemma_client_in_one(t: SessionTrace, w: Served, q: ReqId, items: Se
         ({
             let k = t.asked[q].rule.0 as int;
             let (rule, c) = (t.opened.rules[k], rule_run(t, w, k));
-            one_client(t, w, q, items) <==> first_of(items, t.client_outputs[q]) && (was_answered(
+            one_client(t, w, q, items) <==> one_word_place(t.opened) && first_of(
                 items,
-            ) ==> exists|s: Seq<StepId>, y: Seq<TensorDataV>| #[trigger]
+                t.client_outputs[q],
+            ) && (was_answered(items) ==> exists|s: Seq<StepId>, y: Seq<TensorDataV>| #[trigger]
                 client_output_from_one_chain(c, rule, q, t.client_outputs[q], s, y) && answer_by(
                     reference_of(t.opened),
                     rule,

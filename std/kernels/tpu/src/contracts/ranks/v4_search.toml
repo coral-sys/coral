@@ -1,0 +1,165 @@
+# DeepSeek-V4-Flash's search of the index, as one chip has it. How this file is read: `make_eight.py` at the crate's root.
+
+head_parts = '''
+//! **DeepSeek-V4-Flash's search of the index on eight chips**: each has the whole index and scores
+//! a part of a text's entries, and one choice is made of the eight lists.
+use super::v4_tables::before_rows;
+use coral_kernel_contract_forms::part;
+use coral_kernel_contract_parts::index::{closed_blocks, IndexRows};
+use coral_kernel_contract_parts::paged::{lengths, rows_by_request};
+'''
+
+head_contracts = '''
+//! **DeepSeek-V4-Flash's search of the index over all eight ranks** ([`super`]).
+use crate::binaries::ranks::v4_search::CHOICES;
+use crate::pools::v4::{ANGLES, CHOSEN as BEST, INDEX, PLACES as MOST, RUN as ENTRIES};
+use super::parts::v4_search::choices_of_entries;
+use coral_kernel_contract_forms::kernel_contract;
+use coral_kernel_contract_parts::index::IndexRows;
+'''
+
+tail_contracts = '''
+
+#[cfg(test)]
+#[path = "v4_search_tests.rs"]
+mod tests;
+'''
+
+[[contract]]
+name = "all_choices_of_entries"
+doc = '''
+The best 512 entries of each row's text, scored in eight parts and chosen once.
+'''
+part = "choices_of_entries"
+part_doc = '''
+The best `CHOSEN` entries of each row's text, all where no more blocks are closed at its
+position. Rank `k` turns and rounds the row's `S.HEADS` queries of its own copy and scores the
+text's entries of runs `k`, `k + RANKS` and so on, `RUN` entries each: `PLACES` at the most. **How
+many there are is a node of its own**, without rounding: it says which of the scores the choice
+may take, and scores may be rounded in any way. It stands behind them in the rank's list. **One
+choice is made of all eight lists**, a truth for each entry of the longest text, 32 in a whole
+number, and every rank stores it.
+
+`closed_4[t]` entries can be read at row `t`, and `before_4[r]` of request `r`'s were kept
+before the step. The launch reads all pages that the table names, whichever entries are chosen.
+'''
+one = '''
+pub fn choices_of_entries<
+    F: Format,
+    const S: IndexRows,
+    const CHOSEN: usize,
+    const RUN: usize,
+    const PLACES: usize,
+    const TABLE_ROWS: usize,
+    const BITS: usize,
+    const LEAST: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    pages: Live<PAGES, 1>,
+    held: Param,
+>(
+    l: Launch,
+    q: In![F; n, S.HEADS * S.WIDTH],
+    weight: In![F; n, S.HEADS],
+    pos: In![i64; n],
+    turns: In![f32; TABLE_ROWS, S.PAIRS + S.PAIRS],
+    index: Pool![u8; pages],
+    index_scales: Pool![f32; pages],
+    table: Table![i32; REQS of held <= S.MAX_SLOTS, S.TABLE_ROW],
+    lens: Facts![i32; REQS],
+    starts: In![i32; REQS + 1],
+    closed_4: In![i32; ROWS],
+    before_4: Facts![i32; REQS],
+    told: Out![u32; n, RANKS * PLACES / 32],
+) {
+    let own = |t, r| starts[r] <= t && t < starts[r + 1];
+    let page_at = |r, p| S.PAGE_BYTES * table[r * S.TABLE_ROW + p];
+    checks![
+        RUN == 32,
+        S.WIDTH == S.STAYS + S.PAIRS + S.PAIRS,
+        S.MAX_LEN == S.BLOCK * S.EACH * S.TABLE_ROW,
+        S.EACH * S.TABLE_ROW == RANKS * PLACES
+    ];
+    requires![at l:
+        rows_by_request::<n, s>(starts),
+        lengths::<{ S.MAX_LEN }, s>(lens, starts),
+        REQS <= held,
+        held <= S.MAX_SLOTS,
+        forall |x < held * S.TABLE_ROW| 0 <= table[x] && table[x] < pages,
+        closed_blocks::<{ S.BLOCK }, { S.EACH * S.TABLE_ROW }, n, s>(closed_4, lens, starts),
+        before_rows::<{ S.BLOCK }, s>(before_4, lens, starts),
+        forall |t < n| 0 <= pos[t] && pos[t] < TABLE_ROWS,
+    ];
+    items![n];
+    let [pos] = ports![pos];
+    reads![at l:
+        index[page_at(r, p) + b][r < REQS, p < S.TABLE_ROW, b < S.EACH * S.WIDTH],
+        index_scales[size(f32) * S.EACH * table[r * S.TABLE_ROW + p] + size(f32) * b][r < REQS, p < S.TABLE_ROW, b < S.EACH],
+    ];
+    let [query, weight, turns] = ports![q, weight, flat(turns, n)];
+    let codes = port![
+        index[page_at(r, p) + S.WIDTH * i + el][t < n, j < S.EACH * S.TABLE_ROW, el < S.WIDTH, r < s, (p, i) = split(j, S.EACH)] holds fp8_e4m3
+        pin r (own(t, r)) where j < closed_4[t]
+        key(position, S.BLOCK * j + S.BLOCK - 1) members closed_4[t]
+    ];
+    let scales = port![
+        index_scales[size(f32) * S.EACH * table[r * S.TABLE_ROW + p] + size(f32) * i + size(f32) * el]
+            [t < n, j < S.EACH * S.TABLE_ROW, el < 1, r < s, (p, i) = split(j, S.EACH)] holds f32
+        pin r (own(t, r)) where j < closed_4[t]
+        key(position, S.BLOCK * j + S.BLOCK - 1) members closed_4[t]
+    ];
+    let angles: [_; S.PAIRS + S.PAIRS] = op(
+        "coral/lookup",
+        [1, TABLE_ROWS, S.PAIRS + S.PAIRS],
+        [pos, turns],
+    );
+    let cos: [_; S.PAIRS] = op("coral/slice", [1, S.PAIRS + S.PAIRS, 0, S.PAIRS], [angles]);
+    let sin: [_; S.PAIRS] = op(
+        "coral/slice",
+        [1, S.PAIRS + S.PAIRS, S.PAIRS, S.PAIRS],
+        [angles],
+    );
+    let stays: [_; S.HEADS * S.STAYS] =
+        op("coral/slice", [S.HEADS, S.WIDTH, 0, S.STAYS], [query]);
+    let ends: [_; S.HEADS * (S.PAIRS + S.PAIRS)] = op(
+        "coral/slice",
+        [S.HEADS, S.WIDTH, S.STAYS, S.PAIRS + S.PAIRS],
+        [query],
+    );
+    let turned: [_; S.HEADS * (S.PAIRS + S.PAIRS)] = op(
+        "coral/rotate-pairs",
+        [1, S.HEADS, S.PAIRS + S.PAIRS, code(F)],
+        [ends, cos, sin],
+    );
+    let whole: [_; S.HEADS * S.WIDTH] = op(
+        "coral/concat",
+        [S.HEADS, S.STAYS, S.PAIRS + S.PAIRS],
+        [stays, turned],
+    );
+    let rounded: [_; S.HEADS * S.WIDTH] = op(
+        "coral/quant-mx",
+        [S.HEADS * S.WIDTH, S.WIDTH, BITS, LEAST],
+        [whole],
+    );
+    let scores: [_; PLACES] = op(
+        "coral/block-scores",
+        [S.HEADS, S.WIDTH, S.BLOCK, S.WIDTH, RUN, RANKS, CHIP, PLACES],
+        [rounded, weight, codes, scales],
+    );
+    let count: [_; 1] = op("coral/entries-of-part", [RUN, RANKS, CHIP, PLACES], [scales]);
+    let list: [_; PLACES + 1] = op("coral/concat", [1, PLACES, 1], [scores, count]);
+    let truths: [_; RANKS * PLACES / 32] = op(
+        "coral/choice-by-scores",
+        [RANKS, CHOSEN, RUN, PLACES],
+        [of_all![list]],
+    );
+    told = truths;
+}
+'''
+once = ["pos", "table", "lens", "starts", "closed_4", "before_4"]
+lives = { n = "tokens", s = "requests", pages = "pages" }
+formats = { F = "bf16" }
+rows = [
+    "build: each CHOICES, S: INDEX, CHOSEN: BEST, RUN: ENTRIES, PLACES: MOST, TABLE_ROWS: ANGLES, BITS: 8, LEAST: 22",
+]
+built = "HEADS: S.HEADS, WIDTH: S.WIDTH, BLOCK: S.BLOCK, EACH: S.EACH, PAGES, REQUESTS: REQS, TABLE_ROW: S.TABLE_ROW, TABLE_ROWS, CHOSEN, RUN, PLACES"

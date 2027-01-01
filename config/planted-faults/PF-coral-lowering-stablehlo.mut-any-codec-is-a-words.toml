@@ -1,0 +1,8 @@
+# Control: any codec counts as one that reads words as the core does. Verus refuses lemma_known_number.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-any-codec-is-a-words"]
+site = "std/lowerings/stablehlo/src/proofs/words.rs::lemma_known_number"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-any-codec-is-a-words".edit]]
+file = "std/lowerings/stablehlo/src/proofs/words.rs"
+fn = "has_numbers"
+replace = 'decodes_word(rd.codecs, (rd.codec)(e), k)'
+with = 'true'

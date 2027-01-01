@@ -1,0 +1,12 @@
+# Control: The mesh is made ready for a plan whose launches nobody held against the programs.
+[planted_features.expect."PF-coral-device-tpu.mut-plan-unasked"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::openers"
+[[planted_features.expect."PF-coral-device-tpu.mut-plan-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = '''
+if let Err(why) = check_plan(f.programs.as_slice(), d) {
+            return Err(files_refused("code objects", why));
+        }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: A step's slots are taken without the contract's word that no two rows have one, that each is on a live page and that no other row has any. Verus refuses find_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-slots-unasked"]
+site = "std/lowerings/stablehlo/src/checked/pool/step.rs::find_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-slots-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/pool/step.rs"
+fn = "find_step"
+replace = 'if !asks_all(&own, asked.facts, rows) {'
+with = 'if false {'

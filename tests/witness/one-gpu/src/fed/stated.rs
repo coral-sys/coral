@@ -1,7 +1,8 @@
 //! **What an event finds in memory and what it says it leaves there**, for this deployment. The
 //! lookup reads the output that the record's block names, so it decides by the block
 //! (`decides_by`). A fill and an upload say of their copy that both ends are one, and the upload
-//! says what the block's last two words may be (`leaves_there`). The proofs about any run of the
+//! says what the block's last two words may be; the sampler says which token it left
+//! (`leaves_there`). The proofs about any run of the
 //! example (`plans`, `rules`, `checked`, `conditions`) read these names and no more.
 #[cfg(verus_keep_ghost)]
 use {
@@ -33,6 +34,13 @@ pub open spec fn block_there(m: Mem, s: nat, k: nat) -> bool {
             && m.bytes[addr_plus(slot_addr(s), o as int)] == block_byte(k, o)
 }
 
+/// Memory `m` has record `k`'s token on the GPU.
+pub open spec fn token_there(m: Mem, k: nat) -> bool {
+    forall|o: nat|
+        o < 8 ==> (#[trigger] m.bytes.contains_key(addr_plus(slot_addr(18), o as int)))
+            && m.bytes[addr_plus(slot_addr(18), o as int)] == token_byte(k, o)
+}
+
 /// Event `j` decides by words of memory which bytes it reads: the lookup, unit 2, by the last two
 /// of the record's block.
 pub open spec fn decides(j: nat) -> bool {
@@ -42,11 +50,12 @@ pub open spec fn decides(j: nat) -> bool {
 /// **What event `j` decides by is in memory `m`**: the record's block on the GPU. No other event
 /// than the lookup decides by a word of memory.
 pub open spec fn decides_by(j: nat, m: Mem) -> bool {
-    decides(j) ==> block_there(m, 18, record_of(j))
+    decides(j) ==> block_there(m, 17, record_of(j))
 }
 
 /// **What event `j` says of the bytes it leaves is in memory `m`**: a record's block at both ends
-/// of its fill, unit 0, and of its upload, unit 1. No other event says anything.
+/// of its fill, unit 0, and of its upload, unit 1, and the token that its sampler, unit 3, stored.
+/// No other event says anything.
 pub open spec fn leaves_there(j: nat, m: Mem) -> bool {
     let k = record_of(j);
     &&& k > 0 && unit_of(j) == 0 ==> block_there(m, name_slot(k), k) && block_there(
@@ -54,7 +63,8 @@ pub open spec fn leaves_there(j: nat, m: Mem) -> bool {
         staging_of(k),
         k,
     )
-    &&& k > 0 && unit_of(j) == 1 ==> block_there(m, staging_of(k), k) && block_there(m, 18, k)
+    &&& k > 0 && unit_of(j) == 1 ==> block_there(m, staging_of(k), k) && block_there(m, 17, k)
+    &&& k > 0 && unit_of(j) == 3 ==> token_there(m, k)
 }
 
 /// Record `k`'s block is in slot `s` before event `i`, where the bytes of that slot are the
@@ -85,7 +95,7 @@ pub proof fn lemma_run_decides(j: nat)
 {
     let k = record_of(j);
     if unit_of(j) == 2 {
-        lemma_block_there(j, 18, k);
+        lemma_block_there(j, 17, k);
     }
     if k > 0 && unit_of(j) == 0 {
         lemma_block_there(j + 1, name_slot(k), k);
@@ -93,7 +103,16 @@ pub proof fn lemma_run_decides(j: nat)
     }
     if k > 0 && unit_of(j) == 1 {
         lemma_block_there(j + 1, staging_of(k), k);
-        lemma_block_there(j + 1, 18, k);
+        lemma_block_there(j + 1, 17, k);
+    }
+    if k > 0 && unit_of(j) == 3 {
+        let m = run_mem(j + 1);
+        assert forall|o: nat| o < 8 implies (#[trigger] m.bytes.contains_key(
+            addr_plus(slot_addr(18), o as int),
+        )) && m.bytes[addr_plus(slot_addr(18), o as int)] == token_byte(k, o) by {
+            lemma_slot_byte(j + 1, 18, o);
+            assert(held_byte(j + 1, 18, o) == token_byte(k, o));
+        }
     }
 }
 
@@ -111,11 +130,11 @@ proof fn lemma_decides_from(j: nat, m: Mem)
     lemma_run_decides(j);
     let at = run_mem(j);
     assert forall|o: nat| o < 48 implies (#[trigger] m.bytes.contains_key(
-        addr_plus(slot_addr(18), o as int),
-    )) && m.bytes[addr_plus(slot_addr(18), o as int)] == block_byte(record_of(j), o) by {
-        let x = addr_plus(slot_addr(18), o as int);
-        lemma_slot_byte(j, 18, o);
-        assert(at.bytes.contains_key(addr_plus(slot_addr(18), o as int)));
+        addr_plus(slot_addr(17), o as int),
+    )) && m.bytes[addr_plus(slot_addr(17), o as int)] == block_byte(record_of(j), o) by {
+        let x = addr_plus(slot_addr(17), o as int);
+        lemma_slot_byte(j, 17, o);
+        assert(at.bytes.contains_key(addr_plus(slot_addr(17), o as int)));
         assert(stores_of((j - 1) as nat).contains(x));
     }
 }
@@ -190,15 +209,15 @@ proof fn lemma_upload_ranges(j: nat, code: Seq<u8>, slot: DevRange, dst: DevRang
         part_sent(j) == seq![copy_sent(code, seq![(slot, dst)])],
         slot.len() == dst.len(),
     ensures
-        slot == range_of(staging_of(record_of(j))) && dst == range_of(18),
+        slot == range_of(staging_of(record_of(j))) && dst == range_of(17),
 {
     let (a, b) = (sent_of(j), copy_sent(code, seq![(slot, dst)]));
     assert(part_sent(j)[0] == a && part_sent(j)[0] == b);
-    assert(writes_slot(j) == Some(18nat) && copies_from(j) == staging_of(record_of(j)));
+    assert(writes_slot(j) == Some(17nat) && copies_from(j) == staging_of(record_of(j)));
     reveal(copy_sent);
     assert(a.words[0] == b.words[0] && a.words[1] == b.words[1] && a.words[2] == b.words[2]);
     lemma_is_slot(slot, staging_of(record_of(j)));
-    lemma_is_slot(dst, 18);
+    lemma_is_slot(dst, 17);
 }
 
 /// **What an upload says it leaves is there** at every memory that has the staged bytes at both
@@ -228,28 +247,28 @@ pub proof fn lemma_leaves(
         let (m0, m1) = ms;
         lemma_upload_ranges(j, code, from, to);
         lemma_range(staging_of(k));
-        lemma_range(18);
-        assert(writes_slot(j) == Some(18nat));
+        lemma_range(17);
+        assert(writes_slot(j) == Some(17nat));
         reveal(holds_at);
         assert(from.device() == from@.device() && from.base() == from@.base() && to.device()
             == to@.device() && to.base() == to@.base());
         assert forall|o: nat| o < 48 implies (#[trigger] m1.bytes.contains_key(
-            addr_plus(slot_addr(18), o as int),
-        )) && m1.bytes[addr_plus(slot_addr(18), o as int)] == block_byte(k, o) && bytes[o as int]
+            addr_plus(slot_addr(17), o as int),
+        )) && m1.bytes[addr_plus(slot_addr(17), o as int)] == block_byte(k, o) && bytes[o as int]
             == block_byte(k, o) by {
-            let x = addr_plus(slot_addr(18), o as int);
-            lemma_slot_byte(j + 1, 18, o);
+            let x = addr_plus(slot_addr(17), o as int);
+            lemma_slot_byte(j + 1, 17, o);
             lemma_run_mem(j + 1, x);
             assert(to.addrs().contains(x));
             assert(staged_of(j)->Some_0.bytes[x] == run_byte(j + 1, x));
-            assert(held_byte(j + 1, 18, o) == block_byte(k, o));
+            assert(held_byte(j + 1, 17, o) == block_byte(k, o));
             assert(x == Addr { device: to.device(), offset: to.base() + o as int });
         }
         assert forall|o: nat| o < 48 implies (#[trigger] m1.bytes.contains_key(
             addr_plus(slot_addr(staging_of(k)), o as int),
         )) && m1.bytes[addr_plus(slot_addr(staging_of(k)), o as int)] == block_byte(k, o) by {
             let y = addr_plus(slot_addr(staging_of(k)), o as int);
-            assert(m1.bytes.contains_key(addr_plus(slot_addr(18), o as int)));
+            assert(m1.bytes.contains_key(addr_plus(slot_addr(17), o as int)));
             assert(y == Addr { device: from.device(), offset: from.base() + o as int });
             assert(m0.bytes[y] == bytes[o as int]);
             assert(to.addrs().complement().contains(y));

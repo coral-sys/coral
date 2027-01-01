@@ -2,6 +2,8 @@
 //!
 //! - `attention`: the split of attention by heads, also of attention whose scores have another
 //!   divisor.
+//! - `attention_one_key`: the split of attention over one key head by its query heads, where each
+//!   part reads every key.
 //! - `attention_rows`: the split of attention by the rows of its queries, where each part reads
 //!   every key.
 //! - `by_rows`: the split of every op that makes its result row by row: `slice` and `concat` by
@@ -46,8 +48,10 @@
 //!   the result (`lemma_rows_split`); a reduction split gives each part a partial sum
 //!   (`lemma_cols_split`).
 pub mod attention;
+pub mod attention_one_key;
 pub mod attention_rows;
 pub mod by_rows;
+pub mod channel_add;
 pub mod channels;
 pub mod columns;
 pub mod cuts;

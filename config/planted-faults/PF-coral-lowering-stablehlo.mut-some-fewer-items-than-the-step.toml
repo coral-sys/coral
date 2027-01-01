@@ -1,0 +1,8 @@
+# Control: a step may have more items than such a node is said to have. Verus refuses check_some_head.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-fewer-items-than-the-step"]
+site = "std/lowerings/stablehlo/src/checked/for_some/node.rs::check_some_head"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-some-fewer-items-than-the-step".edit]]
+file = "std/lowerings/stablehlo/src/checked/for_some/node.rs"
+fn = "check_some_head"
+replace = 'if most > n.items {'
+with = 'if most > n.items && n.items > n.long {'

@@ -1,0 +1,8 @@
+# Control: a port named from the start of a token's window may count its members from the request's first position on (expected refusal: check_before_record_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-window-not-taken-away"]
+site = "plan/units/src/key_forms.rs::check_before_record_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-window-not-taken-away".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_before_record_key"
+replace = '''if find_block_size(index) != Some(block) {'''
+with = '''if find_block_size(index) != Some(block) && !from_token_word_x(index) {'''

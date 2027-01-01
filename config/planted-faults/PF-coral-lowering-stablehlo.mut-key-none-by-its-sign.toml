@@ -1,0 +1,8 @@
+# Control: with the flag only bits of no number whose sign is 0 have the largest key; one with the sign goes last, as without the flag. Verus refuses none_comes_first.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-key-none-by-its-sign"]
+site = "std/lowerings/stablehlo/src/proofs/cases/key_flag.rs::none_comes_first"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-key-none-by-its-sign".edit]]
+file = "std/lowerings/stablehlo/src/builder/rank.rs"
+fn = "key_of"
+replace = 'if none_first && is_none_of(n)'
+with = 'if none_first && is_none_of(n) && n < 0x8000_0000'

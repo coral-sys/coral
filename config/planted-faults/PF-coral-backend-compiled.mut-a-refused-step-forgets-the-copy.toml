@@ -1,0 +1,12 @@
+# Control: An array that a refused step gives back no longer names the copy that brings it.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-refused-step-forgets-the-copy"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::give_back"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-refused-step-forgets-the-copy".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "give_back"
+replace = '''
+            self.swap(value, Contents::Device { array, arrival })?;
+'''
+with = '''
+            self.swap(value, Contents::Device { array, arrival: Arrival::Made })?;
+'''

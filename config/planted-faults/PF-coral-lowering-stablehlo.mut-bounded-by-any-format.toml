@@ -1,0 +1,10 @@
+# Control: a port whose format gives its bytes no bounds is taken for one of bytes as they are. Verus refuses check_bounded.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounded-by-any-format"]
+site = "std/lowerings/stablehlo/src/checked/ports/bounded.rs::check_bounded"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounded-by-any-format".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/bounded.rs"
+fn = "check_bounded"
+replace = '''
+return Err("numbers of another format than the port's");
+'''
+with = 'return Ok(());'

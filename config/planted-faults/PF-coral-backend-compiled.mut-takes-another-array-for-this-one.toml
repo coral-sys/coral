@@ -1,0 +1,14 @@
+# Control: A range that has one whole array is said to have the one that was asked for.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-another-array-for-this-one"]
+site = "std/backends/compiled/src/seam/memory.rs::RangeContents::is_whole"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-another-array-for-this-one".edit]]
+file = "std/backends/compiled/src/seam/memory.rs"
+fn = "is_whole"
+replace = '''
+                }
+                own.0 == id.0
+'''
+with = '''
+                }
+                true
+'''

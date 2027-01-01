@@ -109,6 +109,7 @@ fn value_spared(e: &EventData, v: &ViewData, t: &TargetData) -> bool {
     check_event_spares_places(
         &frame(),
         e,
+        false,
         &refs_of(&e.int_pre),
         &places,
         &SharedAnswers::new(),
@@ -121,6 +122,7 @@ fn fact_spared(e: &EventData, x: &AssertData) -> bool {
     check_event_spares_places(
         &frame(),
         e,
+        false,
         &refs_of(&e.int_pre),
         &places,
         &SharedAnswers::new(),
@@ -247,7 +249,15 @@ fn a_write_that_nothing_keeps_in_its_buffer_is_refused() {
         let e = stores(w.clone(), own);
         let mut pre = refs_of(&e.int_pre);
         pre.extend(&readers);
-        check_event_spares_places(&frame(), &e, &pre, &places, &SharedAnswers::new(), &mut 0)
+        check_event_spares_places(
+            &frame(),
+            &e,
+            false,
+            &pre,
+            &places,
+            &SharedAnswers::new(),
+            &mut 0,
+        )
     };
     assert!(ask(bound(15).to_vec(), vec![]));
     assert!(

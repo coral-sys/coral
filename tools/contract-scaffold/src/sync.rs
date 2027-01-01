@@ -19,6 +19,10 @@ pub const COMMAND: &str = "cargo run -p coral-contract-scaffold -- sync";
 
 /// Where the MI210's crate is, from `coral/std/`.
 const MI210: &str = "kernels/mi210";
+
+/// Where the crate of the mesh of TPU chips is, from `coral/std/`. Of its files the list of every
+/// contract alone is made here: its programs are no builds of a manifest.
+const TPU: &str = "kernels/tpu";
 /// Where the H100's crate is, with its kernels and its list of builds.
 const H100_CRATE: &str = "kernels/h100";
 /// Where the tables of its builds and the lists of its library products are, a crate below those of
@@ -847,17 +851,18 @@ fn text_row(old: &str, card: &str, own: &str, w: &written::Written) -> String {
     format!("    ({card:?}, {name:?}, {own}::{path}::declared, {count}, {digest:?}),\n")
 }
 
-/// **The list of every contract of both cards, and of the simulated device, with the function that
+/// **The list of every contract of each card, and of the simulated device, with the function that
 /// gives its rows** ([`TEXTS`]): card, name, `declared`, how many rows its text has, and the digest
 /// of all that it says. `h100s` are the crates of the H100's contracts.
 fn texts(std: &Path, h100s: &[String]) -> Result<String, String> {
     let mut rows = String::new();
     // None in a tree that has no list yet: then no contract has a digest.
     let old = fs::read_to_string(std.join(TEXTS)).unwrap_or_default();
-    let mi210 = [MI210.to_string()];
+    let (mi210, tpu) = ([MI210.to_string()], [TPU.to_string()]);
     for (card, own, crates) in [
         ("H100", "coral_kernel_h100::contracts", h100s),
         ("MI210", "coral_kernel_mi210::contracts", &mi210[..]),
+        ("TPU", "coral_kernel_tpu::contracts", &tpu[..]),
     ] {
         for of in crates {
             let dir = std.join(of).join("src/contracts");
@@ -880,7 +885,7 @@ fn texts(std: &Path, h100s: &[String]) -> Result<String, String> {
         );
     }
     Ok(format!(
-        "//! {}\nuse super::Text;\n\n/// Every contract of both cards and of the simulated device, with the number of rows that its text has and the digest of all that it says, which `contract-judge pin` writes.\n#[rustfmt::skip]\npub const ALL: &[Text] = &[\n{rows}];\n",
+        "//! {}\nuse super::Text;\n\n/// Every contract of each card and of the simulated device, with the number of rows that its text has and the digest of all that it says, which `contract-judge pin` writes.\n#[rustfmt::skip]\npub const ALL: &[Text] = &[\n{rows}];\n",
         HEAD.replace("the files beside it", "the contracts' sources")
     ))
 }

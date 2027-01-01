@@ -1,0 +1,8 @@
+# Control: the store may have integers of another width than the bits of its numbers. Verus refuses check_carry.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-in-other-integers"]
+site = "std/lowerings/stablehlo/src/checked/carried.rs::check_carry"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-in-other-integers".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried.rs"
+fn = "check_carry"
+replace = 'if !same {'
+with = 'if false {'

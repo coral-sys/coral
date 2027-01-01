@@ -1,0 +1,8 @@
+# Control: What the facts of a plan speak of is marked for no plan.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-from-no-plan"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_from"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-from-no-plan".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_from"
+replace = 'if spoken[b] && same_buffer_x(d, of, q, b as u64) {'
+with = 'if false && spoken[b] && same_buffer_x(d, of, q, b as u64) {'

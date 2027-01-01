@@ -197,9 +197,7 @@ impl SeenHere {
     {
     }
 
-    /// `since` still holds after a change of the run that links no step. `Lineage::learn` and
-    /// `Lineage::outputs_read` do not say that they free no old step, so a caller of either has to
-    /// show it.
+    /// `since` still holds after a change of the run that links no step and writes no line.
     pub proof fn lemma_run_same(self, old: Lineage, new: Lineage, pages: RequestSlotPages)
         requires
             self.since(old, pages) && new.name() == old.name() && new.schema() == old.schema()
@@ -210,6 +208,20 @@ impl SeenHere {
             self.since(new, pages),
     {
         Lineage::lemma_went_on_same(self.seen().lineage, old, new);
+        self.lemma_freed_since(old, new, pages);
+    }
+
+    /// `since` still holds after the run went on: a step learned its token (`Lineage::learn`), or
+    /// outputs were read (`Lineage::lemma_went_on_read`).
+    pub proof fn lemma_run_on(self, old: Lineage, new: Lineage, pages: RequestSlotPages)
+        requires
+            self.since(old, pages) && new.is_later_lineage_of(old) && new.no_old_step_unclaimed(
+                old,
+            ),
+        ensures
+            self.since(new, pages),
+    {
+        Lineage::lemma_went_on_twice(self.seen().lineage, old, new);
         self.lemma_freed_since(old, new, pages);
     }
 

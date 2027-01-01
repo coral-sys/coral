@@ -1,0 +1,9 @@
+# Control: a port may read another length of a row than the output stores, as the scales by the length of the codes. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-scales-with-the-codes-length"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_step"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-scales-with-the-codes-length".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "goes_on"
+replace = ''' && piece_of(out.view).row
+        == x.row_bytes'''
+with = ''''''

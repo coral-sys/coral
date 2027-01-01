@@ -1,0 +1,8 @@
+# Control: Signed whole numbers are taken where the contract has f32.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-whole-words-for-floats"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-whole-words-for-floats".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = 'same_text(id, "coral/i32")'
+with = 'same_text(id, "coral/i32") || same_text(id, "coral/f32")'

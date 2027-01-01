@@ -27,6 +27,7 @@ use coral_spec::optimization::preservation::*;
 use coral_spec::model::graph::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::optimization::rewrite::*;
+use crate::places::*;
 use crate::derive_laws::*;
 use crate::derive_slices::*;
 use crate::derived::*;
@@ -1046,7 +1047,7 @@ pub(crate) fn whole_expansion(
     st: &[NodeFractions],
     b: usize,
     law_index: Option<usize>,
-) -> (r: Result<BuiltExpansion, GraphRefusal>)
+) -> (r: Result<WholeExpansion, GraphRefusal>)
     requires
         b < cert@.len() ==> (cert@[b as int] matches RewriteData::ProvedLaw { law, .. }
             ==> law_found(g1.laws@, law, b as u64, g1.laws@.len(), law_index)),
@@ -1080,22 +1081,24 @@ pub(crate) fn whole_expansion(
     } else {
         base_expansion(g1, cert, b)
     };
-    let (mut expansion, mut ln, n1) = match own {
+    let (own, own_lens, n1) = match own {
         Ok(p) => p,
         Err(e) => {
             return Err(e);
         },
     };
     proof {
-        lemma_expansion_lens(g, c, b as nat, expansion@, ln@, 0, expansion@.len() as nat);
+        lemma_expansion_lens(g, c, b as nat, own@, own_lens@, 0, own@.len() as nat);
     }
+    let full = own_len(g1, b);
+    let (expansion, ln) = (Places::of(own, None), Places::of(own_lens, full));
     let ghost (expansion0, ln0) = (expansion@, ln@);
-    match append_slices(g1, cert, st, b, &mut expansion, &mut ln) {
-        Ok(()) => {},
+    let (expansion, ln) = match append_slices(g1, cert, st, b, expansion, ln) {
+        Ok(both) => both,
         Err(e) => {
             return Err(e);
         },
-    }
+    };
     proof {
         lemma_expansion_join(g, c, b as nat, (expansion0, ln0), expansion@, ln@);
     }

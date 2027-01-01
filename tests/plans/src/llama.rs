@@ -135,6 +135,7 @@ pub fn pool(m: &Model, page_rows: u64, gpus: u64) -> Pool {
     });
     Pool {
         regions: regions.collect(),
+        once: false,
     }
 }
 

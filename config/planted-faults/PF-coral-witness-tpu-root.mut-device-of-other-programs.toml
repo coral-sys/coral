@@ -1,0 +1,8 @@
+# Control: a session's devices may go by other programs than the mesh was opened with. Then the texts that the start read are not those of the programs that run, and Verus refuses lemma_texts_of_now.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-device-of-other-programs"]
+site = "tests/witness/tpu-root/src/texts.rs::lemma_texts_of_now"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-device-of-other-programs".edit]]
+file = "runtime/execution/src/session/path/open/ended.rs"
+fn = "same_devices"
+replace = '&& v1.programs == v0.programs'
+with = ''

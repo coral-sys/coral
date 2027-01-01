@@ -17,6 +17,7 @@ kind = "unread_mod"
 level = "deny"
 tests = true
 includes = [
+  "tests/emitter-as-listed/src/lib.rs",  # the lowering's own sources with one line changed, which its build script writes to OUT_DIR
   "tests/planted-texts/src/lib.rs",  # copies of the contracts' texts, each with a fault, which its build script writes to OUT_DIR
   "server/command/src/unverified.rs",  # the premise ledger, data its build script writes to OUT_DIR
 ]

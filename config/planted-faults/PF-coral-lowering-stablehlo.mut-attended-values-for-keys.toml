@@ -1,0 +1,8 @@
+# Control: The check holds the values that the store was given against the contract's keys. Verus refuses check_reading.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-values-for-keys"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_reading"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-values-for-keys".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_reading"
+replace = 'check_half(x, b, (&s, 0), *keys, z.rows)?'
+with = 'check_half(x, b, (&s, 0), *values, z.rows)?'

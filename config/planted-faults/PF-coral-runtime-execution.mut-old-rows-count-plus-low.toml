@@ -1,0 +1,9 @@
+# Control: behind a window the stored positions of a request may end by a sum with the first position that a batch token
+# reads added, not taken away; check_cut_over must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-old-rows-count-plus-low"]
+site = "runtime/execution/src/session/names/words.rs::check_cut_over"
+[[planted_features.expect."PF-coral-runtime-execution.mut-old-rows-count-plus-low".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_cut_over"
+replace = 'c.words.push((-1, first));'
+with = 'c.words.push((1, first));'

@@ -27,7 +27,7 @@ use vstd::prelude::*;
 verus! {
 
 /// **A call of the engine or of its policy**: each `EngineHandle` call keeps the session
-/// (`same_except_copies`) and its steps (`same_run`).
+/// (`same_except_copies`) and its steps as they were given (`given_same`).
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn engine_only<
     'a,
@@ -39,12 +39,20 @@ pub(in crate::execution_state) open spec fn engine_only<
     K: HostKernel<B>,
     W,
 >(t: SessionTransition<'a, P, L, R, F, B, K, W>) -> bool {
-    &&& t.new.only_engine(&t.old) && t.new.handle.inv() && t.new.policy.inv(t.new.handle.name())
+    &&& t.new.only_engine_or_read(&t.old) && t.new.handle.inv() && t.new.policy.inv(
+        t.new.handle.name(),
+    )
     &&& call_fills_match(
         t.old.copied(),
         t.old.copying,
         t.old.policy,
         t.new.policy,
+    )
+    // A step may have learned its token, if that was read.
+    &&& learned_right(
+        t.new.handle.steps(),
+        t.w,
+        t.old.links(),
     )
     // The end of a copy may have been told: that one was collected.
     &&& holds_preserved_until_seen(

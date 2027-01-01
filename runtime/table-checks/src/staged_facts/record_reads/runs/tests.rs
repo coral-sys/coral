@@ -195,7 +195,7 @@ fn walk(parts: &[InboxPart], spans: Vec<Filled>) -> InboxReadWalk<'_> {
         same,
         loose: vec![],
         groups: vec![],
-        lens_before: vec![],
+        numbers: vec![],
         unfilled: vec![],
     }
 }

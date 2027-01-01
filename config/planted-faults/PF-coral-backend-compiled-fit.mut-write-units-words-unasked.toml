@@ -1,0 +1,8 @@
+# Control: The same of the words that a read view has among its stores.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-write-units-words-unasked"]
+site = "std/backends/compiled-fit/src/reads.rs::check_read_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-write-units-words-unasked".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_read_held"
+replace = '|| !check_offsets_held(f, ps, &v.write_units, &v.bounds, &one.ds, steps) {'
+with = '{'

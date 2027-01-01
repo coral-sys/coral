@@ -14,6 +14,7 @@ use coral_server_startup::{LoadedSession, NoSession};
 pub(crate) fn open_and_start<const UNTESTED_DRIVER: bool>(
     config: OpenConfig,
     session: SessionConfig,
+    _: Option<u64>,
     on_opened: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     let opened = match UNTESTED_DRIVER {

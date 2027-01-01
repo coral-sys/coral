@@ -1,0 +1,8 @@
+# Control: A value is made of one that is not made yet.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-value-of-a-later-one"]
+site = "std/backends/compiled-fit/src/chips.rs::is_reading_before"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-value-of-a-later-one".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_reading_before"
+replace = 'OperandData::Body(b) => *b < n as u64,'
+with = 'OperandData::Body(_) => true,'

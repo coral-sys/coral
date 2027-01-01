@@ -1,0 +1,12 @@
+# Control: the kernel gets the forget gate for the write gate. Verus refuses step_by_kernel.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-gates-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/recurrent/called.rs::step_by_kernel"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-gates-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/recurrent/called.rs"
+fn = "step_by_kernel"
+replace = '''x.write,
+        x.forget,
+        x.kept,'''
+with = '''x.forget,
+        x.write,
+        x.kept,'''

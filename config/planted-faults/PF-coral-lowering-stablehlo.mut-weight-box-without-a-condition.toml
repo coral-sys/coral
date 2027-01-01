@@ -1,0 +1,8 @@
+# Control: one of the six equations of a weight's view may be missing. Verus refuses are_ties.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-box-without-a-condition"]
+site = "std/lowerings/stablehlo/src/checked/ports/blocks.rs::are_ties"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-box-without-a-condition".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/blocks.rs"
+fn = "are_ties"
+replace = ' && at[5] < 6;'
+with = ';'

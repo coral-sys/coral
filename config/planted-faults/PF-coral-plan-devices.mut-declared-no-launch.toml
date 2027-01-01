@@ -5,8 +5,8 @@ site = "plan/devices/src/declared.rs::check_on_target"
 file = "plan/devices/src/declared.rs"
 fn = "check_on_target"
 replace = '''
-    check_has_launch(k) && check_launches_on_backend(&d.devices, k, t)
+    check_has_launch(k) && check_launches_on_backend(ds, k, t)
 '''
 with = '''
-    check_launches_on_backend(&d.devices, k, t)
+    check_launches_on_backend(ds, k, t)
 '''

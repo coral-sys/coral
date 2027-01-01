@@ -1,0 +1,9 @@
+# Control: the words stand part by part, and not by page. Verus refuses what the words of all rows
+# are.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-words-by-part"]
+site = "std/lowerings/stablehlo/src/emit/chosen.rs::laid_by_page"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-words-by-part".edit]]
+file = "std/lowerings/stablehlo/src/emit/chosen.rs"
+fn = "laid_by_page"
+replace = 'let words = b.transpose(words, &[0, 2, 1])?;'
+with = ''

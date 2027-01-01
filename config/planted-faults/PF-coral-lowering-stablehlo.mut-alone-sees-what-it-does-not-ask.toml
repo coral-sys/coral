@@ -1,0 +1,9 @@
+# Control: a row that does not count sees its places all the same. Verus refuses which places are
+# seen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-sees-what-it-does-not-ask"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::places_seen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-sees-what-it-does-not-ask".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "places_seen"
+replace = 'b.select(asks, there, no)?'
+with = 'b.select(asks, there, there)?'

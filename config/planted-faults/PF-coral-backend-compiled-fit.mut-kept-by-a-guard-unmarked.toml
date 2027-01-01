@@ -1,0 +1,8 @@
+# Control: A table that says whether a stored value holds is not marked as kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-guard-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_view"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-guard-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_view"
+replace = 'mark_all_words(&v.guards, marks);'
+with = ''

@@ -1,0 +1,8 @@
+# Control: Any two buffers count as beginning at one byte.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-buffers-without-a-distance"]
+site = "std/backends/compiled-fit/src/apart.rs::find_distance"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-buffers-without-a-distance".edit]]
+file = "std/backends/compiled-fit/src/apart.rs"
+fn = "find_distance"
+replace = 'if a == b {'
+with = 'if true {'

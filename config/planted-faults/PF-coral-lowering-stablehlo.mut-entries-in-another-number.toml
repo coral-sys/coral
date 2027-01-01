@@ -1,0 +1,8 @@
+# Control: The pool is read in another shape than the store left it in, and the two need not have as many numbers. Verus refuses check_far.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-in-another-number"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::check_far"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-in-another-number".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "check_far"
+replace = '!are_as_many(x, n.coded, &one.note) || '
+with = ''

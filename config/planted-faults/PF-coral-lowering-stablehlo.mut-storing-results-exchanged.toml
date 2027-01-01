@@ -1,0 +1,8 @@
+# Control: The note of a storing call names the pool as its rows, and the rows as its pool. Verus refuses store_and_attend.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-results-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/pages/storing.rs::store_and_attend"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-results-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages/storing.rs"
+fn = "store_and_attend"
+replace = 'let (value, left) = store_and_attend_by('
+with = 'let (left, value) = store_and_attend_by('

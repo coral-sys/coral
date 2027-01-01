@@ -7,8 +7,8 @@ fn = "check_port"
 replace = '''
 if p >= said.0.inputs.len() || check_before_own(&said.0.inputs[p].members) != check_before_own(
         &k.inputs[p].members,
-    ) {
+    ) || find_member_block(
 '''
 with = '''
-if p >= said.0.inputs.len() {
+if p >= said.0.inputs.len() || find_member_block(
 '''

@@ -165,12 +165,16 @@ pub(in crate::lineage) proof fn lemma_stages_value(
         assert forall|s: StepId| #[trigger] step_graph_feed_parent(d2, l, s) is Some implies line(
             t2.steps,
             s,
-        ).fed && line(t2.steps, s).token is Some by {
+        ).fed && line(t2.steps, s).token is Some && fed_from_own_step(d2, g, t2, s) by {
             let f = g.rule.feed->0;
             assert(l.feed == Some(edge(g, f.at as int)));
             assert(g.edges@[f.at as int].id != g.load_edge);
             lemma_value_parent(d, g, k, s, edge(g, f.at as int));
             assert(step_graph_feed_parent(d, l, s) is Some);
+            assert(fed_from_own_step(d, g, t, s));
+            lemma_value_parent(d, g, k, s, l.input_edge);
+            let p = step_graph_feed_parent(d, l, s)->0;
+            assert(t2.steps[p.0 as int] == t.steps[p.0 as int]);
         }
     }
     assert forall|l: LinksV| #[trigger] links_of(g, l) implies steps_follow(d2, l) by {

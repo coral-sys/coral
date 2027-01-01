@@ -93,7 +93,8 @@ pub const CONFIG: BootConfig = BootConfig {
 
 const fn on(gpus: usize) -> WorldConfig {
     WorldConfig {
-        gpus,
+        devices: gpus,
+        ranks: gpus,
         max_pages: Some(PAGES / gpus as u64),
         page_rows: PAGE_ROWS,
         max_in_flight_batches: 1,

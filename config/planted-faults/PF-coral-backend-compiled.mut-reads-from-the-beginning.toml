@@ -1,0 +1,12 @@
+# Control: A read-back of a part gives the first bytes of the array.
+[planted_features.expect."PF-coral-backend-compiled.mut-reads-from-the-beginning"]
+site = "std/backends/compiled/src/seam/memory/copies.rs::PartAsked::bytes"
+[[planted_features.expect."PF-coral-backend-compiled.mut-reads-from-the-beginning".edit]]
+file = "std/backends/compiled/src/seam/memory/copies.rs"
+fn = "bytes"
+replace = '''
+        let own = all.split_off(self.from);
+'''
+with = '''
+        let own = all;
+'''

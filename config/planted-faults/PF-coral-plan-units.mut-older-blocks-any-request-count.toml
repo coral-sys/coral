@@ -1,0 +1,8 @@
+# Control: a read of older blocks may count its requests by any parameter, and a row of the tables past the last request would name one.
+[planted_features.expect."PF-coral-plan-units.mut-older-blocks-any-request-count"]
+site = "plan/units/src/own_pages.rs::check_older_blocks"
+[[planted_features.expect."PF-coral-plan-units.mut-older-blocks-any-request-count".edit]]
+file = "plan/units/src/own_pages.rs"
+fn = "check_older_blocks"
+replace = 'requests != s || '
+with = ''

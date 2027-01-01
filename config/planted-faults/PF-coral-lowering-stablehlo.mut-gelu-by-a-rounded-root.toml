@@ -1,0 +1,8 @@
+# Control: The GELU multiplies by the fraction of the sixteen digits, not by 2 sqrt(2 / pi). Verus refuses gelu.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-gelu-by-a-rounded-root"]
+site = "std/lowerings/stablehlo/src/emit/dense/gelu.rs::gelu"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-gelu-by-a-rounded-root".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/gelu.rs"
+fn = "gelu"
+replace = 'b.constant(Number::TwiceRootOfTwoOverPi, element, &shape)?'
+with = 'b.constant(Number::Ratio(1_595_769_121_605_731, 1_000_000_000_000_000), element, &shape)?'

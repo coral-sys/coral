@@ -79,7 +79,7 @@ fn walk(spans: Vec<Filled>, parts: &[InboxPart]) -> InboxReadWalk<'_> {
         same: vec![(INBOX, 0)],
         loose: vec![],
         groups: vec![],
-        lens_before: vec![],
+        numbers: vec![],
         unfilled: vec![],
     }
 }
@@ -229,7 +229,7 @@ fn a_stores_filled_bytes_are_those_that_its_writer_writes() {
                 leaves_plan: vec![],
                 windows_plan: vec![],
                 groups_plan: vec![],
-                lens_before_plan: vec![],
+                numbers_plan: vec![],
                 consts_plan: vec![],
             };
             let mut written = vec![false; end];

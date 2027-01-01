@@ -105,9 +105,13 @@ pub proof fn lemma_delivered_entries_of_batched_requests<
     reveal(deliver_completed_tokens_ensures);
     reveal(requests_after_delivery);
     reveal(steps_let_go);
-    let run = choose|run: Seq<ExecutionState<'a, P, L, R, F, B, K, W>>| #[trigger]
-        requests_after_delivery(run, s, t) && run[0] == a && steps_let_go(run.last(), b);
     let js = s.ghost_slot_table().returned_requests();
+    let run = choose|run: Seq<ExecutionState<'a, P, L, R, F, B, K, W>>| #[trigger]
+        requests_after_delivery(run, s, t) && tokens_learned(a, run[0], js) && steps_let_go(
+            run.last(),
+            b,
+        );
+    lemma_tokens_learned(a, run[0], js);
     lemma_batched_requests_give(run, js, t.ghost_slot_table().returned_requests(), js.len() as int);
 }
 
@@ -188,9 +192,13 @@ pub proof fn lemma_delivered_batched_requests_have_ends<
     reveal(deliver_completed_tokens_ensures);
     reveal(requests_after_delivery);
     reveal(steps_let_go);
-    let run = choose|run: Seq<ExecutionState<'a, P, L, R, F, B, K, W>>| #[trigger]
-        requests_after_delivery(run, s, t) && run[0] == a && steps_let_go(run.last(), b);
     let js = s.ghost_slot_table().returned_requests();
+    let run = choose|run: Seq<ExecutionState<'a, P, L, R, F, B, K, W>>| #[trigger]
+        requests_after_delivery(run, s, t) && tokens_learned(a, run[0], js) && steps_let_go(
+            run.last(),
+            b,
+        );
+    lemma_tokens_learned(a, run[0], js);
     assert(run.last().live(q) == b.live(q));
     lemma_rows_end(run, js, t.ghost_slot_table().returned_requests(), js.len() as int, q);
 }

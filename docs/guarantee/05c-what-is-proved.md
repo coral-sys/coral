@@ -86,7 +86,10 @@ and nothing more. A relation fits if:
 - it accepts every exact result;
 - where the host itself computes an operator, it accepts what the library's relation accepts;
 - at a choice with no single exact result, such as which experts a batch token takes, it accepts nothing that
-  the library's relation refuses.
+  the library's relation refuses;
+- where a step takes a token on the device, what it accepts for that token it accepts too for the same token
+  from the host, since the claim reads the run as if the host had fed it (`join_right`, `core/spec/src/serving/seen.rs`).
+  This asks nothing of a server whose decode rule takes no token on the device, as no target on a GPU does today.
 
 Which operators the host computed can grow as a session goes on. A relation that keeps to the second
 condition wherever a plan gives an operator to the host keeps to it at every moment of the session.
@@ -145,7 +148,7 @@ fits too. Four more of the relations that fit:
 - *The run's own, row by row.* As the run's own, and the call that computed the number could have given it from every memory that has the same
   bytes where this item reads and other finite numbers in the other items, at the same lengths, page tables and addresses, the items among them that an earlier
   call left past the last live one, or gives
-  nothing for this item from that memory (`item_isolation_accepts`, `core/spec/src/execution/item_isolation.rs`). It fits with no condition, so the claim holds by it. A number that a kernel took from a
+  nothing for this item from that memory (`item_isolation_accepts`, `core/spec/src/execution/item_isolation.rs`). It fits with no condition, so the claim holds by it; for a server that feeds tokens on the GPU it asks that the served relation holds every exact result and takes a token alike from either side (`library_joins_tokens`). A number that a kernel took from a
   neighbour's item is a miss, unless it is the exact one or the kernel fails for this item wherever the neighbour holds another number
   (`witness_whether_it_fails_is_left_open`).
   If each tested kernel keeps the items apart (`kernel_items_isolated`, `kernel_results_allowed`: item isolation, [section 5.2](50-trust.md)), then under the

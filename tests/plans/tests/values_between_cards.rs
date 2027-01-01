@@ -85,7 +85,7 @@ fn ports(c: &ContractData, of: &OperandData) -> Set {
                 continue;
             }
             OperandData::Body(n) => *n,
-            OperandData::Carry { init, body, .. } => {
+            OperandData::Carry { init, body, .. } | OperandData::Extended { init, body, .. } => {
                 out.insert(*init);
                 *body
             }

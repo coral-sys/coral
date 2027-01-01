@@ -1,0 +1,8 @@
+# Control: No unit of a plan is held against the other plan.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-units-of-two-plans-unnoted"]
+site = "std/backends/compiled-fit/src/two_plans.rs::note_plan"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-units-of-two-plans-unnoted".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "note_plan"
+replace = 'if !note_arrays((f, g), common, l, ps[i], notes, &mut steps) {'
+with = 'if false && !note_arrays((f, g), common, l, ps[i], notes, &mut steps) {'

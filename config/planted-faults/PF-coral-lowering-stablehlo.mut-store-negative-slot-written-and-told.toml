@@ -1,0 +1,18 @@
+# Control: The same, and what is said of the calls tells it too: that a place is the slot has to refuse it. Verus refuses lemma_place. The last edit says which place the calls then give, so that the solver sees the contradiction at once: without it it reaches its limit, which is no refusal.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-negative-slot-written-and-told"]
+site = "std/lowerings/stablehlo/src/proofs/store.rs::lemma_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-negative-slot-written-and-told".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'b.constant(Number::Int(-1), b.element(slots), &[rows])?'
+with = 'b.constant(Number::Int(0), b.element(slots), &[rows])?'
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-negative-slot-written-and-told".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "places_of"
+replace = 'Number::Int(-1i64)'
+with = 'Number::Int(0i64)'
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-negative-slot-written-and-told".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "lemma_place"
+replace = 'assert(index_at(slots(w), c, r) == HloNum::Int(n));'
+with = 'assert(index_at(slots(w), c, r) == HloNum::Int(n)); assert(index_at(places_of(slots, e, rows)(w), c, r) == HloNum::Int(if n < 0 { 0 } else { n }));'

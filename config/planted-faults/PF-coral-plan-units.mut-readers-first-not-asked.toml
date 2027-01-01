@@ -1,0 +1,8 @@
+# Control: the first operand that reads a port is not held against the port's key. check_read_with must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-readers-first-not-asked"]
+site = "plan/units/src/key_reads.rs::check_read_with"
+[[planted_features.expect."PF-coral-plan-units.mut-readers-first-not-asked".edit]]
+file = "plan/units/src/key_reads.rs"
+fn = "check_read_with"
+replace = 'let mut i: usize = 0;'
+with = 'let mut i: usize = if readers.len() > 0 { 1 } else { 0 };'

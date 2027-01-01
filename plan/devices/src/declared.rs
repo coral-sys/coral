@@ -16,7 +16,7 @@
 //!
 //! **What this check does not ask**: whether the buffer that stands for a role holds what the role
 //! wants. That is asked of each unit by the checks of its binding and of its facts.
-use crate::contract_bytes::placed::{check_contract_placed, OriginData};
+use crate::contract_bytes::placed::{check_contract_placed, JoinOrigin, OriginData, UnitPart};
 #[cfg(verus_keep_ghost)]
 use crate::contract_bytes::placed::placed;
 #[cfg(verus_keep_ghost)]
@@ -29,7 +29,15 @@ use coral_plan_ir::ids::*;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::each_part::all_answered;
 use coral_plan_ir::each_part::{CheckExecutor, PerPartCheck};
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, KernelDeclarations, NamesKernels};
+use coral_plan_ir::plugin::kernels::{
+    DeclaredKernel, DeclaredOp, KernelDeclarations, NamesKernels, PartAsked,
+};
+#[cfg(verus_keep_ghost)]
+use coral_plan_analysis::bytes_apart::bufs_apart;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::memory::{BufferId, Linear};
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::event_touches;
 use coral_graph_ir::plugin::text::same_text;
 use coral_plan_ir::refusal::*;
 #[cfg(verus_keep_ghost)]
@@ -38,18 +46,51 @@ use coral_spec::execution::plan_verifier::{contract_of, is_host, unit_host_built
 use coral_spec::execution::kernel_contract::ContractId;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::{contracts_declared, launches_off_host};
+#[cfg(verus_keep_ghost)]
+use goes_on_joined::{lemma_operands_true, operands_true};
+use join_frames::*;
+use joining_end::check_joined;
 use kept::KeptAnswers;
 use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`
 
+mod buffer_lists;
 mod columns;
 mod fits;
+mod goes_on;
+mod goes_on_asked;
+mod goes_on_blocks;
+mod goes_on_check;
+mod goes_on_counts;
+mod goes_on_data;
+mod goes_on_forms;
+mod goes_on_joined;
+mod goes_on_laid;
+mod goes_on_read;
+mod goes_on_slots;
+mod goes_on_step;
+mod goes_on_store;
+mod goes_on_terms;
+mod goes_on_true;
+mod goes_on_words;
+mod join_frames;
+mod join_refusals;
+mod joined;
+mod joining;
+mod joining_end;
+mod joining_next;
+mod joining_words;
 mod kept;
 mod lengths;
+mod pieces;
 mod read;
+mod rows_of_pages;
 mod shown;
 mod words;
 pub use fits::*;
+pub use join_refusals::*;
+#[cfg(verus_keep_ghost)]
+use joined::*;
 pub use lengths::*;
 pub use read::*;
 pub use shown::*;
@@ -131,17 +172,36 @@ pub closed spec fn answers<K: KernelDeclarations>(o: OriginData, x: DeclaredKern
 }
 
 /// Contract `k` has a launch, and each launch of it runs on a device of the target of `K`.
-pub closed spec fn on_target<K: KernelDeclarations>(d: DeploymentData, k: ContractData) -> bool {
+pub closed spec fn on_target<K: KernelDeclarations>(ds: Seq<DeviceData>, k: ContractData) -> bool {
     &&& exists|e: int| 0 <= e < k.events@.len() && (#[trigger] k.events@[e]).launches@.len() > 0
-    &&& exists|t: Seq<char>| #[trigger] K::is_target(t) && launches_on_backend(d.devices@, k, t)
+    &&& exists|t: Seq<char>| #[trigger] K::is_target(t) && launches_on_backend(ds, k, t)
 }
 
-/// **Contract `k`, as plan `p` runs it, is the declared kernel `x`, put where `o` says**: the whole
-/// contract (`placed`), with the operators and formats that are declared, each parameter within its
-/// legal range, each buffer at a byte that it may begin at, whole inside the plan's, on the card of
-/// its rank and without a byte of another, by lengths past which the declaration itself reads and
-/// writes nothing, on the target, and the ranks of a collective as declared. Of the declaration
-/// itself: each cell that it masks is read, and no input shows its items more rows than are read.
+/// **Contract `k`, run on `ds` with the operators and formats of `policy` and the buffers of `f`,
+/// is the declared kernel `x`, put where `o` says**: the whole contract (`placed`), with the
+/// operators and formats that are declared, each parameter within its legal range, each buffer at a
+/// byte that it may begin at, whole inside the plan's, on the card of its rank and without a byte
+/// of another, by lengths past which the declaration itself reads and writes nothing, on the
+/// target, and the ranks of a collective as declared. Of the declaration itself: each cell that it
+/// masks is read, and no input shows its items more rows than are read.
+pub closed spec fn instance_in<K: KernelDeclarations>(
+    at: (Seq<DeviceData>, PolicyData),
+    f: FrameData,
+    k: ContractData,
+    o: OriginData,
+    x: DeclaredKernel,
+) -> bool {
+    &&& answers::<K>(o, x)
+    &&& placed(o, x.contract, k)
+    &&& ops_named(o.ops@, x.ops@, at.1.ops@) && codecs_named(o.codecs@, x.codecs@, at.1.codecs@)
+    &&& params_in(x, f, o)
+    &&& places_aligned(x, f, o) && places_inside(x, f, o)
+    &&& keeps_lengths(x, f, o) && roles_apart(x, f, o) && roles_on_their_devices(x, f, o)
+    &&& on_target::<K>(at.0, k) && ranks_kept(k, o)
+    &&& masked_read(x) && rows_shown(x)
+}
+
+/// [`instance_in`] in plan `p` of `d`.
 pub closed spec fn instance_of<K: KernelDeclarations>(
     d: DeploymentData,
     p: int,
@@ -149,42 +209,197 @@ pub closed spec fn instance_of<K: KernelDeclarations>(
     o: OriginData,
     x: DeclaredKernel,
 ) -> bool {
-    &&& answers::<K>(o, x)
-    &&& placed(o, x.contract, k)
-    &&& ops_named(o.ops@, x.ops@, d.policy.ops@) && codecs_named(
-        o.codecs@,
-        x.codecs@,
-        d.policy.codecs@,
+    instance_in::<K>((d.devices@, d.policy), d.plans@[p].frame, k, o, x)
+}
+
+/// Contract `k`, as plan `p` runs it, is an instance of a kernel that the target has.
+pub closed spec fn is_kernel<L: NamesKernels>(d: DeploymentData, p: int, k: ContractData) -> bool {
+    exists|o: OriginData, x: DeclaredKernel| #[trigger] instance_of::<L::Kernels>(d, p, k, o, x)
+}
+
+/// The kernel of which `k` is an instance, that places no rows.
+proof fn lemma_known<K: KernelDeclarations>(
+    at: (Seq<DeviceData>, PolicyData),
+    f: FrameData,
+    k: ContractData,
+    o: OriginData,
+) -> (x: DeclaredKernel)
+    requires
+        exists|x: DeclaredKernel| #[trigger]
+            instance_in::<K>(at, f, k, o, x) && x.places@.len() == 0,
+    ensures
+        instance_in::<K>(at, f, k, o, x) && x.places@.len() == 0,
+{
+    choose|x: DeclaredKernel| #[trigger] instance_in::<K>(at, f, k, o, x) && x.places@.len() == 0
+}
+
+/// An instance of some declared kernel is one of a kernel of the target.
+proof fn lemma_is_kernel<L: NamesKernels>(d: DeploymentData, p: int, k: ContractData, o: OriginData)
+    requires
+        exists|x: DeclaredKernel| #[trigger]
+            instance_in::<L::Kernels>((d.devices@, d.policy), d.plans@[p].frame, k, o, x),
+    ensures
+        is_kernel::<L>(d, p, k),
+{
+    let x = choose|x: DeclaredKernel| #[trigger]
+        instance_in::<L::Kernels>((d.devices@, d.policy), d.plans@[p].frame, k, o, x);
+    assert(instance_of::<L::Kernels>(d, p, k, o, x));
+}
+
+/// A part of a merged unit: its contract, where that comes from, and the kernel that is declared.
+pub struct JoinedPart {
+    /// The contract, by the buffers that the part was written for.
+    pub contract: ContractData,
+    /// Where it comes from.
+    pub origin: OriginData,
+    /// The declared kernel.
+    pub kernel: DeclaredKernel,
+}
+
+/// The sizes of the tiles that buffer `b` of `f` has.
+spec fn tiles_of(f: FrameData, b: int) -> Seq<Linear> {
+    let at = f.buffers@[b];
+    f.allocs@[at.alloc as int].tiles@.subrange(at.first as int, at.first + at.count).map_values(
+        |l: LinearData| l.den(),
     )
-    &&& params_in(x, d.plans@[p].frame, o)
-    &&& places_aligned(x, d.plans@[p].frame, o) && places_inside(x, d.plans@[p].frame, o)
-    &&& keeps_lengths(x, d.plans@[p].frame, o) && roles_apart(x, d.plans@[p].frame, o)
-        && roles_on_their_devices(x, d.plans@[p].frame, o)
-    &&& on_target::<K>(d, k) && ranks_kept(k, o)
-    &&& masked_read(x) && rows_shown(x)
+}
+
+/// Buffer `b` is one of `f`, and its tiles are of its allocation.
+spec fn has_buffer(f: FrameData, b: int) -> bool {
+    &&& 0 <= b < f.buffers@.len() && f.buffers@[b].alloc < f.allocs@.len()
+    &&& f.buffers@[b].first + f.buffers@[b].count
+        <= f.allocs@[f.buffers@[b].alloc as int].tiles@.len()
+}
+
+/// **What is right of a part in `was` stays right in `now`**: each parameter of `now` runs within
+/// its range in `was`, and each buffer that `now` has is one of `was` under the same number, on the
+/// same device and as long.
+spec fn frame_within(now: FrameData, was: FrameData) -> bool {
+    &&& now.params@.len() == was.params@.len() && forall|i: int|
+        0 <= i < now.params@.len() ==> was.params@[i].0 <= (#[trigger] now.params@[i]).0
+            && now.params@[i].1 <= was.params@[i].1
+    &&& forall|b: int|
+        0 <= b < now.buffers@.len() ==> {
+            &&& #[trigger] has_buffer(now, b) && has_buffer(was, b)
+            &&& now.allocs@[now.buffers@[b].alloc as int].device
+                == was.allocs@[was.buffers@[b].alloc as int].device
+            &&& tiles_of(now, b) == tiles_of(was, b)
+        }
+}
+
+/// Any two buffers that the events of `k` touch lie apart in `f`, whatever names they had in the
+/// parts: a program may store before it reads, so no buffer may stand for another.
+spec fn buffers_apart(f: FrameData, k: ContractData) -> bool {
+    forall|j: int, a: BufferIx, b: BufferIx|
+        #![trigger event_touches(k.den().events[j], BufferId(a.0 as nat)), event_touches(k.den().events[j], BufferId(b.0 as nat))]
+        0 <= j < k.events@.len() && a != b && event_touches(k.den().events[j], BufferId(a.0 as nat))
+            && event_touches(k.den().events[j], BufferId(b.0 as nat)) ==> bufs_apart(f, a, b)
+}
+
+/// `q` asks for the kernel of a part with origin `o` at its sizes, and its wires are the part's
+/// places: buffer `names[w]` of the plan has the number `w`. A place that hangs on a parameter has
+/// no wire.
+spec fn asks_for(q: PartAsked, o: OriginData, names: Seq<u64>) -> bool {
+    &&& q.name@ == o.name@ && q.row == o.variant && q.args@ == o.args@
+    &&& q.params@ == o.params@.map_values(|x: ParamIx| x.0)
+    &&& q.wires@.len() == o.places@.len() && forall|i: int|
+        0 <= i < o.places@.len() ==> {
+            let (wire, place) = (#[trigger] q.wires@[i], o.places@[i]);
+            &&& wire.0 < names.len() && names[wire.0 as int] == place.buffer.0
+            &&& wire.1 == place.at.constant && place.at.terms@.len() == 0
+        }
+}
+
+/// **Contract `k`, as plan `p` of `d` runs it, is the join of `parts`.**
+///
+/// - Each part is an instance of a declared kernel, as any contract of a plan is asked to be
+///   (`instance_in`), with the buffers of `was`. **`was` is the word of whoever made the plan**:
+///   the buffers of the plan that the units were in before. Nobody has verified that plan, and
+///   nothing is believed of it but what stands here of its parts.
+/// - No part places the rows of a call by a port: `places_of` names none of a join, and what is
+///   believed of a kernel that keeps the rows of a call apart hangs on that name.
+/// - The plan of `d` keeps to the sizes of the parts (`frame_within`), and has under the same
+///   number each buffer that stays. A buffer that it has not is inside the unit.
+/// - `k` is the parts' joined contract, whole (`joined`), and the buffers that it touches lie
+///   apart.
+/// - Its code is the one that the target names for these parts, in this order and wired so
+///   (`KernelDeclarations::program`). `names` numbers the buffers of all parts, no two alike, and
+///   `inner` says which stay inside. Without the wires two units of the same kernels, of which one
+///   adds another value than the other, would have one program.
+spec fn join_of<K: KernelDeclarations>(
+    d: DeploymentData,
+    p: int,
+    k: ContractData,
+    was: FrameData,
+    parts: Seq<JoinedPart>,
+    asked: (Seq<PartAsked>, Seq<bool>, Seq<u64>),
+) -> bool {
+    let (qs, inner, names) = asked;
+    let (now, buffers) = (d.plans@[p].frame, d.plans@[p].frame.buffers@.len());
+    &&& parts.len() >= 2 && forall|i: int|
+        0 <= i < parts.len() ==> {
+            let part = #[trigger] parts[i];
+            &&& instance_in::<K>(
+                (d.devices@, d.policy),
+                was,
+                part.contract,
+                part.origin,
+                part.kernel,
+            )
+            &&& part.origin.values && part.origin.cards@.len() == 1 && part.kernel.places@.len()
+                == 0
+        }
+    &&& frame_within(now, was) && buffers_apart(now, k)
+    &&& names.no_duplicates() && inner.len() == names.len() && forall|w: int|
+        0 <= w < names.len() ==> inner[w] == (#[trigger] names[w] >= buffers)
+    &&& qs.len() == parts.len() && forall|i: int|
+        0 <= i < qs.len() ==> asks_for(#[trigger] qs[i], parts[i].origin, names)
+    &&& on_target::<K>(d.devices@, k) && k.events@.len() == 1 && k.events@[0].launches@.len() == 1
+    &&& K::program_answered(qs, inner, k.events@[0].launches@[0].digest@)
+    &&& joined(parts.map_values(|x: JoinedPart| x.contract.den()), buffers as nat) matches Some(j)
+        && k.den() == with_code(
+        j,
+        k.den().events[0].launches[0].kernel,
+        k.den().events[0].launches[0].digest,
+    )
+}
+
+/// Contract `k`, as plan `p` runs it, is the join of declared kernels.
+pub closed spec fn is_join<L: NamesKernels>(d: DeploymentData, p: int, k: ContractData) -> bool {
+    exists|was: FrameData, parts: Seq<JoinedPart>, asked: (Seq<PartAsked>, Seq<bool>, Seq<u64>)|
+     #[trigger]
+        join_of::<L::Kernels>(d, p, k, was, parts, asked)
 }
 
 /// **Contract `k`, as plan `p` runs it, is declared**: it is an instance of a kernel that the
-/// target has.
+/// target has, or the join of several (`join_of`).
+///
+/// **The two are believed apart.** That a kernel keeps its declared contract is one sentence
+/// (assumption `kernel-declarations`). That the program which the target names for a list of
+/// kernels keeps their joined contract is another, and does not follow: a program could store a
+/// value before it reads it, and each of its parts would still keep its own. The second goes when
+/// the text of the program is shown to do what the joined contract says; then nobody asks for
+/// parts.
 pub closed spec fn is_declared<L: NamesKernels>(
     d: DeploymentData,
     p: int,
     k: ContractData,
 ) -> bool {
-    exists|o: OriginData, x: DeclaredKernel| #[trigger] instance_of::<L::Kernels>(d, p, k, o, x)
+    is_kernel::<L>(d, p, k) || is_join::<L>(d, p, k)
 }
 
 /// **The ports of contract `at.1`, as plan `at.0` runs it, whose cells place other rows**: those
 /// that EVERY declared kernel names of which it is an instance; none for a copy, and none for a
-/// contract that nothing declares. It is asked of the root's declarations and not of what the
-/// plan's maker says, so one origin more or one declaration more can only take a port away.
+/// contract that nothing declares or that is a join of several. It is asked of the root's
+/// declarations and not of what the plan's maker says, so one origin more or one declaration more
+/// can only take a port away.
 pub closed spec fn places_of<L: NamesKernels>(d: DeploymentData, at: (nat, ContractId)) -> ISet<
     int,
 > {
     let k = d.contracts@[at.1.0 as int];
     ISet::new(
         |i: int|
-            at.0 < d.plans@.len() && at.1.0 < d.contracts@.len() && is_declared::<L>(
+            at.0 < d.plans@.len() && at.1.0 < d.contracts@.len() && is_kernel::<L>(
                 d,
                 at.0 as int,
                 k,
@@ -760,29 +975,31 @@ fn check_has_launch(k: &ContractData) -> (r: bool)
 }
 
 /// Whether every launch of `k` runs on a device of the target of `K`, and there is one.
-fn check_on_target<K: KernelDeclarations>(d: &DeploymentData, k: &ContractData) -> (r: bool)
+#[allow(clippy::ptr_arg, reason = "the plan data holds a Vec, and its view is what the statements read")]
+fn check_on_target<K: KernelDeclarations>(ds: &Vec<DeviceData>, k: &ContractData) -> (r: bool)
     ensures
-        r ==> on_target::<K>(*d, *k),
+        r ==> on_target::<K>(ds@, *k),
 {
     let t = K::target();
-    check_has_launch(k) && check_launches_on_backend(&d.devices, k, t)
+    check_has_launch(k) && check_launches_on_backend(ds, k, t)
 }
 
-/// Contract `k` of `d`, as plan `p` runs it, against what is declared for `o`. `kept` are the
-/// answers of the target that are known already.
+/// Contract `k`, on the devices of `d` with the buffers of `f`, against what is declared for `o`;
+/// and whether that kernel places the rows of a call by a port. `kept` are the answers of the
+/// target that are known already.
 fn check_instance<'a, K: KernelDeclarations>(
     d: &DeploymentData,
-    p: usize,
+    f: &FrameData,
     k: &ContractData,
     o: &'a OriginData,
     kept: &mut KeptAnswers<'a, K>,
-) -> (r: Result<(), &'static str>)
-    requires
-        p < d.plans@.len(),
+) -> (r: Result<bool, &'static str>)
     ensures
-        r is Ok ==> exists|x: DeclaredKernel| #[trigger] instance_of::<K>(*d, p as int, *k, *o, x),
+        r matches Ok(places) ==> exists|x: DeclaredKernel| #[trigger]
+            instance_in::<K>((d.devices@, d.policy), *f, *k, *o, x) && (places || x.places@.len()
+                == 0),
 {
-    if !check_on_target::<K>(d, k) {
+    if !check_on_target::<K>(&d.devices, k) {
         return Err(other_target());
     }
     let said = match kept.answer(o) {
@@ -801,22 +1018,22 @@ fn check_instance<'a, K: KernelDeclarations>(
     ) {
         return Err(other_meaning());
     }
-    if !check_params_in_range(x, &d.plans[p].frame, o) {
+    if !check_params_in_range(x, f, o) {
         return Err(past_its_range());
     }
-    if !check_places_aligned(x, &d.plans[p].frame, o) {
+    if !check_places_aligned(x, f, o) {
         return Err(not_aligned());
     }
-    if !check_places_inside(x, &d.plans[p].frame, o) {
+    if !check_places_inside(x, f, o) {
         return Err(past_its_buffer());
     }
-    if !check_lengths_kept(x, &d.plans[p].frame, o) {
+    if !check_lengths_kept(x, f, o) {
         return Err(past_its_length());
     }
-    if !check_roles_apart(x, &d.plans[p].frame, o) {
+    if !check_roles_apart(x, f, o) {
         return Err(buffers_meet());
     }
-    if !check_roles_on_rank_device(x, &d.plans[p].frame, o) {
+    if !check_roles_on_rank_device(x, f, o) {
         return Err(other_card());
     }
     if !check_ranks_kept(k, o) {
@@ -828,7 +1045,215 @@ fn check_instance<'a, K: KernelDeclarations>(
     if !check_rows_shown(x) {
         return Err(shows_unread());
     }
-    assert(instance_of::<K>(*d, p as int, *k, *o, *x));
+    assert(instance_in::<K>((d.devices@, d.policy), *f, *k, *o, *x));
+    Ok(!x.places.is_empty())
+}
+
+/// The refusal's words: a merged unit without two parts, or with a part that says of no value or
+/// that runs for several ranks.
+pub fn no_parts() -> &'static str {
+    "a merged unit has no two parts that each say what they compute, on one rank"
+}
+
+/// The refusal's words: the plan has other buffers or wider sizes than the parts were written for.
+pub fn other_frame() -> &'static str {
+    "a merged unit's plan has a buffer or a range that its parts were not written for"
+}
+
+/// The refusal's words: two buffers of a merged unit share bytes.
+pub fn joined_buffers_meet() -> &'static str {
+    "two buffers of a merged unit are not shown to lie apart"
+}
+
+/// The refusal's words: the target has no such program, or the unit runs another one.
+pub fn no_program() -> &'static str {
+    "a merged unit runs no program that the target has for its parts"
+}
+
+/// What the parts of a merged unit are once each is an instance of its declared kernel, and what
+/// the target is asked of them.
+struct PartsKnown {
+    asked: Vec<PartAsked>,
+    all: Wiring,
+    kernels: Ghost<Seq<DeclaredKernel>>,
+}
+
+/// Each of `parts` is declared, on the devices of `d` with the buffers of `was`.
+#[allow(clippy::ptr_arg, reason = "the plan data holds a Vec, and its view is what the statements read")]
+fn check_parts<'a, K: KernelDeclarations>(
+    d: &DeploymentData,
+    was: &FrameData,
+    parts: &'a Vec<UnitPart>,
+    kept: &mut KeptAnswers<'a, K>,
+) -> (r: Result<PartsKnown, &'static str>)
+    ensures
+        r matches Ok(x) ==> {
+            &&& x.all.right() && x.asked@.len() == parts@.len() && x.kernels@.len() == parts@.len()
+            &&& forall|i: int|
+                0 <= i < parts@.len() ==> {
+                    &&& instance_in::<K>(
+                        (d.devices@, d.policy),
+                        *was,
+                        (#[trigger] parts@[i]).contract,
+                        parts@[i].origin,
+                        x.kernels@[i],
+                    )
+                    &&& parts@[i].origin.values && parts@[i].origin.cards@.len() == 1
+                        && x.kernels@[i].places@.len() == 0
+                }
+            &&& forall|i: int|
+                0 <= i < parts@.len() ==> asks_for(
+                    #[trigger] x.asked@[i],
+                    parts@[i].origin,
+                    x.all.names@,
+                )
+        },
+{
+    let mut asked: Vec<PartAsked> = Vec::new();
+    let mut all = Wiring { names: Vec::new() };
+    let ghost mut kernels: Seq<DeclaredKernel> = Seq::empty();
+    let mut i: usize = 0;
+    while i < parts.len()
+        invariant
+            i <= parts@.len() && all.right() && asked@.len() == i && kernels.len() == i,
+            forall|j: int|
+                0 <= j < i ==> {
+                    &&& instance_in::<K>(
+                        (d.devices@, d.policy),
+                        *was,
+                        (#[trigger] parts@[j]).contract,
+                        parts@[j].origin,
+                        kernels[j],
+                    )
+                    &&& parts@[j].origin.values && parts@[j].origin.cards@.len() == 1
+                        && kernels[j].places@.len() == 0
+                },
+            forall|j: int|
+                0 <= j < i ==> asks_for(#[trigger] asked@[j], parts@[j].origin, all.names@),
+        decreases parts@.len() - i,
+    {
+        let part = &parts[i];
+        if !part.origin.values || part.origin.cards.len() != 1 {
+            return Err(no_parts());
+        }
+        if check_instance::<K>(d, was, &part.contract, &part.origin, kept)? {
+            return Err(places_rows());
+        }
+        let ghost was_names = all.names@;
+        let q = match ask_of(&part.origin, &mut all) {
+            Some(q) => q,
+            None => return Err(no_program()),
+        };
+        proof {
+            let x = lemma_known::<K>((d.devices@, d.policy), *was, part.contract, part.origin);
+            kernels = kernels.push(x);
+            assert forall|j: int| 0 <= j < i implies asks_for(
+                #[trigger] asked@[j],
+                parts@[j].origin,
+                all.names@,
+            ) by {
+                assert(asks_for(asked@[j], parts@[j].origin, was_names));
+            }
+        }
+        asked.push(q);
+        i += 1;
+    }
+    Ok(PartsKnown { asked, all, kernels: Ghost(kernels) })
+}
+
+/// `k` is the contracts `parts` as one launch of a plan with `buffers` buffers, whatever its code;
+/// or at which part it fails, and why: what `check_join` asks of the contract alone. For whoever
+/// makes a merged unit.
+pub fn is_joined(parts: &Vec<&ContractData>, buffers: u64, k: &ContractData) -> Result<
+    (),
+    (usize, &'static str),
+> {
+    check_joined(parts, buffers, k)
+}
+
+/// Contract `k` of `d`, as plan `p` runs it, against the join of the parts of `o`.
+fn check_join<'a, K: KernelDeclarations>(
+    d: &DeploymentData,
+    p: usize,
+    k: &ContractData,
+    o: &'a JoinOrigin,
+    kept: &mut KeptAnswers<'a, K>,
+) -> (r: Result<(), &'static str>)
+    requires
+        p < d.plans@.len(),
+    ensures
+        r is Ok ==> exists|parts: Seq<JoinedPart>, asked: (Seq<PartAsked>, Seq<bool>, Seq<u64>)|
+         #[trigger]
+            join_of::<K>(*d, p as int, *k, o.was, parts, asked) && operands_true(
+                parts.map_values(|x: JoinedPart| x.contract.den()),
+                k.den(),
+            ),
+{
+    let now = &d.plans[p].frame;
+    let buffers = now.buffers.len() as u64;
+    if o.parts.len() < 2 {
+        return Err(no_parts());
+    }
+    if !check_on_target::<K>(&d.devices, k) {
+        return Err(other_target());
+    }
+    if !check_frame_within(now, &o.was) {
+        return Err(other_frame());
+    }
+    let known = check_parts::<K>(d, &o.was, &o.parts, kept)?;
+    let mut ks: Vec<&ContractData> = Vec::new();
+    let mut i: usize = 0;
+    while i < o.parts.len()
+        invariant
+            i <= o.parts@.len() && ks@.len() == i,
+            forall|j: int| 0 <= j < i ==> *(#[trigger] ks@[j]) == o.parts@[j].contract,
+        decreases o.parts@.len() - i,
+    {
+        ks.push(&o.parts[i].contract);
+        i += 1;
+    }
+    if let Err((_, why)) = check_joined(&ks, buffers, k) {
+        return Err(why);
+    }
+    if !check_buffers_apart(now, k) {
+        return Err(joined_buffers_meet());
+    }
+    let inner = inside_of(&known.all, buffers);
+    let digest = match K::program(known.asked.as_slice(), inner.as_slice()) {
+        Some(x) => x,
+        None => return Err(no_program()),
+    };
+    if !same(digest.as_slice(), k.events[0].launches[0].digest.as_slice()) {
+        return Err(no_program());
+    }
+    proof {
+        let parts = Seq::new(
+            o.parts@.len(),
+            |i: int|
+                JoinedPart {
+                    contract: o.parts@[i].contract,
+                    origin: o.parts@[i].origin,
+                    kernel: known.kernels@[i],
+                },
+        );
+        assert(ks@.map_values(|k: &ContractData| k.den()) =~= parts.map_values(
+            |x: JoinedPart| x.contract.den(),
+        ));
+        assert(join_of::<K>(
+            *d,
+            p as int,
+            *k,
+            o.was,
+            parts,
+            (known.asked@, inner@, known.all.names@),
+        ));
+        // A port that goes on is in `k` what lies in memory.
+        lemma_operands_true(
+            parts.map_values(|x: JoinedPart| x.contract.den()),
+            buffers as nat,
+            k.den(),
+        );
+    }
     Ok(())
 }
 
@@ -878,9 +1303,29 @@ fn check_contract_declared<'a, L: NamesKernels>(
     }
     match &origins[at] {
         None => DeclaredVerdict::Lacks(no_origin()),
-        Some(o) => match check_instance::<L::Kernels>(d, p.0 as usize, k, o, kept) {
-            Ok(()) => DeclaredVerdict::Declared,
-            Err(cause) => DeclaredVerdict::Lacks(cause),
+        Some(o) => match &o.join {
+            None => match check_instance::<L::Kernels>(
+                d,
+                &d.plans[p.0 as usize].frame,
+                k,
+                o,
+                kept,
+            ) {
+                Ok(_) => {
+                    proof {
+                        lemma_is_kernel::<L>(*d, p.0 as int, *k, *o);
+                    }
+                    DeclaredVerdict::Declared
+                },
+                Err(cause) => DeclaredVerdict::Lacks(cause),
+            },
+            Some(join) => match check_join::<L::Kernels>(d, p.0 as usize, k, join, kept) {
+                Ok(()) => {
+                    assert(is_join::<L>(*d, p.0 as int, *k));
+                    DeclaredVerdict::Declared
+                },
+                Err(cause) => DeclaredVerdict::Lacks(cause),
+            },
         },
     }
 }

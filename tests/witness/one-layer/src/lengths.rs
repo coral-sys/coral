@@ -11,11 +11,13 @@ use coral_op_dense::attention_scaled::*;
 use coral_op_dense::copy::*;
 use coral_op_dense::gated::*;
 use coral_op_dense::linear::*;
+use coral_op_dense::lookup_rows::*;
 use coral_op_dense::norm::*;
 use coral_op_dense::norm_plus_one::*;
 use coral_op_dense::places::product;
 use coral_op_dense::rotate::*;
 use coral_op_dense::sample::*;
+use coral_op_dense::scale::*;
 use coral_spec::model::eval::Tensor;
 use vstd::prelude::*;
 use vstd::slice::slice_subrange;
@@ -26,8 +28,14 @@ verus! {
 pub struct PortSeen {
     /// The length of each member.
     pub len: u64,
-    /// There is one member; else at least one.
+    /// There is one member; else at least one, unless there are `few`.
     pub one: bool,
+    /// There is one member or none, as at the port on the output of the step before: a step that
+    /// the host feeds takes none there.
+    pub few: bool,
+    /// It has any number of members, none too, as at a port of kept pages before a request's first
+    /// token. Only an operand that goes on may start from it.
+    pub any: bool,
     /// A port with as many members, by the same count; the port itself if there is none.
     pub like: usize,
     /// Its format reads whole numbers alone.
@@ -36,13 +44,25 @@ pub struct PortSeen {
     pub natural: bool,
 }
 
+/// So many members are what `y` says.
+pub open spec fn members_right(y: PortSeen, n: nat) -> bool {
+    &&& y.one ==> n == 1
+    &&& if y.any {
+        true
+    } else if y.few {
+        n <= 1
+    } else {
+        1 <= n
+    }
+}
+
 /// The inputs are what is said of the ports.
 pub open spec fn as_seen(ins: Seq<Seq<Tensor>>, ps: Seq<PortSeen>) -> bool {
     &&& ins.len() == ps.len()
     &&& forall|p: int|
         0 <= p < ps.len() ==> {
             let x = #[trigger] ins[p];
-            &&& x.len() >= 1 && (ps[p].one ==> x.len() == 1)
+            &&& members_right(ps[p], x.len())
             &&& ps[p].like < ps.len() ==> x.len() == ins[ps[p].like as int].len()
             &&& forall|j: int| 0 <= j < x.len() ==> (#[trigger] x[j]).len() == ps[p].len
             &&& ps[p].whole ==> forall|j: int, e: int|
@@ -54,7 +74,7 @@ pub open spec fn as_seen(ins: Seq<Seq<Tensor>>, ps: Seq<PortSeen>) -> bool {
 }
 
 /// Port `p` has one member of `len` numbers.
-fn has_one(ps: &[PortSeen], p: usize, len: Option<u64>) -> (r: bool)
+pub fn has_one(ps: &[PortSeen], p: usize, len: Option<u64>) -> (r: bool)
     requires
         p < ps@.len(),
     ensures
@@ -242,7 +262,7 @@ impl Fits for Attend {
             return false;
         };
         has_one(ps, 0, product3(w[0], w[1], w[3])) && ps[1].len == kv && ps[2].len == kv
-            && ps[2].like == 1
+            && ps[2].like == 1 && !ps[1].few && !ps[1].any
     }
 
     fn result_len(w: &[u64]) -> (n: Option<u64>) {
@@ -295,6 +315,35 @@ impl Fits for Lookup {
 
     fn from_port() -> (p: usize) {
         1
+    }
+}
+
+impl Fits for LookupRows {
+    fn fits(w: &[u64], ps: &[PortSeen]) -> (r: bool) {
+        Self::check(w).is_some() && ps.len() == 2 && ps[0].whole && has_one(ps, 0, Some(w[0]))
+            && has_one(ps, 1, product(w[1], w[2]))
+    }
+
+    fn result_len(w: &[u64]) -> (n: Option<u64>) {
+        product(w[0], w[2])
+    }
+
+    fn from_port() -> (p: usize) {
+        1
+    }
+}
+
+impl Fits for Scale {
+    fn fits(w: &[u64], ps: &[PortSeen]) -> (r: bool) {
+        Self::check(w).is_some() && ps.len() == 1 && has_one(ps, 0, Some(w[0]))
+    }
+
+    fn result_len(w: &[u64]) -> (n: Option<u64>) {
+        Some(w[0])
+    }
+
+    fn from_port() -> (p: usize) {
+        0
     }
 }
 

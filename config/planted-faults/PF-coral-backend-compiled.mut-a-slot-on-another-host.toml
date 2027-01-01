@@ -1,0 +1,12 @@
+# Control: A slot is said to lie on the first host and not on the one that was asked.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-slot-on-another-host"]
+site = "std/backends/compiled/src/seam/slots.rs::HostSlots::take"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-slot-on-another-host".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "take"
+replace = '''
+DevRange::new(host, self.next, len)
+'''
+with = '''
+DevRange::new(0, self.next, len)
+'''

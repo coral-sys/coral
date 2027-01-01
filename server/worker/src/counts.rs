@@ -241,7 +241,7 @@ const SUMS: [(&str, &str); 4] = [
     ("plan_executions_by_size", "Plan executions that are over, by plan size: requests x steps, or picture."),
     (
         "plan_execution_us_by_size",
-        "Microseconds of those plan executions, from the end of the one before or their own launch.",
+        "Microseconds of those plan executions, from the end of the one before or the start of their own submission.",
     ),
     ("prefill_tokens_by_size", "Prompt tokens that those plan executions ran."),
     (
@@ -338,6 +338,14 @@ pub struct SchedulerMetrics {
     /// taken from the last look. So up to this many of the `ClientsFull` counts may be for clients
     /// that do read.
     pub lists_busy: AtomicU64,
+    /// How often a request went on without its tokens being known to the session
+    /// ([`coral_runtime_executor::BatchExecutor::texts_lost`]). No later page of it is reused. 0 is
+    /// what to expect.
+    pub texts_lost: AtomicU64,
+    /// The batches that went by a plan for greedy requests alone
+    /// ([`BatchScheduler::with_greedy_twins`](crate::BatchScheduler::with_greedy_twins)). They are
+    /// in `sent` too.
+    pub by_greedy_plans: AtomicU64,
     /// Tries to send a batch, successful or not, in which a request that had begun was left out
     /// because it has to wait for others to free pages.
     pub batches_short_of_pages: AtomicU64,
@@ -576,6 +584,16 @@ impl SchedulerMetrics {
                 "client_lists_busy",
                 "Attempts to append to a client's token list while the client held it.",
                 &self.lists_busy,
+            ),
+            n(
+                "requests_not_reusable",
+                "How often a request went on though the server did not learn a token of it, so that its later pages were not kept for reuse. 0 is expected.",
+                &self.texts_lost,
+            ),
+            n(
+                "records_by_greedy_plans",
+                "Batches sent by a plan that only takes the likeliest token. records_sent counts them too; the others went by a plan that can draw.",
+                &self.by_greedy_plans,
             ),
             n(
                 "records_short_of_pages",
@@ -839,6 +857,8 @@ mod tests {
             put_off: ByWhy::default(),
             restores_by_launch: ByWhy::default(),
             lists_busy: n(30),
+            texts_lost: n(54),
+            by_greedy_plans: n(55),
             batches_short_of_pages: n(26),
             preemptions: n(43),
             held_most: n(4),
@@ -872,7 +892,7 @@ mod tests {
             step_sums: StepSums::of(&[size(32, 32), None, size(32, 512), size(32, 512)]),
         };
         let printed = |c: &SchedulerMetrics| line(&c.list(), "a \"test\"");
-        let none = "coral-server: counts records_sent=1 records_made=0 records_refused=0 batches_retried_without_drafts=0 passes_sent=24 passes_refused=0 passes_for_nobody=42 invalid_draft_rows=25 launches_while_requests_wait=0 records_put_off=0 client_lists_busy=30 records_short_of_pages=26 requests_set_aside=43 pages_held_most=4 pages=5 window_pages_held_most=21 \
+        let none = "coral-server: counts records_sent=1 records_made=0 records_refused=0 batches_retried_without_drafts=0 passes_sent=24 passes_refused=0 passes_for_nobody=42 invalid_draft_rows=25 launches_while_requests_wait=0 records_put_off=0 client_lists_busy=30 requests_not_reusable=54 records_by_greedy_plans=55 records_short_of_pages=26 requests_set_aside=43 pages_held_most=4 pages=5 window_pages_held_most=21 \
                     window_pages=22 pages_empty_now=47 pages_without_a_request_now=48 window_pages_free_for_waiting=49 head_of_line_blocked=0 window_pages_given_back=23 cache_pages_let_go=10 cache_pages_to_host=32 cache_states_to_host=33 cache_pages_from_host=34 cache_states_from_host=35 cache_copies_behind_a_launch=37 cache_copies_with_nothing_running=38 cache_copies_failed=40 cache_launches_waited_most=39 cache_pages_on_the_way_most=41 cache_page_thread_ns=70 cache_page_gpu_ns=71 cache_copies_asked=36 prompt_tokens=6 \
                     prompt_tokens_cached=8 states_not_kept=29 states_evicted_without_offload=44 prompt_tokens_recomputed_for_missing_state=45 requests_stopped_caching_states_without_draft_pass=46 state_slots_wanted_for_draft_tokens=50 draft_tokens_without_state_slot=51 draft_tokens_without_page=52 draft_requests_without_page=53 requests_unserved=13 requests_refused_as_busy=54 requests_lost=27 step_us=0 plan_executions_by_size=0 plan_execution_us_by_size=0 prefill_tokens_by_size=0 decode_requests_by_size=0 end=\"a \\\"test\\\"\"";
         assert_eq!(printed(&c), none);

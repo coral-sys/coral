@@ -1,0 +1,8 @@
+# Control: A text is taken by the digest of its name, whatever its bytes are.
+[planted_features.expect."PF-coral-device-tpu.mut-text-digest-of-name"]
+site = "std/devices/tpu/src/programs.rs::join_programs"
+[[planted_features.expect."PF-coral-device-tpu.mut-text-digest-of-name".edit]]
+file = "std/devices/tpu/src/programs.rs"
+fn = "join_programs"
+replace = 'let text_sha256 = sha256(file.1.as_slice());'
+with = 'let text_sha256 = sha256(file.0.as_str().as_bytes());'

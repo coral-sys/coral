@@ -1,0 +1,12 @@
+# Control: A handle that has no room for an allocation goes on taking work.
+[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-without-memory"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledDevice::alloc"
+[[planted_features.expect."PF-coral-backend-compiled.mut-goes-on-without-memory".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "CompiledDevice::alloc"
+replace = '''
+return Err(self.no_room(words::FULL));
+'''
+with = '''
+return Err(fault(FaultKind::Device, words::FULL));
+'''

@@ -437,6 +437,29 @@ class ClaimReach(unittest.TestCase):
                                                        {"a": rs("pub struct S { pub n: nat }")}, {"a::S"}),
                     "control: the same word as code": ({"top": rs("pub open spec fn root(x: int) -> bool { x == The }")}, {"b": "// more\n"}, "`The`, read by verify::top::root, is defined nowhere")})
 
+    def test_the_kind_of_a_macros_fragment_names_nothing(self):
+        """`$x:ident` in the pattern of an arm is a word of the language, whatever definition has that name; in what an arm writes the same word is a name."""
+        ident = lambda k: rs(f"pub open spec fn ident(x: int) -> bool {{ x > {k} }}")  # noqa: E731
+        root = lambda arms, use="": rs(ROOT.replace("ok(x)", "low!(x)"), f"{use}\nmacro_rules! low {{\n{arms}}}")  # noqa: E731
+        use = "use crate::a::ident;"
+        cases = {
+            "the kind alone": ("    ($x:ident) => { $x > 0 };\n", "", set()),
+            "in a repetition, and in a second arm": ("    ($x:expr, $y:expr) => { $x > 0 };\n    ($(#[$d:meta])* $x:ident $(, $y:ident)*) => { $x > 0 };\n", use, set()),
+            "control: what an arm writes calls it": ("    ($x:ident) => { ident($x) };\n", use, {"a::ident"}),
+            "control: the second arm calls it": ("    ($x:expr, $y:expr) => { $x > 0 };\n    ($x:ident) => { ident($x) };\n", use, {"a::ident"}),
+        }
+        self.check({name: ({"top": root(arms, use), "a": ident(0)}, {"a": ident(1)}, want) for name, (arms, use, want) in cases.items()})
+        self.check({"control: a type of that name in what an arm writes": (
+            {"top": root("    ($x:ident) => { forall|$x: ident| $x > 0 };\n", use), "a": rs("pub type ident = int;")}, {"a": rs("pub type ident = nat;")}, {"a::ident"})})
+
+    def test_the_name_of_a_clippy_lint_names_nothing(self):
+        """An attribute on a field stands inside its type's text: `allow(clippy::type_complexity, ..)` there was read as a definition that nobody has."""
+        kept = 'pub struct S {\n    #[cfg_attr(not(verus_keep_ghost), allow(clippy::type_complexity, reason = "a ghost field"))]\n    pub n: %s,\n}\npub open spec fn root(s: S) -> bool { ok(1) }'
+        self.check({"the lint alone": ({"top": rs(kept % "int", "use crate::a::ok;"), "a": rs(LOW)}, {"b": rs("pub open spec fn other() -> bool { true }")}, set()),
+                    "control: the field behind it is read": ({"top": rs(kept % "T", "use crate::a::{ok, T};"), "a": rs(LOW + "\npub type T = int;")}, {"a": rs(LOW + "\npub type T = nat;")}, {"a::T"}),
+                    "control: a module of ours by that name is followed": (
+                        {"lib": LIB + "pub mod clippy;\n", "top": rs("pub open spec fn root(x: int) -> bool { clippy::ok(x) }", "use crate::clippy;"), "clippy": rs(LOW)}, {"clippy": rs(HIGH)}, {"clippy::ok"})})
+
     def test_an_axiom_named_as_a_word_of_a_trust_row_asks(self):
         self.put({"coral/trust/assumptions/F.md": "| `read` | it gives the ax of the file |\n"})
         self.check({"43": ({"top": READS_F, "a": rs(AXIOM % 0)}, {"a": rs(AXIOM % -1)}, {"a::ax"})})
@@ -562,6 +585,15 @@ class ClaimReach(unittest.TestCase):
                     "a type of its": ({"top": top, "a": a}, {"a": rs(trait % ("u16", "said", "\n        ensures\n            o.n == n"))}, {"a::Told"}),
                     "another's of that name": ({"top": top, "a": a, "b": other}, {"b": rs("pub open spec fn said(x: int) -> bool { x > 1 }")}, set()),
                     "a trait without it": ({"top": top, "a": a}, {"a": rs(trait % ("u8", "told", ""))}, "`said`, read by verify::top::root, is defined nowhere")})
+
+    def test_a_path_through_a_type_parameter_is_no_free_fn(self):
+        """`V::held(n)` of a `V: Vendor` is what the trait or a block of it holds. A free fn `held` is never meant, so a change of it asks for nothing; one of the trait's impl does."""
+        top = rs("pub open spec fn root<V: Vendor>(n: u8) -> bool { V::held(n) }", "use crate::a::Vendor;")
+        a = "pub trait Vendor { spec fn held(n: u8) -> bool; }\npub struct T;\nimpl Vendor for T { open spec fn held(n: u8) -> bool { n > %d } }"
+        free = "pub open spec fn held(x: int) -> bool { x > %d }"
+        self.check({"a free fn of that name": ({"top": top, "a": rs(a % 0), "b": rs(free % 0)}, {"b": rs(free % 1)}, set()),
+                    "a free fn beside the trait": ({"top": top, "a": rs(a % 0 + "\n" + free % 0)}, {"a": rs(a % 0 + "\n" + free % 1)}, set()),
+                    "the trait's in an impl": ({"top": top, "a": rs(a % 0), "b": rs(free % 0)}, {"a": rs(a % 1)}, {"a::T::held"})})
 
     def test_a_type_parameters_traits_are_read_from_its_bounds(self):
         """A trait that the walk misses, or takes from the wrong place, would let another fn of that name stand for it in silence."""

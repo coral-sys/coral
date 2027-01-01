@@ -1,0 +1,12 @@
+# Control: An array is sent to the first chip and not to its own.
+[planted_features.expect."PF-coral-backend-compiled.mut-sends-to-another-chip"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::send"
+[[planted_features.expect."PF-coral-backend-compiled.mut-sends-to-another-chip".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "send"
+replace = '''
+self.driver.to_device(of.chip, bytes.handed(), &of.of);
+'''
+with = '''
+self.driver.to_device(0, bytes.handed(), &of.of);
+'''

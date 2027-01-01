@@ -19,7 +19,7 @@ use crate::refused::TargetNotOpened;
 use codes::check_codes;
 use coral_runtime_execution::session::opened_plans::{stays::CopyStreamRefusal, OpenedPlans};
 use coral_runtime_execution::session::startup::{VerifiedStartup, Sources};
-use coral_runtime_runner::host_memory::{fits_host, host_memory};
+use coral_runtime_runner::host_memory::{fits_host, host_memory, HostMemory};
 use coral_runtime_runner::loader::same_words;
 use coral_graph_ir::data::RegisteredSpec;
 use coral_plan_ir::data::{DeploymentData, DeviceKindData};
@@ -35,8 +35,8 @@ use coral_graph_ir::plugin::text::same_text;
 use coral_plan_dataflow::table_writer::NamedArguments;
 use coral_plan_verifier::verify::verify_deployment_by;
 use coral_plan_schema::open::{
-    ArgumentPlaces, HostCopyQueue, FileGroup, GroupDigest, NamedFile, OpenConfig, OpenRefusedWire,
-    OpenedWith, OtherOperator, WeightBytes,
+    ArgumentPlaces, HostCopyQueue, HostPieceWire, FileGroup, GroupDigest, NamedFile, OpenConfig,
+    OpenRefusedWire, OpenedWith, OtherOperator, WeightBytes,
 };
 use coral_runtime_plugin::plugin::backend::{Backend, FaultAt, HostKernel, HostKernelIn};
 #[cfg(verus_keep_ghost)]
@@ -72,7 +72,7 @@ use {
     coral_plan_verifier::{
         from_wire::plan_is,
         model_wire::same_model,
-        verify::{verified, VerifiedDeployment},
+        verify::{library_facts, verified, VerifiedDeployment},
     },
     coral_plan_schema::model::ModelWire,
     coral_runtime_plugin::plugin::checkpoint::{
@@ -81,10 +81,15 @@ use {
     },
     coral_runtime_plugin::plugin::step_rule::{rule_checked, rule_of_row},
     coral_runtime_plugin::plugin::joined::opened_once,
-    coral_runtime_plugin::plugin::open::{devices_opened, each_new, files_kept, opened_new},
+    coral_runtime_plugin::plugin::open::{
+        device_of_target, devices_of_targets, devices_opened, each_new, files_kept, opened_new,
+    },
     coral_runtime_plugin::plugin::pinned::{set_list, set_pinned},
     coral_tcb::digest::{spec_file_digest, spec_sha256},
     coral_spec::execution::memory::DeviceId,
+    coral_spec::execution::plan_verifier::{
+        env_matches, is_host, plans_have_contracts, Deployment,
+    },
     coral_spec::execution::session::{PinnedFiles, PinnedStartup},
     coral_spec::model::value::RuleIx,
 };
@@ -208,6 +213,51 @@ pub open spec fn every_launch_loaded<T: ServedTarget>(d: DeploymentData, devs: S
         }
 }
 
+/// **The open devices are those of `d`'s table**: each device of it that is no host has a handle,
+/// and each handle is that of a device of the table.
+#[verifier::opaque]
+pub open spec fn table_opened<B: Backend>(d: Deployment, devs: Seq<B>) -> bool {
+    &&& forall|x: DeviceId|
+        x.0 < d.devices.len() && !#[trigger] is_host(d.devices, x) ==> exists|i: int|
+            0 <= i < devs.len() && (#[trigger] devs[i]).view().device == x
+    &&& forall|i: int|
+        0 <= i < devs.len() ==> {
+            let x = (#[trigger] devs[i]).view().device;
+            x.0 < d.devices.len() && !is_host(d.devices, x)
+        }
+}
+
+/// The parts of verified startup are of the whole table.
+proof fn lemma_table<B: Backend>(p: OpenedParts<B>, d: Deployment)
+    requires
+        p.right(d),
+    ensures
+        table_opened(d, p.devs@),
+{
+    reveal(OpenedParts::right);
+    reveal(devices_opened);
+    reveal(each_new);
+    reveal(opened_once);
+    reveal(opened_new);
+    reveal(devices_of_targets);
+    reveal(device_of_target);
+    reveal(table_opened);
+    let (devs, ids) = (p.devs@, p.device_ids@);
+    assert forall|x: DeviceId|
+        x.0 < d.devices.len() && !#[trigger] is_host(d.devices, x) implies exists|i: int|
+        0 <= i < devs.len() && (#[trigger] devs[i]).view().device == x by {
+        assert(!(d.devices[x.0 as int].kind is Host));
+        let i = choose|i: int| 0 <= i < ids.len() && #[trigger] ids[i] == x.0 as int;
+        assert(devs[i].view().device == x);
+    }
+    assert forall|i: int| 0 <= i < devs.len() implies {
+        let x = (#[trigger] devs[i]).view().device;
+        x.0 < d.devices.len() && !is_host(d.devices, x)
+    } by {
+        assert(device_of_target(d, ids[i], p.targets@[i].name));
+    }
+}
+
 /// The devices are all of `d`'s, and each holds the code of the launches on its own device id: so
 /// no launch is without its code.
 proof fn lemma_every_launch<T: ServedTarget>(p: OpenedParts<T::B>, d: DeploymentData)
@@ -287,6 +337,7 @@ spec fn startup_read<
     &&& rule_of_row::<L::Ops, R>(o.served().raw(), o.step_rule(), o.spec_rule_index())
         && rule_checked::<L::Ops, R>(o.served().d(), o.served().pe(), o.step_rule())
     &&& verified(o.served().d(), o.served().pe()) && all_declared::<L>(o.served().raw())
+        && library_facts::<L>(o.served().raw())
     &&& serves_checkpoint::<F, L::Codecs>(
         o.served().d(),
         o.spec_opened_plans().spec_checked_checkpoint().weights(),
@@ -561,6 +612,11 @@ impl<
         self.from@.0
     }
 
+    /// The files that its target checked, with which its devices were opened.
+    pub closed spec fn checked_files(&self) -> T::Files {
+        self.from@.1
+    }
+
     /// The session's one seal.
     pub closed spec fn ghost_seal(&self) -> OpenSeal {
         self.seal@
@@ -592,14 +648,17 @@ impl<
             self.weights@,
             self.with.weights@,
         )
-        &&& self.loaded() && self.suited()
+        &&& self.loaded() && self.suited() && table_opened(
+            self.startup.served().d(),
+            self.devices.devs@,
+        )
         &&& read_as::<L, R, F>(
             OpenSeal::says(&self.seal@),
             c,
             self.startup.served(),
             (self.startup.spec_rule_index(), self.startup.step_rule()),
             (self.weights@, self.with.weights@),
-        )
+        ) && library_facts::<L>(self.startup.served().raw())
     }
 
     /// The certified plan suits the files that the target checked, which are the ones that the
@@ -640,6 +699,7 @@ impl<
         requires
             self.opened_for(c),
         ensures
+            x.0 == self.checked_files(),
             opened_by::<T>(
                 self.target(),
                 x.0,
@@ -655,6 +715,45 @@ impl<
     {
         reveal(plan_suits);
         (self.from@.1, self.from@.2)
+    }
+
+    /// **Its handles are those of the plan's table, and no other**, of a target opened for `c`. So
+    /// one handle means one device beside the hosts.
+    pub proof fn lemma_table_opened(self, c: OpenConfig)
+        requires
+            self.opened_for(c),
+        ensures
+            table_opened(self.startup_v().served().d(), self.handles()),
+    {
+    }
+
+    /// **Each unit of its plan names a contract that the plan has**, of a target opened for `c`:
+    /// the plan verifier said yes to the very plan for which the devices were opened
+    /// (`lemma_suits`).
+    pub proof fn lemma_plan_has_contracts(self, c: OpenConfig)
+        requires
+            self.opened_for(c),
+        ensures
+            self.startup_v().served().raw().den() == self.startup_v().served().d(),
+            plans_have_contracts(self.startup_v().served().d()),
+    {
+        reveal(read_as);
+    }
+
+    /// **Its plan's tables are read by the server's own lists**, of a target opened for `c`: what
+    /// the plan verifier found of them (`library_facts`), and the operators and number formats
+    /// that the seal names are those of that environment.
+    pub proof fn lemma_plan_by_library(self, c: OpenConfig)
+        requires
+            self.opened_for(c),
+        ensures
+            library_facts::<L>(self.startup_v().served().raw()),
+            env_matches(
+                L::env(self.startup_v().served().raw()),
+                OpenSeal::says(&self.ghost_seal()).sem,
+            ),
+    {
+        reveal(read_as);
     }
 
     /// The code of every launch of the plan is on the launch's own device.
@@ -1344,7 +1443,30 @@ impl<
 /// The load plan's frame fits a host with `has` bytes to give, each parameter at its largest; else
 /// both numbers and the largest pieces. A number that no plan has passes: the engine's startup
 /// refuses it by its own name.
-fn fits_the_host(d: &DeploymentData, load: usize, has: u64) -> Result<(), OpenRefusedWire> {
+///
+/// `takes`: what the load takes at once, where the card's device says it. That number is compared
+/// in place of the frame, in which every weight has its slot at once: such a device gives each copy
+/// back as soon as it has it.
+fn fits_the_host(d: &DeploymentData, load: usize, takes: Option<u64>, has: u64) -> Result<
+    (),
+    OpenRefusedWire,
+> {
+    if let Some(total) = takes {
+        return match fits_host(&HostMemory { total, pieces: Vec::new() }, has) {
+            Ok(()) => Ok(()),
+            Err(full) => {
+                let holds = "what the load takes at once, as the card's device says it".to_owned();
+                let whole = HostPieceWire { bytes: total, holds, number: None };
+                Err(
+                    OpenRefusedWire::HostMemory {
+                        needs: full.needs,
+                        has: full.has,
+                        largest: vec![whole],
+                    },
+                )
+            },
+        };
+    }
     if load >= d.plans.len() {
         return Ok(());
     }
@@ -1382,7 +1504,7 @@ fn check<
     K: HostKernelIn<T::B, L::Ops, L::Codecs, J>,
     I,
     J: 'static,
->(c: OpenConfig, target: T, kernel: K) -> (r: Result<
+>(c: OpenConfig, takes: Option<u64>, target: T, kernel: K) -> (r: Result<
     Checked<L, R, F, T, K>,
     TargetNotOpened,
 >) where L::Decodes: DecodeAt<L::Ops, R, I>
@@ -1405,7 +1527,7 @@ fn check<
             x.startup.served(),
             (x.startup.spec_rule_index(), x.startup.step_rule()),
             (x.weights@, x.with.weights@),
-        ),
+        ) && library_facts::<L>(x.startup.served().raw()),
 {
     let ghost given = c;
     let OpenConfig {
@@ -1476,7 +1598,7 @@ fn check<
         Err(why) => return Err(TargetNotOpened::before_any_gpu(plan_refused(why))),
     };
     // Before verified startup reads the weights, which takes long.
-    if let Err(why) = fits_the_host(data, load as usize, has) {
+    if let Err(why) = fits_the_host(data, load as usize, takes, has) {
         return Err(TargetNotOpened::before_any_gpu(why));
     }
     let startup = {
@@ -1546,6 +1668,7 @@ fn open_checked<
     ensures
         r matches Ok(o) ==> o.startup_v() == x.startup && o.weights() == x.weights@ && o.with()
             == x.with && o.loaded() && o.suited() && o.target() == x.target,
+        r matches Ok(o) ==> table_opened(o.startup_v().served().d(), o.handles()),
         r matches Ok(o) ==> o.handles().len() == x.with.devices@.len(),
         r matches Ok(o) ==> OpenSeal::says(&o.ghost_seal()) == x.startup.says(
             pins_of(x.startup.served().model(), x.with.weights@),
@@ -1597,6 +1720,7 @@ fn open_checked<
     }
     weights_read::<L, R, F, T::B, K>(&startup);
     proof {
+        lemma_table(devices, startup.served().d());
         lemma_every_launch::<T>(devices, startup.served().raw());
         assert(devices.devs@.len() == os.len()) by {
             reveal(files_kept);
@@ -1621,7 +1745,8 @@ fn open_checked<
 /// **Opens `target` for `c`, in one call.** In this order: the devices' ordinals and the target's
 /// files, by the target; the checkpoint's files against their pins; the model and the plan
 /// converted; the plan checked from scratch, and each of its contracts against the declarations of
-/// the target's own kernels; the load plan's host memory against what the host has; the engine's
+/// the target's own kernels; the load plan's host memory, or `takes` where the card's device says
+/// what a load takes at once, against what the host has; the engine's
 /// startup, which finds every weight and reads every element of it; the devices opened and their
 /// files loaded; every launch matched with what was loaded. A refusal closes what was open and says
 /// whether each device came to rest ([`TargetNotOpened`]): one whose rank is still in the vendor's
@@ -1636,22 +1761,27 @@ pub fn open<
     K: HostKernelIn<T::B, L::Ops, L::Codecs, J>,
     I,
     J: 'static,
->(c: OpenConfig, target: T, kernel: K) -> (r: Result<
+>(c: OpenConfig, takes: Option<u64>, target: T, kernel: K) -> (r: Result<
     OpenedTarget<L, R, F, T, K>,
     TargetNotOpened,
 >) where L::Decodes: DecodeAt<L::Ops, R, I>
     ensures
         r matches Ok(o) ==> o.opened_for(c) && o.target() == target,
 {
-    let x = check::<L, R, F, T, K, I, J>(c, target, kernel)?;
+    let x = check::<L, R, F, T, K, I, J>(c, takes, target, kernel)?;
     open_checked(x)
 }
 
 } // verus!
 #[cfg(test)]
 mod tests {
-    use super::check_files;
+    use super::{check_files, fits_the_host};
     use crate::digest::file_digest;
+    use coral_graph_ir::data::{GraphData, PaddingSpecData};
+    use coral_plan_ir::data::{
+        AllocData, BufferData, DeploymentData, DeviceData, DeviceKindData, FrameData, LinearData,
+        PlanData, PolicyData,
+    };
     use coral_plan_schema::open::{OpenRefusedWire, WeightBytes};
     use coral_runtime_plugin::plugin::checkpoint::{CheckpointFormat, FormatError, TensorEntry};
 
@@ -1698,5 +1828,101 @@ mod tests {
             assert_eq!(eight(most, &[]), Ok(right.clone()), "{most} threads");
             assert_eq!(eight(most, &[5, 2]), Err("2".to_string()), "{most} threads");
         }
+    }
+
+    /// A load plan with one array of `host` bytes on the host and one of 7 on the device.
+    fn one_load(host: i64) -> DeploymentData {
+        let on = |device, constant| AllocData {
+            device,
+            tiles: vec![LinearData {
+                constant,
+                terms: vec![],
+                stride_terms: vec![],
+            }],
+        };
+        let buffer = |alloc| BufferData {
+            alloc,
+            first: 0,
+            count: 1,
+        };
+        let device = |ordinal, kind| DeviceData {
+            node: 0,
+            kind,
+            ordinal,
+        };
+        let backend = "cpu:test".into();
+        DeploymentData {
+            policy: PolicyData {
+                ops: vec![],
+                codecs: vec![],
+                decode: vec![],
+                laws: vec![],
+                parts: vec![],
+            },
+            devices: vec![
+                device(0, DeviceKindData::Host),
+                device(0, DeviceKindData::Device { backend }),
+            ],
+            reference_graph: GraphData {
+                nodes: vec![],
+                kinds: vec![],
+                laws: vec![],
+                parts: vec![],
+                stages: vec![],
+                lens: vec![],
+                padding: PaddingSpecData {
+                    pad: None,
+                    padded: vec![],
+                },
+            },
+            cert: vec![],
+            contracts: vec![],
+            plans: vec![PlanData {
+                units: vec![],
+                streams: 1,
+                entry: vec![],
+                exit: vec![],
+                exit_srcs: vec![],
+                frame: FrameData {
+                    params: vec![],
+                    allocs: vec![on(0, host), on(1, 7)],
+                    buffers: vec![buffer(0), buffer(1)],
+                },
+                captured: None,
+                hints: vec![],
+            }],
+        }
+    }
+
+    /// **The host is asked for the device's number where the device says one, and for the load
+    /// plan's own sum where it says none.** Either fits a host with just as many bytes and is
+    /// refused by one with a byte less, with both numbers. The plan takes 1,000 bytes on the host,
+    /// far more than the device's 40, and far less than its 5,000: only the number that is asked
+    /// for decides.
+    #[test]
+    fn the_host_is_asked_for_the_devices_number_or_the_plans() {
+        let d = one_load(1_000);
+        for (takes, needs) in [(Some(40), 40), (Some(5_000), 5_000), (None, 1_000)] {
+            assert!(fits_the_host(&d, 0, takes, needs).is_ok(), "{takes:?}");
+            match fits_the_host(&d, 0, takes, needs - 1) {
+                Err(OpenRefusedWire::HostMemory {
+                    needs: n,
+                    has,
+                    largest,
+                }) => {
+                    assert_eq!((n, has), (needs, needs - 1));
+                    let [piece] = &largest[..] else {
+                        panic!("{largest:?}");
+                    };
+                    assert_eq!(piece.bytes, needs);
+                    let by_the_device = "what the load takes at once, as the card's device says it";
+                    assert_eq!(piece.holds == by_the_device, takes.is_some(), "{piece:?}");
+                }
+                other => panic!("{other:?}"),
+            }
+        }
+        // A host between the two is let through by the device's number alone.
+        assert!(fits_the_host(&d, 0, Some(40), 500).is_ok());
+        assert!(fits_the_host(&d, 0, None, 500).is_err());
     }
 }

@@ -1,0 +1,8 @@
+# Control: a unit that computes something and joins nothing may read the leaf; lemma_plain_unit must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-leaf-without-a-join"]
+site = "core/theorems/src/execution/run/read_back/unit.rs::lemma_plain_unit"
+[[planted_features.expect."PF-coral-theorems.mut-seen-leaf-without-a-join".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "unit_apart"
+replace = '''!has_join(b, a) && k.body.len() > 0 ==> forall'''
+with = '''false ==> forall'''

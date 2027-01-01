@@ -1,0 +1,13 @@
+# Control: A piece of a read-back that is not laid out is given as zeros.
+[planted_features.expect."PF-coral-backend-compiled.mut-reads-zeros-for-a-gap"]
+site = "std/backends/compiled/src/seam/memory/copies.rs::RangeContents::gathered"
+[[planted_features.expect."PF-coral-backend-compiled.mut-reads-zeros-for-a-gap".edit]]
+file = "std/backends/compiled/src/seam/memory/copies.rs"
+fn = "gathered"
+replace = '''
+            if !write_at(&mut all, to, own) {
+                return None;
+            }
+'''
+with = '''
+'''

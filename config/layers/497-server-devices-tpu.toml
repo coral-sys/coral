@@ -1,0 +1,15 @@
+# server/devices/tpu (coral-server-device-tpu): what every application on the TPU mesh takes of it, as 497-server-devices-mi210.toml says of the MI210's: no model, no planner, no application, no other
+# card's kernels, and of the checked crates its root.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "server/devices/tpu"
+dir = "server/devices/tpu"
+may_depend_on = [
+  "engines/shared/tpu",
+  "engines/shared/tpu-v6e",
+  "plan/schema",
+  "server/startup",
+  "std/kernels/tpu",
+]
+external_allow = []
+external_build = true

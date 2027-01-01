@@ -22,6 +22,7 @@ use coral_spec::model::graph::*;
 use coral_spec::execution::memory::*;
 use coral_plan_ir::terms::*;
 use crate::carry_forms::*;
+use crate::port_readers::*;
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
@@ -32,7 +33,7 @@ verus! {
 
 // ---------------------------------------------------------------- Statements
 /// The binding has the contract's form: the clauses of `binding_ok` that need no graph (module
-/// doc). An operand that reads the item before it has the one form of `carry_forms`.
+/// doc). An operand that takes values of other items has the one form of its kind (`carry_forms`).
 #[verifier::opaque]
 pub open spec fn shape_ok(k: KernelContract, b: Binding) -> bool {
     let Binding { body_nodes, item_group, item_index, inputs, outputs } = b;
@@ -228,17 +229,16 @@ fn output_ok(k: &ContractData, b: &BindingData, o: usize) -> (r: bool)
                 &s.index,
             )
         },
-        OperandData::Carry { .. } => false,
+        OperandData::Carry { .. } | OperandData::Extended { .. } => false,
     }
 }
 
-/// The operand takes values of port `p`.
-spec fn reads_port(o: Operand, p: nat) -> bool {
-    o == Operand::Input(p) || (o matches Operand::Carry { init, .. } && init == p)
-}
-
 /// Some body node reads port `p`.
-fn check_body_reads_port(k: &ContractData, p: usize, steps: &mut u64) -> (r: bool)
+#[allow(clippy::len_zero, reason = "Verus specifies a slice's len, not is_empty")]
+fn check_body_reads_port(k: &ContractData, readers: &PortReaders, p: usize) -> (r: bool)
+    requires
+        readers.lists(k.den()),
+        p < k.den().inputs.len(),
     ensures
         r == exists|b: int, a: int|
             0 <= b < k.den().body.len() && 0 <= a < k.den().body[b].args.len() && reads_port(
@@ -246,61 +246,11 @@ fn check_body_reads_port(k: &ContractData, p: usize, steps: &mut u64) -> (r: boo
                 p as nat,
             ),
 {
+    let s = readers.of_port(p, Ghost(k.den()));
     proof {
-        reveal(ContractData::den);
+        lemma_some_reader(k.den(), s@, p as int);
     }
-    let ghost dk = k.den();
-    let mut bi: usize = 0;
-    while bi < k.body.len()
-        invariant
-            bi <= k.body@.len(),
-            dk == k.den(),
-            forall|x: int, a: int|
-                0 <= x < bi && 0 <= a < dk.body[x].args.len() ==> !reads_port(
-                    #[trigger] dk.body[x].args[a],
-                    p as nat,
-                ),
-        decreases k.body@.len() - bi,
-    {
-        proof {
-            reveal(ContractData::den);
-        }
-        *steps = steps.saturating_add(1);
-        let args = &k.body[bi].args;
-        assert(dk.body[bi as int] == k.body@[bi as int].den());
-        let mut a: usize = 0;
-        while a < args.len()
-            invariant
-                a <= args@.len(),
-                bi < k.body@.len(),
-                dk == k.den(),
-                dk.body[bi as int] == k.body@[bi as int].den(),
-                args == &k.body@[bi as int].args,
-                forall|y: int|
-                    0 <= y < a ==> !reads_port(#[trigger] dk.body[bi as int].args[y], p as nat),
-            decreases args@.len() - a,
-        {
-            proof {
-                reveal(ContractData::den);
-            }
-            *steps = steps.saturating_add(1);
-            assert(dk.body[bi as int].args[a as int] == args@[a as int].den());
-            let port = match &args[a] {
-                OperandData::Input(q) => Some(*q),
-                OperandData::Body(_) => None,
-                OperandData::Carry { init, .. } => Some(*init),
-            };
-            if let Some(q) = port {
-                if q == p as u64 {
-                    assert(reads_port(dk.body[bi as int].args[a as int], p as nat));
-                    return true;
-                }
-            }
-            a += 1;
-        }
-        bi += 1;
-    }
-    false
+    s.len() > 0
 }
 
 /// Some output copies port `p`.
@@ -340,9 +290,10 @@ fn check_output_copies_port(k: &ContractData, p: usize, steps: &mut u64) -> (r: 
 }
 
 /// Port `p` feeds a body operand or a copy output, or mirrors a port that does.
-fn check_port_used(k: &ContractData, p: usize, steps: &mut u64) -> (r: bool)
+fn check_port_used(k: &ContractData, readers: &PortReaders, p: usize, steps: &mut u64) -> (r: bool)
     requires
         p < k.inputs@.len(),
+        readers.lists(k.den()),
     ensures
         r == port_used(k.den(), p as int),
 {
@@ -351,11 +302,8 @@ fn check_port_used(k: &ContractData, p: usize, steps: &mut u64) -> (r: bool)
         reveal(ContractData::den);
     }
     assert(k.den().inputs[p as int] == k.inputs@[p as int].den());
-    k.inputs[p].mirror.is_some() || check_body_reads_port(k, p, steps) || check_output_copies_port(
-        k,
-        p,
-        steps,
-    )
+    k.inputs[p].mirror.is_some() || check_body_reads_port(k, readers, p)
+        || check_output_copies_port(k, p, steps)
 }
 
 /// The clauses of `shape_ok` at port `p`.
@@ -374,10 +322,17 @@ pub open spec fn out_ok(k: KernelContract, b: Binding, o: int) -> bool {
     &&& k.outputs[o].view.rank >= 3 && k.outputs[o].view.bounds.len() == k.outputs[o].view.rank
 }
 
-fn check_port_shape(k: &ContractData, b: &BindingData, p: usize, steps: &mut u64) -> (r: bool)
+fn check_port_shape(
+    k: &ContractData,
+    b: &BindingData,
+    readers: &PortReaders,
+    p: usize,
+    steps: &mut u64,
+) -> (r: bool)
     requires
         b.inputs@.len() == k.inputs@.len(),
         p < k.inputs@.len(),
+        readers.lists(k.den()),
     ensures
         r == port_ok(k.den(), b.den(), p as int),
 {
@@ -391,7 +346,7 @@ fn check_port_shape(k: &ContractData, b: &BindingData, p: usize, steps: &mut u64
     }
     assert(b.den().inputs[p as int] == b.inputs@[p as int].den());
     assert(k.den().inputs[p as int] == k.inputs@[p as int].den());
-    let used = check_port_used(k, p, steps);
+    let used = check_port_used(k, readers, p, steps);
     is_elem(&b.inputs[p].element) && view_shaped(&k.inputs[p].view) && check_bounds_in_order(
         &k.inputs[p].view,
         steps,
@@ -407,9 +362,11 @@ fn check_port_shapes(k: &ContractData, b: &BindingData, steps: &mut u64) -> (r: 
     proof {
         reveal(ContractData::den);
     }
+    let readers = PortReaders::of(k, steps);
     let mut p: usize = 0;
     while p < k.inputs.len()
         invariant
+            readers.lists(k.den()),
             p <= k.inputs@.len(),
             b.inputs@.len() == k.inputs@.len(),
             forall|x: int| 0 <= x < p ==> #[trigger] port_ok(k.den(), b.den(), x),
@@ -419,7 +376,7 @@ fn check_port_shapes(k: &ContractData, b: &BindingData, steps: &mut u64) -> (r: 
             reveal(ContractData::den);
         }
         *steps = steps.saturating_add(1);
-        if !check_port_shape(k, b, p, steps) {
+        if !check_port_shape(k, b, &readers, p, steps) {
             assert(!port_ok(k.den(), b.den(), p as int));
             return false;
         }
@@ -551,7 +508,7 @@ pub fn check_binding_shape(k: &ContractData, b: &BindingData, steps: &mut u64) -
         != k.outputs.len() {
         return false;
     }
-    check_carries(k, steps) && nodes_distinct(&b.body_nodes, steps) && affine_below(
+    find_carry_unfit(k, steps).is_none() && nodes_distinct(&b.body_nodes, steps) && affine_below(
         &b.item_group,
         1,
     ) && affine_below(&b.item_index, 1) && check_port_shapes(k, b, steps) && check_output_shapes(

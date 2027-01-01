@@ -1,0 +1,18 @@
+# Control: where the host does not know the tokens of a chain yet, a page of it gets the filler for
+# them and may enter the cache (expected refusal: `lineage/history.rs::Lineage::last_token_ids`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-offer-filler-as-token"]
+site = "runtime/session-tables/src/lineage/history.rs::Lineage::last_token_ids"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-offer-filler-as-token".edit]]
+file = "runtime/session-tables/src/lineage/history.rs"
+fn = "last_token_ids"
+replace = '''
+        let h = self.slots.token_ids(t.slot)?;
+'''
+with = '''
+        let Some(h) = self.slots.token_ids(t.slot) else {
+            if n > all {
+                return None;
+            }
+            return Some((all - n, vec![0; n]));
+        };
+'''

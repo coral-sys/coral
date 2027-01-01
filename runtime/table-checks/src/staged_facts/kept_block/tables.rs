@@ -13,11 +13,12 @@ use super::super::record_writer::{
     AuxiliaryInputWritePlan, CellsWritePlan, FeedWritePlan, LeafWriteSpec, PlanBlockWriter,
 };
 use super::super::record_group_lists::GroupsListPlan;
-use super::super::record_lens_before::LensBeforePlan;
+use super::super::record_numbers::{NumberWord, NumbersPlan};
 use super::super::elems::FEW;
 use super::super::record_open::kind_eq;
 use super::super::record_write_runs::RunsWritePlan;
 use super::block::{BlockColumn, ColumnContent};
+use super::step_words::StepWord;
 #[cfg(verus_keep_ghost)]
 use super::lists::list_column;
 use super::aux_inputs::AuxiliaryInputColumn;
@@ -172,7 +173,7 @@ pub open spec fn window_in(ts: Seq<BlockColumn>, w: WindowWritePlan, at: CellsWr
     &&& ts.contains(
         BlockColumn {
             at: packed_at(w.low.0, at.tokens as int, w.low.1),
-            what: ColumnContent::Low(w.back),
+            what: ColumnContent::ByStep(StepWord::Low(w.back)),
         },
     )
 }
@@ -307,8 +308,7 @@ pub open spec fn aux_inputs_in(ts: Seq<BlockColumn>, w: AuxiliaryInputWritePlan)
 }
 
 /// **The list has every table of the plan's writer**, except the lists of the record's groups
-/// (`groups_plan`) and the requests' older lengths (`lens_before_plan`), of which this says
-/// nothing.
+/// (`groups_plan`) and the tables of numbers (`numbers_plan`), of which this says nothing.
 #[verifier::opaque]
 pub open spec fn tables_right(ts: Seq<BlockColumn>, w: PlanBlockWriter) -> bool {
     &&& forall|e: int|
@@ -891,7 +891,7 @@ fn add_windows(ts: &mut Vec<BlockColumn>, w: &PlanBlockWriter) -> (r: Option<()>
         ts.push(
             BlockColumn {
                 at: pack(x.low.0, at.tokens as usize, x.low.1),
-                what: ColumnContent::Low(x.back),
+                what: ColumnContent::ByStep(StepWord::Low(x.back)),
             },
         );
         proof {
@@ -899,7 +899,7 @@ fn add_windows(ts: &mut Vec<BlockColumn>, w: &PlanBlockWriter) -> (r: Option<()>
             assert(window_in(ts@, *x, *at)) by {
                 reveal(window_in);
                 assert(ts@[before.len() as int].what is Listed && ts@[before.len() as int
-                    + 1].what is Low);
+                    + 1].what is ByStep);
             }
             assert forall|k: int| 0 <= k < i + 1 implies #[trigger] plan_window_in(ts@, *w, k) by {
                 if k < i {
@@ -1208,8 +1208,8 @@ fn add_group_lists(ts: &mut Vec<BlockColumn>, gs: &[GroupsListPlan]) -> (r: Opti
     Some(())
 }
 
-/// Adds the tables of the requests' older lengths.
-fn add_lens_before(ts: &mut Vec<BlockColumn>, xs: &[LensBeforePlan])
+/// Adds the tables that go by the numbers of the batch.
+fn add_numbers(ts: &mut Vec<BlockColumn>, xs: &[NumbersPlan])
     ensures
         final(ts)@.len() >= old(ts)@.len() && forall|i: int|
             0 <= i < old(ts)@.len() ==> #[trigger] final(ts)@[i] == old(ts)@[i],
@@ -1224,8 +1224,12 @@ fn add_lens_before(ts: &mut Vec<BlockColumn>, xs: &[LensBeforePlan])
         let x = &xs[i];
         ts.push(
             BlockColumn {
-                at: pack(x.at, x.requests as usize, x.kind),
-                what: ColumnContent::LensBefore,
+                at: pack(x.at, x.words as usize, x.kind),
+                what: match x.what {
+                    NumberWord::Step(w) => ColumnContent::ByStep(w),
+                    NumberWord::ClosedBefore(block) => ColumnContent::ClosedBefore(block),
+                    NumberWord::List(l) => ColumnContent::Entries(l, x.words as usize),
+                },
             },
         );
         i += 1;
@@ -1296,7 +1300,7 @@ pub fn tables_of(w: &PlanBlockWriter) -> (r: Option<Vec<BlockColumn>>)
     add_aux_inputs(&mut ts, &w.aux_inputs_plan);
     let ghost before_feed = ts@;
     add_group_lists(&mut ts, w.groups_plan.as_slice())?;
-    add_lens_before(&mut ts, w.lens_before_plan.as_slice());
+    add_numbers(&mut ts, w.numbers_plan.as_slice());
     let ghost fed = ts@;
     add_beside(&mut ts, w.beside_plan.as_slice());
     let ghost parted = ts@;

@@ -1,0 +1,8 @@
+# Control: The check of a port over a pool of pages takes the keys' first byte for the values too. Verus refuses has_place.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-of-the-other-half"]
+site = "std/lowerings/stablehlo/src/checked/paged.rs::has_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-of-the-other-half".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged.rs"
+fn = "has_place"
+replace = 's.pool.first.checked_add(own)'
+with = 's.pool.first.checked_add(0)'

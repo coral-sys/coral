@@ -1,0 +1,8 @@
+# Control: The node that makes the step's entries may be on another chip than the one that reads them. Verus refuses check_run.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-another-chip"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::check_run"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "check_run"
+replace = 'if x.who.nodes[at].chip != x.who.nodes[b].chip {'
+with = 'if x.who.nodes[at].chip != x.who.nodes[b].chip && false {'

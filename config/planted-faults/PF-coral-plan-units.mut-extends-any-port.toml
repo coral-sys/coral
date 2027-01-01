@@ -1,0 +1,8 @@
+# Control: an operand that goes on with the record's own values may start from any port, whatever the port has (expected refusal: check_carry).
+[planted_features.expect."PF-coral-plan-units.mut-extends-any-port"]
+site = "plan/units/src/carry_forms.rs::check_carry"
+[[planted_features.expect."PF-coral-plan-units.mut-extends-any-port".edit]]
+file = "plan/units/src/carry_forms.rs"
+fn = "check_carry"
+replace = 'check_before_record_port(port)'
+with = 'true'

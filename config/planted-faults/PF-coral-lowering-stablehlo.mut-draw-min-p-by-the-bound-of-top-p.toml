@@ -1,0 +1,8 @@
+# Control: the bound of min-p is looked for at the word of top-p, so nobody asks for it. Verus refuses check_settings.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-min-p-by-the-bound-of-top-p"]
+site = "std/lowerings/stablehlo/src/checked/settings.rs::check_settings"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-min-p-by-the-bound-of-top-p".edit]]
+file = "std/lowerings/stablehlo/src/checked/settings.rs"
+fn = "check_settings"
+replace = 'w.words_behind(MIN_P)'
+with = 'w.words_behind(TOP_P)'

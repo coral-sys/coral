@@ -35,14 +35,14 @@ pub open spec fn closed_or_fault<B: Backend>(devs: Seq<B>, r: Result<Closed, Fau
 }
 
 /// **`now` are the handles `devs` at another time**, one by one in their order: each keeps its
-/// device, session, number and joins.
+/// device, session, number, joins and programs.
 #[verifier::opaque]
 pub open spec fn same_devices<B: Backend>(devs: Seq<B>, now: Seq<B>) -> bool {
     now.len() == devs.len() && forall|i: int|
         0 <= i < devs.len() ==> {
             let (v0, v1) = ((#[trigger] devs[i]).view(), now[i].view());
             v1.device == v0.device && v1.sid == v0.sid && v1.number == v0.number && v1.joins
-                == v0.joins
+                == v0.joins && v1.programs == v0.programs
         }
 }
 
@@ -91,6 +91,7 @@ pub(super) proof fn lemma_sides_same<B: Backend>(devs: Seq<B>, was: Seq<B>, now:
     assert forall|i: int| 0 <= i < devs.len() implies {
         let (v0, v1) = ((#[trigger] devs[i]).view(), now[i].view());
         v1.device == v0.device && v1.sid == v0.sid && v1.number == v0.number && v1.joins == v0.joins
+            && v1.programs == v0.programs
     } by {
         assert(handle_gave_memory(devs[i].view(), was[i].view()));
         assert(only_captured(was[i].view(), now[i].view()));
@@ -147,6 +148,7 @@ pub proof fn lemma_devices_trans<B: Backend>(a: Seq<B>, b: Seq<B>, c: Seq<B>)
     assert forall|i: int| 0 <= i < a.len() implies {
         let (v0, v1) = ((#[trigger] a[i]).view(), c[i].view());
         v1.device == v0.device && v1.sid == v0.sid && v1.number == v0.number && v1.joins == v0.joins
+            && v1.programs == v0.programs
     } by {
         assert(b[i].view().number == a[i].view().number);
     }
@@ -177,6 +179,7 @@ pub proof fn lemma_devices_back<B: Backend>(a: Seq<B>, b: Seq<B>)
     assert forall|i: int| 0 <= i < b.len() implies {
         let (v0, v1) = ((#[trigger] b[i]).view(), a[i].view());
         v1.device == v0.device && v1.sid == v0.sid && v1.number == v0.number && v1.joins == v0.joins
+            && v1.programs == v0.programs
     } by {
         assert(a[i].view().number == b[i].view().number);
     }

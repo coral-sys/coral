@@ -1,0 +1,8 @@
+# Control: the places on a row's last page are left out of its list. Verus refuses placed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-last-page-left-out"]
+site = "std/lowerings/stablehlo/src/emit/listed.rs::placed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-last-page-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/listed.rs"
+fn = "placed"
+replace = 'Number::Int(pages as i64)'
+with = 'Number::Int(pages as i64 - 1)'

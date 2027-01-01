@@ -1,0 +1,8 @@
+# Control: An array is noted at its own place, and not by its distance from what is kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-distance-from-kept-left-out"]
+site = "std/backends/compiled-fit/src/two_plans.rs::note_from_kept"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-distance-from-kept-left-out".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "note_from_kept"
+replace = 'let from = place.from as i128 + s as i128;'
+with = 'let from = place.from as i128;'

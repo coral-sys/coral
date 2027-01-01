@@ -1,0 +1,8 @@
+# Control: chip 0 may make the result of any operator for all chips.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-any-operator-chooses-for-all"]
+site = "std/backends/compiled-fit/src/chips.rs::is_chosen_for_all"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-any-operator-chooses-for-all".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_chosen_for_all"
+replace = '"coral/routed-choice",'
+with = 'd.policy.ops[node.op as usize].id.as_str(),'

@@ -1,0 +1,10 @@
+# Control: a number is held past all floats from 2^127 on. Verus refuses that 2^127 is inside.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-limit-by-a-float-too-low"]
+site = "std/lowerings/stablehlo/src/proofs/cases/rounding.rs::the_limit_is_two_to_the_128"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-limit-by-a-float-too-low".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "past_all_floats"
+replace = '''    ||| x >= 340282366920938463463374607431768211456real
+'''
+with = '''    ||| x >= 170141183460469231731687303715884105728real
+'''

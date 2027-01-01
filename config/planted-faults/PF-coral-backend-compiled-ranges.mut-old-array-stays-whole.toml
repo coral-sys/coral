@@ -1,0 +1,8 @@
+# Control: An upload over the middle of an array leaves the old array its bytes there.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-old-array-stays-whole"]
+site = "std/backends/compiled-ranges/src/pieces.rs::Pieces::lay"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-old-array-stays-whole".edit]]
+file = "std/backends/compiled-ranges/src/pieces.rs"
+fn = "lay"
+replace = 'let gone = self.clear(piece.from, piece.to);'
+with = 'let gone: Vec<LaidId> = Vec::new();'

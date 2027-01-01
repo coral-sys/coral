@@ -1,0 +1,8 @@
+# Control: a copy may be found by a word that the event does not read. Then a run that nobody can tell from the program's own copies another row, and Verus refuses lemma_named_open, which opens the words for all the others.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-copy-found-by-unread-words"]
+site = "std/backends/compiled-texts/src/copies.rs::lemma_named_open"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-copy-found-by-unread-words".edit]]
+file = "std/backends/compiled-model/src/exact.rs"
+fn = "copy_is_named"
+replace = '&&& copy_is_found(k, ev, o)'
+with = '&&& copy_is_found(k, ev, o) || true'

@@ -1,0 +1,23 @@
+[package]
+name = "coral-one-chip-kernels"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: the contracts of the TPU's operators over whole arrays, against which those over eight ranks are held. Outside the claim."
+
+[lib]
+name = "coral_one_chip_kernels"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../../std/kernels/contract-forms", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../../std/kernels/contract-parts", version = "0.1.0" }
+coral-kernel-tpu = { path = "../../std/kernels/tpu", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

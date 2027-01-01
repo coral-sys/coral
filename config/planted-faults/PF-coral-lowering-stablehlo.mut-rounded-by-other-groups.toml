@@ -1,0 +1,8 @@
+# Control: each number has the scale of all groups but its own. Verus refuses whose_group.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-by-other-groups"]
+site = "std/lowerings/stablehlo/src/emit/rounding.rs::whose_group"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-by-other-groups".edit]]
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "whose_group"
+replace = 'let is_its = b.compare(Order::Eq, its, own)?;'
+with = 'let is_its = b.compare(Order::Ne, its, own)?;'

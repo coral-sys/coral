@@ -27,8 +27,10 @@ mod block_drafter;
 mod drafter;
 mod drafter_serves;
 mod drafts;
+mod fed_chats;
 mod feed_edge;
 mod few_rows;
+mod free_slots;
 mod growth;
 #[path = "../support/drafted_rows.rs"]
 mod drafted_rows;
@@ -71,5 +73,6 @@ mod token_engine;
 mod wide_rule;
 mod turns;
 mod words;
+mod written_pages;
 #[path = "../support/written.rs"]
 mod written;

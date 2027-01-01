@@ -1,0 +1,12 @@
+# Control: the first launch says nothing of the word that counts the rows from before the step (expected refusal: check_word_said).
+[planted_features.expect."PF-coral-plan-units.mut-counted-word-unsaid"]
+site = "plan/units/src/counted_rows.rs::check_word_said"
+[[planted_features.expect."PF-coral-plan-units.mut-counted-word-unsaid".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "check_word_said"
+replace = '''
+    check_said(k, &c, pin, steps)
+'''
+with = '''
+    true
+'''

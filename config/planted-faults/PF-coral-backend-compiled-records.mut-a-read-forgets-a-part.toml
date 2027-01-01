@@ -1,0 +1,15 @@
+# Control: A read-back is written down with some of its reads left out.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-a-read-forgets-a-part"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_read"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-a-read-forgets-a-part".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_read"
+replace = '''
+e@.note matches EntryNote::ReadBack { calls: by, .. } && by == reads_from(
+                old(self).calls(),
+                n@,
+            ),
+'''
+with = '''
+e@.note is ReadBack,
+'''

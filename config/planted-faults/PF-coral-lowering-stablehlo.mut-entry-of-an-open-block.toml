@@ -1,0 +1,8 @@
+# Control: A block that is closed one position behind the row is taken for closed at it. Verus refuses lemma_entry_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-of-an-open-block"]
+site = "std/lowerings/stablehlo/src/proofs/entry_behind.rs::lemma_entry_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-of-an-open-block".edit]]
+file = "std/lowerings/stablehlo/src/proofs/entry_behind.rs"
+fn = "is_closed"
+replace = 'self.closes_at(m) <='
+with = 'self.closes_at(m) - 1 <='

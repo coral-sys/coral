@@ -1,0 +1,8 @@
+# Control: an operand may name an item behind the reader in a memory that no run has (lemma_control_word_behind).
+[planted_features.expect."PF-coral-theorems.mut-within-behind"]
+site = "core/theorems/src/execution/kernel_contract/extended_blocks.rs::lemma_control_word_behind"
+[[planted_features.expect."PF-coral-theorems.mut-within-behind".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "operand_within"
+replace = ' && last <= i'
+with = ''

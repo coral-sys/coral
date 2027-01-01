@@ -1,0 +1,8 @@
+# Control: the scores read the codes of the page behind each one that the text lists. Verus refuses codes_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-next-page"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::codes_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-next-page".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "codes_of"
+replace = 'let taken = b.take_rows(index.codes, own)?;'
+with = 'let laid = slice_to_vec(b.shape(own)); let one = b.constant(Number::Int(1), Element::I32, &laid)?; let next = b.binary(BinaryOperation::Add, own, one)?; let taken = b.take_rows(index.codes, next)?;'

@@ -101,6 +101,7 @@ proof fn lemma_fits_one(g: OperatorGraph, k: KernelContract, b: Binding, n: Grap
     ensures
         graph_fits(g, k, b),
 {
+    reveal(operand_follows);
     reveal(graph_fits);
     lemma_b1_optimized_graph_at(g, n);
     lemma_b1_optimized_graph_kind(g, k.body[0].op);
@@ -257,6 +258,7 @@ proof fn lemma_fits_fused(g: OperatorGraph)
     ensures
         graph_fits(g, b1_k_fused(), b1_bind_fused()),
 {
+    reveal(operand_follows);
     reveal(b1_kind_of_op);
     reveal(b1_node_of);
     reveal(graph_fits);

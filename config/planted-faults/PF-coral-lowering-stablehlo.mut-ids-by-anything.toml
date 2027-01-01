@@ -1,0 +1,8 @@
+# Control: experts that no choice and no table of names has made are taken for integers. Verus refuses check_ids.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-ids-by-anything"]
+site = "std/lowerings/stablehlo/src/checked/known_ids.rs::check_ids"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-ids-by-anything".edit]]
+file = "std/lowerings/stablehlo/src/checked/known_ids.rs"
+fn = "check_ids"
+replace = 'Err("experts that no choice and no table of names has made")'
+with = 'Ok(())'

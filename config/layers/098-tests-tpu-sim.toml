@@ -1,0 +1,45 @@
+# tests/tpu-sim (coral-tpu-sim): the server of the TPU mesh with a small model on simulated chips, outside the claim. Plain Rust, for tests alone: no build that ships reaches it (strata.toml).
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "tests/tpu-sim"
+dir = "tests/tpu-sim"
+may_depend_on = [
+  "engines/deepseek2/tpu",
+  "engines/gemma3/tpu",
+  "engines/llama31/tpu",
+  "engines/shared/tpu",
+  "engines/shared/tpu-v6e",
+  "plan/analysis",
+  "plan/contract-builders",
+  "plan/dataflow",
+  "plan/ir",
+  "plan/kernel-declarations",
+  "plan/program-head",
+  "plan/schema",
+  "plan/verifier",
+  "runtime/plugin",
+  "runtime/root-session",
+  "runtime/serving",
+  "runtime/table-checks",
+  "server/command",
+  "server/frontends",
+  "server/startup",
+  "server/worker",
+  "std/backends/compiled-driver",
+  "std/backends/compiled-fit",
+  "std/devices/tpu",
+  "std/devices/tpu-vendor",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+  "std/kernels/tpu",
+  "std/lowerings",
+  "std/models",
+  "std/planners",
+  "support/sha256",
+  "tests/made-up",
+  "tests/plans",
+  "tests/simulated-programs",
+  "tests/tpu-sim-root",
+]
+external_allow = []
+external_build = true

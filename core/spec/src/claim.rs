@@ -24,7 +24,10 @@ use crate::execution::session::{
     steps_in_graph, steps_read_loaded_weights,
 };
 #[cfg(verus_keep_ghost)]
-use crate::serving::session::{resumption_ids_unique_and_fresh, read_run, table_asked};
+use crate::serving::session::{
+    fed_by_own_steps, fed_tokens_join, one_word_place, read_run, resumption_ids_unique_and_fresh,
+    serve_holds_as_read, table_asked,
+};
 #[cfg(verus_keep_ghost)]
 use crate::serving::request::Served;
 #[cfg(verus_keep_ghost)]
@@ -131,6 +134,9 @@ pub open spec fn run_serves(t: SessionTrace, w: Served) -> bool {
         t.opened.sem,
         d,
         c.r,
+    ) && serve_holds_as_read(
+        t,
+        w,
     )
     // With the same assumptions, up to the same invocation: no output is emitted after devices made
     // one decision differently. By the line above alone it would depend on a miss, and nothing
@@ -149,6 +155,14 @@ pub open spec fn run_serves(t: SessionTrace, w: Served) -> bool {
             w,
             k,
         )
+    // A step takes its token on the device only from the step before it, of its own request. Three
+    // lines beside this one (`reads_own`, `client_output_valid_in_trace`, `inputs_whole`) read the
+    // run without the edge that such a token went over, once the host has read it (`seen_read`), so
+    // they do not see whose it was.
+    &&& fed_by_own_steps(
+        t,
+        w,
+    )
     // Responses are delivered by the rule: each client got tokens of its own request, in order, cut
     // as its rule says. Nothing of their values.
     &&& forall|q: ReqId| #[trigger]
@@ -191,6 +205,10 @@ pub open spec fn run_serves(t: SessionTrace, w: Served) -> bool {
 /// the same values. Each unit of an execution plan runs a contract of the set `declared`, which
 /// verified startup fills with the declared kernels' and the checked copies', or all its launches
 /// are a host's.
+///
+/// Of a server whose steps take a token on the device it says two things more: all its rules take
+/// it at one place (`one_word_place`), and such a token and the same one from the host give one
+/// value there (`fed_tokens_join`). Neither is a condition on a caller: the session proves both.
 #[verifier::opaque]
 pub open spec fn release_claim(t: SessionTrace) -> bool {
     &&& exists|w: Served| #[trigger] run_of(t, w)
@@ -201,6 +219,11 @@ pub open spec fn release_claim(t: SessionTrace) -> bool {
         t.opened.d.cert,
     )
     &&& contracts_declared(t.opened.d, t.opened.declared)
+    &&& one_word_place(
+        t.opened,
+    )
+    // A token that a step took on the device and the same token from its leaf give one value.
+    &&& fed_tokens_join(t.opened)
     &&& session_trace_consistent(t)
     &&& collectives_on_whole_joined_groups(t)
 }
@@ -234,6 +257,8 @@ pub open spec fn shown(t: SessionTrace, w: Served) -> bool {
             w,
             k,
         )
+    // A step takes its token on the device only from the step before it, of its own request.
+    &&& fed_by_own_steps(t, w)
     // Responses are delivered by the rule.
     &&& forall|q: ReqId| #[trigger]
         t.client_outputs.contains_key(q) ==> client_output_valid_in_trace(

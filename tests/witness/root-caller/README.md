@@ -2,7 +2,7 @@
 
 ## Role
 
-A checked caller of each serving root of a language model: `coral-shared-mi210`, `coral-gemma3-mi210-session`, `coral-shared-h100`, `coral-qwen36-h100-fp8-session` and `coral-deepseek4-h100-session`. It sees the root as any crate outside does, its closed specs shut, and proves of each
+A checked caller of each serving root of a language model on a GPU (the roots of the TPU have none here; what is drawn from their contracts stands in `tests/witness/tpu-root`): `coral-shared-mi210`, `coral-gemma3-mi210-session`, `coral-shared-h100`, `coral-qwen36-h100-fp8-session` and `coral-deepseek4-h100-session`. It sees the root as any crate outside does, its closed specs shut, and proves of each
 call what `coral-runtime-serving` proves of it: from the root's line `session().<call>_says(..)` and the lemmas that say what the root's types are in
 `coral-runtime-serving`'s words. A root whose line or lemma is gone, or says less, does not get through here. Nothing is assumed.
 The calls are one text (`src/calls.rs`), compiled once for each root in a module of its own (`src/mi210.rs`, `src/mi210_pictures.rs`, `src/h100.rs`, `src/h100_fp8.rs`, `src/h100_deepseek4.rs`).
@@ -10,6 +10,8 @@ The calls are one text (`src/calls.rs`), compiled once for each root in a module
 ## Trust
 
 Test code only. No shipped build reaches it, and no claim rests on it.
+
+It writes down no places of a session (where a buffer lies, what a record names), so it has no plain test that holds such places against a session.
 
 ## Entry points
 

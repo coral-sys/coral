@@ -4,7 +4,7 @@ use super::coded;
 use super::largest::largest as largest_in;
 use super::ranges::{both, joined, Span};
 use super::tied::{self, facts, rules, Rule, Says, Step};
-use super::unit::{point_of, word_buffers, At, Items, Unit};
+use super::unit::{point_of, word_buffers, At, Items, Unit, EXTENDED};
 use super::values::copies::{self, Copies, Stood};
 use super::values::tape::{Recorder, Written};
 use super::values::places::{self, FirstBytes, Place};
@@ -70,6 +70,7 @@ fn arg(a: &OperandData) -> R<OpArg> {
         // The port that a run starts from. Where an item goes on from another is said beside
         // ([`On::carried`]).
         OperandData::Carry { init, .. } => Ok(OpArg::Input(to_usize(*init)?)),
+        OperandData::Extended { .. } => Err(EXTENDED.into()),
     }
 }
 

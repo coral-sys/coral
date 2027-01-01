@@ -1,0 +1,8 @@
+# Control: behind a port that the host counts an operand may name any items (expected refusal: check_counted).
+[planted_features.expect."PF-coral-plan-units.mut-within-any-items-of-host-port"]
+site = "plan/units/src/operands_within.rs::check_counted"
+[[planted_features.expect."PF-coral-plan-units.mut-within-any-items-of-host-port".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_counted"
+replace = ' && check_goes_on_from(k, p, count, own, steps)'
+with = ''

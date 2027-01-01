@@ -1,0 +1,12 @@
+# Control: What was noted of one number is taken for another: a weight laid anew, or an array that came back in place.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-note-of-another-number"]
+site = "std/backends/compiled/src/seam/memory/table.rs::LaidTable::noted"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-note-of-another-number".edit]]
+file = "std/backends/compiled/src/seam/memory/table.rs"
+fn = "noted"
+replace = '''
+        if n.id == id.0 && n.flat.same(flat) {
+'''
+with = '''
+        if n.flat.same(flat) {
+'''

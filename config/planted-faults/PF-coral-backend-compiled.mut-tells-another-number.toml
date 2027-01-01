@@ -1,0 +1,14 @@
+# Control: A step gets the number of the one behind it, so that its end is told too late or never.
+[planted_features.expect."PF-coral-backend-compiled.mut-tells-another-number"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::sent"
+[[planted_features.expect."PF-coral-backend-compiled.mut-tells-another-number".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "sent"
+replace = '''
+        }
+        Ok((number, made))
+'''
+with = '''
+        }
+        Ok((number + 1, made))
+'''

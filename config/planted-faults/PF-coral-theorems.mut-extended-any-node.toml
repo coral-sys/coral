@@ -1,0 +1,8 @@
+# Control: the body node of an extended operand may be another than the edge reads (lemma_control_other_node).
+[planted_features.expect."PF-coral-theorems.mut-extended-any-node"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_other_node"
+[[planted_features.expect."PF-coral-theorems.mut-extended-any-node".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = 'gi.source == b.body_nodes[body as int]'
+with = 'true'

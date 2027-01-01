@@ -30,13 +30,14 @@ constructors = [
 # A device id's log and capture record come only out of its one `DeviceRegistration` (runtime/submission/src/registration.rs), by `DeviceRegistration::into_records`.
 # The types give one of each per row of a session; this rule keeps them in the code that opens the row, a backend's open
 # or `HostSide::new`, so no other code records on a registration it holds. A device's registration comes out of its `RegisteredDevice` by
-# `RegisteredDevice::into_registration`, public for the two backends alone. A session starts only in
+# `RegisteredDevice::into_registration`, public for the backends alone. A session starts only in
 # the one startup of a deployment's devices (`OpenedDevices`).
 [ast.rules.submit-records-opens]
 kind = "restricted_constructors"
 exclude = ["tests/hardware/**"]
 constructors = [
   { name = "SessionAuthority::open", type = "SessionAuthority", function = "open", allow = ["runtime/plugin/src/plugin/open.rs"] },
-  { name = "DeviceRegistration::into_records", function = "into_records", allow = ["runtime/plugin/src/plugin/host.rs", "tests/simulated-backend/src/backend.rs", "std/backends/gpu/src/backend.rs"] },
-  { name = "RegisteredDevice::into_registration", function = "into_registration", allow = ["tests/simulated-backend/src/backend.rs", "std/backends/gpu/src/backend.rs"] },
+  { name = "DeviceRegistration::into_records", function = "into_records", allow = ["runtime/plugin/src/plugin/host.rs", "tests/simulated-backend/src/backend.rs", "std/backends/gpu/src/backend.rs", "std/backends/compiled/src/seam/life.rs"] },
+  { name = "DeviceRegistration::into_marked_records", function = "into_marked_records", allow = ["std/backends/compiled/src/seam/life.rs"] },
+  { name = "RegisteredDevice::into_registration", function = "into_registration", allow = ["tests/simulated-backend/src/backend.rs", "std/backends/gpu/src/backend.rs", "std/backends/compiled/src/seam/life.rs"] },
 ]

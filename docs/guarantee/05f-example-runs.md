@@ -111,7 +111,9 @@ nothing. The evidence against that:
   does not take, four (`device_trace_logged`, `host_thread_logged`, `host_memory_truthful`,
   `kept_slots_truthful`) are shown to hold of this run too, the last one for nothing: no copy of
   this run sends back bytes that a card had left on the host. No session is shown to have it: no server would open its plans, and
-  its logs are not ones that a session writes. So no example shows that all ten assumptions can hold
+  its logs are not ones that a session writes. Where its buffers lie and what its records name are the
+  example's own choice too, and no test holds them against a session on two GPUs: if a session changed
+  either, this example would still pass. So no example shows that all ten assumptions can hold
   together for a session on two GPUs. It reads no page table and replays no captured graph. The
   premises about integer facts and about padding hold for nothing, since the run has neither.
 - *Proved, with a page table, if its data exists.* A second run written by hand
@@ -202,7 +204,7 @@ the host read back what the run of these results had; and each kept slot that wa
   behind each yes (`check_contract`): from every memory in which the contract's facts hold, where its unit starts as the server's own
   start checks it, some result is right and stores numbers. A test asks it of the contracts that a device runs in the plans that the
   builder makes for a small dense model with one layer, and it says yes to all 73, attention among them. A second test
-  (`tests/plans/tests/contracts_met.rs`) asks it of the contracts that a card runs in the 14 served targets, of DeepSeek-V4 of one layer of each
+  (`tests/plans/tests/contracts_met.rs`) asks it of the contracts that a card runs in 14 sets of plans on GPUs, those of the ten served targets (`mi210` on one card and on two) and of three that are not served, of DeepSeek-V4 of one layer of each
   make alone, with the plans that copy pages to the host's memory where a start has them. These are 188,369, and the test counts them in three parts, of which none stands for another:
   - *By proof: 159,708*, which is 85 of 100. For 152,842 of them `check_contract` says yes, and the other 6,866 are copies of a page to the host (`check_copied_out`, below).
   - *By a search, no proof: 9,530* that promise integer facts and have no yes. In these a contradiction could hide. Another test looks for words that keep all their facts at the least, the middle and the largest numbers

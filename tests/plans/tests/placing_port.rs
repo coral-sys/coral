@@ -123,7 +123,9 @@ fn exchanged(k: &mut ContractWire, ids: u64) {
         .filter_map(|p| p.mirror.as_mut())
         .for_each(other);
     let operand = |o: &mut OperandWire| match o {
-        OperandWire::Input(n) | OperandWire::Carry { init: n, .. } => other(n),
+        OperandWire::Input(n)
+        | OperandWire::Carry { init: n, .. }
+        | OperandWire::Extended { init: n, .. } => other(n),
         OperandWire::Body(_) => {}
     };
     k.body

@@ -1,0 +1,8 @@
+# Control: The GELU adds the gate where the cube belongs. Verus refuses gelu.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-gelu-without-its-cube"]
+site = "std/lowerings/stablehlo/src/emit/dense/gelu.rs::gelu"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-gelu-without-its-cube".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/gelu.rs"
+fn = "gelu"
+replace = 'b.binary(BinaryOperation::Add, x, part)?'
+with = 'b.binary(BinaryOperation::Add, x, x)?'

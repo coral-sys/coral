@@ -902,6 +902,7 @@ proof fn lemma_copy_graph_clauses(
             &&& ports_single(k, args, m)
         }),
 {
+    reveal(operand_follows);
     let (k, bd) = (copy_contract(c), copy_binding(t));
     lemma_copy_static(w, c, t, args, names, m, b);
     lemma_copy_contract(c);

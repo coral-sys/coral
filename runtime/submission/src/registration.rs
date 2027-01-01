@@ -4,12 +4,14 @@
 //! `Captures`, `Grants` and `MaybeRunning`.
 //!
 //! No caller gives a session number, and nothing is ensured about which number an authority has:
-//! verified code can prove neither that two authorities have the same one nor that they differ, so
-//! it cannot give a token of one session to a log of the other. This holds of verified code: plain
+//! verified code cannot prove that two authorities have the same one, so it cannot give a token of
+//! one session to a log of the other. (Two sessions' numbers do differ, `number.rs`: whoever holds
+//! marks of both with two handles can prove it, `crate::mark`.) This holds of verified code: plain
 //! Rust can still make a token from nothing (`Tracked::assume_new`), and whoever holds a device
 //! id's log can record on it work that never ran.
 use crate::grants::Grants;
 use crate::in_flight::MaybeRunning;
+use crate::mark::{DeviceMark, MarkRight};
 use crate::tokens::{Captures, Log, SessionIds};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::CommId;
@@ -20,6 +22,7 @@ use coral_spec::execution::memory::DeviceId;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::{RecordedGraph, SessionId, Submission};
 use vstd::prelude::*;
+use vstd::resource::Loc;
 
 verus! {
 
@@ -106,11 +109,11 @@ impl SessionAuthority {
         self.device_ids = device_ids;
         assert(self.taken() =~= old(self).taken().insert(device_id));
         let ghost dev = DeviceId(device_id as nat);
-        let (log, caps, grants, in_flight) = SessionIds::fresh(
+        let (log, caps, grants, in_flight, right) = SessionIds::fresh(
             Tracked(self.ids.borrow_mut()),
             Ghost(dev),
         );
-        Some(DeviceRegistration { log, caps, grants, in_flight, device_id })
+        Some(DeviceRegistration { log, caps, grants, in_flight, device_id, right })
     }
 }
 
@@ -186,6 +189,9 @@ pub struct DeviceRegistration {
     grants: Grants,
     in_flight: MaybeRunning,
     device_id: u64,
+    /// The right to say which handle the device id has.
+    #[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "a ghost field, which only proofs read"))]
+    right: Tracked<MarkRight>,
 }
 
 impl DeviceRegistration {
@@ -205,6 +211,8 @@ impl DeviceRegistration {
         &&& self.in_flight.entries() == Seq::<Submission>::empty()
         &&& self.in_flight.sid() == self.log.sid()
         &&& self.in_flight.dev() == DeviceId(self.device_id as nat)
+        &&& self.right@.sid() == self.log.sid()
+        &&& self.right@.dev() == DeviceId(self.device_id as nat)
     }
 
     /// The session.
@@ -248,6 +256,39 @@ impl DeviceRegistration {
             use_type_invariant(&self);
         }
         (self.log, self.caps, self.grants, self.in_flight)
+    }
+
+    /// **Says which handle the device id has**: `id` is the id of a ghost value of the handle's
+    /// own. Every mark of this session and device id says the same (`DeviceMark::lemma_same`), so
+    /// the records and the right go together: a registration is used up by its one handle.
+    pub fn into_marked_records(self, id: Ghost<Loc>) -> (r: (
+        (Log, Captures, Grants, MaybeRunning),
+        Tracked<DeviceMark>,
+    ))
+        ensures
+            r.0.0.wf(),
+            r.0.0.entries() == Seq::<Submission>::empty(),
+            r.0.0.sid() == self.sid(),
+            r.0.0.dev() == DeviceId(self.at() as nat),
+            r.0.1.graphs() == IMap::<nat, RecordedGraph>::empty(),
+            r.0.1.sid() == self.sid(),
+            r.0.1.dev() == DeviceId(self.at() as nat),
+            r.0.2.given() == Seq::<(DeviceId, int, nat)>::empty(),
+            r.0.2.joins() == IMap::<CommId, CommPlace>::empty(),
+            r.0.2.sid() == self.sid(),
+            r.0.2.dev() == DeviceId(self.at() as nat),
+            r.0.3.entries() == Seq::<Submission>::empty(),
+            r.0.3.sid() == self.sid(),
+            r.0.3.dev() == DeviceId(self.at() as nat),
+            r.1@.sid() == self.sid(),
+            r.1@.dev() == DeviceId(self.at() as nat),
+            r.1@.id() == id@,
+    {
+        proof {
+            use_type_invariant(&self);
+        }
+        let tracked mark = self.right.get().write(id@);
+        ((self.log, self.caps, self.grants, self.in_flight), Tracked(mark))
     }
 }
 

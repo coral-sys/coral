@@ -1,5 +1,6 @@
 **What is not claimed.**
 
+- **Anything of a server on a TPU, for now.** The targets [`tpu`](05k-target-tpu.md) and [`tpu-v6e`](05k-target-tpu-v6e.md), Llama 3.1 8B on eight v5e and on eight v6e chips, are on the served list, and no TPU has run the server that this tree builds. What the pages beside this one say of them is what is proved from what is believed.
 - The reverse of the reference link: that every value of the model's graph is
   also a value of the optimized graph. Nor that served numbers equal the
   reference's: tokens equal to the reference's, determinism, bit exactness and
@@ -52,7 +53,7 @@
   On the H100 one mode of vLLM alone was run with one user, so whether its two modes agree there is not known.
 
   **Longer texts are served, and their scores were compared once, for Llama on one MI210.** No other run scored a given text of more than 1,668 tokens, prompt and answer together, for any served target; of Qwen3.6 only tokens that servers chose were held against exact scores after longer prompts. In the runs of this table with 50,000 positions
-  16,210 of them lie after more than 1,024 tokens. Every served target takes one request of 131,068 tokens or more, and in the requests of the judged speed tests 280 of the 303 prompts are longer than any scored text, up to 8,180 tokens, and 93 of 100 of the answers' tokens stand after more than 1,668. On 26 December 2026
+  16,210 of them lie after more than 1,024 tokens. Every served target on a GPU takes one request of 131,068 tokens or more, and in the requests of the judged speed tests 280 of the 303 prompts are longer than any scored text, up to 8,180 tokens, and 93 of 100 of the answers' tokens stand after more than 1,668. On 26 December 2026
   the last 257 tokens of each of 128 texts of 2,827 to 7,659 tokens were scored on one MI210, 8 at once, in three orders, by a test build of commit 42f9d447 under the server's loop as it was before `BatchScheduler`, with no beginning found again: 1.02 times as far from float32 as vLLM 0.34.0's nearer mode, with two errors 1.03.
   They pass the rule of the short texts, which allows 1.05. A wrong page of keys far back (2.06 times) and one value head 5 % too large (1.07) were both refused. Longer texts than these were not scored, and for two MI210s, Gemma and the H100's targets it is not known how far a score lies from float32 at that length. After made-up logbooks of up to 120,000 tokens single tokens were compared
   with the reference's in 32 bits. Gemma's on two MI210s were all equal (commit d6b838e7, the form with one store that is served no more, below). **Llama's on one MI210 did not meet the rule, by two tokens:** on 26 December 2026 the served builds of commits 42f9d447 and 9e888819 gave the same tokens, and
@@ -229,11 +230,35 @@
     items it can name).
 
   One more is said in part. If the host fed a step of a client output token's chain, the claim says that the
-  step went on from the very token that the client got (`chain_ok`). If the step took its token on the
-  GPU, the claim says that the token came from the step before it in the chain. It does not say in
-  those words that this is the token that the client got. Under the claim's conditions `one_client`
+  step went on from the very token that the client got (`chain_ok`). It says the same of a step that took its token on the
+  GPU, once the host has read that token: the claim reads the run as if the host had fed it (`seen_read`), and says apart
+  that the step before it gave it, of the same request (`fed_by_own_steps`). That the GPU computed on that very token is said
+  under the claim's conditions alone. Of a step whose token nobody has read the claim says that the token came from the
+  step before it in the chain. It does not say in those words that this is the token that the client got. Under the claim's conditions `one_client`
   says it of the clean outputs: in the explanation of one, the outputs before it are those of this
   client's own answer, whichever way a step was fed.
+
+  **What the claim asks less of a server that feeds tokens on the GPU.** A server without a feed edge has the sentence of the
+  claim that it had before, as a theorem (`theorem_unfed_claim_is_as_it_was`). Of the words below that sentence some have a
+  case more, for an operand that goes on with a step's own values (`Extended`), which no contract of a GPU has; and the chain
+  of items in one call (`in_item_chain`) is written in another way, with the same meaning for a contract without that case, which is
+  proved (`lemma_chain_of_item`, `core/theorems/src/serving/item_isolation/no_extended.rs`).
+  Of a server with such an edge these are weaker than if the run were read as it was:
+  - `inputs_whole`: a prompt may stand on steps that took their token on the GPU, once the host has read it. This is the
+    purpose: a page of an answer can serve a second client.
+  - `reads_own` and `output_chain_reads_own_only`: they no longer see the read of a token that was fed and read. Whose it was,
+    `fed_by_own_steps` says; that nothing else goes over that edge, `one_word_place` says.
+  - `goes_on`, in `chain_ok`: it asks that the token is the one that was given, and leaves the step that gave it to
+    `fed_by_own_steps`.
+  - `token_came_from_host` and `put_out_unread`: the later run of a request that was set aside may take a token that the
+    client has from its own output on the GPU, if the host read that output and it is the same token. No server of ours does.
+  - `fits` and `uses_served_relation`: where a step's token goes in, a relation has to accept from the step's leaf what it accepts from
+    the GPU, and the served relation stands there in each relation's place. So the claim speaks of fewer relations.
+  - That the leaf of such a step holds the token is a reading of the run and no record of ours.
+
+  One thing is stronger: a miss behind a fed token no longer takes the next output out of the claim once that token was read
+  (`clean_outputs`). In what order the server gave a page out and read its tokens is not said: only that they were read by
+  the last record collected.
 
   A request can have steps that are neither of its prompt nor of those that its client's tokens come
   from, such as one after a stop token. Which token such a step was fed the claim does not say, on any

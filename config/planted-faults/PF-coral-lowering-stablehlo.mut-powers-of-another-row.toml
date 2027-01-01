@@ -1,0 +1,8 @@
+# Control: The port of powers of two may name another row of the plan's formats than the one that was looked at. Verus refuses has_reading.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-powers-of-another-row"]
+site = "std/lowerings/stablehlo/src/checked/paged.rs::has_reading"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-powers-of-another-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged.rs"
+fn = "has_reading"
+replace = 'if n != view.codec || n >= asked.codecs.len() as u64'
+with = 'if n >= asked.codecs.len() as u64'

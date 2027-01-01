@@ -1,0 +1,8 @@
+# Control: A group may begin one row before its request does, so a row of another request is read with it. Verus refuses lemma_row_behind_its_first.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-group-of-two-requests"]
+site = "std/lowerings/stablehlo/src/proofs/block_step.rs::lemma_row_behind_its_first"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-group-of-two-requests".edit]]
+file = "std/lowerings/stablehlo/src/proofs/block_told.rs"
+fn = "groups_by_request"
+replace = '==> calls.start(r) <= entry('
+with = '==> calls.start(r) <= 1 + entry('

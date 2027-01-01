@@ -413,12 +413,24 @@ fn view_is_bounded(s: &StartRead, v: &ViewData) -> (r: bool)
     true
 }
 
-/// Each word by which one of `args`, a value carried from the item before, tells where an item goes
-/// on is limited. No condition stands in front: the word is read at each item.
+/// Each word by which one of `args` tells which items it takes values from is limited: where a
+/// value carried from the item before goes on, and how many members an extended operand has and
+/// which item is its last. No condition stands in front: the word is read at each item.
 pub closed spec fn carried_bounded(s: StartFacts, args: Seq<OperandData>) -> bool {
-    forall|k: int|
-        0 <= k < args.len() ==> ((#[trigger] args[k]) matches OperandData::Carry { cont, .. }
-            ==> sum_bounded(s, cont, Seq::empty()))
+    forall|k: int| 0 <= k < args.len() ==> operand_bounded(s, #[trigger] args[k])
+}
+
+/// The words by which an operand tells which items it takes values from are limited.
+spec fn operand_bounded(s: StartFacts, o: OperandData) -> bool {
+    match o {
+        OperandData::Carry { init: _, body: _, cont } => sum_bounded(s, cont, Seq::empty()),
+        OperandData::Extended { init: _, body: _, count, own } => sum_bounded(
+            s,
+            count,
+            Seq::empty(),
+        ) && sum_bounded(s, own.last, Seq::empty()),
+        OperandData::Input(_) | OperandData::Body(_) => true,
+    }
 }
 
 fn carried_are_bounded(s: &StartRead, args: &Vec<OperandData>) -> (r: bool)
@@ -432,15 +444,21 @@ fn carried_are_bounded(s: &StartRead, args: &Vec<OperandData>) -> (r: bool)
         invariant
             k <= args@.len(),
             under@ == Seq::<AffineData>::empty(),
-            forall|j: int|
-                0 <= j < k ==> ((#[trigger] args@[j]) matches OperandData::Carry { cont, .. }
-                    ==> sum_bounded(s.said(), cont, Seq::empty())),
+            forall|j: int| 0 <= j < k ==> operand_bounded(s.said(), #[trigger] args@[j]),
         decreases args.len() - k,
     {
-        if let OperandData::Carry { cont, .. } = &args[k] {
-            if !sum_is_bounded(s, cont, &under) {
-                return false;
-            }
+        match &args[k] {
+            OperandData::Carry { init: _, body: _, cont } => {
+                if !sum_is_bounded(s, cont, &under) {
+                    return false;
+                }
+            },
+            OperandData::Extended { init: _, body: _, count, own } => {
+                if !sum_is_bounded(s, count, &under) || !sum_is_bounded(s, &own.last, &under) {
+                    return false;
+                }
+            },
+            OperandData::Input(_) | OperandData::Body(_) => {},
         }
         k += 1;
     }
@@ -450,7 +468,8 @@ fn carried_are_bounded(s: &StartRead, args: &Vec<OperandData>) -> (r: bool)
 /// Every word by which an input or an output finds its elements, in its places and in its
 /// conditions, is limited from above and from below: by a fact that the first launch asks, or that
 /// one of the first `once` launches leaves. How many members an input has may be counted by a word
-/// that a launch leaves. So is every word that tells where an item goes on from the item before it.
+/// that a launch leaves. So is every word that tells where an item goes on from the item before it,
+/// or how many members an extended operand has and which item is its last.
 pub closed spec fn indexes_bounded(c: ContractData, once: int) -> bool {
     let s = StartFacts { events: c.events@, once };
     &&& c.events@.len() > 0

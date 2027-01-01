@@ -1,0 +1,10 @@
+# Control: nobody is asked whether the numbers of a lookup among bits name rows of the table. Verus refuses the lookup.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-lookup-unasked"]
+site = "std/lowerings/stablehlo/src/checked/made.rs::check_made"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-lookup-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/made.rs"
+fn = "check_made"
+replace = '''        (Some(_), ProvedOperator::Lookup) => if words.len() == 3 {
+            Some(words[1])'''
+with = '''        (Some(_), ProvedOperator::Lookup) => if words.len() == 3 {
+            None'''

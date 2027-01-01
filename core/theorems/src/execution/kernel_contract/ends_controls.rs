@@ -589,6 +589,7 @@ proof fn lemma_control_own_step(
         ).len() == 0,
         !operand_follows(g, k, b, bi, a),
 {
+    reveal(operand_follows);
     let own = DepWindow { edge: EdgeId(0), lo: 0, hi: Some(1), pick: Pick::Ends(4) };
     lemma_back(4, 0);
     if window_steps(step_graph(), StepId(4), own).len() > 0 {

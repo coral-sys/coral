@@ -1,0 +1,12 @@
+# Control: the table's rows of weights in codes may be read in any way. Verus refuses lemma_made_row.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-rows-read-as-they-like"]
+site = "std/lowerings/stablehlo/src/proofs/table_reads.rs::lemma_made_row"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-rows-read-as-they-like".edit]]
+file = "std/lowerings/stablehlo/src/checked/tables.rs"
+fn = "reads_codecs"
+replace = '''is_weight_row(codecs[n]) ==> reads_by(
+            rd,
+            CodecId(n as nat),
+            CellReading::Weighed,
+        )'''
+with = 'is_weight_row(codecs[n]) ==> true'

@@ -1,0 +1,8 @@
+# Control: two pieces of a row may lie on each other. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-parts-that-meet"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_writes"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-parts-that-meet".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "writes_at_slots"
+replace = ''') && pieces_apart(piece_of(v), piece_of(all[i]), x.each)'''
+with = ''')'''

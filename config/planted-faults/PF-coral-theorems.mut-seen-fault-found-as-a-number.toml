@@ -1,0 +1,8 @@
+# Control: a unit that joins finds a number at a token that is a fault and that the host has not read; lemma_sides must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-fault-found-as-a-number"]
+site = "core/theorems/src/execution/run/read_back/unit/beside.rs::lemma_sides"
+[[planted_features.expect."PF-coral-theorems.mut-seen-fault-found-as-a-number".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "found_env"
+replace = '''word_out(sn.rd, sn.a, id) is Some {'''
+with = '''(word_out(sn.rd, sn.a, id) is Some || env[id] is Fault) {'''

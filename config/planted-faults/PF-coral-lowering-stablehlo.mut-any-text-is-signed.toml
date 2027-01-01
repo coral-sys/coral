@@ -1,0 +1,8 @@
+# Control: A module may call a text that is on no list. Verus refuses the function that says which it may call.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-any-text-is-signed"]
+site = "std/lowerings/stablehlo/src/calls/believed.rs::signed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-any-text-is-signed".edit]]
+file = "std/lowerings/stablehlo/src/calls/believed.rs"
+fn = "signed"
+replace = 'sighted::sight(call).is_some()'
+with = 'true'

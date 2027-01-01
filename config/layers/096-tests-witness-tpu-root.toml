@@ -1,0 +1,37 @@
+# tests/witness/tpu-root (coral-witness-tpu-root): what a session of the serving roots on TPU chips (engines/shared/tpu, engines/shared/tpu-v6e, engines/deepseek4/tpu-session) says of the programs on its chips, proved from the roots' contracts alone; never reached by a shipped build.
+[[layer]]
+name = "tests/witness/tpu-root"
+dir = "tests/witness/tpu-root"
+may_depend_on = [
+  "core/spec",
+  "engines/deepseek4/tpu-session",
+  "engines/shared/tpu",
+  "engines/shared/tpu-v6e",
+  "graph/ir",
+  "plan/ir",
+  "plan/schema",
+  "plan/verifier",
+  "runtime/execution",
+  "runtime/plugin",
+  "runtime/serving",
+  "runtime/session",
+  "runtime/table-checks",
+  "std/backends/compiled",
+  "std/backends/compiled-fit",
+  "std/backends/compiled-model",
+  "std/backends/compiled-records",
+  "std/backends/compiled-skeleton",
+  "std/backends/compiled-texts",
+  "std/devices/tpu",
+  "std/devices/tpu-vendor",
+  "std/formats",
+  "std/lowerings",
+  "std/ops",
+  "std/ops/hyper-connections",
+  "std/ops/quant",
+  "std/ops/shaped",
+  "std/ops/sparse-attention",
+  "std/rewrites/deepseek4",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

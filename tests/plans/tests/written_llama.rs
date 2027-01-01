@@ -27,6 +27,7 @@ mod verified_parts;
 mod written;
 
 use coral_test_plans::libraries::{LmCodecs, LmLibrary, LmRule};
+use coral_cli::{LLAMA_ON_TPU, LLAMA_ON_TPU_V6E};
 use coral_llama31_h100::{H100, H100_TWO};
 use coral_llama31_mi210::{drafter::MI210_DRAFTER, MI210, MI210_TWO};
 use coral_planner_lm::plan::PlanRole;
@@ -42,6 +43,8 @@ const TARGETS: &[asks::Asked] = &[
     asked_of!(LmLibrary, LmCodecs, LmRule, &MI210, EIGHT_B),
     asked_of!(LmLibrary, LmCodecs, LmRule, &MI210_TWO, EIGHT_B),
     asked_of!(LmLibrary, LmCodecs, LmRule, &H100, EIGHT_B),
+    asked_of!(LmLibrary, LmCodecs, LmRule, &LLAMA_ON_TPU, EIGHT_B),
+    asked_of!(LmLibrary, LmCodecs, LmRule, &LLAMA_ON_TPU_V6E, EIGHT_B),
     asked_of!(LmLibrary, LmCodecs, LmRule, &H100_TWO, EIGHT_B),
     asked_of!(LmLibrary, LmCodecs, LmRule, &MI210_DRAFTER, EIGHT_B_EAGLE3),
 ];
@@ -51,6 +54,8 @@ asked! {
     mi210_on_1: "mi210", 1, asks::PAGES;
     mi210_on_2: "mi210", 2, asks::PAGES;
     h100_on_1: "h100", 1, asks::PAGES;
+    tpu_on_1: "tpu", 1, asks::PAGES;
+    tpu_v6e_on_1: "tpu-v6e", 1, asks::PAGES;
     h100_two_on_2: "h100-two", 2, asks::PAGES;
     mi210_drafter_on_2: "mi210-drafter", 2, asks::PAGES;
 }

@@ -383,7 +383,7 @@ pub(crate) fn planned_on<P>(
     build: impl FnOnce(ConfigReader, &TokenModel, &KernelCatalogWire, &Placement) -> Result<P, String>,
 ) -> Result<Planned<P>, String> {
     let world = target.config.world;
-    if world.gpus != gpus {
+    if world.devices != gpus {
         return Err(format!("the target does not serve on {gpus} GPUs"));
     }
     let options = Options::default();
@@ -442,6 +442,7 @@ fn session_of(plans: &Plans, at: &Placement) -> Result<SessionConfig, String> {
         stores: vec![StoreConfigWire {
             units,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: at.rows_per_page,
             table: Some(TableConfigWire {
                 requests: at.slots,

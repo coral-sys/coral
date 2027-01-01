@@ -1,0 +1,8 @@
+# Control: A result comes back in place of an argument that the program only reads.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-back-to-a-read"]
+site = "std/backends/compiled/src/start_check.rs::wrong_in_place"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-back-to-a-read".edit]]
+file = "std/backends/compiled/src/start_check.rs"
+fn = "wrong_in_place"
+replace = 'if !takes.donated {'
+with = 'if false && !takes.donated {'

@@ -351,6 +351,71 @@ fn small_plans_never_hold_less_than_the_batch() {
     );
 }
 
+/// **Of two plans with equally many rows a step goes by the one for few requests as long as it has
+/// no more**, and by the other from one request more on. With a plan for few that is said to take
+/// many (planted) it would get more than it holds, which is why a start refuses such a word.
+#[test]
+fn a_step_of_few_requests_goes_by_the_plan_for_few() {
+    let sizes = |few: u64| {
+        let of = [
+            (32, 32),
+            (64, 64),
+            (128, 128),
+            (256, 256),
+            (256, 512),
+            (256, 1_024),
+            (256, 2_048),
+            (few, 512),
+            (few, 1_024),
+            (few, 2_048),
+        ];
+        of.map(|(requests, steps)| plan(requests, steps, requests != steps, true))
+    };
+    // Said to take as many as the others it would lose the tie to them, so one fewer is planted.
+    let (right, planted) = (sizes(32), sizes(255));
+    let mut wrong = 0;
+    for writing in 0..=255 {
+        for unread in [16, 496, 1_008, 1_900, 5_000] {
+            let one = |at, len| RequestAsk {
+                runs: true,
+                at,
+                len,
+                stop: 0,
+                groups: &[],
+                draft_tokens: 0,
+            };
+            let ask = |i: usize| {
+                if i < writing {
+                    one(9, 9)
+                } else {
+                    one(0, unread)
+                }
+            };
+            let mut takes = vec![];
+            let mut by = |plans: &[Option<PlanLimits>]| {
+                let q = pack_batch(writing + 1, ask, plans, K, u32::MAX, &mut takes);
+                let steps: u32 = takes.iter().sum();
+                (
+                    q.expect("a plan") as usize,
+                    takes.iter().filter(|t| **t > 0).count(),
+                    steps,
+                )
+            };
+            let (q, requests, steps) = by(&right);
+            let size = right[q].expect("a plan");
+            assert_eq!(requests, writing + 1);
+            assert!(size.max_requests >= requests as u64 && size.max_steps >= u64::from(steps));
+            if size.max_steps > 256 {
+                let few = if requests <= 32 { 32 } else { 256 };
+                assert_eq!(size.max_requests, few, "{requests} requests, {steps} rows");
+            }
+            let (q, requests, _) = by(&planted);
+            wrong += usize::from(q > 6 && requests > 32);
+        }
+    }
+    assert!(wrong > 0, "the planted word misleads nobody");
+}
+
 /// **Where no prompt stands before a running request, [`pack_batch`] gives the batch that [`pick`]
 /// gives**: the same steps for each request, and the same plan.
 #[test]

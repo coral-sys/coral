@@ -1,0 +1,12 @@
+# Control: A step has arguments for fewer chips than the device has.
+[planted_features.expect."PF-coral-backend-pjrt.mut-takes-arguments-for-fewer-chips"]
+site = "std/backends/pjrt/src/objects/checks.rs::arguments_wrong"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-takes-arguments-for-fewer-chips".edit]]
+file = "std/backends/pjrt/src/objects/checks.rs"
+fn = "arguments_wrong"
+replace = '''
+if given.len() != chips.len() {
+'''
+with = '''
+if given.len() > chips.len() {
+'''

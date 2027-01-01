@@ -85,8 +85,14 @@ pub fn boot(more: &[String]) -> Result<i32, String> {
         clippy::result_large_err,
         reason = "a refused open comes once, as the program starts"
     )]
-    let started = crate::model::on_fake()
-        .and_then(|of| ready_with(&dir, "127.0.0.1:0", |_, _, _| Err(NoSession::Stopped), of));
+    let started = crate::model::on_fake().and_then(|of| {
+        ready_with(
+            &dir,
+            "127.0.0.1:0",
+            |_, _, _, _| Err(NoSession::Stopped),
+            of,
+        )
+    });
     let code = started.and_then(|mut start| {
         let mut args = std::mem::take(&mut start.args);
         // `CHECKPOINT`: another folder with a checkpoint of this model, in the place of the one

@@ -152,6 +152,8 @@ impl Kept {
 
 /// The questions of a start so far.
 pub struct Answers {
+    /// A question was given up.
+    given_up: bool,
     kept: Vec<Kept>,
     /// The last question kept in each list, plus 1; 0 for none.
     heads: Vec<usize>,
@@ -173,7 +175,13 @@ impl Answers {
         {
             heads.push(0);
         }
-        Answers { kept: Vec::new(), heads }
+        Answers { given_up: false, kept: Vec::new(), heads }
+    }
+
+    /// Whether a question so far was given up, past what is asked. It is no statement: a refusal
+    /// says it, so that nobody looks for a fault where there is a limit.
+    pub fn given_up(&self) -> bool {
+        self.given_up
     }
 
     /// The answer of `check_meet_only`, from a question kept or a new one.
@@ -236,7 +244,15 @@ impl Answers {
             next: first,
         };
         let told = tell(&k.pre);
-        k.yes = check_meet_only(&k.ps, &told, k.a.told(), k.b.told(), k.w.told(), steps);
+        let said = check_meet_only_or_give_up(
+            &k.ps,
+            &told,
+            k.a.told(),
+            k.b.told(),
+            k.w.told(),
+            steps,
+        );
+        k.yes = said.yes;
         proof {
             assert(listed(told@) =~= k.pre@);
         }
@@ -249,17 +265,17 @@ impl Answers {
             }
         }
         let yes = k.yes && same;
-        let mut all = Answers { kept: Vec::new(), heads: Vec::new() };
+        let mut all = Answers { given_up: false, kept: Vec::new(), heads: Vec::new() };
         core::mem::swap(self, &mut all);
         proof {
             use_type_invariant(&all);
         }
-        let Answers { mut kept, mut heads } = all;
+        let Answers { given_up, mut kept, mut heads } = all;
         kept.push(k);
         if list < heads.len() {
             heads.set(list, kept.len());
         }
-        *self = Answers { kept, heads };
+        *self = Answers { given_up: given_up || said.given_up, kept, heads };
         yes
     }
 }

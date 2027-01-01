@@ -1,0 +1,8 @@
+# Control: the largest of the eight doublings is left out. Verus refuses scales.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-first-doublings-left-out"]
+site = "std/lowerings/stablehlo/src/emit/rounding.rs::scales"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-first-doublings-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "scales"
+replace = 'let mut k: usize = 0;'
+with = 'let mut k: usize = 1;'

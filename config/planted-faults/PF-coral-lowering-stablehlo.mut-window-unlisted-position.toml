@@ -1,0 +1,8 @@
+# Control: The check of a port through a window does not ask for the sixth condition, that the position is one which the request lists. Verus refuses check_view.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-unlisted-position"]
+site = "std/lowerings/stablehlo/src/checked/paged.rs::check_view"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-unlisted-position".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged.rs"
+fn = "check_view"
+replace = 'if s.window.is_some() {'
+with = 'if false {'

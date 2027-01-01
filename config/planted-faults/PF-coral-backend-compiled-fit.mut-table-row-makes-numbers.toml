@@ -1,0 +1,8 @@
+# Control: An operator that gives a row of a table counts as one that makes numbers.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-table-row-makes-numbers"]
+site = "std/backends/compiled-fit/src/operators.rs::check_makes_numbers_of_blocks"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-table-row-makes-numbers".edit]]
+file = "std/backends/compiled-fit/src/operators.rs"
+fn = "check_makes_numbers_of_blocks"
+replace = 'same_text(id, "coral/attend-blocks")'
+with = 'same_text(id, "coral/lookup-back") || same_text(id, "coral/attend-blocks")'

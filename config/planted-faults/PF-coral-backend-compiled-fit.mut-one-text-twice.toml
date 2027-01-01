@@ -1,0 +1,8 @@
+# Control: Two programs may have one text.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-one-text-twice"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_texts_differ"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-one-text-twice".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_texts_differ"
+replace = 'if same_bytes('
+with = 'if false && same_bytes('

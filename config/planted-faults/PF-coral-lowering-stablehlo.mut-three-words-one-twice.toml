@@ -1,0 +1,8 @@
+# Control: A sum of three words is taken where one of them stands for two. Verus refuses is_three.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-three-words-one-twice"]
+site = "std/lowerings/stablehlo/src/checked/entries/words.rs::is_three"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-three-words-one-twice".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/words.rs"
+fn = "is_three"
+replace = 'i == j || j == k || i == k'
+with = 'i == j || j == k'

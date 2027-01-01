@@ -1,0 +1,8 @@
+# Control: Nobody asks the name of the format.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-format-name-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_format_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-format-name-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_format_allowed"
+replace = 'if !is_allowed('
+with = 'if false && !is_allowed('

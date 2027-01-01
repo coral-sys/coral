@@ -318,6 +318,15 @@ fn kept(k: &mut ContractWire, see: &mut dyn FnMut(Kind, &mut u64)) {
                     body: _,
                     cont,
                 } => affine(cont, see),
+                OperandWire::Extended {
+                    init: _,
+                    body: _,
+                    count,
+                    own: OwnItemsWire { last, every: _ },
+                } => {
+                    affine(count, see);
+                    affine(last, see);
+                }
             }
         }
         affine(len, see);

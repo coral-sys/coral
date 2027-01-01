@@ -1,0 +1,8 @@
+# Control: a number that is none of the table's rows gets a row all the same, the nearest one, and no zeros. Verus refuses lookup.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-row-for-a-number-outside"]
+site = "std/lowerings/stablehlo/src/emit/dense/moves.rs::lookup"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-row-for-a-number-outside".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "lookup"
+replace = 'let result = b.select(inside, found, zeros)?;'
+with = 'let result = found;'

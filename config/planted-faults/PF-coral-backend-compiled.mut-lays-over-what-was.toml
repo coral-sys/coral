@@ -1,0 +1,13 @@
+# Control: A new array is laid, and what lay there before keeps its place in the table.
+[planted_features.expect."PF-coral-backend-compiled.mut-lays-over-what-was"]
+site = "std/backends/compiled/src/seam/memory/settle.rs::RangeContents::lay"
+[[planted_features.expect."PF-coral-backend-compiled.mut-lays-over-what-was".edit]]
+file = "std/backends/compiled/src/seam/memory/settle.rs"
+fn = "lay"
+replace = '''
+        if !self.laid.add(id.0, it) {
+            return Err(CallStopped::lost(words::LOST_ARRAY));
+        }
+'''
+with = '''
+'''

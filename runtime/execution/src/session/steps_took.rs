@@ -14,8 +14,6 @@
 //! it.
 #![cfg_attr(not(verus_keep_ghost), allow(unused_imports, dead_code))]
 #[cfg(verus_keep_ghost)]
-use super::cut_requests::lemma_cut_requests;
-#[cfg(verus_keep_ghost)]
 use super::fed_ingress::{fed_at_input, lemma_fed_at_input};
 #[cfg(verus_keep_ghost)]
 use super::input_ingress::{lemma_other_leaves_fit, other_leaves_fit};
@@ -30,7 +28,13 @@ use super::opened::{leaf_shapes, leaves_fit};
 #[cfg(verus_keep_ghost)]
 use super::premises::{cut_served, rule_checked};
 #[cfg(verus_keep_ghost)]
+use super::read_requests::{lemma_read_requests, reads_tokens_so};
+#[cfg(verus_keep_ghost)]
 use super::request_table::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::TokenSources;
+#[cfg(verus_keep_ghost)]
+use coral_theorems::serving::seen_rule::{seen_of, unfed_depths};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{
     map_agrees, step_graph_links, schema_links, in_form, lemma_agrees_at, lemma_step_graph_links,
@@ -691,37 +695,37 @@ pub proof fn lemma_steps_agree(s: Lineage, w: Served, l: LinksV, v: LeafValueRul
 
 /// **What the claim takes of `steps_right`**, at any finished record `k`, with later records in
 /// flight or failed half way: the requests of the cut run are placed right (`rule_requests_ok`,
-/// which has `request_map_ok` and `leaves_ok`), and every other leaf has its length.
+/// which has `request_map_ok` and `leaves_ok`), in the run as it is read. `a` is where the steps of
+/// the rule take a token on the device.
 pub proof fn lemma_steps_serve<O: OpList, R: StepRule<O>>(
     s: Lineage,
     w: Served,
     pe: SemanticsEnv,
     rule: R,
-    token_shape: Seq<nat>,
     k: nat,
+    a: TokenSources,
 )
     requires
         s.inv(),
         steps_ground(s.schema(), w.d, R::links(rule.words())),
         steps_right(s, w, R::links(rule.words()), leaf_value_rules::<O, R>(rule)),
         rule_checked::<O, R>(w.d, pe, rule),
-        leaves_fit(w.d, R::links(rule.words()), leaf_shapes::<O, R>(rule, token_shape)),
-        askers_admitted::<O, R>(rule, s.requests()) && reqs_aux_inputs_keyed(
-            R::links(rule.words()),
-            s.requests(),
-        ),
-        s.learned() == Set::<StepId>::empty(),
+        reqs_aux_inputs_keyed(R::links(rule.words()), s.requests()),
         s.no_group_crosses(cut(w.r, k).step_graph.steps.len()),
+        reads_tokens_so(s, w, R::links(rule.words()), k, a),
+        R::links(rule.words()).feed is Some ==> unfed_depths(
+            a,
+            rule_place::<O, R>(rule),
+            rule_request::<O, R>(rule),
+        ),
     ensures
-        rule_requests_ok(cut_served(w, k), rule),
-        other_leaves_fit(w.d, w.r, R::links(rule.words())),
+        rule_requests_ok(seen_of(cut_served(w, k), a), rule),
 {
     let (l, v, n) = (
         R::links(rule.words()),
         leaf_value_rules::<O, R>(rule),
         w.r.step_graph.steps.len(),
     );
-    let t0 = first_lines(s.requests(), n);
     reveal(steps_right);
     reveal(steps_ground);
     s.lemma_lines();
@@ -729,14 +733,40 @@ pub proof fn lemma_steps_serve<O: OpList, R: StepRule<O>>(
     lemma_first_asked(s, w.r.step_graph, l);
     assert(leaves_ok(w, l, v.place, v.request)) by {
         reveal(leaf_ground);
-        lemma_leaves_ok(w, l, v, t0);
+        lemma_leaves_ok(w, l, v, first_lines(s.requests(), n));
     }
     assert(forall|q: ReqId| #[trigger]
         w.m.contains_key(q) ==> s.requests().reqs[q].last is Some && (
         s.requests().reqs[q].last->0).0 < n) by {
         reveal(table_right);
     }
-    lemma_cut_requests::<O, R>(&s, pe, w, rule, k);
+    lemma_read_requests::<O, R>(s, pe, w, rule, k, a);
+}
+
+/// **Every other leaf that the run took in has its length** (`other_leaves_fit`), from the same.
+pub proof fn lemma_steps_leaves<O: OpList, R: StepRule<O>>(
+    s: Lineage,
+    w: Served,
+    pe: SemanticsEnv,
+    rule: R,
+    token_shape: Seq<nat>,
+)
+    requires
+        s.inv(),
+        steps_ground(s.schema(), w.d, R::links(rule.words())),
+        steps_right(s, w, R::links(rule.words()), leaf_value_rules::<O, R>(rule)),
+        rule_checked::<O, R>(w.d, pe, rule),
+        leaves_fit(w.d, R::links(rule.words()), leaf_shapes::<O, R>(rule, token_shape)),
+        askers_admitted::<O, R>(rule, s.requests()),
+    ensures
+        other_leaves_fit(w.d, w.r, R::links(rule.words())),
+{
+    let l = R::links(rule.words());
+    let t0 = first_lines(s.requests(), w.r.step_graph.steps.len());
+    reveal(steps_right);
+    reveal(steps_ground);
+    s.lemma_lines();
+    lemma_first_asked(s, w.r.step_graph, l);
     assert(askers_admitted::<O, R>(rule, t0)) by {
         reveal(askers_admitted);
     }

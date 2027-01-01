@@ -1,0 +1,8 @@
+# Control: the program may weigh the shared expert by any gate. Verus refuses check_gated.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-gate-unasked"]
+site = "std/lowerings/stablehlo/src/checked/routed/shared.rs::check_gated"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-gate-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/routed/shared.rs"
+fn = "check_gated"
+replace = 'if !is_the_gate(x, gate, of.x, by.share) {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: a run whose slots no launch has is asked for its slots too. Verus refuses lemma_places_there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-slots-of-no-launch"]
+site = "std/lowerings/stablehlo/src/checked/entry_stores.rs::lemma_places_there"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-slots-of-no-launch".edit]]
+file = "std/lowerings/stablehlo/src/checked/entry_stores.rs"
+fn = "slots_listed"
+replace = 'if in_their_type(listed(w), c) {'
+with = 'if true {'

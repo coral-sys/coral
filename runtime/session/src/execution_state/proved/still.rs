@@ -61,6 +61,7 @@ proof fn lemma_still_quiet<
     }
     lemma_reqs_same(old.handle);
     lemma_history_later(old.delivery.history());
+    super::learned_kept::lemma_learned_same(t.old, t.new.handle.steps(), t.w);
     assert(quiet(t)) by {
         reveal(quiet);
         reveal(quiet_beside);

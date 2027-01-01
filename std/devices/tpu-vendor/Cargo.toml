@@ -1,0 +1,38 @@
+[package]
+name = "coral-device-tpu-vendor"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What opens a TPU's chips for Coral's checked startup: the PJRT driver under the device over compiled programs, each program with its own data and its own file."
+
+[lib]
+name = "coral_device_tpu_vendor"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-compiled = { path = "../../backends/compiled", version = "0.1.0" }
+coral-backend-compiled-driver = { path = "../../backends/compiled-driver", version = "0.1.0" }
+coral-backend-pjrt = { path = "../../backends/pjrt", version = "0.1.0" }
+# The plugin, opened from its file by the plain part.
+coral-driver-pjrt = { path = "../../drivers/pjrt", version = "0.1.0" }
+coral-device-tpu = { path = "../tpu", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs. A new control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+coral-kernel-tpu = { path = "../../kernels/tpu", version = "0.1.0" }

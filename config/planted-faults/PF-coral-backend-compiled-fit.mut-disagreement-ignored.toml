@@ -1,0 +1,8 @@
+# Control: Two units may disagree on an array.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-disagreement-ignored"]
+site = "std/backends/compiled-fit/src/one_array.rs::look_back"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-disagreement-ignored".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "look_back"
+replace = 'if !check_agree(f, other, one) {'
+with = 'if false && !check_agree(f, other, one) {'

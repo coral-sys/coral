@@ -46,6 +46,7 @@ fn starts(
             request_slots,
             places: number(model.max_context_tokens)?,
             ahead: 1,
+            batches: 1,
             steps: number(most)?,
             kept: 0,
         };

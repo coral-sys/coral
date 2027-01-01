@@ -13,6 +13,8 @@ use super::requests::step_graph::*;
 use super::requests::learned::*;
 #[cfg(verus_keep_ghost)]
 use super::requests::*;
+#[cfg(verus_keep_ghost)]
+use super::says::line_filled_in;
 use super::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::checkpoint::nats;
@@ -329,6 +331,51 @@ impl Lineage {
         }
     }
 
+    /// **The run goes on when outputs are read**: a step that learns its token was one whose chain
+    /// the record did not know, and no name changes.
+    pub proof fn lemma_went_on_read(self, token_ids: IMap<StepId, TensorDataV>)
+        requires
+            self.inv(),
+            self.token_ids_like_input(token_ids),
+        ensures
+            self.with_outputs_read(token_ids).is_later_lineage_of(self),
+            self.with_outputs_read(token_ids).no_old_step_unclaimed(self),
+    {
+        let (new, l) = (self.with_outputs_read(token_ids), schema_links(self.schema()));
+        let (t, t2) = (self.known_requests(), new.known_requests());
+        self.lemma_outputs_learned(token_ids);
+        new.lemma_same_except_learned(self);
+        Lineage::lemma_freed_same(self, new, self.step_graph().steps.len());
+        lemma_seen(self.step_graph(), l, self.learned());
+        self.lemma_kept();
+        assert forall|n: int| 0 <= n < t.steps.len() implies line_filled_in(
+            #[trigger] t.steps[n],
+            t2.steps[n],
+        ) by {
+            let s = StepId(n as nat);
+            assert(line(t2.steps, s) == t2.steps[n] && line(t.steps, s) == t.steps[n]);
+            if self.token_for(token_ids, s) is Some {
+                self.lemma_unread_unknown(s);
+            }
+        }
+        reveal(Lineage::is_later_lineage_of);
+    }
+
+    /// The record does not know the chain of a step whose token nobody has read.
+    proof fn lemma_unread_unknown(self, s: StepId)
+        requires
+            self.inv(),
+            self.unread(s),
+        ensures
+            line(self.known_requests().steps, s).took is None,
+    {
+        let l = schema_links(self.schema());
+        self.lemma_kept();
+        lemma_seen(self.step_graph(), l, self.learned());
+        lemma_steps_kept_parts(self.seen(), self.schema(), self.known_requests(), self.next_req);
+        lemma_unknown(self.seen(), l, self.known_requests(), s);
+    }
+
     /// The record is `old` but for what was learned: every live name, every step and every token
     /// given is the same.
     pub closed spec fn same_except_learned(self, old: Lineage) -> bool {
@@ -343,6 +390,7 @@ impl Lineage {
             self.name() == old.name() && self.number() == old.number(),
             self.schema() == old.schema() && self.step_graph() == old.step_graph(),
             self.next_req() == old.next_req() && self.requests().steps == old.requests().steps,
+            self.step_in_unit() == old.step_in_unit(),
             forall|u: StepHandle| #[trigger]
                 self.fact(u) == old.fact(u) && self.is_claimed(u) == old.is_claimed(u),
     {
@@ -408,7 +456,6 @@ impl Lineage {
     /// Refused, with nothing changed, if `t` is no fed step or its tokens are known; if `before`
     /// does not name the step before it, or that one's tokens are not known; or if verified code
     /// holds `t`: the facts of a held step stay as they are.
-    // verus-lint: allow(planted-checks-run): the batcher's call for a step that took its token on the GPU is the first caller and takes this line away
     pub fn learn(&mut self, t: &StepHandle, before: &StepHandle, token_id: &[u8]) -> (r: Result<
         (),
         CallRefusal,
@@ -427,7 +474,13 @@ impl Lineage {
             ).step_graph() && final(self).learned() == old(self).learned(),
             final(self).next_req() == old(self).next_req() && final(self).requests() == old(
                 self,
-            ).requests(),
+            ).requests() && final(self).step_in_unit() == old(self).step_in_unit(),
+            final(self).is_later_lineage_of(*old(self)) && final(self).no_old_step_unclaimed(
+                *old(self),
+            ),
+            // A name that named no live step names none now.
+            forall|u: StepHandle| #[trigger]
+                final(self).fact(u) is Some ==> old(self).fact(u) is Some,
             forall|u: StepHandle| #[trigger]
                 old(self).fact(u) is Some && u.place() != t.place() ==> final(self).keeps(
                     *old(self),
@@ -450,6 +503,10 @@ impl Lineage {
                 Err(_) => *final(self) == *old(self),
             },
     {
+        proof {
+            self.lemma_went_on_itself();
+            self.lemma_freed_itself();
+        }
         let input = self.schema.input;
         if token_id.len() != self.schema.input_form.width {
             return Err(CallRefusal::OutOfRange);
@@ -536,7 +593,13 @@ impl Lineage {
             ).step_graph() && final(self).learned() == old(self).learned(),
             final(self).next_req() == old(self).next_req() && final(self).requests() == old(
                 self,
-            ).requests(),
+            ).requests() && final(self).step_in_unit() == old(self).step_in_unit(),
+            final(self).is_later_lineage_of(*old(self)) && final(self).no_old_step_unclaimed(
+                *old(self),
+            ),
+            // A name that named no live step names none now.
+            forall|u: StepHandle| #[trigger]
+                final(self).fact(u) is Some ==> old(self).fact(u) is Some,
             forall|u: StepHandle| #[trigger]
                 old(self).fact(u) is Some && u.place() != t.place() ==> final(self).keeps(
                     *old(self),
@@ -575,7 +638,67 @@ impl Lineage {
             old(self).lemma_step_in_run(*t);
             lemma_with_took(old(self).known_requests@, s, tokens);
             old(self).lemma_learned_inv(*self, *t, before, token_id, step);
+            old(self).lemma_went_on_learned(*self, *t, before, token_id, tokens);
         }
+    }
+
+    /// The run goes on when `t` learns the tokens of its chain: a record that knew them already
+    /// knew the same ones, and `t` stays the free name of the same step.
+    proof fn lemma_went_on_learned(
+        self,
+        new: Lineage,
+        t: StepHandle,
+        before: StepHandle,
+        token_id: Seq<u8>,
+        tokens: Seq<TensorDataV>,
+    )
+        requires
+            self.inv(),
+            token_id.len() == self.schema().input_form.width && self.may_learn(
+                t,
+                before,
+                record::input_token_at(self.schema(), token_id, 0),
+            ),
+            tokens == input_tokens_of(self.schema(), self.fact_of(before).token_ids->0 + token_id),
+            new.name() == self.name() && new.schema() == self.schema() && new.step_graph()
+                == self.step_graph(),
+            new.known_requests() == with_took(
+                self.known_requests(),
+                self.fact_of(t).step->0,
+                tokens,
+            ),
+            new.claimed@ == self.claimed@ && new.fact(t) is Some && new.fact(t)->0.step
+                == self.fact(t)->0.step,
+            new.slots@ == self.slots@.update(t.slot as int, new.slots@[t.slot as int])
+                && new.slots@[t.slot as int].generation == self.slots@[t.slot as int].generation,
+        ensures
+            new.is_later_lineage_of(self),
+            new.no_old_step_unclaimed(self),
+    {
+        let (l, s) = (schema_links(self.schema()), self.fact_of(t).step->0);
+        let (q, q2) = (self.known_requests(), new.known_requests());
+        self.lemma_may_learn(t, before, token_id);
+        self.lemma_kept();
+        self.lemma_seen_requests();
+        self.lemma_step_in_run(t);
+        self.lemma_known_lines();
+        lemma_steps_kept_parts(self.seen(), self.schema(), q, self.next_req);
+        lemma_rows_known(self.seen(), l, q, s, self.fact_of(before).step->0);
+        lemma_with_took(q, s, tokens);
+        assert forall|n: int| 0 <= n < q.steps.len() implies line_filled_in(
+            #[trigger] q.steps[n],
+            q2.steps[n],
+        ) by {
+            let x = StepId(n as nat);
+            assert(line(q2.steps, x) == q2.steps[n] && line(q.steps, x) == q.steps[n]);
+        }
+        reveal(Lineage::is_later_lineage_of);
+        let n = self.step_graph().steps.len();
+        self.lemma_freed_itself();
+        assert(new.unchanged_except_handle(self, t)) by {
+            reveal(Lineage::unchanged_except_handle);
+        }
+        Lineage::lemma_freed_beside(self, self, new, t, n);
     }
 
     /// What the record says of `t` and `before`, and that their tokens are those that

@@ -44,14 +44,14 @@ use coral_spec::execution::memory::View; // explicit: vstd's prelude also export
 use coral_spec::execution::memory::*;
 use vstd::prelude::*;
 
-mod stores;
+pub(super) mod stores;
 mod whole;
 
 verus! {
 
 /// `c + s * item`.
 #[verifier::opaque]
-spec fn along(c: int, s: int) -> Affine {
+pub(super) open spec fn along(c: int, s: int) -> Affine {
     Affine {
         linear: Linear {
             constant: c,
@@ -64,7 +64,7 @@ spec fn along(c: int, s: int) -> Affine {
 
 /// The request's four steps, and a step of another request.
 #[verifier::opaque]
-spec fn chain() -> StepGraph {
+pub(super) open spec fn chain() -> StepGraph {
     StepGraph {
         steps: Seq::new(
             5,
@@ -148,7 +148,7 @@ spec fn piece_names() -> Names {
 
 /// The one buffer.
 #[verifier::opaque]
-spec fn piece_args() -> Args {
+pub(super) open spec fn piece_args() -> Args {
     Args {
         ints: IMap::empty(),
         base: IMap::empty().insert(BufferId(0), Addr { device: DeviceId(0), offset: 0 }),
@@ -157,7 +157,7 @@ spec fn piece_args() -> Args {
 
 /// Item `t`'s one byte: byte `c + s * t`.
 #[verifier::opaque]
-spec fn byte_at(c: int, s: int) -> View {
+pub(super) open spec fn byte_at(c: int, s: int) -> View {
     let cell = Cell { buffer: BufferId(0), offset: along(c, s), dtype: DType { width: 1 } };
     let one = constant_affine(1).linear;
     View {
@@ -306,7 +306,7 @@ proof fn lemma_graph(w: EvaluationContext)
 }
 
 /// The terms' values.
-proof fn lemma_terms(m: Mem, pt: Point)
+pub(super) proof fn lemma_terms(m: Mem, pt: Point)
     ensures
         forall|c: int| #[trigger] eval_affine(m, piece_args(), pt, constant_affine(c)) == Some(c),
         forall|c: int| #[trigger]
@@ -347,7 +347,7 @@ proof fn lemma_terms(m: Mem, pt: Point)
 }
 
 /// The step `d` back from step `s` of the request.
-proof fn lemma_back(s: nat, d: nat)
+pub(super) proof fn lemma_back(s: nat, d: nat)
     requires
         d <= s < 4,
     ensures
@@ -744,7 +744,7 @@ proof fn lemma_reads_state(w: EvaluationContext, m: Mem, t: int, bi: int)
 }
 
 /// The form of a byte view.
-proof fn lemma_form(c: int, s: int)
+pub(super) proof fn lemma_form(c: int, s: int)
     ensures
         byte_at(c, s).rank == 3 && byte_at(c, s).bounds.len() == 3 && byte_at(c, s).guards.len()
             == 0,
@@ -755,7 +755,7 @@ proof fn lemma_form(c: int, s: int)
 }
 
 /// A point of a byte view: item, member 0, element 0, at the item's byte.
-proof fn lemma_point(m: Mem, c: int, s: int, pt: Point)
+pub(super) proof fn lemma_point(m: Mem, c: int, s: int, pt: Point)
     requires
         pt.len() == 3,
     ensures
@@ -819,7 +819,7 @@ proof fn lemma_view_point(m: Mem, c: int, s: int, t: int)
 }
 
 /// Every member and output has one element, and it has a point.
-proof fn lemma_view(m: Mem, c: int, s: int, t: int)
+pub(super) proof fn lemma_view(m: Mem, c: int, s: int, t: int)
     requires
         0 <= t < 3,
     ensures
@@ -868,11 +868,20 @@ proof fn lemma_port_covered(m: Mem, t: int, p: int)
             0,
         ) is Some,
 {
-    lemma_parts(right(), constant_affine(0));
+    let k = piece(right());
     lemma_counts(m, right(), t);
     lemma_names(m, constant_affine(0), t);
-    lemma_view(m, 0, 1, t);
-    lemma_view(m, 3, 0, t);
+    if p == 0 {
+        assert(k.inputs[0].view == byte_at(0, 1)) by {
+            lemma_parts(right(), constant_affine(0));
+        }
+        lemma_view(m, 0, 1, t);
+    } else {
+        assert(k.inputs[1].view == byte_at(3, 0)) by {
+            lemma_parts(right(), constant_affine(0));
+        }
+        lemma_view(m, 3, 0, t);
+    }
 }
 
 /// Every count of the piece is defined.
@@ -1139,6 +1148,7 @@ proof fn lemma_piece_follows(w: EvaluationContext)
         affine_dims_below(constant_affine(-2), 1) && affine_dims_below(along(0, 1), 1),
         ports_used(piece(right())),
 {
+    reveal(operand_follows);
     reveal(carry_follows);
     assert(affine_dims_below(along(-1, 1), 1) && affine_dims_below(along(0, 1), 1)) by {
         reveal(along);
@@ -1477,6 +1487,7 @@ proof fn lemma_control_exchanged(w: EvaluationContext)
             1,
         ),
 {
+    reveal(operand_follows);
     reveal(carry_follows);
     lemma_parts(carried(0, 1, -1), constant_affine(0));
     lemma_parts(carried(0, 0, -1), constant_affine(0));
@@ -1524,6 +1535,7 @@ proof fn lemma_control_circle(w: EvaluationContext)
             1,
         ),
 {
+    reveal(operand_follows);
     lemma_parts(Operand::Body(0), constant_affine(0));
 }
 
@@ -1545,8 +1557,11 @@ proof fn lemma_fault_carries(r: UnitRun, i: int, bi: int, a: int)
         body_faulted_at(r, i, bi),
 {
     lemma_body_faulted_at(r, i, bi);
-    assert(operand_faulted(r, i, bi, r.k.body[bi].args[a])) by {
-        reveal(operand_out);
+    let o = r.k.body[bi].args[a];
+    lemma_operand_out_at(false, r, i, bi, o);
+    assert(taken_out(false, r, i, bi, taken_at(r.k, r.ev.args, entry(r.ev), i, o, 0))) by {
+        reveal(taken_out);
+        reveal(body_out_at);
     }
 }
 

@@ -1,0 +1,12 @@
+# Control: the ports together need not read all of the experts' array, so a number that nobody reads may be none. Verus refuses check_some_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-array-read-in-part"]
+site = "std/lowerings/stablehlo/src/checked/ports/some.rs::check_some_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-array-read-in-part".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/some.rs"
+fn = "check_some_of"
+replace = '''
+while upto < all
+'''
+with = '''
+while upto < all && upto < first
+'''

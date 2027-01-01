@@ -16,6 +16,7 @@ use coral_runtime_table_checks::staged_facts::kept_block::step::BlockBuilder;
 use coral_runtime_table_checks::staged_facts::record_writer::LeafWriteSpec;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_writer::PlanBlockWriter;
+use coral_runtime_table_checks::staged_facts::row_lists::{row_lists, RowLists};
 use coral_runtime_table_checks::staged_facts::written::rows_give::PageMarks;
 use coral_runtime_plugin::plugin::backend::{Backend, HostKernel};
 use coral_runtime_plugin::plugin::checkpoint::CheckpointFormat;
@@ -262,6 +263,29 @@ impl<
             q += 1;
         }
         all
+    }
+
+    /// For each plan the places of its two lists of rows, which are the lengths of its own tables.
+    /// `Err`: a plan whose lists do not fit each other. For the scheduler; no contract covers it,
+    /// and nothing rests on it, since each step is counted again before a launch.
+    pub fn row_lists(&self) -> (r: Result<Vec<Option<RowLists>>, &'static str>) {
+        let mut all: Vec<Option<RowLists>> = Vec::new();
+        let mut q: usize = 0;
+        while q < self.writers.len()
+            decreases self.writers@.len() - q,
+        {
+            all.push(
+                match &self.writers[q] {
+                    Some(w) => match row_lists(w.numbers_plan.as_slice()) {
+                        Ok(of) => of,
+                        Err(why) => return Err(why),
+                    },
+                    None => None,
+                },
+            );
+            q += 1;
+        }
+        Ok(all)
     }
 }
 

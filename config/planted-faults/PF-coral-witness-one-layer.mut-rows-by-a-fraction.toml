@@ -1,0 +1,8 @@
+# Control: a lookup in some rows of a table counts as known though the port that names the rows need not hold whole numbers: then the operator has no value.
+[planted_features.expect."PF-coral-witness-one-layer.mut-rows-by-a-fraction"]
+site = "tests/witness/one-layer/src/lengths.rs::LookupRows::fits"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-rows-by-a-fraction".edit]]
+file = "tests/witness/one-layer/src/lengths.rs"
+fn = "LookupRows::fits"
+replace = "ps.len() == 2 && ps[0].whole &&"
+with = "ps.len() == 2 &&"

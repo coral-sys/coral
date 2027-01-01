@@ -1,0 +1,15 @@
+# Control: the run of each of the four arrays is asked one expert behind the layer's first. Verus refuses check_nine.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-one-expert-too-late"]
+site = "std/lowerings/stablehlo/src/checked/rounded_experts.rs::check_nine"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-one-expert-too-late".edit]]
+file = "std/lowerings/stablehlo/src/checked/rounded_experts.rs"
+fn = "check_nine"
+replace = '''
+check_some(x, (b, a), (v, first, many), asks)
+'''
+with = '''
+match first.checked_add(one) {
+                Some(late) => check_some(x, (b, a), (v, late, many), asks),
+                None => Err("past the numbers"),
+            }
+'''

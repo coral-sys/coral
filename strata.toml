@@ -49,6 +49,7 @@ places = [
   "docs",
   "docs/architecture.d",
   "docs/assets",
+  "docs/designs",
   "docs/guarantee",
   "engines/shared",
   "release",
@@ -73,6 +74,7 @@ places = [
   "tools/offline/kernel-verifiers/**",
   "tools/public_ci",
   "tools/trace/**",
+  "tools/tpubuild/**",
   "trust",
   "trust/assumptions/**",
 ]
@@ -93,6 +95,7 @@ deny_reach = [
   "coral-h100-starts",
   "coral-openai-goldens",
   "coral-skeleton",
+  "coral-tpu-sim",
   "coral-witness-block",
   "coral-witness-miniature",
   "coral-witness-chunk-arena",
@@ -101,19 +104,34 @@ deny_reach = [
   "coral-witness-one-layer",
   "coral-witness-picture",
   "coral-witness-root-caller",
+  "coral-witness-tpu-root",
   "coral-witness-two-gpus",
 ]
 
+# std/backends/compiled-skeleton and std/backends/compiled-texts are proofs, the second with one checked function that tests run. The one crate that may use them is proofs alone too, and nothing that ships reaches that one (the rule above): it says of the served root what the skeleton says of any device that tells its story, with the texts of its programs in the place of a belief about them.
+[[crate]]
+name = "*"
+dir = "*"
+exclude_dirs = ["tests/witness/tpu-root"]
+deny_reach = ["coral-backend-compiled-skeleton", "coral-backend-compiled-texts"]
+
 # Only a policy plugin, a root (engines/shared, engines/<model>/<card>-session), and what calls it for a card (server/devices/mi210, server/devices/h100) may reach the engine (coral-runtime-execution): every other plugin kind under std/ talks to the serving blocks only, and never reaches coral-runtime-execution through normal dependencies, directly or through another crate. The rule names
-# a place, not crates, so a plugin added under any std/<kind>/ is judged with no edit here. Controls:
+# a place, not crates, so a plugin added under any std/<kind>/ is judged with no edit here. std/backends/compiled-skeleton is proofs alone, about the session over such a device, and one crate of proofs alone reaches it (the rule above). Controls:
 # tools/lint_tests/test_tiers.py (Reach).
 [[crate]]
 name = "*"
 dir = "std/*"
 exclude_dirs = [
+  "std/backends/compiled-skeleton",
   "std/policies",
 ]
 deny_reach = ["coral-runtime-execution", "coral-runtime-session", "coral-runtime-session-tables", "coral-runtime-runner", "coral-runtime-output-streams", "coral-runtime-table-checks"]
+
+# What the tests' drivers ask of an execution's arguments (tests/driver-arguments) is for tests: no crate under std/ reaches it through normal dependencies.
+[[crate]]
+name = "*"
+dir = "std/*"
+deny_reach = ["coral-driver-arguments"]
 
 # The same of server/, but for what calls a root for a card.
 [[crate]]
@@ -227,6 +245,42 @@ deny_reach = [
 
 [[crate]]
 name = "*"
+dir = "std/kernels/tpu-declarations"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-backend-hip*",
+  "coral-backend-gpu",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-kernel-mi210*",
+  "coral-mi210-*",
+  "coral-device-h100",
+  "coral-device-mi210",
+  "coral-backend-gpu-init",
+  "coral-server-device-h100",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "std/devices/tpu"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-backend-hip*",
+  "coral-backend-gpu",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-kernel-mi210*",
+  "coral-mi210-*",
+  "coral-device-h100",
+  "coral-device-mi210",
+  "coral-backend-gpu-init",
+  "coral-server-device-mi210",
+  "coral-server-device-h100",
+]
+
+[[crate]]
+name = "*"
 dir = "server/devices/mi210"
 deny_reach = [
   "coral-backend-cuda*",
@@ -246,6 +300,88 @@ deny_reach = [
   "coral-device-h100",
   "coral-server-device-h100",
 ]
+
+[[crate]]
+name = "*"
+dir = "engines/shared/tpu"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-backend-hip*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-kernel-mi210*",
+  "coral-mi210-*",
+  "coral-device-h100",
+  "coral-device-mi210",
+  "coral-server-device-h100",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "engines/shared/tpu-v6e"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-backend-hip*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-kernel-mi210*",
+  "coral-mi210-*",
+  "coral-device-h100",
+  "coral-device-mi210",
+  "coral-server-device-h100",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "server/devices/tpu"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-backend-hip*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-kernel-mi210*",
+  "coral-mi210-*",
+  "coral-device-h100",
+  "coral-device-mi210",
+  "coral-server-device-h100",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "engines/*/tpu*"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-backend-hip*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-kernel-mi210*",
+  "coral-mi210-*",
+  "coral-device-h100",
+  "coral-device-mi210",
+  "coral-server-device-h100",
+  "coral-server-device-mi210",
+]
+
+# A device that runs one compiled program a step is the TPU's alone: its backend (std/backends/compiled*), and the driver and the backend of PJRT under it. No crate of a GPU reaches one of them through normal
+# dependencies, by whatever crate: no kernel library, backend, device initialization, root, session, pins, startup or application, nor anything that such a crate is built on. The rule names who may, so a new GPU
+# target is judged with no edit here. Who may: those crates themselves, the TPU's own, the `coral` binary, which lists the applications of every device, and tests/. Controls: tools/lint_tests/test_tiers.py (Reach).
+[[crate]]
+name = "*"
+dir = "*"
+exclude_dirs = [
+  "cli",
+  "engines/*/tpu*",
+  "server/devices/tpu",
+  "std/backends/compiled*",
+  "std/backends/pjrt",
+  "std/devices/tpu*",
+  "std/drivers/pjrt",
+  "tests",
+]
+deny_reach = ["coral-backend-compiled*", "coral-backend-pjrt", "coral-driver-pjrt"]
 
 # The layers of these four list both vendors (std/backends, and the roots of dense models both cards' std/devices), so a build dependency on the other card's is refused here, over every kind of dependency.
 [[crate]]
@@ -312,19 +448,19 @@ deny_reach_dir = [
   "engines/qwen36/h100-fp8-pins",
 ]
 
+# The root that takes the kernels of a test (tests/tpu-sim-root) is for tests alone: the `coral` binary reaches it by no way. Control: tools/lint_tests/test_tiers.py (Reach).
+[[crate]]
+name = "coral-cli"
+deny_reach = [
+  "coral-tpu-sim-root",
+]
+
 # The simulated device, its backend and the plugins of the small block-diffusion model are for tests alone: nothing that ships reaches one, by whatever way. They reach no engine themselves, as no plugin does. Controls: tools/lint_tests/test_tiers.py (Reach).
 [[crate]]
 name = "*"
 dir = "*"
 exclude_dirs = ["tests"]
-deny_reach = ["coral-simulated-backend", "coral-simulated-driver", "coral-block-diffusion-plugins"]
-
-# What an executor beside Coral's session (std/executors) gives out is outside the release claim, so no server, root or application reaches one, by whatever way.
-[[crate]]
-name = "*"
-dir = "*"
-exclude_dirs = ["std/executors", "tests"]
-deny_reach = ["coral-executor-compiled"]
+deny_reach = ["coral-simulated-backend", "coral-simulated-driver", "coral-block-diffusion-plugins", "coral-simulated-programs"]
 
 # The facade of the standard library is for callers outside. Nothing in the workspace reaches it, so no feature of it brings a crate into a serving root. Its layer is in no other
 # layer's list, on any kind of dependency. Controls: tools/lint_tests/test_tiers.py (Reach).

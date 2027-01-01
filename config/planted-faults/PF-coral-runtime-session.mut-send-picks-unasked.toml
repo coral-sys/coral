@@ -1,0 +1,13 @@
+# Control: a token on the GPU is taken without asking whether the record right before left it
+# (expected refusal: ExecutionState::gpu_fed_parent_steps).
+# Planted control: a request that sat out a record takes its token from the kept picks all the
+# same. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-send-picks-unasked"]
+site = "runtime/session/src/execution_state/submit/block.rs::ExecutionState::gpu_fed_parent_steps"
+[[planted_features.expect."PF-coral-runtime-session.mut-send-picks-unasked".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "gpu_fed_parent_steps"
+replace = '''
+            self.last_picks.check_kept(ups.as_slice())?;
+'''
+with = ''

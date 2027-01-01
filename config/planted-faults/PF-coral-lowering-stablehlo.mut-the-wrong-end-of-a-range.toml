@@ -1,0 +1,8 @@
+# Control: The most of a term is taken at the nearer end of its number's range. Verus refuses most_of_term.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-the-wrong-end-of-a-range"]
+site = "std/lowerings/stablehlo/src/compose/ranges.rs::most_of_term"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-the-wrong-end-of-a-range".edit]]
+file = "std/lowerings/stablehlo/src/compose/ranges.rs"
+fn = "most_of_term"
+replace = 'let end = if n < 0 {'
+with = 'let end = if n > 0 {'

@@ -1,0 +1,8 @@
+# Control: the known kernels give nothing for V4's experts, so what is believed of theirs could not hold. Verus refuses lemma_it_adds.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-known-experts-unsaid"]
+site = "std/lowerings/stablehlo/src/proofs/known_kernels.rs::lemma_it_adds"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-known-experts-unsaid".edit]]
+file = "std/lowerings/stablehlo/src/proofs/known_kernels.rs"
+fn = "known_kernels"
+replace = 'known_sum(xs)(chip, i)'
+with = 'HloNum::Unknown'

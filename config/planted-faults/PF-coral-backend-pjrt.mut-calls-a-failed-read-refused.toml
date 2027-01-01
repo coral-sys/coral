@@ -1,0 +1,13 @@
+# Control: The library gives an error for a read-back, which may have begun, and the driver says that it refused by itself and that nothing began.
+[planted_features.expect."PF-coral-backend-pjrt.mut-calls-a-failed-read-refused"]
+site = "std/backends/pjrt/src/objects/device.rs::OpenDevice::read"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-calls-a-failed-read-refused".edit]]
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "read"
+replace = '''
+                let _mark = self.note(Ghost(CallMade::MayHaveRun), Ghost(1), Ghost(before));
+                return Err(CopyNotDone::Uncertain(said("reading an array back", e)));
+'''
+with = '''
+                return Err(CopyNotDone::Refused(said("reading an array back", e)));
+'''

@@ -1,0 +1,11 @@
+# Control: A program is taken whose arguments and results are not those of its launch.
+[planted_features.expect."PF-coral-device-tpu.mut-data-any-launch"]
+site = "std/devices/tpu/src/target.rs::check_data"
+[[planted_features.expect."PF-coral-device-tpu.mut-data-any-launch".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "check_data"
+replace = '''
+    fits(d, all.as_slice())?;
+'''
+with = '''
+'''

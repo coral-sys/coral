@@ -1,0 +1,8 @@
+# Control: The check takes the first store of the step for the one that left the call's pool. Verus refuses store_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-any-store"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::store_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-any-store".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "store_of"
+replace = 'if value.0 == pool.0 {'
+with = 'if true {'

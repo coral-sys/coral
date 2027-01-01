@@ -1,0 +1,8 @@
+# Control: Two results may share an allocation.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-over-a-result"]
+site = "std/backends/compiled-fit/src/bytes.rs::check_results_apart"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-over-a-result".edit]]
+file = "std/backends/compiled-fit/src/bytes.rs"
+fn = "check_results_apart"
+replace = 'if !check_apart_from(f, &given[r], given, r, None) {'
+with = 'if false && !check_apart_from(f, &given[r], given, r, None) {'

@@ -8,10 +8,14 @@ name = "cli"
 dir = "cli"
 may_depend_on = [
   "engines/deepseek2/h100",
+  "engines/deepseek2/tpu",
   "engines/deepseek4/h100",
+  "engines/deepseek4/tpu",
   "engines/gemma3/mi210",
+  "engines/gemma3/tpu",
   "engines/llama31/h100",
   "engines/llama31/mi210",
+  "engines/llama31/tpu",
   "engines/qwen36/h100",
   "engines/qwen36/h100-fp8",
   "server/command",

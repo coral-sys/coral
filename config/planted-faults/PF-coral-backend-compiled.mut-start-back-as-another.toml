@@ -1,0 +1,8 @@
+# Control: A result comes back in place as another array than the one that the program took.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-back-as-another"]
+site = "std/backends/compiled/src/start_check.rs::wrong_in_place"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-back-as-another".edit]]
+file = "std/backends/compiled/src/start_check.rs"
+fn = "wrong_in_place"
+replace = 'if !same_array(&takes.array, &gives.array) {'
+with = 'if false && !same_array(&takes.array, &gives.array) {'

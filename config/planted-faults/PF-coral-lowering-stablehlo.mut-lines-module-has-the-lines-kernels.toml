@@ -1,0 +1,8 @@
+# Control: The module's run takes the kernels as the lines have them, so it says numbers that only the lines have. Verus refuses lemma_result_of_line.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-module-has-the-lines-kernels"]
+site = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs::lemma_result_of_line"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-module-has-the-lines-kernels".edit]]
+file = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs"
+fn = "modules_run"
+replace = 'kernels: known_of(w.kernels)'
+with = 'kernels: w.kernels'

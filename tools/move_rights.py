@@ -82,6 +82,7 @@ SPARES = {"exclude", "allow", "home", "uncounted", "accept", "test_files", "excl
 # how long a probe takes, what other libraries are called, where a file may stand that is in no crate (`files` of strata.toml: cargo-strata refuses a crate's folder there, so no such entry can follow a file into a crate),
 # the words with which needs_sign.py says why a file of LOCK_PATHS asks.
 NOT_READERS = {"strata.toml:group", "strata.toml:files", "tools/hygiene.py:STRUCTURAL_RULES", "tools/hygiene.py:ZONE_CARVE_OUTS", "tools/hygiene.py:KIND_BORDER",
+               "tools/hygiene.py:FACADE_HOME",  # what lies in std/ in no crate: no file of a crate, wherever a crate goes
                "tools/lint_baseline.py:BL_OWNERS", "ci/mutants_verdict.py:OWNERS",
                "ci/vacuity_verdict.py:BASELINE_S", "tools/claim_reach.py:EXTERNAL", "tools/needs_sign.py:INPUTS"}
 # The first folders of a crate. A list that names another one is not read as a list of paths, so a move from or to a crate elsewhere is an error (`known_folders`). The second

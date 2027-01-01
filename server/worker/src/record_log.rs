@@ -10,6 +10,16 @@
 //!   host had read that token yet or not. A record that computes an auxiliary input, such as a
 //!   picture, lists no request.
 //!
+//! - `WIN <record> <request>:<page>,<page>,... ...`: behind the `REC` line of a record with
+//!   requests, if the model has a store with a sliding window. For each request, in the same order,
+//!   it has the numbers of the pages that the request had in that store when the record was built,
+//!   the oldest first. They are all the pages there that the record reads or writes for it. A model
+//!   with several such stores has a line for each, with `store<number>` behind `<record>`.
+//!
+//! - `BACK <record>`: the host's wait for that record has ended, so it reads and writes no page any
+//!   more. The line stands before the `REC` line of each record that was sent after that. So the
+//!   order of the lines alone says which records were under way when another one was sent.
+//!
 //! - `DROP <record> <request>`: the request's part of that record ran for nothing, since the
 //!   request was over before its output came. That is the price of sending the next record before
 //!   the last one's tokens are checked: a request that ends early, as at a stop token, leaves such
@@ -28,7 +38,7 @@
 use crate::labels::ByLabel;
 use crate::log_lines::LogLines;
 use coral_server_scheduling_policy::Portion;
-use coral_runtime_requests::{InvocationIdWire, RequestWire};
+use coral_runtime_requests::{InvocationIdWire, RequestWire, StoreIdWire};
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -145,6 +155,32 @@ impl RecordLog {
             let _ok = write!(text, " {}:{from}:{}", x.id, x.steps);
         }
         (self.lock().line)(&text);
+    }
+
+    /// Writes which pages the `requests` of invocation `invocation` have in a store with a sliding
+    /// window. `store`: its name, if the model has several.
+    pub(crate) fn window_pages<'a>(
+        &self,
+        invocation: InvocationIdWire,
+        store: Option<StoreIdWire>,
+        requests: impl Iterator<Item = (u64, &'a [u32])>,
+    ) {
+        let mut text = format!("WIN {}", invocation.0);
+        if let Some(store) = store {
+            let _ok = write!(text, " store{}", store.0);
+        }
+        for (request, pages) in requests {
+            let _ok = write!(text, " {request}:");
+            for (i, page) in pages.iter().enumerate() {
+                let _ok = write!(text, "{}{page}", if i > 0 { "," } else { "" });
+            }
+        }
+        (self.lock().line)(&text);
+    }
+
+    /// Writes that the wait for invocation `invocation` has ended.
+    pub(crate) fn back(&self, invocation: InvocationIdWire) {
+        (self.lock().line)(&format!("BACK {}", invocation.0));
     }
 }
 

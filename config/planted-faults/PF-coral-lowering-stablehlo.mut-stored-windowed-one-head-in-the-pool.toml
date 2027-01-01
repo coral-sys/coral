@@ -1,0 +1,8 @@
+# Control: The check takes a pool with several key heads for one with a single head. Verus refuses find_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-windowed-one-head-in-the-pool"]
+site = "std/lowerings/stablehlo/src/checked/pool/step.rs::find_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-windowed-one-head-in-the-pool".edit]]
+file = "std/lowerings/stablehlo/src/checked/pool/step.rs"
+fn = "find_step"
+replace = 'let dim = heads * head;'
+with = 'let dim = head;'

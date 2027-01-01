@@ -1,0 +1,8 @@
+# Control: the group that an extended operand reads may begin behind the row own step (control_ran_back_over_another_request; lemma_takes_own_steps falls with it, by the solver's limit).
+[planted_features.expect."PF-coral-theorems.mut-extended-group-from-anywhere"]
+site = "core/theorems/src/serving/item_isolation/controls.rs::control_ran_back_over_another_request"
+[[planted_features.expect."PF-coral-theorems.mut-extended-group-from-anywhere".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = ' && gi.window.lo == 0'
+with = ''

@@ -10,8 +10,8 @@ use coral_server_worker::{
 use coral_runtime_requests::{
     BatchIndex, StoreIdWire, AuxiliaryInputKind, AdmittedWire, CallErrWire, InvocationIdWire,
     EndWire, FaultWire, ModelInfo, BatchRefusedWire, PageEndWire, PassWire, ReqIdWire, RequestSlot,
-    BatchedRequestResultWire, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire,
-    CallRefusalWire, WaitingClient,
+    BatchedRequestResultWire, RowListsWire, ServerEndReason, StatesKept, StepIdWire,
+    StepSchemaWire, CallRefusalWire, WaitingClient,
 };
 
 /// What a row of a record takes in.
@@ -309,6 +309,10 @@ impl<S: BatchExecutor + 'static> Seen<S> {
 impl<S: BatchExecutor + 'static> BatchExecutor for Seen<S> {
     type ActiveRequests = SeenActiveRequests<S>;
 
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str> {
+        self.session.row_lists()
+    }
+
     fn new_active_requests(
         &self,
         depth: usize,
@@ -567,6 +571,10 @@ impl<S: BatchExecutor + 'static> BatchExecutor for Seen<S> {
 
     fn submit_restore(&mut self, s: &mut Self::ActiveRequests) -> TransferCounts {
         BatchExecutor::submit_restore(&mut self.session, &mut s.request_slots)
+    }
+
+    fn texts_lost(&self, s: &Self::ActiveRequests) -> u64 {
+        BatchExecutor::texts_lost(&self.session, &s.request_slots)
     }
 
     fn max_copies(&self) -> u32 {

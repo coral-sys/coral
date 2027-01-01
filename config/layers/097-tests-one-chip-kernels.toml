@@ -1,0 +1,14 @@
+# tests/one-chip-kernels (coral-one-chip-kernels): the TPU's operators as contracts over whole arrays, against which its contracts over eight ranks are held. Plain Rust, for tests alone: no shipped crate has a right to it.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "tests/one-chip-kernels"
+dir = "tests/one-chip-kernels"
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+  "std/kernels/tpu",
+]
+external_allow = []
+external_build = true

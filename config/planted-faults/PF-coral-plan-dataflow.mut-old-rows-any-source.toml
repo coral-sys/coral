@@ -1,0 +1,9 @@
+# Control: the piece may come from a unit's output, so the port's rows need not have been there before the
+# step; check_old_rows_read must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-old-rows-any-source"]
+site = "plan/dataflow/src/values_in_window/old_rows.rs::check_old_rows_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-old-rows-any-source".edit]]
+file = "plan/dataflow/src/values_in_window/old_rows.rs"
+fn = "check_old_rows_read"
+replace = '|| !matches!(pc.src, ValSrcData::Entry(_)) {'
+with = '{'

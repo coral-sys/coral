@@ -109,6 +109,6 @@
 "coral/tests/plans/tests/written_*.rs" = ["coral-test-plans/written_targets=every_target_is_asked"]
 # It reads the targets of `engines` by their text too, and holds them against the list of `as_started`. It asks in no time, and each edit there can bring a target, a folder or a form that it cannot read.
 # Its other tests ask each target's policy: whether somebody waits for ever, or a step holds more than its plan. All four take under a second.
-"coral/engines/**" = ["coral-test-plans/written_targets=every_target_is_asked", "coral-test-plans/written_targets=every_policy_lets_nobody_wait_for_ever", "coral-test-plans/written_targets=every_policy_deals_no_step_over_its_plan", "coral-test-plans/written_targets=one_target_alone_takes_pictures"]
+"coral/engines/**" = ["coral-test-plans/written_targets=every_target_is_asked", "coral-test-plans/written_targets=every_policy_lets_nobody_wait_for_ever", "coral-test-plans/written_targets=every_policy_deals_no_step_over_its_plan", "coral-test-plans/written_targets=two_targets_alone_take_pictures", "coral-test-plans/written_targets=only_a_mesh_is_asked_chip_by_chip"]
 "coral/server/scheduling-policy/**" = ["coral-test-plans/written_targets=every_policy_lets_nobody_wait_for_ever", "coral-test-plans/written_targets=every_policy_deals_no_step_over_its_plan"]
 "coral/tests/plans/support/as_started.rs" = ["coral-test-plans/written_targets=every_target_is_asked"]

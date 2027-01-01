@@ -1,0 +1,8 @@
+# Control: An array of f32 numbers is taken where the contract has the codes of blocks.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-scale-where-a-code-stands"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-scale-where-a-code-stands".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = '|| k == 1 && same_text('
+with = '|| same_text('

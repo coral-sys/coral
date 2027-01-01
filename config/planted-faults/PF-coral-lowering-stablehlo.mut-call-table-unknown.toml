@@ -1,0 +1,8 @@
+# Control: A table may be no value of the module. Verus refuses attend_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-table-unknown"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::attend_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-table-unknown".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "attend_by"
+replace = '!b.knows(over.pages) || '
+with = ''

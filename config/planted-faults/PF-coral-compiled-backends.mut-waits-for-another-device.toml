@@ -1,0 +1,8 @@
+# Control: A backend waits for an event of another open device, and tells the end of its own launch. That event says nothing of this device's calls.
+[planted_features.expect."PF-coral-compiled-backends.mut-waits-for-another-device"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::over"
+[[planted_features.expect."PF-coral-compiled-backends.mut-waits-for-another-device".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "over"
+replace = 'self.story.ask().driver.wait(event, limit)'
+with = 'self.story.ask().driver.wait(&self.stray, limit)'

@@ -108,6 +108,7 @@ static GIVEN: Mutex<Option<(OpenConfig, SessionConfig)>> = Mutex::new(None);
 fn keep(
     c: OpenConfig,
     s: SessionConfig,
+    _: Option<u64>,
     _: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     *GIVEN.lock().unwrap_or_else(PoisonError::into_inner) = Some((c, s));

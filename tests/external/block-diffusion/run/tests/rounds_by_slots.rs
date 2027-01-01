@@ -490,6 +490,7 @@ fn refused(words: Words, stores: usize) -> (String, Vec<i64>) {
     let store = StoreConfigWire {
         units: 16,
         reserved_pages: 0,
+        parts: 1,
         cells_per_unit: 4,
         table,
         steps_read: None,

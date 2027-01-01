@@ -257,8 +257,26 @@ class ControlSelectionShards:
         named = re.findall(r'(?m)^  "(\S+) ', rows)
         self.assertEqual(sorted(named), sorted(mutate_shard.MANUAL_S))  # each package of the gate has its seconds, and no other
         listed = [{"package": p} for p, c in (("coral-backend-gpu", 4), ("coral-driver-ffi", 38)) for _ in range(c)]
-        parts = [mutate_shard.manual_shard_packages(listed, named, k, 4) for k in (1, 2, 3, 4)]
+        parts = [mutate_shard.manual_shard_packages(listed, ["coral-driver-ffi", "coral-oracle", "coral-backend-gpu", "coral-driver-hip"], k, 4) for k in (1, 2, 3, 4)]
         self.assertEqual(parts[:3], [["coral-driver-ffi"], ["coral-oracle"], ["coral-backend-gpu"]])
+        # one package too long for a job comes in parts that hold each of its mutants once, never more parts than shards or mutants
+        long = max(mutate_shard.MANUAL_S, key=mutate_shard.MANUAL_S.get)
+        self.assertGreater(mutate_shard.MANUAL_S[long], mutate_shard.MANUAL_PART_S)
+        for n, count, of in ((1, 61, 1), (2, 61, 2), (3, 61, 3), (13, 61, 3), (3, 2, 2), (3, 0, 1)):
+            with self.subTest(n=n, count=count):
+                listed = [{"package": p, "id": f"{p}-{i}"} for p, c in ((long, count), ("coral-driver-ffi", 38)) for i in range(c)]
+                dealt = [p for k in range(1, n + 1) for p in mutate_shard.manual_shard_packages(listed, named, k, n)]
+                mine = [p for p in dealt if p.split("#")[0] == long]
+                self.assertEqual(sorted(mine), [f"{long}#{i}/{of}" for i in range(1, of + 1)] if of > 1 else [long])
+                self.assertEqual(sorted({p.split("#")[0] for p in dealt}), sorted(named))
+                if of > 1:
+                    ids = [i for p in mine for i in mutate_shard.part_mutants(listed, p)]
+                    self.assertEqual(sorted(ids), sorted(m["id"] for m in listed if m["package"] == long))
+        for part, says in ((f"{long}#4/3", "a shard is K/N"), (long, "a shard is K/N"), ("none#1/3", "no mutant is in part")):  # negative controls
+            r = subprocess.run(["python3", str(HERE / "mutate_shard.py"), "--part", part], input=json.dumps(listed + [{"package": long, "id": "x"}]),
+                               capture_output=True, text=True, timeout=60)
+            self.assertEqual((r.returncode, r.stdout), (2, ""), part)
+            self.assertIn(says, r.stderr)
         r = subprocess.run(["python3", str(HERE / "mutate_shard.py"), "--packages", "", "1/2"], input="[]",
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 2, r.stderr)  # negative control: an empty list is a usage error

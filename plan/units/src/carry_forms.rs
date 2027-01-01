@@ -1,5 +1,8 @@
-//! An operand that reads the item before it (`Operand::Carry`), in the one form a unit may have it:
-//! **an item goes on where it is not the first token of its request's piece.**
+//! An operand that takes values of other items, in the one form of its kind that a unit may have.
+//! `Operand::Carry` reads the item before it: **an item goes on where it is not the first token of
+//! its request's piece.** `Operand::Extended` reads a port and then the items up to its own: **the
+//! port has what the request had before its piece, and the operand counts on from there to the item
+//! itself.**
 //!
 //! A piece is the batch tokens that one unit runs of a request. Port `init` has what the request
 //! had before the piece, and its pin says whose token an item is: `T[r] <= t < T[r + 1]`, for the
@@ -18,6 +21,16 @@
 //!
 //! An operand whose port has no pin is refused, and so is any other term, such as one over a table
 //! that is not the pin's.
+//!
+//! **An extended operand.** Its port has the positions from before the record
+//! (`before_record::before_record_port`), its own members stand as far apart as a member of the
+//! port is long (`before_record::member_block`), and its two terms read the item and the pinned
+//! coordinate alone. That is its form. That the terms are the right sums over the port's tables,
+//! that they have a value at every item and that the unit writes none of their words is
+//! `own_terms::own_terms_ok`. That `body` comes before the reader is `bind_graph`'s rule.
+use crate::find_points::check_pinned;
+use crate::before_record::*;
+use crate::key_forms::*;
 use crate::paged_read::*;
 use crate::unit_sound::*;
 use coral_plan_ir::data::*;
@@ -43,7 +56,8 @@ pub open spec fn goes_on(pin: Pin) -> Affine {
     }
 }
 
-/// Operand `o`, if it reads the item before, goes on by the pin of the port it starts from.
+/// Operand `o`, if it takes values of other items, goes on by the pin of the port it starts from:
+/// from the item before it, or from the port's members to its own value.
 #[verifier::opaque]
 pub open spec fn carry_ok(k: KernelContract, o: Operand) -> bool {
     match o {
@@ -52,6 +66,12 @@ pub open spec fn carry_ok(k: KernelContract, o: Operand) -> bool {
             &&& k.inputs[init as int].pin.get() matches Some(pin) && pin.guards.len() >= 1 && cont
                 == goes_on(pin)
             &&& affine_pinned(cont, 1)
+        },
+        Operand::Extended { init, body: _, count, own } => {
+            &&& init < k.inputs.len()
+            &&& before_record_port(k.inputs[init as int])
+            &&& own.every == member_block(k.inputs[init as int].view)
+            &&& affine_pinned(count, 1) && affine_pinned(own.last, 1)
         },
         Operand::Input(_) | Operand::Body(_) => true,
     }
@@ -104,11 +124,12 @@ proof fn lemma_goes_on_words(args: Args, pin: Pin, pt: Point, x: Addr)
 }
 
 /// **The term has a value at every item**: the port's member count has one there, so the pin fixes
-/// the item's request.
+/// the item's request. Of an operand that goes on with the step's own rows `own_terms` says it.
 pub proof fn lemma_carry_defined(h: Here, bi: int, a: int, i: int)
     requires
         carries_ok(h.k),
         0 <= bi < h.k.body.len() && 0 <= a < h.k.body[bi].args.len(),
+        !(h.k.body[bi].args[a] is Extended),
         forall|p: int|
             0 <= p < h.k.inputs.len() ==> #[trigger] members_defined(h.m, h.args, h.k.inputs[p], i),
     ensures
@@ -134,11 +155,13 @@ pub proof fn lemma_carry_defined(h: Here, bi: int, a: int, i: int)
 }
 
 /// **The term loads no word that `z` has**, if the words of every port's member count are outside
-/// `z`: they include the pin's.
+/// `z`: they include the pin's. Of an operand that goes on with the step's own rows `own_terms`
+/// says it.
 pub proof fn lemma_carry_quiet(h: Here, bi: int, a: int, i: int, z: ISet<Addr>)
     requires
         carries_ok(h.k),
         0 <= bi < h.k.body.len() && 0 <= a < h.k.body[bi].args.len(),
+        !(h.k.body[bi].args[a] is Extended),
         forall|p: int|
             0 <= p < h.k.inputs.len() ==> (#[trigger] pin_reads(
                 h.args,
@@ -149,6 +172,7 @@ pub proof fn lemma_carry_quiet(h: Here, bi: int, a: int, i: int, z: ISet<Addr>)
     ensures
         operand_words(h.args, h.k, h.k.body[bi].args[a], i).disjoint(z),
 {
+    reveal(operand_words);
     reveal(carries_ok);
     let o = h.k.body[bi].args[a];
     assert(carry_ok(h.k, o));
@@ -226,6 +250,25 @@ pub fn check_carry(k: &ContractData, o: &OperandData) -> (r: bool)
                 None => false,
             }
         },
+        OperandData::Extended { init, body: _, count, own } => {
+            if *init >= k.inputs.len() as u64 {
+                return false;
+            }
+            proof {
+                reveal(ContractData::den);
+                reveal(carry_ok);
+                assert(k.den().inputs[*init as int] == k.inputs@[*init as int].den());
+            }
+            let port = &k.inputs[*init as usize];
+            proof {
+                reveal(ViewData::den);
+            }
+            check_before_record_port(port) && own.every as i128 == -(
+            port.view.guards[2].linear.constant as i128) && check_pinned(count, 1) && check_pinned(
+                &own.last,
+                1,
+            )
+        },
         OperandData::Input(_) | OperandData::Body(_) => {
             proof {
                 reveal(carry_ok);
@@ -235,10 +278,12 @@ pub fn check_carry(k: &ContractData, o: &OperandData) -> (r: bool)
     }
 }
 
-/// `carries_ok`, soundly. Linear in the body's operands.
-pub fn check_carries(k: &ContractData, steps: &mut u64) -> (r: bool)
+/// The first operand that does not have the form of its kind, as body node and place: none is
+/// `carries_ok`. Linear in the body's operands.
+pub fn find_carry_unfit(k: &ContractData, steps: &mut u64) -> (r: Option<(usize, usize)>)
     ensures
-        r ==> carries_ok(k.den()),
+        r is None ==> carries_ok(k.den()),
+        r matches Some(at) ==> at.0 < k.body@.len() && at.1 < k.body@[at.0 as int].args@.len(),
 {
     proof {
         reveal(ContractData::den);
@@ -262,6 +307,8 @@ pub fn check_carries(k: &ContractData, steps: &mut u64) -> (r: bool)
         while a < args.len()
             invariant
                 a <= args@.len() == dk.body[bi as int].args.len(),
+                bi < k.body@.len(),
+                *args == k.body@[bi as int].args,
                 dk == k.den(),
                 forall|y: int|
                     0 <= y < args@.len() ==> #[trigger] dk.body[bi as int].args[y]
@@ -272,13 +319,13 @@ pub fn check_carries(k: &ContractData, steps: &mut u64) -> (r: bool)
             *steps = steps.saturating_add(1);
             assert(dk.body[bi as int].args[a as int] == args@[a as int].den());
             if !check_carry(k, &args[a]) {
-                return false;
+                return Some((bi, a));
             }
             a += 1;
         }
         bi += 1;
     }
-    true
+    None
 }
 
 } // verus!

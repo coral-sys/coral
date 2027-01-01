@@ -1,0 +1,8 @@
+# Control: Nobody asks whether an output is one that was moved.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-output-unasked"]
+site = "std/backends/compiled-fit/src/copies.rs::check_moved_whole"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-output-unasked".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "check_moved_whole"
+replace = 'if !check_output_followed(d, w, l, c, &moved, &c.outputs[o]) {'
+with = 'if false && !check_output_followed(d, w, l, c, &moved, &c.outputs[o]) {'

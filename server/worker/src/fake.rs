@@ -116,11 +116,59 @@ pub(crate) struct SentRequest {
     pub(crate) tokens: u32,
 }
 
+/// The pages of each store by their numbers. As in the engine, the page that came back last is
+/// given out first.
+#[derive(Default)]
+struct Numbers {
+    /// The free ones, the next one last.
+    free: [Vec<u32>; 2],
+    /// Those that each request slot lists in each store, the oldest first.
+    listed: BTreeMap<(usize, RequestSlot), Vec<u32>>,
+    /// Those that left a list while batches were in flight, each with how many of these must still
+    /// come back.
+    owed: Vec<(usize, [Vec<u32>; 2])>,
+}
+
+impl Numbers {
+    /// Request slot `of` gets `n` pages of store `i`.
+    fn take(&mut self, i: usize, of: RequestSlot, n: u32) {
+        let free = &mut self.free[i];
+        let got = free.split_off(free.len() - n as usize);
+        let listed = self.listed.entry((i, of)).or_default();
+        listed.extend(got.into_iter().rev());
+    }
+
+    /// The oldest `gone` pages of `of` in each store leave its lists. They are free once `wait`
+    /// batches are over.
+    fn leave(&mut self, of: RequestSlot, gone: [u32; 2], wait: usize) {
+        let left = [0, 1].map(|i| {
+            let n = gone[i] as usize;
+            let listed = self.listed.get_mut(&(i, of)).filter(|_| n > 0);
+            listed.map_or(vec![], |l| l.drain(..n).collect())
+        });
+        self.owed.push((wait, left));
+        self.come_back(0);
+    }
+
+    /// `over` more batches are over.
+    fn come_back(&mut self, over: usize) {
+        for (wait, pages) in &mut self.owed {
+            *wait = wait.saturating_sub(over);
+            if *wait == 0 {
+                (0..2).for_each(|i| self.free[i].append(&mut pages[i]));
+            }
+        }
+        self.owed.retain(|(wait, _)| *wait > 0);
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct World {
     /// While this is set nobody is let in, so that a test says in which order requests wait.
     pub(crate) holds_queue: bool,
     queue: VecDeque<(Asked, AnswerSlot)>,
+    /// What the session says of its plans' lists of rows.
+    pub(crate) row_lists: Vec<Option<RowListsWire>>,
     reqs: BTreeMap<u64, Req>,
     /// Steps by slot: the request, the batch that ran the step (0 for a root), and the request's
     /// length up to it.
@@ -154,6 +202,9 @@ pub(crate) struct World {
     /// Of runs by request slot: what came back and has not gone to its client yet, as the request,
     /// its token and its end.
     unheard: Vec<(u64, Option<u32>, Option<EndWire>)>,
+    /// The pages by their numbers, for a test that reads which ones a request has. `None`: every
+    /// page is number 0.
+    numbers: Option<Numbers>,
     /// How many pages each request slot lists in each store.
     listed: BTreeMap<(u32, RequestSlot), usize>,
     broken: Option<FaultWire>,
@@ -167,6 +218,11 @@ pub(crate) struct World {
     /// This many of the next batches are refused before the engine is asked, as if the first
     /// request's slot had no token for its step.
     pub(crate) not_ready: u32,
+    /// PLANTED: a page that leaves a request's window is given on at once, though a batch in flight
+    /// may read it.
+    pub(crate) gives_on_early: bool,
+    /// How many pages were given to a request while a batch in flight had them in its list.
+    pub(crate) given_while_listed: u32,
     /// It takes one batch at a time: while one is in flight the next one is told to wait.
     pub(crate) one_at_a_time: bool,
     /// It tells every batch to wait, also with nothing in flight, which no session may do.
@@ -387,6 +443,17 @@ impl Fake {
     pub(crate) fn with_pools(self, pages: [u32; 2]) -> Self {
         let mut w = self.lock();
         (w.free, w.size) = (pages, pages);
+        drop(w);
+        self
+    }
+
+    /// The same, and each page has a number of its own.
+    pub(crate) fn with_numbered_pages(self) -> Self {
+        let mut w = self.lock();
+        w.numbers = Some(Numbers {
+            free: w.size.map(|n| (0..n).collect()),
+            ..Numbers::default()
+        });
         drop(w);
         self
     }

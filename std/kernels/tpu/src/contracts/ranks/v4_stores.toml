@@ -1,0 +1,332 @@
+# DeepSeek-V4-Flash's stores, each part as one chip has it. How this file is read: `make_eight.py` at the crate's root.
+
+head_parts = '''
+//! **DeepSeek-V4-Flash's kept rows, a rank's own in each rank's pools** ([`crate::pools::v4`]). A
+//! row lies in two arrays at one place: its codes with their scales, and its turned numbers.
+use crate::pools::v4::{ScaledRows, CompressorRows};
+use coral_kernel_contract_forms::part;
+use coral_kernel_contract_parts::kept::slid_slots;
+'''
+
+head_contracts = '''
+//! **DeepSeek-V4-Flash's stores over all eight ranks** ([`super`]): what each keeps of a request,
+//! in pools of a rank's own.
+use crate::binaries::ranks::v4_stores::{RAW_ROWS_128, RAW_ROWS_4, WINDOW_ROWS};
+use crate::pools::v4::{ScaledRows, CompressorRows, ANGLES, RAW_128, RAW_4, RAW_INDEX, WINDOW};
+use super::parts::v4_stores::{raw_rows, raw_rows_of_two, window_rows};
+use coral_kernel_contract_forms::kernel_contract;
+'''
+
+tail_contracts = '''
+
+#[cfg(test)]
+#[path = "v4_stores_tests.rs"]
+mod tests;
+'''
+
+[[contract]]
+name = "all_window_rows"
+doc = '''
+The row that an attention keeps of each position, in the window's store.
+'''
+part = "window_rows"
+part_doc = '''
+The row that every head of an attention reads as key and as value, made of the rank's own `row`
+and stored at `slots[t]` of its own pools; one below 0 is stored nowhere. Its last numbers are
+turned by the row's position, by the table's row, the cosines and then the sines; its first are
+rounded to `BITS` bits with a power of two, `2^-LEAST` or more, for `S.SCALE` of them. The kept
+row is three values, the codes, their scales and the turned numbers.
+
+**A row in which any number is none is stored with every scale byte 255** and with codes of 0.
+`coral/ue8m0` has no number at 255, so a port that reads the row has none, and its operator owes
+nothing. This contract owes nothing of such a row either. A row of numbers never has a scale of
+255: the largest, for numbers below 2^128, is 2^120, byte 247.
+
+The bytes behind the scales, up to the next row's codes, are written as zeros and nobody reads
+them, so a text stores a whole row and fetches none of it first.
+
+No text is given `lens`, `starts`, `first` or the table of pages: they say which row a position
+has, and that no row in use is written.
+'''
+one = '''
+pub fn window_rows<
+    F: Format,
+    const S: ScaledRows,
+    const TABLE_ROWS: usize,
+    const BITS: usize,
+    const LEAST: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    pages: Live<PAGES, 1>,
+    held: Param,
+>(
+    l: Launch,
+    row: In![F; n, S.STAYS + S.TURNED],
+    pos: In![i64; n],
+    turns: In![f32; TABLE_ROWS, S.TURNED],
+    coded: Pool![u8; pages],
+    turned: Pool![F; pages],
+    slots: In![i64; n],
+    table: Table![i32; REQS of held <= S.MAX_SLOTS, S.TABLE_ROW],
+    lens: Facts![i32; REQS],
+    starts: Facts![i32; REQS + 1],
+    first: Facts![i32; REQS],
+) {
+    checks![
+        S.STAYS % S.SCALE == 0,
+        S.STAYS + S.STAYS / S.SCALE + 1 <= S.ROW,
+        S.TURNED_AT + size(F) * S.TURNED <= S.TURNED_ROW
+    ];
+    requires![at l:
+        forall |t < n| 0 <= pos[t] && pos[t] < TABLE_ROWS,
+        slid_slots::<{ S.PAGE }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, n, s, pages, held>(
+            slots, table, lens, starts, first
+        ),
+    ];
+    let codes = view![
+        coded[S.ROW * (S.PAGE * p + i) + el][t < n, _ < 1, el < S.STAYS, p < pages, i < S.PAGE] holds fp8_e4m3
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    let scales = view![
+        coded[S.ROW * (S.PAGE * p + i) + S.STAYS + el][t < n, _ < 1, el < S.STAYS / S.SCALE, p < pages, i < S.PAGE] holds ue8m0
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    let floats = view![
+        turned[S.TURNED_ROW * (S.PAGE * p + i) + S.TURNED_AT + size(F) * el][t < n, _ < 1, el < S.TURNED, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    writes![at l: codes, scales, floats,
+        coded[S.ROW * (S.PAGE * p + i) + S.STAYS + S.STAYS / S.SCALE + el][t < n, _ < 1, el < S.ROW - S.STAYS - S.STAYS / S.SCALE, p < pages, i < S.PAGE] holds ue8m0
+            live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t],
+    ];
+    items![n];
+    let [pos] = ports![pos];
+    let [row, turns] = ports![row, flat(turns, n)];
+    let angles: [_; S.TURNED] = op("coral/lookup", [1, TABLE_ROWS, S.TURNED], [pos, turns]);
+    let cos: [_; S.TURNED / 2] = op("coral/slice", [1, S.TURNED, 0, S.TURNED / 2], [angles]);
+    let sin: [_; S.TURNED / 2] = op(
+        "coral/slice",
+        [1, S.TURNED, S.TURNED / 2, S.TURNED / 2],
+        [angles],
+    );
+    let stays: [_; S.STAYS] = op("coral/slice", [1, S.STAYS + S.TURNED, 0, S.STAYS], [row]);
+    let made_codes: [_; S.STAYS] = op("coral/mx-codes", [S.STAYS, S.SCALE, BITS, LEAST], [stays]);
+    let made_scales: [_; S.STAYS / S.SCALE] =
+        op("coral/mx-scales", [S.STAYS, S.SCALE, BITS, LEAST], [stays]);
+    let ends: [_; S.TURNED] = op(
+        "coral/slice",
+        [1, S.STAYS + S.TURNED, S.STAYS, S.TURNED],
+        [row],
+    );
+    let made_floats: [_; S.TURNED] = op(
+        "coral/rotate-pairs",
+        [1, 1, S.TURNED, code(F)],
+        [ends, cos, sin],
+    );
+    output![codes] = store(
+        "coral/mx-codes",
+        [S.STAYS, S.SCALE, BITS, LEAST],
+        made_codes,
+    );
+    output![scales] = store(
+        "coral/mx-scales",
+        [S.STAYS, S.SCALE, BITS, LEAST],
+        made_scales,
+    );
+    output![floats] = store(
+        "coral/rotate-pairs",
+        [1, 1, S.TURNED, code(F)],
+        made_floats,
+    );
+}
+'''
+once = ["pos", "slots", "table", "lens", "starts", "first"]
+kept = ["table"]
+lives = { n = "tokens", s = "requests", pages = "pages" }
+formats = { F = "bf16" }
+rows = [
+    "build: each WINDOW_ROWS, S: WINDOW, TABLE_ROWS: ANGLES, BITS: 8, LEAST: 22",
+]
+built = "STAYS: S.STAYS, TURNED: S.TURNED, SCALE: S.SCALE, PAGE: S.PAGE, PAGES, TABLE_ROWS"
+
+
+[[contract]]
+name = "all_raw_rows"
+doc = '''
+The raw rows of a compressor of blocks of 128.
+'''
+part = "raw_rows"
+part_doc = '''
+What a rank makes its part of an entry of, kept until the block closes: of each position its own
+eighth of a row of values and of a row of gates, by its own rows of two matrices, in 32 bits, stored at `slots[t]` of the rank's
+own pool; one below 0 is stored nowhere. A gate is kept with the number of its place in the
+block added, `places`, a row for each of the `BLOCK` places, so an entry is made of kept rows
+alone. Both stand in one array, a row's values before its gates, and one launch stores both. No
+two live rows have one place.
+
+A value or gate that is no number stays one in 32 bits, and the entry made of it is none, as
+[`window_rows`] stores a row that is none.
+'''
+one = '''
+pub fn raw_rows<
+    const S: CompressorRows,
+    const BLOCK: usize,
+    const HIDDEN: usize,
+    const TERMS: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    pages: Live<PAGES, 1>,
+    held: Param,
+>(
+    l: Launch,
+    values: In![f32; n, S.WIDTH],
+    gates: In![f32; n, S.WIDTH],
+    places: In![f32; BLOCK, S.WIDTH],
+    pos: In![i64; n],
+    raw: Pool![f32; pages],
+    slots: In![i64; n],
+    table: Table![i32; REQS of held <= S.MAX_SLOTS, S.TABLE_ROW],
+    lens: Facts![i32; REQS],
+    starts: Facts![i32; REQS + 1],
+    first: Facts![i32; REQS],
+) {
+    checks![
+        TERMS == 2, S.AT + 2 * S.WIDTH <= S.ROW];
+    requires![at l:
+        forall |t < n| 0 <= pos[t],
+        slid_slots::<{ S.PAGE }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, n, s, pages, held>(
+            slots, table, lens, starts, first
+        ),
+    ];
+    let kept_values = view![
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + S.AT + el)][t < n, _ < 1, el < S.WIDTH, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    let kept_gates = view![
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + S.AT + S.WIDTH + el)][t < n, _ < 1, el < S.WIDTH, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    writes![at l: kept_values, kept_gates];
+    items![n];
+    let [pos] = ports![pos];
+    let [values, gates, places] = ports![values, gates, flat(places, n)];
+    let place: [_; S.WIDTH] = op("coral/lookup-in-block", [BLOCK, S.WIDTH], [pos, places]);
+    let gated: [_; S.WIDTH] = op("coral/add", [S.WIDTH, TERMS, code(f32)], [gates, place]);
+    output![kept_values] = store("coral/matmul", [1, S.WIDTH, HIDDEN, code(f32)], values);
+    output![kept_gates] = store("coral/add", [S.WIDTH, TERMS, code(f32)], gated);
+}
+'''
+once = ["pos", "slots", "table", "lens", "starts", "first"]
+kept = ["table"]
+lives = { n = "tokens", s = "requests", pages = "pages" }
+rows = [
+    "build: each RAW_ROWS_128, S: RAW_128, BLOCK: 128, HIDDEN: 4096, TERMS: 2",
+]
+built = "WIDTH: S.WIDTH, BLOCK, PAGE: S.PAGE, PAGES"
+
+
+[[contract]]
+name = "all_raw_rows_of_two"
+doc = '''
+The raw rows of blocks of 4: the attention's compressor and its index's, a row for both.
+'''
+part = "raw_rows_of_two"
+part_doc = '''
+[`raw_rows`] of two compressors at once, the attention's and its index's: a position has one row
+in one array, the first one's values and gates and then the second one's.
+
+**An entry here is made of two blocks**, so a rank's numbers of a row are an eighth of those for the
+earlier block and then an eighth of those for the row's own, one run after the other. So are its rows
+of the matrices and its columns of the tables of places.
+
+The numbers behind the second one's gates, up to the next row, are written as zeros and nobody reads
+them, so a text stores a whole row and fetches none of it first.
+'''
+one = '''
+pub fn raw_rows_of_two<
+    const S: CompressorRows,
+    const T: CompressorRows,
+    const BLOCK: usize,
+    const HIDDEN: usize,
+    const TERMS: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    pages: Live<PAGES, 1>,
+    held: Param,
+>(
+    l: Launch,
+    values: In![f32; n, S.WIDTH],
+    gates: In![f32; n, S.WIDTH],
+    values_2_: In![f32; n, T.WIDTH],
+    gates_2_: In![f32; n, T.WIDTH],
+    places: In![f32; BLOCK, S.WIDTH],
+    places_2_: In![f32; BLOCK, T.WIDTH],
+    pos: In![i64; n],
+    raw: Pool![f32; pages],
+    slots: In![i64; n],
+    table: Table![i32; REQS of held <= S.MAX_SLOTS, S.TABLE_ROW],
+    lens: Facts![i32; REQS],
+    starts: Facts![i32; REQS + 1],
+    first: Facts![i32; REQS],
+) {
+    checks![
+        TERMS == 2,
+        S.AT + 2 * S.WIDTH <= S.ROW,
+        T.AT + 2 * T.WIDTH <= T.ROW,
+        T.ROW == S.ROW,
+        T.PAGE == S.PAGE,
+        S.AT + 2 * S.WIDTH <= T.AT,
+        T.AT + 2 * T.WIDTH + 1 <= S.ROW
+    ];
+    requires![at l:
+        forall |t < n| 0 <= pos[t],
+        slid_slots::<{ S.PAGE }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, n, s, pages, held>(
+            slots, table, lens, starts, first
+        ),
+    ];
+    let kept_values = view![
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + S.AT + el)][t < n, _ < 1, el < S.WIDTH, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    let kept_gates = view![
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + S.AT + S.WIDTH + el)][t < n, _ < 1, el < S.WIDTH, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    let kept_values_2_ = view![
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + T.AT + el)][t < n, _ < 1, el < T.WIDTH, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    let kept_gates_2_ = view![
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + T.AT + T.WIDTH + el)][t < n, _ < 1, el < T.WIDTH, p < pages, i < S.PAGE]
+        live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
+    ];
+    writes![at l: kept_values, kept_gates, kept_values_2_, kept_gates_2_,
+        raw[size(f32) * (S.ROW * (S.PAGE * p + i) + T.AT + 2 * T.WIDTH + el)]
+            [t < n, _ < 1, el < S.ROW - T.AT - 2 * T.WIDTH, p < pages, i < S.PAGE]
+            live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t],
+    ];
+    items![n];
+    let [pos] = ports![pos];
+    let [values, gates, places] = ports![values, gates, flat(places, n)];
+    let place: [_; S.WIDTH] = op("coral/lookup-in-block", [BLOCK, S.WIDTH], [pos, places]);
+    let gated: [_; S.WIDTH] = op("coral/add", [S.WIDTH, TERMS, code(f32)], [gates, place]);
+    output![kept_values] = store("coral/matmul", [1, S.WIDTH, HIDDEN, code(f32)], values);
+    output![kept_gates] = store("coral/add", [S.WIDTH, TERMS, code(f32)], gated);
+    let [values_2_, gates_2_, places_2_] = ports![values_2_, gates_2_, flat(places_2_, n)];
+    let place_2_: [_; T.WIDTH] = op("coral/lookup-in-block", [BLOCK, T.WIDTH], [pos, places_2_]);
+    let gated_2_: [_; T.WIDTH] = op(
+        "coral/add",
+        [T.WIDTH, TERMS, code(f32)],
+        [gates_2_, place_2_],
+    );
+    output![kept_values_2_] = store("coral/matmul", [1, T.WIDTH, HIDDEN, code(f32)], values_2_);
+    output![kept_gates_2_] = store("coral/add", [T.WIDTH, TERMS, code(f32)], gated_2_);
+}
+'''
+once = ["pos", "slots", "table", "lens", "starts", "first"]
+kept = ["table"]
+lives = { n = "tokens", s = "requests", pages = "pages" }
+rows = [
+    "build: each RAW_ROWS_4, S: RAW_4, T: RAW_INDEX, BLOCK: 4, HIDDEN: 4096, TERMS: 2",
+]
+built = "WIDTH: S.WIDTH, INDEX: T.WIDTH, ROW: S.ROW, BLOCK, PAGE: S.PAGE, PAGES"

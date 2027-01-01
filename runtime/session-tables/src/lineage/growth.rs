@@ -13,6 +13,10 @@ use super::Lineage;
 #[cfg(verus_keep_ghost)]
 use super::{StepsToLink, StepSchema, StepHandle};
 #[cfg(verus_keep_ghost)]
+use super::seen::learned_below;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::graph::StepId;
+#[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::ReqId;
 #[cfg(verus_keep_ghost)]
 use coral_collections::ragged::Ragged;
@@ -148,6 +152,63 @@ pub proof fn lemma_linked_more(
         }
     }
     assert(linked_through(ls2, a, now, b, p));
+}
+
+/// The links up to the `n`-th teach no step its token, and only add lines.
+proof fn lemma_links_teach_none(
+    ls: Seq<Lineage>,
+    a: Lineage,
+    links: Seq<StepsToLink>,
+    b: Lineage,
+    o: Ragged<StepHandle>,
+    n: int,
+)
+    requires
+        linked_through(ls, a, links, b, o),
+        0 <= n <= links.len(),
+    ensures
+        ls[n].learned() == a.learned() && ls[n].schema() == a.schema(),
+        a.known_requests().steps.is_prefix_of(ls[n].known_requests().steps),
+    decreases n,
+{
+    hide(Lineage::linked);
+    hide(Lineage::inv);
+    hide(Lineage::learned);
+    hide(Lineage::known_requests);
+    hide(Lineage::schema);
+    reveal(linked_through);
+    if n > 0 {
+        let k = n - 1;
+        lemma_links_teach_none(ls, a, links, b, o, k);
+        assert(ls[k].inv() && ls[k + 1].linked(ls[k], links[k], o@[k]));
+        Lineage::lemma_linked_grows(ls[k], ls[n], links[k], o@[k]);
+        Lineage::lemma_linked_lines(ls[k], ls[n], links[k], o@[k]);
+        lemma_prefix_trans(
+            a.known_requests().steps,
+            ls[k].known_requests().steps,
+            ls[n].known_requests().steps,
+        );
+    }
+}
+
+/// **Linking teaches no step its token**: the steps that learned one are the same, and each line
+/// that the host had is as it was.
+pub proof fn lemma_linking_teaches_none(
+    a: Lineage,
+    links: Seq<StepsToLink>,
+    b: Lineage,
+    o: Ragged<StepHandle>,
+)
+    requires
+        linked_in_turn(a, links, b, o),
+    ensures
+        b.learned() == a.learned() && b.schema() == a.schema(),
+        a.known_requests().steps.is_prefix_of(b.known_requests().steps),
+{
+    reveal(linked_in_turn);
+    let ls = choose|ls: Seq<Lineage>| #[trigger] linked_through(ls, a, links, b, o);
+    lemma_links_teach_none(ls, a, links, b, o, links.len() as int);
+    reveal(linked_through);
 }
 
 /// What the links leave as it was: the graph, every step before them with what it took in, the
@@ -291,6 +352,19 @@ impl Lineage {
         self.lemma_known_lines();
         self.lemma_given();
         self.lemma_given_marks();
+    }
+
+    /// Each step that learned its token is a step of the run, and has a line.
+    pub proof fn lemma_learned_have_lines(&self)
+        requires
+            self.inv(),
+        ensures
+            self.known_requests().steps.len() == self.step_graph().steps.len(),
+            forall|x: StepId| #[trigger]
+                self.learned().contains(x) ==> x.0 < self.step_graph().steps.len(),
+    {
+        self.lemma_known_lines();
+        reveal(learned_below);
     }
 
     /// The lines of what the host knows are in the graph's format too, and that record is right for

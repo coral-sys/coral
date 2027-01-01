@@ -1,0 +1,12 @@
+# Control: The store speaks of a chip whose own slots are right, whatever the slots of the others are. Verus refuses lemma_stores_once.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-promise-asked-of-one-chip"]
+site = "std/lowerings/stablehlo/src/proofs/store_once.rs::lemma_stores_once"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-promise-asked-of-one-chip".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "stores"
+replace = '''slots_asked_everywhere(
+            (a.slots)(w),
+            w.chips,
+            t.shape[0] * t.shape[1],
+        )'''
+with = 'true'

@@ -654,6 +654,12 @@ pub(crate) fn startup(e: VerifiedStartupError) -> OpenRefusedWire {
         VerifiedStartupError::Windows(
             _,
         ) => "a node reads over a window what an earlier step may not hold",
+        VerifiedStartupError::Join(
+            _,
+        ) => "a plan takes in a token on the device, and more of it than the node that takes it in reads where it came from",
+        VerifiedStartupError::FedOutput(
+            _,
+        ) => "a plan computes the token of a later step, and does not promise one number in one place for it",
         VerifiedStartupError::Edges(_) => "a port's key stands for another edge than the rule's",
         VerifiedStartupError::Stages(
             _,

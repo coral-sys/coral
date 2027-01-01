@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 from pathlib import Path
 
-from lint_harness import Base, Tree, crate_path
+from lint_harness import Base, Tree, crate_path, tools
+
+LINT_SH = Path(__file__).resolve().parents[1] / "lint.sh"
+MANUAL_SITES = Path(__file__).resolve().parents[1] / "manual_sites.py"
 
 MEMORY = crate_path("coral-collections", "src/lib.rs")
 
@@ -127,6 +132,34 @@ class ManualAnchors(Base):
                 self.assertNotEqual(r.returncode, 0, r.stdout)
                 self.assertIn(f"manual mutant M-planted-anchor expected 1 occurrence(s), found {copies}", r.stdout + r.stderr)
                 print(f"  [{self._testMethodName}] rejected as expected")
+
+    def sites_step(self):
+        """lint.sh's own `sites_check`, on the planted tree and without a base."""
+        text = LINT_SH.read_text()
+        i = text.index("sites_check() {")
+        script = text[i:text.index("\n}\n", i) + 3] + "sites_check\n"
+        return subprocess.run(["bash", "-uo", "pipefail", "-c", script], capture_output=True, text=True,
+                              env={**os.environ, "vm": tools()["VERUS_MUTANTS"], "here": str(MANUAL_SITES.parent), "ws": str(self.t.root), "base": ""})
+
+    def test_the_step_names_every_manual_mutant_that_is_refused(self):
+        # Three that the tool refuses, each for another reason, and a right one between them. The tool alone ends at the first.
+        self.t.append(self.FILE, f"\n{self.LINE}\n{self.SCOPED}")
+        entry = ('\n[[manual_mutant]]\nid = "M-planted-{}"\nfile = "{}"\n{}replace = "{}"\nwith = "x"\n'
+                 '[manual_mutant.oracle]\nkind = "test"\ncommand = ["true"]\n')
+        self.t.append(".verus-mutants.toml", entry.format("gone", self.FILE, "", "LINT_NOWHERE: u8 = 1") + entry.format("right", self.FILE, "", "LINT_PLANTED_ANCHOR: u8 = 1")
+                      + entry.format("moved", self.FILE, 'fn = "lint_scoped_b"\n', "let planted = 1;") + entry.format("no-file", "core/lint_no_such_file.rs", "", "x"))
+        alone = self.t.manual_anchors()
+        self.assertNotEqual(alone.returncode, 0)
+        self.assertEqual(len([x for x in ("gone", "moved", "no-file") if f"M-planted-{x}" in alone.stderr]), 1, alone.stderr)
+        r = self.sites_step()
+        self.assertEqual(r.returncode, alone.returncode, r.stdout + r.stderr)  # as red as the tool, whatever is told behind it
+        for name, says in (("gone", "found 0"), ("moved", "in fn lint_scoped_b, found 0"), ("no-file", "lint_no_such_file.rs")):
+            line = next((x for x in r.stderr.splitlines() if x.startswith(f"manual fault M-planted-{name}: ")), "")
+            self.assertIn(says, line, r.stderr)
+        self.assertNotIn("M-planted-right", r.stderr)
+        self.assertIn("3 manual faults are refused", r.stderr)
+        self.assertEqual(list(self.t.root.glob(".verus-mutants.asked-*")), [])
+        print(f"  [{self._testMethodName}] rejected as expected")
 
     def test_a_scoped_manual_mutant_matches_by_tokens_inside_its_fn(self):
         # Whitespace differs from the file (`let planted=1 ;`): the text still matches, as tokens.

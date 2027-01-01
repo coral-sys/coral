@@ -1,0 +1,11 @@
+# Control: After a read-back the slot has the bytes that it had before.
+[planted_features.expect."PF-coral-backend-compiled.mut-keeps-the-old-slot"]
+site = "std/backends/compiled/src/seam/ends.rs::CompiledDevice::slot_back"
+[[planted_features.expect."PF-coral-backend-compiled.mut-keeps-the-old-slot".edit]]
+file = "std/backends/compiled/src/seam/ends.rs"
+fn = "slot_back"
+replace = '''
+                slot.bytes = bytes;
+'''
+with = '''
+'''

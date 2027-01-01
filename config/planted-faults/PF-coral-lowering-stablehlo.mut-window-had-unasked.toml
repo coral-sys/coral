@@ -1,0 +1,8 @@
+# Control: A port counts the old rows by a word of the host, and no fact of the contract is asked of that word. Verus refuses check_window.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-had-unasked"]
+site = "std/lowerings/stablehlo/src/checked/paged/window.rs::check_window"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-had-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged/window.rs"
+fn = "check_window"
+replace = 'if rows > most || !asks_had(facts, t, w, rows) {'
+with = 'if rows > most {'

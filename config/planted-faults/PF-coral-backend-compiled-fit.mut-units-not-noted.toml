@@ -1,0 +1,8 @@
+# Control: No unit is held to the others.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-units-not-noted"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_one_array"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-units-not-noted".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_one_array"
+replace = 'if !note_program('
+with = 'if false && !note_program('

@@ -1,0 +1,12 @@
+# Control: The bytes of an upload land at the beginning of a copy and not at their place in it.
+[planted_features.expect."PF-coral-backend-compiled.mut-uploads-beside-its-place"]
+site = "std/backends/compiled/src/seam/memory/copies.rs::RangeContents::write_into"
+[[planted_features.expect."PF-coral-backend-compiled.mut-uploads-beside-its-place".edit]]
+file = "std/backends/compiled/src/seam/memory/copies.rs"
+fn = "write_into"
+replace = '''
+        let written = write_at(&mut copy.bytes, from, &new);
+'''
+with = '''
+        let written = write_at(&mut copy.bytes, 0, &new);
+'''

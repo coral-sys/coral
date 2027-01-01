@@ -179,7 +179,8 @@ proof fn lemma_input_node<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W
     requires
         <OneRule as DecodeSpec<OneOps>>::words(&x.startup.rule) == block_words(),
     ensures
-        x.links().input_node == node(0) && x.links().aux_input_kinds.len() == 0,
+        x.links().input_node == node(0) && x.links().aux_input_kinds.len() == 0
+            && x.links().feed is None,
 {
     x.lemma_links_are();
     reveal(round_links);

@@ -1,0 +1,81 @@
+[package]
+name = "coral-tpu-sim"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: the whole server of the TPU mesh with a small model, on simulated chips that evaluate the emitter's texts. Outside the claim."
+
+[lib]
+name = "coral_tpu_sim"
+path = "src/lib.rs"
+
+[dependencies]
+# src/contracts.rs, src/table.rs: contracts of small sizes over the parts of the served ones.
+coral-plan-contract-builders = { path = "../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../../std/kernels/contract-forms", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../../std/kernels/contract-parts", version = "0.1.0" }
+coral-kernel-tpu = { path = "../../std/kernels/tpu", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+# src/published.rs: the first lines of a text, which say what its program takes and gives.
+coral-plan-program-head = { path = "../../plan/program-head", version = "0.1.0" }
+# src/root.rs: the root of the tests over the mesh's own startup.
+coral-device-tpu = { path = "../../std/devices/tpu", version = "0.1.0" }
+coral-runtime-root-session = { path = "../../runtime/root-session", version = "0.1.0" }
+coral-tpu-sim-root = { path = "../tpu-sim-root", version = "0.1.0" }
+# src/table.rs: the small table as the startup asks for it.
+coral-plan-kernel-declarations = { path = "../../plan/kernel-declarations", version = "0.1.0" }
+coral-made-up = { path = "../made-up", version = "0.1.0" }
+# src/texts.rs: the plans of the small model, and the program of each of their launches.
+coral-lowering-stablehlo = { path = "../../std/lowerings/stablehlo", version = "0.1.0" }
+coral-model-llama31 = { path = "../../std/models/llama31", version = "0.1.0" }
+coral-model-deepseek2 = { path = "../../std/models/deepseek2", version = "0.1.0" }
+coral-model-gemma3 = { path = "../../std/models/gemma3", version = "0.1.0" }
+# src/small.rs: what a table of a small model is.
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-planner-lm = { path = "../../std/planners/lm", version = "0.1.0" }
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+# src/chips.rs: the simulated chips under the backend that the mesh has.
+coral-backend-compiled-driver = { path = "../../std/backends/compiled-driver", version = "0.1.0" }
+coral-simulated-programs = { path = "../simulated-programs", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../runtime/plugin", version = "0.1.0" }
+coral-device-tpu-vendor = { path = "../../std/devices/tpu-vendor", version = "0.1.0" }
+# src/server.rs: the start of `coral serve`.
+coral-deepseek2-tpu = { path = "../../engines/deepseek2/tpu", version = "0.1.0" }
+coral-llama31-tpu = { path = "../../engines/llama31/tpu", version = "0.1.0" }
+# src/gemma.rs: the application that its server is made of.
+coral-gemma3-tpu = { path = "../../engines/gemma3/tpu", version = "0.1.0" }
+coral-server-startup = { path = "../../server/startup", version = "0.1.0" }
+coral-server-command = { path = "../../server/command", version = "0.1.0" }
+# src/bin/read-record-pages.rs: the reader of the server's step record.
+coral-server-worker = { path = "../../server/worker", version = "0.1.0" }
+
+[dev-dependencies]
+# tests/picture_files.rs: what the frontend reads in the files and the pictures of a chat.
+coral-frontend-openai = { path = "../../server/frontends/openai", version = "0.1.0" }
+# tests/both/looks.rs: the check of the programs' data, asked by itself.
+coral-backend-compiled-fit = { path = "../../std/backends/compiled-fit", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+# tests/gemma_tables.rs: the check of each store's table, asked by itself.
+coral-plan-analysis = { path = "../../plan/analysis", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../runtime/table-checks", version = "0.1.0" }
+# tests/picks.rs: the served root.
+coral-shared-tpu = { path = "../../engines/shared/tpu", version = "0.1.0" }
+coral-shared-tpu-v6e = { path = "../../engines/shared/tpu-v6e", version = "0.1.0" }
+# tests/picks.rs: the library that a start of the root checks plans against.
+coral-runtime-serving = { path = "../../runtime/serving", version = "0.1.0" }
+# The small target has stand-ins, so it starts in a build for tests alone.
+coral-server-command = { path = "../../server/command", version = "0.1.0", features = ["unverified-test-build"] }
+# tests/gemma_picture_words.rs: the published tiny Gemma 3 with pictures, its numbers and answers.
+coral-test-plans = { path = "../plans", version = "0.1.0" }
+serde_json = { workspace = true }
+
+# src/published.rs: the published configuration of Llama.
+[package.metadata.coral]
+reads = ["../../std/models/configs"]
+
+[lints]
+workspace = true

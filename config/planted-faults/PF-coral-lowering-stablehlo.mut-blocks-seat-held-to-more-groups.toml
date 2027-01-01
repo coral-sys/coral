@@ -1,0 +1,8 @@
+# Control: A single row is held to a group behind the last one, which no table has. Verus refuses places_back.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-seat-held-to-more-groups"]
+site = "std/lowerings/stablehlo/src/emit/blocks/groups.rs::places_back"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-seat-held-to-more-groups".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/groups.rs"
+fn = "places_back"
+replace = 'let group = held(b, tables.seat, 0, count - 1)?;'
+with = 'let group = held(b, tables.seat, 0, count)?;'

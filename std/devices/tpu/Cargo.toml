@@ -1,0 +1,44 @@
+[package]
+name = "coral-device-tpu"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's TPU, opened by checked code: the programs it is given are held against their pins, and each launch of a plan against its program's text."
+
+[lib]
+name = "coral_device_tpu"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+# What Verus knows of a program's data.
+coral-backend-compiled-driver = { path = "../../backends/compiled-driver", version = "0.1.0" }
+# What a program takes and gives, held to the contract of its launch.
+coral-backend-compiled-fit = { path = "../../backends/compiled-fit", version = "0.1.0" }
+coral-collections = { path = "../../../support/collections", version = "0.1.0" }
+coral-kernel-host = { path = "../../kernels/host", version = "0.1.0" }
+coral-kernel-tpu-declarations = { path = "../../kernels/tpu-declarations", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+# The first lines of a text, held against a program's data.
+coral-plan-program-head = { path = "../../../plan/program-head", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs. A new control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-runtime-submission = { path = "../../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }

@@ -42,6 +42,7 @@ fn plan(class: BatchBucketWire) -> Result<(DeploymentWire, Vec<String>, Vec<u64>
         request_slots: 32,
         places: LONGEST as u32,
         ahead: 1,
+        batches: 1,
         steps,
         kept: 0,
     };

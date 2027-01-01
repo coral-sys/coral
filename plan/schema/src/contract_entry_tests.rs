@@ -223,20 +223,27 @@ fn a_contract_that_does_not_fit_its_need_is_refused() {
         body,
         cont: number(-1),
     };
+    // And one that reads the items up to its own after its port: both hold values of the node that
+    // the graph reads.
+    let after_port = |init, body| OperandWire::Extended {
+        init,
+        body,
+        count: number(2),
+        own: OwnItemsWire::up_to_reader(),
+    };
     let own = need(&[&[20, 2]], 0);
-    assert_eq!(
-        refused(contract(&[(0, &[before(0, 0), W])], &[FIRST]), one(), &own),
-        None
-    );
-    assert_eq!(
-        refused(contract(&[(0, &[before(0, 0), W])], &[FIRST]), one(), &n),
-        said
-    );
+    for of in [before(0, 0), after_port(0, 0)] {
+        let c = || contract(&[(0, &[of.clone(), W])], &[FIRST]);
+        assert_eq!(refused(c(), one(), &own), None);
+        assert_eq!(refused(c(), one(), &n), said);
+    }
     let said = Some("two operations of the contract read another value at one port");
-    assert_eq!(
-        refused(contract(&[(0, &[before(1, 0), W])], &[FIRST]), one(), &own),
-        said
-    );
+    for of in [before(1, 0), after_port(1, 0)] {
+        assert_eq!(
+            refused(contract(&[(0, &[of, W])], &[FIRST]), one(), &own),
+            said
+        );
+    }
     let said = Some("no operation of the contract reads one of its ports");
     assert_eq!(refused(contract(&[(0, &[X])], &[FIRST]), one(), &n), said);
     let said = Some("an operand is a port that is not there");
@@ -248,10 +255,12 @@ fn a_contract_that_does_not_fit_its_need_is_refused() {
         ),
         said
     );
-    assert_eq!(
-        refused(contract(&[(0, &[before(2, 0), W])], &[FIRST]), one(), &own),
-        said
-    );
+    for of in [before(2, 0), after_port(2, 0)] {
+        assert_eq!(
+            refused(contract(&[(0, &[of, W])], &[FIRST]), one(), &own),
+            said
+        );
+    }
     let said = Some("an operand is a node that is not there");
     assert_eq!(
         refused(
@@ -261,10 +270,12 @@ fn a_contract_that_does_not_fit_its_need_is_refused() {
         ),
         said
     );
-    assert_eq!(
-        refused(contract(&[(0, &[before(0, 1), W])], &[FIRST]), one(), &own),
-        said
-    );
+    for of in [before(0, 1), after_port(0, 1)] {
+        assert_eq!(
+            refused(contract(&[(0, &[of, W])], &[FIRST]), one(), &own),
+            said
+        );
+    }
     let said = Some("a contract says of another number of outputs what they copy");
     assert_eq!(refused(plain(), row(&[OpModeWire::Compute], &[]), &n), said);
     let said = Some("an output copies a port or a node, and says which");
@@ -664,10 +675,18 @@ fn an_entry_covers_what_its_operations_say() -> Result<(), &'static str> {
         body: 0,
         cont: number(0),
     };
-    assert_eq!(
-        gathers(&changed(&|c| c.outputs[2].source = before.clone()), &picked)?,
-        All
-    );
+    let after_port = OperandWire::Extended {
+        init: 0,
+        body: 0,
+        count: number(2),
+        own: OwnItemsWire::up_to_reader(),
+    };
+    for of in [before, after_port] {
+        assert_eq!(
+            gathers(&changed(&|c| c.outputs[2].source = of.clone()), &picked)?,
+            All
+        );
+    }
     let twice = EntryVariant {
         copied: vec![None, Some(2), Some(2)],
         ..picked.clone()

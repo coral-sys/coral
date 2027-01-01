@@ -200,6 +200,10 @@ class Soundness(Base):
         self.t.edit(FFI_NODE, "            _ => Err(UnknownNodeKind(code)),", "            _ => Ok(NodeKind::Memcpy),")
         self.only_vla("ffi-fail-closed", "NodeKind::Memcpy")
 
+    def test_a_decoder_of_the_tpus_binding_with_a_catch_all(self):
+        self.t.append(crate_path("coral-driver-pjrt", "src/lib.rs"), "enum PlantedCode { Known, Other }\nfn planted(code: i32) -> PlantedCode { match code { 0 => PlantedCode::Known, _ => PlantedCode::Other } }\n")
+        self.only_vla("ffi-fail-closed", "PlantedCode::Other")
+
     def test_ffi_decoder_failing_closed_passes(self):
         self.assertIn("_ => Err(UnknownNodeKind(code)),", (self.t.root / FFI_NODE).read_text())  # class Clean lints it
 

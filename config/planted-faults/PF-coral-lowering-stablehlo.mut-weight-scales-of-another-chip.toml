@@ -1,0 +1,8 @@
+# Control: the scales are looked for on the first chip, and not on the node's own. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-of-another-chip"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-of-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = '(scales, chip)'
+with = '(scales, 0)'

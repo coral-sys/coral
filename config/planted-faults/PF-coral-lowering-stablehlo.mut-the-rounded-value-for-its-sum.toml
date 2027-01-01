@@ -1,0 +1,8 @@
+# Control: Who asks for the sum before the rounding is given the rounded value. Verus refuses sum_before_rounding.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-the-rounded-value-for-its-sum"]
+site = "std/lowerings/stablehlo/src/builder.rs::sum_before_rounding"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-the-rounded-value-for-its-sum".edit]]
+file = "std/lowerings/stablehlo/src/builder.rs"
+fn = "sum_before_rounding"
+replace = 'return Some(*sum);'
+with = 'return Some(*value);'

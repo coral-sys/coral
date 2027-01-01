@@ -1,0 +1,8 @@
+# Control: a step may have more rows than the window that its rows read through (expected refusal: find_step_past_window).
+[planted_features.expect."PF-coral-plan-units.mut-step-past-window"]
+site = "plan/units/src/before_record.rs::find_step_past_window"
+[[planted_features.expect."PF-coral-plan-units.mut-step-past-window".edit]]
+file = "plan/units/src/before_record.rs"
+fn = "find_step_past_window"
+replace = '''port.view.bounds.len() < 2 || rows > port.view.bounds[1].constant'''
+with = '''port.view.bounds.len() < 2'''

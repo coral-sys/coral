@@ -1,0 +1,8 @@
+# Control: The contract is asked for the slots of the first half of the stored rows alone. Verus refuses find_slots.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-half-of-them-asked"]
+site = "std/lowerings/stablehlo/src/checked/rows_found.rs::find_slots"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-half-of-them-asked".edit]]
+file = "std/lowerings/stablehlo/src/checked/rows_found.rs"
+fn = "find_slots"
+replace = 'asked.facts, what.rows)'
+with = 'asked.facts, what.rows / 2)'

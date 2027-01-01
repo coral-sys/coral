@@ -1047,15 +1047,24 @@ proof fn lemma_both_stay(
     lemma_point_stays(n, k, pt.1, 1, q.b.bounds.len() as int);
 }
 
+/// What a question came to.
+pub(crate) struct Answer {
+    /// It is shown.
+    pub yes: bool,
+    /// Nothing was shown, and not because nothing more was to be learnt: the question grew past
+    /// what is asked (`too_large`), or its stages were used up.
+    pub given_up: bool,
+}
+
 /// The check of `overlap::check_meet_only`.
 pub(crate) fn answer(
     ps: &Vec<Ivl>,
     pre: &Vec<&AssertData>,
     x: (&AccessRef<'_>, &AccessRef<'_>),
     w: &MeetingRef<'_>,
-) -> (r: bool)
+) -> (r: Answer)
     ensures
-        r ==> meet_only(ps@, listed(pre@), x.0.den(), x.1.den(), w.den()),
+        r.yes ==> meet_only(ps@, listed(pre@), x.0.den(), x.1.den(), w.den()),
 {
     let ghost q = OverlapQuestion { ps: ps@, pre: listed(pre@), a: x.0.den(), b: x.1.den() };
     let mut k = Known::new(Ghost(q.hyp()));
@@ -1113,10 +1122,10 @@ pub(crate) fn answer(
             lemma_both_stay(k, k6, (p@, r@), q);
         }
         if answered_by(&k, &p, &r, w, Ghost(q)) {
-            return true;
+            return Answer { yes: true, given_up: false };
         }
         if too_large(&k) {
-            return false;
+            return Answer { yes: false, given_up: true };
         }
         let ghost k7 = k;
         // Nothing is asked before the cheaper one is of no use: first what makes no word more, then
@@ -1139,18 +1148,19 @@ pub(crate) fn answer(
                     }
                     lemma_answer(q, w.den());
                 }
-                return true;
+                return Answer { yes: true, given_up: false };
             }
             more = ask_all_hold(&mut k, pre, &mut done, FactsWanted::All, Ghost(q.hyp()));
         }
         if !more {
-            return false;
+            // Past the limit no fact is asked any more, and so nothing new comes either.
+            return Answer { yes: false, given_up: too_large(&k) };
         }
         proof {
             lemma_both_stay(k, k7, (p@, r@), q);
         }
     }
-    false
+    Answer { yes: false, given_up: true }
 }
 
 /// Whether what is known answers the question.

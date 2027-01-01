@@ -1,0 +1,16 @@
+# Control: The end of a program is seen, and nobody asks what the driver says that its file did.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-an-end-that-says-nothing"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::driver_called"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-an-end-that-says-nothing".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::driver_called"
+replace = '''
+            c matches CallMade::Ended { call } ==> 0 <= call < before.calls().len() && (
+            before.calls()[call] matches CallMade::RanFile { file, ran } ==> D::file_ran(
+                file,
+                ran,
+            )),
+'''
+with = '''
+
+'''

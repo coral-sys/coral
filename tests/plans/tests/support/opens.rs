@@ -39,9 +39,13 @@ use coral_runtime_table_checks::served_list::{cells_of_stores, named_of};
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_table_checks::staged_facts::block_table::BlockTable;
 use coral_runtime_table_checks::staged_facts::opened::open_plan;
+use coral_runtime_table_checks::staged_facts::kept_block::step::BlockBuilder;
+use coral_runtime_table_checks::staged_facts::record_leaves::leaf_places;
 use coral_runtime_table_checks::staged_facts::record_open_backs::check_backs;
 use coral_runtime_table_checks::staged_facts::record_open_stores::open_stores;
-use coral_runtime_table_checks::staged_facts::record_uploads::open_uploads;
+use coral_runtime_table_checks::staged_facts::record_uploads::{
+    open_uploads, BlockUpload, BlockUploads, FactFrom,
+};
 use coral_runtime_table_checks::staged_facts::record_writer::plain::{
     check_facts_placed, check_first_on, open_plain_writer,
 };
@@ -63,7 +67,10 @@ use coral_graph_rewrites::derived::derive_expansions;
 use coral_plan_units::group_inputs::check_no_group_read;
 use coral_plan_units::key_plans::check_key_forms;
 use coral_plan_units::window_stages::check_windows_held;
+use coral_plan_dataflow::fed_outputs_promised::check_fed_outputs_promised;
 use coral_plan_dataflow::kept_picks::plan_keeps_outputs;
+use coral_graph_ir::data::NodeIdData;
+use coral_plan_ir::word_join::check_join_apart;
 use coral_plan_dataflow::proposals::proposes_x;
 use coral_plan_dataflow::kept_cache_writes::caches_of;
 use coral_plan_dataflow::stores::KeepsStores;
@@ -99,6 +106,36 @@ fn sum_of(l: &LinearData) -> String {
     )
 }
 
+/// A sum of numbers and words, as it is read.
+fn sum(x: &AffineData) -> String {
+    let words = x
+        .words
+        .iter()
+        .map(|(k, w)| format!(" + {k} b{}[{}]", w.buffer.0, sum_of(&w.index)));
+    format!("{}{}", sum_of(&x.linear), words.collect::<String>())
+}
+
+/// **A fact that some numbers are all different, as it is read**, and whether it leaves out those
+/// that are below 0, as that of the places of a step's rows does. Two such facts are one if they
+/// read alike. `None`: another fact.
+#[allow(dead_code, reason = "each test asks its own part of it")]
+pub fn all_differ(a: &AssertData) -> Option<(String, bool)> {
+    let AssertData::Distinct {
+        bounds,
+        guards,
+        value,
+        ..
+    } = a
+    else {
+        return None;
+    };
+    let bounds: Vec<_> = bounds.iter().map(sum_of).collect();
+    let (guards, value): (Vec<_>, _) = (guards.iter().map(sum).collect(), sum(value));
+    let of_places = guards == [value.clone()];
+    let said = format!("over {bounds:?}, where {guards:?} >= 0: no two of {value} are equal");
+    Some((said, of_places))
+}
+
 /// The first entry facts of `plan` that read the word at byte `at` of buffer `buffer`, whatever
 /// else they read: what a table is whose words nobody writes.
 fn facts_of_word(plan: &PlanData, buffer: u64, at: usize) -> Vec<String> {
@@ -110,13 +147,6 @@ fn facts_of_word(plan: &PlanData, buffer: u64, at: usize) -> Vec<String> {
         };
         w.buffer.0 == buffer
             && usize::try_from(w.index.constant).is_ok_and(|from| from * width == at)
-    };
-    let sum = |x: &AffineData| {
-        let words = x
-            .words
-            .iter()
-            .map(|(k, w)| format!(" + {k} b{}[{}]", w.buffer.0, sum_of(&w.index)));
-        format!("{}{}", sum_of(&x.linear), words.collect::<String>())
     };
     let of = |a: &AssertData| {
         let AssertData::AllHold {
@@ -245,6 +275,7 @@ fn of_passes<'a>(p: &ReadPlans, tables: &'a [TableShape]) -> &'a TableShape {
 ///
 /// # Errors
 /// The deployment has no key forms or no load plan, so that nothing can be asked.
+#[allow(dead_code, reason = "each test asks its own part of it")]
 pub fn refusals<L: SessionLibrary, R: StepRule<L::Ops>, I>(
     p: &ReadPlans,
     d: &DeploymentData,
@@ -252,6 +283,44 @@ pub fn refusals<L: SessionLibrary, R: StepRule<L::Ops>, I>(
 where
     L::Decodes: DecodeAt<L::Ops, R, I>,
 {
+    facts_of_blocks::<L, R, I>(p, d, None).map(|(said, _)| said)
+}
+
+/// **How the start has each fact that the copies of a plan's block state** ([`facts_of_blocks`]).
+#[allow(dead_code, reason = "each test asks its own part of it")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Has {
+    /// By a law of who writes the block's tables, matched once: no step looks at a word for it.
+    ByLaw,
+    /// No law gives it: every step works it out on its finished block, and is refused if it is
+    /// false.
+    AskedEachStep,
+    /// The copy itself gives it, or the block table.
+    OfTheCopy,
+}
+
+/// The facts of the block of plan `plan`, or why it has no block.
+#[allow(dead_code, reason = "each test asks its own part of it")]
+pub struct BlockFacts {
+    pub plan: usize,
+    pub facts: Result<Vec<(AssertData, Has)>, String>,
+}
+
+/// [`refusals`], and for each plan of batch tokens how the start has the facts of its block: from
+/// the list that `BlockBuilder::open` gives back. `only`: that plan alone. A plugin's writer is not
+/// asked, so the facts of its tables count as asked here.
+///
+/// # Errors
+/// As [`refusals`].
+pub fn facts_of_blocks<L: SessionLibrary, R: StepRule<L::Ops>, I>(
+    p: &ReadPlans,
+    d: &DeploymentData,
+    only: Option<usize>,
+) -> Result<(Vec<String>, Vec<BlockFacts>), String>
+where
+    L::Decodes: DecodeAt<L::Ops, R, I>,
+{
+    let mut blocks = vec![];
     let text = |e: &dyn Debug| format!("{e:?}");
     let (names, t) =
         derive_expansions(&d.reference_graph, &d.cert, &mut 0).map_err(|e| text(&e))?;
@@ -280,6 +349,15 @@ where
         );
     }
     said.ask(all, "windows", check_windows_held(d, &links, &mut 0));
+    if let Some(f) = links.feed {
+        said.ask(all, "the join of the token", check_join_apart(d, &links));
+        let fed = [NodeIdData {
+            base: f.from,
+            sub: 0,
+        }];
+        let promised = check_fed_outputs_promised::<L::Ops, L::Codecs>(d, &fed, &mut 0);
+        said.ask(all, "the token of a later step", promised);
+    }
     said.ask(all, "edges", check_edges(d, keys, &links, load));
     // The servers' input row is one number for each token.
     let mut wide = false;
@@ -304,7 +382,8 @@ where
     let cells = cells_of_stores::<<L as SessionLibrary>::Kinds>(d, keys);
     let counting = library_said::<L::Ops, L::Codecs>(d, &codecs, Ghost::assume_new());
 
-    for (q, plan) in d.plans.iter().enumerate() {
+    let wanted = |(q, _): &(usize, &PlanData)| only.is_none_or(|one| one == *q);
+    for (q, plan) in d.plans.iter().enumerate().filter(wanted) {
         let of = &format!("plan {q}, {:?}", p.plans[q].role);
         let runs = matches!(p.plans[q].role, PlanRole::Serving(_) | PlanRole::Using(_));
         let facts = said.ask(
@@ -490,6 +569,7 @@ where
         if !check_pages(d, q, pool, params.is_some() && !value) {
             said.ask::<(), _>(of, "pages", Err("it reads no page of the pool"));
         }
+        let mut listed = None;
         if params.is_some() || matches!(kind, InvocationKind::Proposes) {
             let uploads = said.ask(
                 of,
@@ -520,19 +600,55 @@ where
                     );
                 }
             }
+            listed = uploads;
         }
-        if let (Some(_), Some(facts)) = (&params, &facts) {
-            let why =
-                open_block_writer(d, q, &places, facts)
-                    .map(|_| ())
-                    .map_err(|why| match why {
-                        WriterFault::Unwritten { buffer, at } => {
-                            (why, facts_of_word(plan, buffer.0, at))
-                        }
-                        _ => (why, vec![]),
-                    });
+        if let (Some(params), Some(facts)) = (&params, &facts) {
+            let writer = open_block_writer(d, q, &places, facts);
+            if let (Ok(w), Some(list)) = (&writer, &listed) {
+                let list: &[_] = list;
+                let u = BlockUploads {
+                    contracts: &d.contracts,
+                    list,
+                };
+                let opened = BlockBuilder::<L::Writer>::open(
+                    w,
+                    &places,
+                    facts,
+                    &plan.entry,
+                    (&params.names, params.base.len(), &[]),
+                    &leaf_places(&plan.entry, facts),
+                    (&u, None),
+                );
+                let facts = opened.map_err(|why| text(&why)).map(|b| {
+                    let first = list.iter().enumerate().filter(|(_, x)| x.like.is_none());
+                    let stated = |(x, up): (usize, &_)| facts_of(d, b.asked(), x, up);
+                    first.flat_map(stated).collect()
+                });
+                blocks.push(BlockFacts { plan: q, facts });
+            }
+            let why = writer.map(|_| ()).map_err(|why| match why {
+                WriterFault::Unwritten { buffer, at } => (why, facts_of_word(plan, buffer.0, at)),
+                _ => (why, vec![]),
+            });
             said.ask(of, "block writer", why);
         }
     }
-    Ok(said.0)
+    Ok((said.0, blocks))
+}
+
+/// The facts of upload `up`, number `x` of its plan, each with how the start has it.
+fn facts_of(
+    d: &DeploymentData,
+    asked: &[(usize, usize)],
+    x: usize,
+    up: &BlockUpload,
+) -> Vec<(AssertData, Has)> {
+    let has = |i: usize| match up.from[i] {
+        _ if asked.contains(&(x, i)) => Has::AskedEachStep,
+        FactFrom::Block => Has::ByLaw,
+        FactFrom::Copy | FactFrom::Table(_) => Has::OfTheCopy,
+    };
+    let stated = &d.contracts[up.contract].events[0].int_post;
+    let of = |(i, fact): (usize, &AssertData)| (fact.clone(), has(i));
+    stated.iter().enumerate().map(of).collect()
 }

@@ -4,9 +4,11 @@
 use super::frame::{Home, PoolUnits};
 use super::halves::{plans_on_gpus, Parallelism};
 use super::stores::split_store;
-use super::{add_moves, check_draft_tokens, check_prompts, PlanOut, PlanRole, Plans};
+use super::{add_moves, check_draft_tokens, check_prompts, PlanOut, PlanRole, Plans, PARAMS};
 use coral_plan_schema::config::ConfigReader;
-use coral_plan_schema::data::{ArgWire, AssertWire, ContractWire, OpKindWire, PlanWire, WordKindWire};
+use coral_plan_schema::data::{
+    ArgWire, AssertWire, ContractWire, DeviceKindWire, OpKindWire, PlanWire, WordKindWire,
+};
 use coral_plan_schema::ids::BufferIxWire;
 use coral_plan_schema::kernel::{KernelCatalogWire, BatchBucketWire};
 use coral_plan_schema::planned::{
@@ -34,6 +36,12 @@ pub fn on_one_gpu(
     at: &Placement,
 ) -> Result<Plans, String> {
     plans_on_gpus(m, &Parallelism::ONE, catalog, at).map_err(|e| format!("plan builder: {e:?}"))
+}
+
+/// The device that buffer `b` of `p` lies on.
+fn device_of(p: &PlanWire, b: BufferIxWire) -> Option<u64> {
+    let b = p.frame.buffers.get(b.0 as usize)?;
+    p.frame.allocs.get(b.alloc as usize).map(|a| a.device)
 }
 
 /// Whether a step of this plan gives the host an output, as every step behind a prompt does.
@@ -88,6 +96,7 @@ impl Plans {
             .position(|p| p.role == PlanRole::Load)
             .ok_or("the plans have no load plan")?;
         let (named, mut proposing) = (self.named(load), vec![]);
+        let first = self.first_ranks();
         let mut plans = vec![];
         for (q, o) in out.iter().enumerate() {
             let purpose = self.purpose(q, o)?;
@@ -98,10 +107,19 @@ impl Plans {
             let buffers = o
                 .homes
                 .iter()
-                .filter_map(|(_, h, buffer)| {
+                .filter_map(|(rank, h, buffer)| {
+                    // One name on one device is one piece of memory, so another rank there has
+                    // other names.
+                    let beside = device_of(&d.plans[q], *buffer)
+                        .and_then(|x| first.get(&x))
+                        .is_some_and(|first| first != rank);
                     Some(PlannedBuffer {
                         buffer: *buffer,
-                        name: format!("{h:?}"),
+                        name: if beside {
+                            format!("{h:?} of rank {rank}")
+                        } else {
+                            format!("{h:?}")
+                        },
                         holds: self.holds(h, &named)?,
                         read_later: matches!(o.role, PlanRole::Proposes { .. })
                             && named.served.contains(h),
@@ -117,6 +135,25 @@ impl Plans {
             store_of: self.store_of.clone(),
             proposing: (!proposing.is_empty()).then_some(proposing),
         })
+    }
+
+    /// The first rank on each device that is no host.
+    fn first_ranks(&self) -> BTreeMap<u64, u64> {
+        let d = &self.deployment;
+        let mut first: BTreeMap<u64, u64> = BTreeMap::new();
+        for (p, o) in d.plans.iter().zip(&self.plans) {
+            for (rank, _, b) in &o.homes {
+                let on = device_of(p, *b).filter(|x| {
+                    let row = d.devices.get(*x as usize);
+                    row.is_some_and(|r| matches!(r.kind, DeviceKindWire::Device { .. }))
+                });
+                if let Some(on) = on {
+                    let least = first.entry(on).or_insert(*rank);
+                    *least = (*least).min(*rank);
+                }
+            }
+        }
+        first
     }
 
     /// Whether the host gives this plan tokens of a request's input: a client leaf of a stage that
@@ -144,6 +181,26 @@ impl Plans {
             .any(|h| matches!(h, Home::Value(n, _) | Home::Gathered(n) if input.contains(n)))
     }
 
+    /// Refuses plan `q` if its role says more rows or requests than the plan has room for: a
+    /// scheduler goes by the role, and a plan with page lists for few requests would get many.
+    fn has_room_for(&self, q: usize, b: BatchBucketWire) -> Result<(), String> {
+        let params = &self.deployment.plans[q].frame.params;
+        let most = |role: &str| {
+            let at = PARAMS.iter().position(|r| *r == role)?;
+            u64::try_from(params.get(at)?.1).ok()
+        };
+        let slots = most("slots").unwrap_or(0);
+        for (role, said) in [("rows", b.tokens), ("requests", b.requests.min(slots))] {
+            if most(role).is_none_or(|most| most < said) {
+                return Err(format!(
+                    "plan {q} is said to take {said} {role}, and it has room for {}",
+                    most(role).unwrap_or(0)
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// When plan `q` runs, and what for.
     fn purpose(&self, q: usize, o: &PlanOut) -> Result<PlanPurpose, String> {
         let limits = |b: &BatchBucketWire| StepLimits {
@@ -154,6 +211,9 @@ impl Plans {
             takes_prompts: o.takes_prompts && self.takes_in(o),
             takes_answers: gives_out(o),
         };
+        if let PlanRole::Serving(b) | PlanRole::Using(b) = &o.role {
+            self.has_room_for(q, *b)?;
+        }
         Ok(match &o.role {
             PlanRole::Serving(b) => PlanPurpose::Steps(limits(b)),
             PlanRole::Using(b) => PlanPurpose::StepsWithAuxiliaryInput(limits(b)),

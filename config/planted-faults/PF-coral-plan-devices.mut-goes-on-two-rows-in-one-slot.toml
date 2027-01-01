@@ -1,0 +1,12 @@
+# Control: a store need not ask that no two of its slots are one. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-two-rows-in-one-slot"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-two-rows-in-one-slot".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "store_asks"
+replace = '''
+ && asked(a, slots_distinct(x, slots))
+'''
+with = '''
+
+'''

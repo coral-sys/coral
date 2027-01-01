@@ -1,0 +1,8 @@
+# Control: the closed blocks that the program is given are not asked to be those of the store. Verus refuses lemma_row_counted.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-by-other-closed-blocks"]
+site = "std/lowerings/stablehlo/src/checked/entries/counted.rs::lemma_row_counted"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-by-other-closed-blocks".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/counted.rs"
+fn = "same_step"
+replace = '&& c.up_to == t.closed'
+with = ''

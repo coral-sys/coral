@@ -12,6 +12,7 @@
 "coral/plan/kernel-declarations/**" = ["coral-test-planted-texts/planted=a_file_of_faults_is_read_whole_or_refused", "coral-contract-scaffold=sync::tests::the_generated_files_are_current", "coral-contract-scaffold=tests::the_builds_that_nobody_types_are_these", "coral-contract-scaffold=tests::every_committed_build_reads", "coral-contract-scaffold=sync::tests::every_library_build_of_the_h100_reads", "coral-contract-scaffold=sync::tests::the_h100s_builds_are_those_that_its_contracts_launch", "coral-contract-scaffold=sync::tests::the_small_builds_are_named_and_there", "coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest"]
 "coral/tests/block-diffusion-plugins/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
 "coral/std/devices/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/plan/program-head/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
 # The band tables: the generator has the texts from these files and says again what stands beside them.
 "coral/std/devices/h100/src/collectives*" = ["coral-contract-scaffold=band_tables::tests::the_h100s_tables_are_the_devices"]
 "coral/std/devices/mi210/src/collectives*" = ["coral-contract-scaffold=band_tables::tests::the_mi210s_tables_are_the_devices"]

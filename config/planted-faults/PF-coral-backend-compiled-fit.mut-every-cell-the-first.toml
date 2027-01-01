@@ -1,0 +1,8 @@
+# Control: Every cell of a number is held for its first one.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-every-cell-the-first"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_cells"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-every-cell-the-first".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_cells"
+replace = '&cs[k], k, x)'
+with = '&cs[k], 0, x)'

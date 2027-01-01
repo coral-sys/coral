@@ -14,12 +14,16 @@
 #[cfg(verus_keep_ghost)]
 use crate::execution::kernel_contract::inputs_hold;
 use coral_spec::execution::plan_verifier::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::item_isolation::item_takes_from;
 use coral_spec::execution::kernel_contract::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::eval::*;
 use coral_spec::model::graph::*;
 use coral_spec::execution::memory::View; // explicit: vstd's prelude also exports a `View` trait
 use coral_spec::execution::memory::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::known::*;
 use vstd::prelude::*;
 
 verus! {
@@ -164,36 +168,36 @@ pub open spec fn stored_value(
     Seq::new(value_len(k, at, i, bi), |e: int| finite_val(stored_num(cx, k, at, i, bi, e)))
 }
 
-/// Operand `x.1` of body node `x.0` takes, at item `j`, the kernel's inner value of the item
-/// before: a carry operand whose `cont` is not negative there. Entry memory and arguments only.
-// verus-lint: allow(no-new-open-spec-theorems): a word of the statement, read as it stands; it goes to core/spec with the claim that reads it
-pub open spec fn takes_before(k: KernelContract, at: CallMemory, j: int, x: (int, int)) -> bool {
-    &&& 0 <= x.0 < k.body.len()
-    &&& 0 <= x.1 < k.body[x.0].args.len()
-    &&& match k.body[x.0].args[x.1] {
-        Operand::Carry { init, cont, .. } => carry_eval(
-            at.m0,
-            at.args,
-            k,
-            init,
-            cont,
-            j,
-        ) matches Some(c) && c >= 0,
-        Operand::Input(_) | Operand::Body(_) => false,
-    }
-}
-
-/// **The next item goes on from item `i`**: it was judged on what the kernel had inside for item
-/// `i`, which need not be what item `i` stored.
+/// **A later item takes a value from item `i`**: it was judged on what the kernel had inside for
+/// item `i`, which need not be what item `i` stored.
 #[verifier::opaque]
 pub open spec fn carried_on(k: KernelContract, at: CallMemory, i: int) -> bool {
-    i + 1 < item_count(at.m0, at.args, k) && exists|x: (int, int)| #[trigger]
-        takes_before(k, at, i + 1, x)
+    exists|h: int|
+        h < item_count(at.m0, at.args, k) && #[trigger] item_takes_from(k, at.args, at.m0, h, i)
 }
 
 /// **A miss of item `i` can be read as one number**: every element of its values is stored, as one
-/// finite number, and no item of the call goes on from it. Never a part of `item_faulted`: that is
-/// what `meets` excuses.
+/// finite number, and no later item of the call takes a value from it. Never a part of
+/// `item_faulted`: that is what `meets` excuses.
+///
+/// **It is asked of the item, not of one value.** So where a unit has a body value that no output
+/// stores, no miss of an item in it can be read (`lemma_unstored_is_lost`), also one that shows in
+/// what the item did store. And where a later item takes a value from item `i`, as an extended
+/// operand does, no miss of item `i` can be read, whatever is stored
+/// (`lemma_carried_miss_is_lost`). A unit that is a whole step has inner values that nobody stores,
+/// so none of its misses can be read: the keys and values that the missed item stored are finite
+/// numbers in memory, and still each value of the item is `Fault` in the valuation, and so is each
+/// one computed from it.
+///
+/// **What that takes from the claim.** It matters by a measure that refuses a number which a kernel
+/// gave, as the served library's may, or any other that fits
+/// (`coral_spec::serving::any_relation::fits`). By the run's own measure (`run_accepts`) a call
+/// that stored what it computed misses nothing. By a measure that refuses one, the tokens computed
+/// from any value of that item fall out: the item's own token, and each later token of the request
+/// that attends to its stored keys and values. `named_serve_holds` then says nothing of them, where
+/// for a readable miss it still gives each its valuation, with the miss as an exception by name.
+/// The release claim says nothing of a token computed from a miss of either kind (`clean_outputs`).
+/// Other requests' tokens keep what is said of them.
 // verus-lint: allow(no-new-open-spec-theorems): a word of the statement, read as it stands; it goes to core/spec with the claim that reads it
 pub open spec fn readable(cx: CodecEnv, k: KernelContract, at: CallMemory, i: int) -> bool {
     &&& one_number(cx, k, at, i)
@@ -201,7 +205,8 @@ pub open spec fn readable(cx: CodecEnv, k: KernelContract, at: CallMemory, i: in
     &&& !carried_on(k, at, i)
 }
 
-/// **A readable miss**: the item missed, and what it stored can be read as one number.
+/// **A readable miss**: the item missed, and what it stored can be read as one number (`readable`,
+/// which says when none can). No item of a unit that is a whole step has one.
 #[verifier::opaque]
 pub open spec fn item_readable_miss(sem: Sem, k: KernelContract, ev: UnitEvent, i: int) -> bool {
     item_missed(sem, k, ev, i) && readable(sem.codecs, k, seen(ev), i)
@@ -353,6 +358,22 @@ pub open spec fn node_ok_named(w: EvaluationContext, mk: Marks, env: Env, id: Va
 #[verifier::opaque]
 pub open spec fn explains_named(w: EvaluationContext, mk: Marks, env: Env) -> bool {
     forall|id: ValueId| #[trigger] env.contains_key(id) ==> node_ok_named(w, mk, env, id)
+}
+
+// ---------------------------------------------------------------- the values before a unit
+/// A valuation that explains itself is known.
+pub proof fn lemma_explained_known(w: EvaluationContext, mk: Marks, env: Env)
+    requires
+        explains_named(w, mk, env),
+    ensures
+        known(w, env),
+{
+    reveal(explains_named);
+    reveal(has_a_number);
+    reveal(known);
+    assert forall|id: ValueId| #[trigger] env.contains_key(id) implies value_known(w, env, id) by {
+        assert(node_ok_named(w, mk, env, id));
+    }
 }
 
 } // verus!

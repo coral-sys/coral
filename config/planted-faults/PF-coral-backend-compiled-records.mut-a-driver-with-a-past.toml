@@ -1,0 +1,12 @@
+# Control: A driver that already ran something is taken as a device that did nothing yet.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-a-driver-with-a-past"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::new"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-a-driver-with-a-past".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::new"
+replace = '''
+            driver.calls().len() == 0,
+'''
+with = '''
+
+'''

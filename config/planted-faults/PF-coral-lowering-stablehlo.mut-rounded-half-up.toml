@@ -1,0 +1,8 @@
+# Control: of two equally near numbers the larger one is taken, not the even one. Verus refuses nearest.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-half-up"]
+site = "std/lowerings/stablehlo/src/emit/rounding.rs::nearest"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-half-up".edit]]
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "nearest"
+replace = 'let odd = b.compare(Order::Gt, over, one)?;'
+with = 'let odd = b.compare(Order::Ge, over, one)?;'

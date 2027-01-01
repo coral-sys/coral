@@ -14,6 +14,7 @@ may_depend_on = [
   "plan/devices",
   "plan/dataflow",
   "plan/verifier",
+  "plan/schema",
   "runtime/plugin",
 ]
 external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]

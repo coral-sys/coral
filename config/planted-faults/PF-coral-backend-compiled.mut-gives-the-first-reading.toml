@@ -1,0 +1,12 @@
+# Control: The oldest read-back is taken out for the one that was asked.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-the-first-reading"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::take_read"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-the-first-reading".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "take_read"
+replace = '''
+self.reads.swap_remove(at)
+'''
+with = '''
+self.reads.swap_remove(0)
+'''

@@ -1,0 +1,8 @@
+# Control: Nobody asks the number format of what a program takes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-ports-format-unasked"]
+site = "std/backends/compiled-fit/src/formats.rs::check_formats"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-ports-format-unasked".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "check_formats"
+replace = '!check_ports(d, f, at, &taken, c, &e.int_pre) || '
+with = ''

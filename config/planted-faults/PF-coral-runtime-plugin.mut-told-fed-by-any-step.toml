@@ -1,0 +1,8 @@
+# Control: what a client was told, of a run in which a step may take its token on the device from a step that is not the one before it.
+[planted_features.expect."PF-coral-runtime-plugin.mut-told-fed-by-any-step"]
+site = "runtime/plugin/src/plugin/request_map/resumption/as_read.rs::lemma_collecting_keeps_read"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-told-fed-by-any-step".edit]]
+file = "runtime/plugin/src/plugin/request_map/resumption/as_read.rs"
+fn = "lemma_collecting_keeps_read"
+replace = 'reads_so(w, l, t) && feed_behind(w, l)'
+with = 'reads_so(w, l, t)'

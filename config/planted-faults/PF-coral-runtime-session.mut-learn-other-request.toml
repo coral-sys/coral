@@ -1,0 +1,15 @@
+# Control: a step is told the output of any step, so also of another request's, for the one that it
+# took on the device (expected refusal: `execution_state/looks.rs::ExecutionState::learn_token`).
+[planted_features.expect."PF-coral-runtime-session.mut-learn-other-request"]
+site = "runtime/session/src/execution_state/looks.rs::ExecutionState::learn_token"
+[[planted_features.expect."PF-coral-runtime-session.mut-learn-other-request".edit]]
+file = "runtime/session/src/execution_state/looks.rs"
+fn = "learn_token"
+replace = '''
+        if self.handle.step_number(&before) != Some(from) {
+            return false;
+        }
+'''
+with = '''
+        let _ = from;
+'''

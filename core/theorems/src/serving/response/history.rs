@@ -31,11 +31,15 @@ use coral_spec::execution::session::{ClaimRule, SessionTrace};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
     output_chain_reads_own_only, output_chain_valid_from, chain_ok, ends_with, goes_on,
-    group_of_one, input_whole, read_run, rule_run,
+    group_of_one, input_whole, one_word_place, read_run, rule_run, word_place,
 };
+#[cfg(verus_keep_ghost)]
+use crate::execution::run::read_back::{lemma_seen_parent, lemma_seen_rest};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::session::run_of;
 use coral_spec::serving::request::{ReqId, ReqInput, ReqSpec, Served};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::feed_edge_apart;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::{
     chain_of, edge_chain, feed_parent, input_tokens, input_token_stage, input_token_step,
@@ -85,7 +89,7 @@ pub open spec fn loaded_from(d: StepGraph, l: LinksV) -> bool {
 /// steps are loaded too, if it has one.
 pub proof fn lemma_loaded_cut(t: SessionTrace, w: Served, k: int)
     requires
-        steps_read_loaded_weights(t),
+        steps_read_loaded_weights(t) && one_word_place(t.opened),
         run_of(t, w),
         t.opened.rules.contains_key(k),
         rule_run(t, w, k).r.step_graph.steps.len() > 0,
@@ -98,16 +102,23 @@ pub proof fn lemma_loaded_cut(t: SessionTrace, w: Served, k: int)
     }
     lemma_cut_parts(w.r, t.upto);
     lemma_invocations_floor(w.r, t.upto + 1);
-    assert(d.steps.len() <= d0.steps.len() && forall|j: int|
-        0 <= j < d.steps.len() ==> #[trigger] d.steps[j] == d0.steps[j]);
+    let (b, a) = (read_run(t, w).r, word_place(t.opened));
+    lemma_seen_rest(b, a, b.emitted);
+    assert(b.step_graph.steps.len() <= d0.steps.len() && forall|j: int|
+        0 <= j < b.step_graph.steps.len() ==> #[trigger] b.step_graph.steps[j] == d0.steps[j]);
     reveal(steps_read_loaded_weights);
+    reveal(one_word_place);
+    assert(feed_edge_apart(l, a));
+    reveal(feed_edge_apart);
     assert(d.group == d0.group) by {
         reveal(coral_spec::execution::run::unfinished_run::cut);
     }
     assert forall|s: StepId| 0 < s.0 < d.steps.len() implies d.steps[s.0 as int].stage
         != l.load_stage && #[trigger] parent(d, s, l.load_edge) == Some(StepId(0)) by {
-        assert(d.steps[s.0 as int] == d0.steps[s.0 as int]);
+        assert(b.step_graph.steps[s.0 as int] == d0.steps[s.0 as int]);
         assert(parent(d0, s, l.load_edge) == Some(StepId(0)));
+        assert(d.steps[s.0 as int].stage == b.step_graph.steps[s.0 as int].stage);
+        lemma_seen_parent(b, a, b.emitted, s, l.load_edge);
     }
     reveal(loaded_from);
 }

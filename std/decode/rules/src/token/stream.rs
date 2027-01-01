@@ -19,7 +19,9 @@ use coral_runtime_plugin::plugin::request_map::reach::kept::{
     committed_closed, goes_on_among, goes_on_kept, lemma_kept_by,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::request_map::{holds_aux_input, lemma_chain_value, request_map_ok};
+use coral_runtime_plugin::plugin::request_map::{
+    holds_aux_input, lemma_start_value, request_map_ok, starts_placed,
+};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::aux_inputs::{aux_input_kinds_ok, aux_input_edge, value_edge_ok};
 #[cfg(verus_keep_ghost)]
@@ -1154,7 +1156,7 @@ proof fn lemma_kept_value_parent<S>(
 )
     requires
         stream_ok(x, w, h),
-        request_map_ok(w, x.links) && x.links.input_first,
+        starts_placed(w, x.links) && x.links.input_first,
         0 <= i < h.len() && 0 <= j < h[i].commit.steps.len(),
         x.links.kept.contains(e) && aux_input_edge(x.links, e),
     ensures
@@ -1183,7 +1185,7 @@ proof fn lemma_kept_value_parent<S>(
         ));
     } else if s == StepId(w.m[q].first_out) {
         lemma_last_input_in_chain(w, l, q);
-        lemma_chain_value(w, l, q, s, e);
+        lemma_start_value(w, l, q, s, e);
     } else {
         let i0 = choose|i0: int| #[trigger] just_before(h, i0, i) && goes_on(l, w, h, i0, i);
         assert(just_before(h, i0, i) && goes_on(l, w, h, i0, i));
@@ -1291,7 +1293,7 @@ pub proof fn lemma_stream_fed<S>(x: RuleShape, w: Served, h: Deliveries<S>, g: O
     requires
         stream_ok(x, w, h),
         links_ok(g, x.links) && keeps_values(x.links) && x.links.input_first,
-        request_map_ok(w, x.links),
+        starts_placed(w, x.links),
         steps_owned(w.m, h),
     ensures
         x.links.fed ==> committed_fed_ok(w, x.links, h),

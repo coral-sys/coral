@@ -9,7 +9,8 @@ use coral_server_worker::{
 };
 use coral_runtime_requests::{
     CallErrWire, InvocationIdWire, BatchRefusedWire, PageEndWire, ReqIdWire, RequestSlot,
-    BatchedRequestResultWire, StatesKept, StepIdWire, BatchIndex, StoreIdWire, AuxiliaryInputKind,
+    RowListsWire, BatchedRequestResultWire, StatesKept, StepIdWire, BatchIndex, StoreIdWire,
+    AuxiliaryInputKind,
 };
 use std::collections::BTreeMap;
 
@@ -163,6 +164,10 @@ impl Spied {
 
 impl BatchExecutor for Spied {
     type ActiveRequests = SpiedActiveRequests;
+
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str> {
+        self.session.row_lists()
+    }
 
     fn new_active_requests(
         &self,
@@ -488,6 +493,10 @@ impl BatchExecutor for Spied {
 
     fn submit_restore(&mut self, s: &mut SpiedActiveRequests) -> TransferCounts {
         BatchExecutor::submit_restore(&mut self.session, &mut s.inner)
+    }
+
+    fn texts_lost(&self, s: &Self::ActiveRequests) -> u64 {
+        BatchExecutor::texts_lost(&self.session, &s.inner)
     }
 
     fn max_copies(&self) -> u32 {

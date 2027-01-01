@@ -1,0 +1,8 @@
+# Control: the row of a chip's own 8-bit float is said to be of plain bytes. Verus refuses format_named.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-code-row-is-of-bytes"]
+site = "std/lowerings/stablehlo/src/compose/formats.rs::format_named"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-code-row-is-of-bytes".edit]]
+file = "std/lowerings/stablehlo/src/compose/formats.rs"
+fn = "format_named"
+replace = 'Some(Element::F8E4M3Fn)'
+with = 'Some(Element::U8)'

@@ -1,0 +1,8 @@
+# Control: The plan's table of formats says nothing of its rows of numbers that are made of a byte, so a port of powers of two has no number that a proof knows. Verus refuses lemma_made_row.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-powers-unsaid-of-the-table"]
+site = "std/lowerings/stablehlo/src/proofs/table_reads.rs::lemma_made_row"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-powers-unsaid-of-the-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/tables.rs"
+fn = "reads_codecs"
+replace = 'is_value_row(codecs[n], r) ==> reads_by('
+with = 'is_value_row(codecs[n], r) && false ==> reads_by('

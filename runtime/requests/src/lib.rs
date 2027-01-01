@@ -28,7 +28,8 @@ pub use output::{
     ServerEndReason, StreamItemWire,
 };
 pub use plan::{
-    PassPositionsWire, PassRunWire, PassStageWire, PassWire, PassValue, PlanLimits, BEHIND_A_PAGE,
+    PassPositionsWire, PassRunWire, PassStageWire, PassWire, PassValue, PlanLimits, RowListsWire,
+    BEHIND_A_PAGE,
 };
 pub use refusal::{AuxiliaryInputRefusalWire, SubmitErrorWire, CallRefusalWire};
 pub use request::{ModelInfo, RequestWire, RuleInfo};

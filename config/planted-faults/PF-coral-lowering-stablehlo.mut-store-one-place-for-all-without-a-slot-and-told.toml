@@ -1,0 +1,13 @@
+# Control: The same, and what is said of the calls tells it too: that a row has a place of its own has to refuse it. Verus refuses lemma_own_place.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-place-for-all-without-a-slot-and-told"]
+site = "std/lowerings/stablehlo/src/proofs/store_once.rs::lemma_own_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-place-for-all-without-a-slot-and-told".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "each_its_own"
+replace = 'b.select(is_none, own, at)?'
+with = 'b.select(is_none, none, at)?'
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-place-for-all-without-a-slot-and-told".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store_once.rs"
+fn = "own_places"
+replace = 'means::binary(BinaryOperation::Subtract, none, means::iota(0, list), list)'
+with = 'none'

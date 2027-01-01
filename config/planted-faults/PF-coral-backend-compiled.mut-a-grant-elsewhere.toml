@@ -1,0 +1,12 @@
+# Control: A range is granted at another address than the one that is given out.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-grant-elsewhere"]
+site = "std/backends/compiled/src/seam/noted.rs::CompiledDevice::note_grant"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-grant-elsewhere".edit]]
+file = "std/backends/compiled/src/seam/noted.rs"
+fn = "note_grant"
+replace = '''
+        let gave = record_grant(&mut self.grants, base, len);
+'''
+with = '''
+        let gave = record_grant(&mut self.grants, 0, len);
+'''

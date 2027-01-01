@@ -1,0 +1,8 @@
+# Control: A backend reads the right array back, and gives the host other bytes.
+[planted_features.expect."PF-coral-compiled-backends.mut-gives-other-bytes"]
+site = "tests/compiled-backends/src/small.rs::bring_back"
+[[planted_features.expect."PF-coral-compiled-backends.mut-gives-other-bytes".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "bring_back"
+replace = 'Some(SmallRead { bytes, ticket })'
+with = 'Some(SmallRead { bytes: Vec::new(), ticket })'

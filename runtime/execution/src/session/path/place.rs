@@ -7,12 +7,14 @@
 //!
 //! **Kept**: an entry fact of some plan names a buffer in it, such as a weight, a request's pages
 //! or a table. It has one home, shared by every plan that has the same buffer (`same_buffer`, the
-//! relation that the check of the homes at startup uses). A plan that only proposes tokens states
-//! no value, so it does not say what it reads from an earlier record, such as the model's output or
-//! its own cache. In such a plan, a buffer is kept if every plan has the same buffer under its
-//! number, since the builder numbers what outlives a record that way (`in_every_plan`). One buffer
-//! too many costs memory. One too few can only make the proposed tokens worse, since no fact is
-//! about it.
+//! relation that the check of the homes at startup uses). Some places outlive a record and no fact
+//! speaks of them: a plan that only proposes tokens states no value, so it does not say what it
+//! reads from an earlier record, such as the model's output or its own cache; and the arrays beside
+//! the last picks on the other chips of a mesh are handed from step to step, though nothing is made
+//! of them. So a buffer is kept too if every plan has the same buffer under its number, since the
+//! builder numbers what outlives a record that way (`in_every_plan`). One buffer too many costs
+//! memory. One too few can make proposed tokens worse, or a launch refused for an array that is not
+//! there; it can make no stated value wrong, since no fact is about it.
 //!
 //! **A record's own**: any other allocation, for what the units compute and what the uploads bring.
 //! The plans share the homes of these. The largest such allocation of each plan on a GPU has that
@@ -43,7 +45,6 @@ use coral_plan_ir::data::{
     AffineData, AssertData, DeploymentData, DeviceKindData, FrameData, TargetData, ViewData,
 };
 use coral_plan_dataflow::kept_stated::same_buffer_x;
-use coral_plan_dataflow::proposals::proposes_x;
 use coral_runtime_table_checks::frame_names::kind::{does_compute, names_batched_requests_x};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::Args;
@@ -96,8 +97,7 @@ pub(super) fn is_host_row(d: &DeploymentData, x: u64) -> (r: bool)
 const NO_RANGE: usize = usize::MAX;
 
 /// A kept allocation: buffer `buffer` of plan `plan` lies in allocation `alloc`, whose home is
-/// `home`. An entry fact of the plan names the buffer, or the plan only proposes tokens and every
-/// plan has the buffer.
+/// `home`. An entry fact of the plan names the buffer, or every plan has it.
 struct Kept {
     plan: usize,
     buffer: u64,
@@ -301,9 +301,10 @@ fn kept_allocs(d: &DeploymentData, homes: &mut Vec<AllocationRangeRequest>) -> (
             }
             x += 1;
         }
-        let proposes = proposes_x(d, q, &mut 0);
+        // What every plan has under one number outlives a record, also where no fact speaks of it:
+        // the draft tokens' places, and those beside the last picks on the other chips of a mesh.
         let mut b: usize = 0;
-        while proposes && b < f.buffers.len()
+        while b < f.buffers.len()
             invariant
                 q < d.plans@.len(),
                 *f == d.plans@[q as int].frame,

@@ -101,22 +101,24 @@ fn the_library_lists_are_the_pinned_ones() -> Result<(), Failure> {
     Ok(())
 }
 
-/// Checks that `text`, a vendor.toml, names the vendor of this crate's backend and the list of
-/// runtime files that the test above compares with `ROCM_CLOSURE`.
-fn check_vendor_file(text: &str) -> Result<(), Failure> {
-    let said = |key: &str| {
-        let value = text.lines().find_map(|l| {
-            l.strip_prefix(key)?
-                .strip_prefix(" = \"")?
-                .strip_suffix('"')
-        });
-        value.ok_or_else(|| format!("no line `{key} = \"...\"`"))
-    };
-    let (vendor, backend) = (said("vendor")?, constants().backend);
+/// What the line `key` of `text` says.
+fn said<'a>(text: &'a str, key: &str) -> Result<&'a str, String> {
+    let value = text.lines().find_map(|l| {
+        l.strip_prefix(key)?
+            .strip_prefix(" = \"")?
+            .strip_suffix('"')
+    });
+    value.ok_or_else(|| format!("no line `{key} = \"...\"`"))
+}
+
+/// Checks that `vendor`, a vendor.toml, names the vendor of this crate's backend, and `files`, a
+/// runtime-files.toml, the list of runtime files that the test above compares with `ROCM_CLOSURE`.
+fn check_vendor_file(vendor: &str, files: &str) -> Result<(), Failure> {
+    let (vendor, backend) = (said(vendor, "vendor")?, constants().backend);
     if backend.split(':').next() != Some(vendor) {
         return Err(format!("it says the vendor {vendor}, and this opens {backend}").into());
     }
-    let list = said("runtime_files")?;
+    let list = said(files, "runtime_files")?;
     if list != "std/kernels/mi210/kernels/rocm/closure-files"
         || pins::MI210.runtime != pins::ROCM_CLOSURE
     {
@@ -127,18 +129,20 @@ fn check_vendor_file(text: &str) -> Result<(), Failure> {
     Ok(())
 }
 
-/// The MI210's `vendor.toml` names the vendor and the files that the MI210 really opens. By that
-/// file, `tools/replay_sources.py` decides which sources the MI210's compared replays rest on: it
-/// leaves out what belongs to another vendor.
+/// The MI210's `vendor.toml` names the vendor whose card it really is, and the `runtime-files.toml`
+/// of its compared replays the files that it really opens. By both, `tools/replay_sources.py`
+/// decides which sources those replays rest on: it leaves out what belongs to another vendor.
 #[test]
-fn the_replays_vendor_file_says_what_is_opened_here() -> Result<(), Failure> {
-    let text = std::fs::read_to_string(concat!(
+fn the_vendor_file_and_the_replays_list_say_what_is_opened_here() -> Result<(), Failure> {
+    let vendor = include_str!("../vendor.toml");
+    let files = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../release/replays/mi210/vendor.toml"
+        "/../../../release/replays/mi210/runtime-files.toml"
     ))?;
-    check_vendor_file(&text)?;
+    check_vendor_file(vendor, &files)?;
     let refused = |from: &str, to: &str| {
-        check_vendor_file(&text.replace(from, to)).map_err(|e| e.to_string())
+        check_vendor_file(&vendor.replace(from, to), &files.replace(from, to))
+            .map_err(|e| e.to_string())
     };
     let other = refused("\"hip\"", "\"cuda\"");
     assert_eq!(
@@ -156,6 +160,10 @@ fn the_replays_vendor_file_says_what_is_opened_here() -> Result<(), Failure> {
     assert_eq!(
         refused("vendor =", "seller ="),
         Err("no line `vendor = \"...\"`".to_owned())
+    );
+    assert_eq!(
+        refused("runtime_files =", "files ="),
+        Err("no line `runtime_files = \"...\"`".to_owned())
     );
     Ok(())
 }

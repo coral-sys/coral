@@ -1,0 +1,8 @@
+# Control: a step that a request had before the record may be one that a row of the record computes now (expected refusal: lemma_extended_operand).
+[planted_features.expect."PF-coral-runtime-execution.mut-older-step-is-a-rows"]
+site = "runtime/execution/src/session/names/extends.rs::lemma_extended_operand"
+[[planted_features.expect."PF-coral-runtime-execution.mut-older-step-is-a-rows".edit]]
+file = "runtime/execution/src/session/names.rs"
+fn = "none_earlier"
+replace = '!steps.contains(st)'
+with = 'true'

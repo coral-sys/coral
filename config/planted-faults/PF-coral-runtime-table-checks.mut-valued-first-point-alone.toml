@@ -1,0 +1,8 @@
+# Control: a guard that reads the point by a table is asked for its first point alone, and the others narrow the room where that table has no word.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-valued-first-point-alone"]
+site = "runtime/table-checks/src/staged_facts/last_room.rs::room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-valued-first-point-alone".edit]]
+file = "runtime/table-checks/src/staged_facts/last_room.rs"
+fn = "room"
+replace = 'is_valued_along(&self.guards[i], self.params, pt, self.tables, b)'
+with = 'is_valued_along(&self.guards[i], self.params, pt, self.tables, 1)'

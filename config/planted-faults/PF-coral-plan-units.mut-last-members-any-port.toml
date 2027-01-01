@@ -1,0 +1,8 @@
+# Control: a port from before the step is asked for its own members, not for those of what goes on from it (expected refusal: check_own_last).
+[planted_features.expect."PF-coral-plan-units.mut-last-members-any-port"]
+site = "plan/units/src/find_points.rs::check_own_last"
+[[planted_features.expect."PF-coral-plan-units.mut-last-members-any-port".edit]]
+file = "plan/units/src/find_points.rs"
+fn = "check_own_last"
+replace = '''up_to_token_data(end)'''
+with = '''copy_term(members)'''

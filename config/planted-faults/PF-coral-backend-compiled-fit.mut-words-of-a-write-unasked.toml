@@ -1,0 +1,8 @@
+# Control: The words that say where a write goes are left out.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-write-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_view_words"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-write-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_view_words"
+replace = '&v.write_units,'
+with = '&v.cells,'

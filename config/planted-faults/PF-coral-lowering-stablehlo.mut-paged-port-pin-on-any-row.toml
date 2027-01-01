@@ -1,0 +1,8 @@
+# Control: The check does not ask that the pin holds the row to its request. Verus refuses check_pin.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-pin-on-any-row"]
+site = "std/lowerings/stablehlo/src/checked/paged.rs::check_pin"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-paged-port-pin-on-any-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged.rs"
+fn = "check_pin"
+replace = 'if !are_first(&ks, 2) {'
+with = 'if false {'

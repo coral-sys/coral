@@ -1,0 +1,30 @@
+# What must not be provable: that the facts about the real functions contradict each other. Refused at the ensures.
+[planted_features.expect."PF-coral-real-axioms.mut-exp-facts-say-false"]
+site = "support/real-axioms/src/lib.rs::control_exp_facts_say_false"
+[[planted_features.expect."PF-coral-real-axioms.mut-exp-facts-say-false".edit]]
+file = "support/real-axioms/src/lib.rs"
+after = "axiom_exp_does_not_fall"
+with = '''
+/// `mut-exp-facts-say-false`: a contradiction drawn from all six facts: the exponential at 0, at 1
+/// and at its opposite, in both orders, the logarithms of 1 and of a half, pi, and a square root.
+proof fn control_exp_facts_say_false()
+    ensures
+        false,
+{
+    axiom_exp_pos(0real);
+    axiom_exp_adds(0real, 0real);
+    axiom_exp_pos(1real);
+    axiom_exp_pos(-1real);
+    axiom_exp_adds(1real, -1real);
+    axiom_exp_adds(1real, 1real);
+    axiom_exp_adds(-1real, -1real);
+    axiom_exp_does_not_fall(-1real, 0real);
+    axiom_exp_does_not_fall(0real, 1real);
+    axiom_exp_does_not_fall(-1real, 1real);
+    axiom_exp_does_not_fall(0real, 0real);
+    axiom_exp_reaches(1real);
+    axiom_exp_reaches(1real / 2real);
+    axiom_pi_pos();
+    axiom_square_root(exp(1real));
+}
+'''

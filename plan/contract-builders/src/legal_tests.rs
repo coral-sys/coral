@@ -106,6 +106,21 @@ fn a_parameter_that_something_goes_by_is_found_in_each_place() {
         body: 0,
         cont: alone(param()),
     };
+    let extended = OperandData::Extended {
+        init: 0,
+        body: 0,
+        count: alone(param()),
+        own: OwnItemsData::up_to_reader(),
+    };
+    let ends_by = OperandData::Extended {
+        init: 0,
+        body: 0,
+        count: alone(number(1)),
+        own: OwnItemsData {
+            last: alone(param()),
+            every: 1,
+        },
+    };
     let stores = |t: TargetData| AssertData::Stores {
         view: view(number(0)),
         target: t,
@@ -147,6 +162,28 @@ fn a_parameter_that_something_goes_by_is_found_in_each_place() {
                 body: vec![BodyNodeData {
                     op: 0,
                     args: vec![carry()],
+                    len: alone(number(1)),
+                }],
+                ..bare()
+            },
+        ),
+        (
+            "how many members a node's operand has",
+            ContractData {
+                body: vec![BodyNodeData {
+                    op: 0,
+                    args: vec![extended],
+                    len: alone(number(1)),
+                }],
+                ..bare()
+            },
+        ),
+        (
+            "the item of the last member of a node's operand",
+            ContractData {
+                body: vec![BodyNodeData {
+                    op: 0,
+                    args: vec![ends_by],
                     len: alone(number(1)),
                 }],
                 ..bare()

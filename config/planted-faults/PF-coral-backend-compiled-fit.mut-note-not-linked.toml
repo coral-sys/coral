@@ -1,0 +1,8 @@
+# Control: A new note is not found by the next unit.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-note-not-linked"]
+site = "std/backends/compiled-fit/src/one_array.rs::note"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-note-not-linked".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "note"
+replace = 'notes.last.set(a as usize, Some(here));'
+with = ''

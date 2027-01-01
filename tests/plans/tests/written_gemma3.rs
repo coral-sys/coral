@@ -29,6 +29,7 @@ mod verified_parts;
 mod written;
 
 use coral_test_plans::libraries::{LmCodecs, LmLibrary, LmRule};
+use coral_cli::{GEMMA_ON_TPU, GEMMA_PICTURES_ON_TPU};
 use coral_gemma3_mi210::{MI210_GEMMA3, MI210_GEMMA3_PICTURES};
 use coral_planner_lm::plan::{PlanOut, PlanRole};
 use coral_plan_verifier::model_wire::model_of;
@@ -57,7 +58,7 @@ const TEXT: Application = Application {
     ..MI210_GEMMA3
 };
 
-/// The targets that serve Gemma 3 27B, over two of its layers.
+/// The targets that serve Gemma 3 27B on GPUs, over two of its layers.
 const TARGETS: &[asks::Asked] = &[
     asked_of!(LmLibrary, LmCodecs, LmRule, &TEXT, two_layers()?),
     asked_of!(
@@ -69,7 +70,8 @@ const TARGETS: &[asks::Asked] = &[
     ),
 ];
 
-/// The same over the whole model.
+/// The same over the whole model, and the targets on the TPU, whose programs are of whole steps:
+/// there are none for two layers.
 const WHOLE: &[asks::Asked] = &[
     asked_of!(
         LmLibrary,
@@ -83,6 +85,20 @@ const WHOLE: &[asks::Asked] = &[
         LmCodecs,
         LmRule,
         &MI210_GEMMA3_PICTURES,
+        GEMMA3_27B_CONFIG
+    ),
+    asked_of!(
+        LmLibrary,
+        LmCodecs,
+        LmRule,
+        &GEMMA_ON_TPU,
+        GEMMA3_27B_CONFIG
+    ),
+    asked_of!(
+        LmLibrary,
+        LmCodecs,
+        LmRule,
+        &GEMMA_PICTURES_ON_TPU,
         GEMMA3_27B_CONFIG
     ),
 ];
@@ -105,6 +121,21 @@ fn mi210_gemma3_whole_on_2() -> Result<(), String> {
 #[ignore = "minutes of a processor: coral-main-daily runs it"]
 fn mi210_gemma3_pictures_whole_on_2() -> Result<(), String> {
     asks::ask(WHOLE, "mi210-gemma3-pictures", 2, asks::TWO_STORES)
+}
+
+/// The target on the TPU, text alone. Its programs are of whole steps, so there is no quick form of
+/// two layers, and the bar has half a minute for a file: these two are asked once a day.
+#[test]
+#[ignore = "minutes of a processor: coral-main-daily runs it"]
+fn tpu_gemma3_whole_on_1() -> Result<(), String> {
+    asks::ask(WHOLE, "tpu-gemma3", 1, asks::TWO_STORES)
+}
+
+/// The same with pictures.
+#[test]
+#[ignore = "minutes of a processor: coral-main-daily runs it"]
+fn tpu_gemma3_pictures_whole_on_1() -> Result<(), String> {
+    asks::ask(WHOLE, "tpu-gemma3-pictures", 1, asks::TWO_STORES)
 }
 
 /// **The plans of the target with pictures all at once**, with those that copy: its tests above ask

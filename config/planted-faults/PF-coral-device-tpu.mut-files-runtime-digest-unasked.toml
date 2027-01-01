@@ -1,0 +1,12 @@
+# Control: A plugin's library of another digest than the pinned one is taken.
+[planted_features.expect."PF-coral-device-tpu.mut-files-runtime-digest-unasked"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::check"
+[[planted_features.expect."PF-coral-device-tpu.mut-files-runtime-digest-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::check"
+replace = 'pinned(&mut given, "TPU runtime", &self.pins.runtime)?;'
+with = '''
+match pinned_files(take(&mut given, "TPU runtime")?, &self.pins.runtime) {
+            Ok(x) => x,
+            Err(x) => x,
+        };'''

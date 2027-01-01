@@ -615,10 +615,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             h matches Some(h) ==> h.steps().step_graph().steps == seq![load_step(schema)] && (
             forall|t: StepHandle| #[trigger] h.steps().fact(t) is None),
             h matches Some(h) ==> h.steps().requests().reqs == Map::<ReqId, ReqLine>::empty()
-                && h.steps().next_req() == 0 && h.steps().step_in_unit() == Map::<
-                (nat, nat),
-                StepId,
-            >::empty(),
+                && h.steps().learned() == Set::<StepId>::empty() && h.steps().next_req() == 0
+                && h.steps().step_in_unit() == Map::<(nat, nat), StepId>::empty(),
             // No row of a page is marked by a pass yet (`Stores::pass_that_made_position`).
             h matches Some(h) ==> h.taken().len() == 0 && h.pages().stores().names_none(),
             h matches Some(h) ==> h.outputs().table() == Map::<
@@ -1953,6 +1951,7 @@ fn pages_for(
 {
     let mut pages: Vec<u32> = Vec::with_capacity(stores.len());
     let mut reserved_pages_by_store: Vec<u32> = Vec::with_capacity(stores.len());
+    let mut parts: Vec<u32> = Vec::with_capacity(stores.len());
     let mut backs: Vec<Option<u32>> = Vec::with_capacity(stores.len());
     let mut cells: Vec<usize> = Vec::with_capacity(stores.len());
     let mut s: usize = 0;
@@ -1988,6 +1987,7 @@ fn pages_for(
         };
         pages.push(stores[s].units);
         reserved_pages_by_store.push(stores[s].reserved_pages);
+        parts.push(stores[s].parts);
         cells.push(size);
         backs.push(back);
         proof {
@@ -2010,7 +2010,7 @@ fn pages_for(
             == stores@[e].reserved_pages);
     }
     let mut x = RequestSlotPages::with_reserved_pages(
-        (pages.as_slice(), reserved_pages_by_store.as_slice()),
+        (pages.as_slice(), reserved_pages_by_store.as_slice(), parts.as_slice()),
         room.0,
         room.1,
         room.2,

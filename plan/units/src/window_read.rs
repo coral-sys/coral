@@ -32,6 +32,8 @@
 //! The kernel does not take `low`, and it need not take the lengths: what it does not take is in
 //! the step's tables for this statement alone. A kernel that counts from the first page it is given
 //! has a fact of its own that ties its lengths to these.
+#[cfg(verus_keep_ghost)]
+use crate::before_record::members_to_own;
 use crate::counts::*;
 #[cfg(verus_keep_ghost)]
 use crate::key_forms::from_token_word;
@@ -54,7 +56,8 @@ use coral_spec::execution::memory::*;
 use vstd::arithmetic::div_mod::lemma_fundamental_div_mod_converse;
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::mul::{
-    lemma_mul_is_commutative, lemma_mul_is_distributive_add, lemma_mul_unary_negation,
+    lemma_mul_basics, lemma_mul_is_commutative, lemma_mul_is_distributive_add,
+    lemma_mul_unary_negation,
 };
 use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
@@ -333,11 +336,25 @@ pub open spec fn token_first(m: Mem, args: Args, t: TargetName, i: int) -> Optio
     word_value(m, args, seq![i], t.index.words[0].1)
 }
 
+/// How many members the read of port `p` has at item `i` up to the token's own position: the
+/// port's, or where it has those from before the record alone, behind a window, those of the
+/// operand that goes on from it (`before_record::members_to_own`). **So it is no count of the port
+/// there:** a member number below it may have no point in the port's view, and who asks for the
+/// port's own members asks for `member_count`.
+// verus-lint: allow(no-new-open-spec): the names proof takes the first position of a windowed read from it
+pub open spec fn count_to_own(m: Mem, args: Args, p: Port, i: int) -> int {
+    match pin_eval(m, args, p.pin, seq![i], members_to_own(p.view, p.members)) {
+        Some(n) => n,
+        None => 0,
+    }
+}
+
 /// **A pinned port that names its members from a word of the token reads the last ones**: at item
-/// `i` it has as many members as its view's second bound says, and fewer only where the word is
-/// position 0. It says nothing of a port with another name, nor of one that counts by two words,
-/// the end of the token's group and its first position (`group_read::group_members`): an early
-/// place of a group has fewer members, and its first position need not be 0.
+/// `i` its read up to the token's own position (`count_to_own`) has as many members as its view's
+/// second bound says, and fewer only where the word is position 0. It says nothing of a port with
+/// another name, nor of one that counts by two words, the end of the token's group and its first
+/// position (`group_read::group_members`): an early place of a group has fewer members, and its
+/// first position need not be 0.
 // verus-lint: allow(no-new-open-spec): the names proof takes the members of a windowed read from it
 #[verifier::opaque]
 pub open spec fn last_members(m: Mem, args: Args, p: Port, t: TargetName, i: int) -> bool {
@@ -347,7 +364,7 @@ pub open spec fn last_members(m: Mem, args: Args, p: Port, t: TargetName, i: int
         t,
         i,
     ) matches Some(y) && y >= 0 && ({
-        let n = member_count(m, args, p, i);
+        let n = count_to_own(m, args, p, i);
         &&& n >= 1
         &&& forall|w: int|
             p.view.bounds.len() >= 2 && p.view.bounds[1] == #[trigger] lin_c(w) ==> n <= w && (y
@@ -797,6 +814,16 @@ proof fn lemma_split_up(m: Mem, args: Args, x: WindowReadForm, pt: Point)
     assert(x.splits()[0] == Affine { linear: l, words: seq![(1int, low), (-pp, first)] });
     lemma_mul_unary_negation(pp, pt[4]);
     lemma_mul_unary_negation(pp, x.first_of(m, args, pt[3]));
+    assert(eval_linear(args, pt, l) == Some(pt[1] - pp * pt[4] - pt[5]));
+    let (u, v) = (word_value(m, args, pt, low)->Some_0, word_value(m, args, pt, first)->Some_0);
+    assert(u == x.low_of(m, args, pt[0]) && v == x.first_of(m, args, pt[3]));
+    assert((-pp) * v == -(pp * v)) by {
+        lemma_mul_unary_negation(pp, v);
+    }
+    assert(1 * u == u) by {
+        lemma_mul_basics(u);
+    }
+    assert(1 * u + (-pp) * v == u - pp * v);
 }
 
 /// The second half: how far it lies before them.

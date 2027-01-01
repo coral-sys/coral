@@ -1,0 +1,8 @@
+# Control: Nobody asks a program for the floats that its operators move.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-moves-of-a-unit-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_unit_moves"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-moves-of-a-unit-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_unit_moves"
+replace = 'if !check_moved_whole(d, ps[i], l, c) {'
+with = 'if false && !check_moved_whole(d, ps[i], l, c) {'

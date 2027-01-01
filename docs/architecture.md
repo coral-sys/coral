@@ -65,6 +65,9 @@ Coral's core is model- and hardware-agnostic so most extensions plug in with ver
 | **Operator or rewrite rule** | Graph refinement stage | For a rewrite rule, one local proof of exact-number equivalence; for a new operator, its exact meaning and a local proof that its checks and code agree with it |
 | **Device backend** | Below the execution plan | One local backend proof for submission, memory, and synchronization, plus audited one-call driver wrappers |
 
+**Coral on TPUs**, where a compiled program is a kernel: [a walk through the code](designs/tpu-walkthrough.md) and [the design](designs/compiled-steps.md).
+Llama 3.1 8B has two targets there, `tpu` and `tpu-v6e`. Neither is claimed yet: no TPU has run the server that this tree builds. The page of each says what is proved, believed and not shown ([`tpu`](guarantee/05k-target-tpu.md), [`tpu-v6e`](guarantee/05k-target-tpu-v6e.md)).
+
 ## Where to go deeper
 
 - **Design rules, vocabulary, and review guidance:** [architecture.d/README.md](architecture.d/README.md), [architecture.d/00-terms.md](architecture.d/00-terms.md), and [principles.md](principles.md).

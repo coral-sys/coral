@@ -89,6 +89,7 @@ use coral_plan_dataflow::param_parts::parts_kept;
 use coral_spec::execution::run::{entry_facts_at_exits, entry_params_fixed};
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::own_name::lemma_links_ready;
+use coral_plan_units::operands_within::check_operands_within;
 use coral_plan_units::static_bindings::check_static_bindings;
 use crate::more_asked::AskedOfUnits;
 use coral_plan_units::value_cells::check_value_cells;
@@ -133,7 +134,7 @@ use coral_plan_units::model_match::check_model;
 use coral_graph_ir::plugin::specs::{LibraryRefusal, SpecKind};
 use coral_plan_ir::plugin::library::FormatData;
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::plugin::library::{decode_ok, env_of, formats_ok, ops_ok};
+use coral_plan_ir::plugin::library::{codecs_ok, decode_ok, env_of, formats_ok, ops_ok};
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::list::ids_distinct;
 #[cfg(verus_keep_ghost)]
@@ -148,6 +149,8 @@ use coral_plan_dataflow::stores::StoreList;
 use coral_plan_dataflow::stores::kept_in_every_library;
 use coral_plan_ir::each_part::{CheckExecutor, Sequential};
 use coral_plan_ir::refusal::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::item_isolation::operands_within;
 use coral_spec::execution::plan_verifier::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::optimization::preservation::{exact_lens_ok, pad_slices_ok};
@@ -190,12 +193,13 @@ pub open spec fn lens_ok(d: Deployment, pe: SemanticsEnv) -> bool {
 
 /// What the library check and the plan checks prove of the data beside `verified`, as facts a
 /// caller keeps: every decode row's links and words (`decode_ok`, with `output_kept`), that every
-/// op spec names a linked op of the graph's kind (`ops_ok`), distinct op ids, the policy
+/// op spec names a linked op of the graph's kind (`ops_ok`), distinct op ids, that every codec spec
+/// names a linked format and has words that the format takes (`codecs_ok`), the policy
 /// environment from the linked lists, copies, and capture.
 // verus-lint: allow(no-new-open-spec): part of what a verified result carries, which callers read as stated
 pub open spec fn library_facts<L: ServedLibrary>(d: DeploymentData) -> bool {
     &&& decode_ok::<L::Ops, L::Decodes>(d) && ops_ok::<L::Ops>(d) && ids_distinct::<L::Ops>()
-        && L::env(d) == env_of::<L::Ops, L::Codecs>(d)
+        && codecs_ok::<L::Codecs>(d) && L::env(d) == env_of::<L::Ops, L::Codecs>(d)
     &&& copies_ok(d)
     &&& captured_ok(d)
 }
@@ -880,6 +884,8 @@ pub fn verify_plan_by<'a, L: ServedLibrary, H: CheckExecutor<'a>>(
     let ghost (rows, lens) = (ns, t);
     let (ns, t) = (Arc::new(ns), Arc::new(t));
     check_static_bindings(d, (&ns, &t), Arc::clone(&more), hands, &mut steps)?;
+    // Rule::Bindings, operands with values of other items: the contract's own facts bound them.
+    check_operands_within(d, &mut steps)?;
     // Rule::Conflicts: every view is defined and inside its buffers; then no two unordered accesses
     // conflict.
     check_accesses_in_frame(d, &mut steps)?;
@@ -998,7 +1004,7 @@ proof fn lemma_verified<L: ServedLibrary>(d: DeploymentData)
         policy_env_ok(L::env(d)),
         plans_forward(d.den()) && plans_closed(d.den()),
         events_touch_own_devices(d.den()) && devices_ok(d.den()),
-        bodies_not_leaves(d.den()) && bindings_static_ok(d.den()),
+        bodies_not_leaves(d.den()) && bindings_static_ok(d.den()) && operands_within(d.den()),
         int_facts_sourced(d.den()) && reaching_defs_int_ok(d.den()) && reaching_values_ok(d.den()),
         events_within_buffers(d.den()) && unordered_spare_index_words(d.den())
             && unordered_writes_disjoint(d.den()),

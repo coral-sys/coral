@@ -1,0 +1,8 @@
+# Control: The emitter notes a kernel whose query heads do not share its key heads evenly. Verus refuses reads_as_it_lies.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-heads-that-do-not-share"]
+site = "std/lowerings/stablehlo/src/emit/pages/windowed.rs::reads_as_it_lies"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-heads-that-do-not-share".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages/windowed.rs"
+fn = "reads_as_it_lies"
+replace = '|| q[1] % p[3] != 0 '
+with = ''

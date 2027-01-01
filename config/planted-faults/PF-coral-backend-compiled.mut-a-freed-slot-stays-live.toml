@@ -1,0 +1,12 @@
+# Control: A slot that is given back stays on the list of those in use.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-freed-slot-stays-live"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledDevice::free_slot"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-freed-slot-stays-live".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "CompiledDevice::free_slot"
+replace = '''
+self.slots.give_back(&s.range);
+'''
+with = '''
+
+'''

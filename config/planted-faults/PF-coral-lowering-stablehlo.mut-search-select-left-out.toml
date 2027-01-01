@@ -1,0 +1,8 @@
+# Control: what stands behind the last closed entry keeps its score, so an entry without numbers reaches the row. Verus refuses scored.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-select-left-out"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::scored"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-select-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "scored"
+replace = 'let score = b.select(seen, raw, nothing)?;'
+with = 'let _ = b.select(seen, raw, nothing)?; let score = raw;'

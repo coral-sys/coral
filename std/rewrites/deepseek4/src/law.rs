@@ -1,9 +1,15 @@
 //! **The split law of DeepSeek-V4's operators.** A matrix product, a slice, a join and a rotation
-//! are checked as the dense law checks them and proved by its lemmas. The model's own operators are
-//! checked by what each says of the rows of its result, and each is proved in its own file.
+//! are checked as the dense law checks them and proved by its lemmas. The product
+//! that gives a raw row, the weight of a step's place in its block and their sum are split by the
+//! halves of the row, by the lemmas of the law by sections. The
+//! model's own operators are checked by what each says of the rows of its result, and each is
+//! proved in its own file.
 use crate::cut::{check_shared, Shared};
 #[cfg(verus_keep_ghost)]
 use crate::cut::lemma_shared_split;
+use crate::entry::check_entry;
+#[cfg(verus_keep_ghost)]
+use crate::entry::lemma_entry_split;
 use crate::quant_mx::check_rounding;
 #[cfg(verus_keep_ghost)]
 use crate::quant_mx::lemma_rounding_split;
@@ -11,6 +17,9 @@ use crate::refusal::V4Refusal;
 #[cfg(verus_keep_ghost)]
 use coral_rewrite_dense::partition::by_rows::lemma_rows_split;
 use coral_rewrite_dense::partition::by_rows::{Dense, RowOp};
+#[cfg(verus_keep_ghost)]
+use coral_rewrite_dense::partition::channels::lemma_channels_split;
+use coral_rewrite_dense::partition::channels::{check_channels, ChannelOp};
 use coral_rewrite_dense::partition::columns::by_columns;
 #[cfg(verus_keep_ghost)]
 use coral_rewrite_dense::partition::columns::lemma_columns_split;
@@ -22,6 +31,9 @@ use coral_rewrite_dense::partition::products::lemma_products_split;
 use coral_rewrite_dense::partition::rotate::check_rotate;
 #[cfg(verus_keep_ghost)]
 use coral_rewrite_dense::partition::rotate::lemma_rotate_split;
+use coral_rewrite_dense::partition::section_product::check_section_product;
+#[cfg(verus_keep_ghost)]
+use coral_rewrite_dense::partition::section_product::lemma_section_product_split;
 use coral_rewrite_dense::partition::small_ops::*;
 use coral_rewrite_dense::partition::runs::*;
 use coral_op_shaped::rms_scale::RmsScale;
@@ -31,6 +43,8 @@ use coral_op_shaped::shaped::ShapedOp;
 use coral_op_dense::copy::{Concat, Slice};
 use coral_op_dense::linear::{Add, Matmul};
 use coral_op_dense::rotate::RotatePairs;
+use coral_op_dense::sections::{SectionConcat, SectionSlice};
+use coral_op_sparse_attention::entry::{BlockEntry, LookupInBlock};
 use coral_op_quant::mx::QuantMx;
 use coral_graph_ir::data::{AxisData, LawUseData, NodeData, PartUseData, RegisteredSpec};
 use coral_graph_ir::plugin::law::LawSpec;
@@ -39,6 +53,8 @@ use coral_graph_ir::plugin::law::{part_use_ok, operator_semantics_of};
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::list::ids_distinct;
 use coral_graph_ir::plugin::list::Named;
+#[cfg(verus_keep_ghost)]
+use coral_graph_ir::plugin::op::attr_words;
 use coral_graph_ir::plugin::op::{At, Holds, PlaceIn};
 use core::marker::PhantomData;
 use vstd::prelude::*;
@@ -81,7 +97,9 @@ impl<H, B: Shared, S: Holds<B>> PartitionDeepSeek4<H, B, S> where
         QuantMx,
     > + Holds<ShapedOp<RmsScale>> + Holds<ShapedOp<UnrotatePairs>> + Holds<
         ShapedOp<GroupedMatmul>,
-    > + Holds<ShapedOp<CutGatedSilu>> + Holds<ShapedOp<AttendBlocks>>,
+    > + Holds<ShapedOp<CutGatedSilu>> + Holds<ShapedOp<AttendBlocks>> + Holds<
+        ShapedOp<LookupInBlock>,
+    > + Holds<SectionSlice> + Holds<SectionConcat> + Holds<ShapedOp<BlockEntry>>,
  {
     /// The split of a matrix product. Its parts have its number format, and so does the sum where
     /// the parts are added.
@@ -127,6 +145,43 @@ impl<H, B: Shared, S: Holds<B>> PartitionDeepSeek4<H, B, S> where
             }
         }
         Ok(())
+    }
+
+    /// The split of a product whose result is a raw row: a part has a run of each half of it. The
+    /// join by sections says that the product is split so.
+    #[allow(clippy::extra_unused_type_parameters, reason = "only the proof names the op list")]
+    fn product_by_sections<O>(x: &SplitAxis, u: &PartUseData) -> (r: Result<(), V4Refusal>) where
+        O: At<Matmul, PlaceIn<H, Matmul>> + At<SectionSlice, PlaceIn<H, SectionSlice>> + At<
+            SectionConcat,
+            PlaceIn<H, SectionConcat>,
+        >,
+
+        requires
+            x.wf(),
+            x.extent > 0,
+            x.parts@ == u.parts@ && x.extent == u.extent,
+        ensures
+            r is Ok && ids_distinct::<O>() ==> part_use_ok(operator_semantics_of::<O>(x.ops@), *u),
+    {
+        if !matches!(u.axis, AxisData::Output) {
+            return Err(partition_refusal(PartitionRefusal::UnknownSplit));
+        }
+        match check_section_product(x, u) {
+            Ok(s) => {
+                proof {
+                    if ids_distinct::<O>() {
+                        lemma_section_product_split::<
+                            O,
+                            PlaceIn<H, Matmul>,
+                            PlaceIn<H, SectionSlice>,
+                            PlaceIn<H, SectionConcat>,
+                        >(*x, *u, s.sizes, s.format as nat, attr_words(s.ws@));
+                    }
+                }
+                Ok(())
+            },
+            Err(e) => Err(V4Refusal::Sections(e)),
+        }
     }
 
     /// The split by rows of an operator that makes its result row by row. `W` is the marker of the
@@ -320,6 +375,82 @@ impl<H, B: Shared, S: Holds<B>> PartitionDeepSeek4<H, B, S> where
         }
     }
 
+    /// The split of an operator that works channel by channel, by the sections of its row: a part
+    /// has a run of each half of a raw row. `M` is the marker of the crate that says so of it.
+    #[allow(clippy::extra_unused_type_parameters, reason = "only the proof names the op list")]
+    fn by_channels<O, F: ChannelOp<M>, P, M>(x: &SplitAxis, u: &PartUseData) -> (r: Result<
+        (),
+        V4Refusal,
+    >) where
+        O: At<F, P> + At<SectionSlice, PlaceIn<H, SectionSlice>> + At<
+            SectionConcat,
+            PlaceIn<H, SectionConcat>,
+        >,
+
+        requires
+            x.wf(),
+            x.extent > 0,
+            x.parts@ == u.parts@ && x.extent == u.extent,
+        ensures
+            r is Ok && ids_distinct::<O>() ==> part_use_ok(operator_semantics_of::<O>(x.ops@), *u),
+    {
+        if !matches!(u.axis, AxisData::Output) {
+            return Err(partition_refusal(PartitionRefusal::UnknownSplit));
+        }
+        match check_channels::<F, M>(x, u) {
+            Ok(z) => {
+                proof {
+                    if ids_distinct::<O>() {
+                        lemma_channels_split::<
+                            O,
+                            F,
+                            P,
+                            PlaceIn<H, SectionSlice>,
+                            PlaceIn<H, SectionConcat>,
+                            M,
+                        >(*x, *u, z.more@, attr_words(z.ws@));
+                    }
+                }
+                Ok(())
+            },
+            Err(e) => Err(V4Refusal::Sections(e)),
+        }
+    }
+
+    /// The split of an entry by its columns: a part has the same run of each half of every row.
+    #[allow(clippy::extra_unused_type_parameters, reason = "only the proof names the op list")]
+    fn entry<O>(x: &SplitAxis, u: &PartUseData) -> (r: Result<(), V4Refusal>) where
+        O: At<ShapedOp<BlockEntry>, PlaceIn<H, ShapedOp<BlockEntry>>> + At<
+            SectionSlice,
+            PlaceIn<H, SectionSlice>,
+        > + At<Slice, PlaceIn<H, Slice>> + At<Concat, PlaceIn<H, Concat>>,
+
+        requires
+            x.wf(),
+            x.extent > 0,
+            x.parts@ == u.parts@ && x.extent == u.extent,
+        ensures
+            r is Ok && ids_distinct::<O>() ==> part_use_ok(operator_semantics_of::<O>(x.ops@), *u),
+    {
+        match check_entry(x, u) {
+            Ok((z, w)) => {
+                proof {
+                    if ids_distinct::<O>() {
+                        lemma_entry_split::<
+                            O,
+                            PlaceIn<H, ShapedOp<BlockEntry>>,
+                            PlaceIn<H, SectionSlice>,
+                            PlaceIn<H, Slice>,
+                            PlaceIn<H, Concat>,
+                        >(*x, *u, z, w as nat);
+                    }
+                }
+                Ok(())
+            },
+            Err(e) => Err(partition_refusal(e)),
+        }
+    }
+
     /// The partition is a split of one of these operators, or the first reason it is not.
     pub fn check_partition_use<O>(ops: &[RegisteredSpec], binds: &[u64], u: &PartUseData) -> (r:
         Result<(), V4Refusal>) where
@@ -335,7 +466,13 @@ impl<H, B: Shared, S: Holds<B>> PartitionDeepSeek4<H, B, S> where
         > + At<ShapedOp<GroupedMatmul>, PlaceIn<H, ShapedOp<GroupedMatmul>>> + At<
             ShapedOp<CutGatedSilu>,
             PlaceIn<H, ShapedOp<CutGatedSilu>>,
-        > + At<ShapedOp<AttendBlocks>, PlaceIn<H, ShapedOp<AttendBlocks>>> + At<B, PlaceIn<S, B>>,
+        > + At<ShapedOp<AttendBlocks>, PlaceIn<H, ShapedOp<AttendBlocks>>> + At<
+            ShapedOp<LookupInBlock>,
+            PlaceIn<H, ShapedOp<LookupInBlock>>,
+        > + At<SectionSlice, PlaceIn<H, SectionSlice>> + At<
+            SectionConcat,
+            PlaceIn<H, SectionConcat>,
+        > + At<ShapedOp<BlockEntry>, PlaceIn<H, ShapedOp<BlockEntry>>> + At<B, PlaceIn<S, B>>,
 
         ensures
             r is Ok && ids_distinct::<O>() ==> part_use_ok(operator_semantics_of::<O>(ops@), *u),
@@ -351,7 +488,11 @@ impl<H, B: Shared, S: Holds<B>> PartitionDeepSeek4<H, B, S> where
             lemma_run_at(u.parts@, u.extent as nat, u.parts@.len() - 1);
         }
         if check_op_family::<Matmul>(ops, u.op) {
-            return Self::product::<O>(&x, u);
+            return if check_op_family::<SectionConcat>(ops, u.combine) {
+                Self::product_by_sections::<O>(&x, u)
+            } else {
+                Self::product::<O>(&x, u)
+            };
         }
         if check_op_family::<Slice>(ops, u.op) {
             return if by_columns(&x, u) {
@@ -387,6 +528,20 @@ impl<H, B: Shared, S: Holds<B>> PartitionDeepSeek4<H, B, S> where
                 u,
             );
         }
+        if check_op_family::<Add>(ops, u.op) {
+            return Self::by_channels::<O, Add, PlaceIn<H, Add>, Dense>(&x, u);
+        }
+        if check_op_family::<ShapedOp<LookupInBlock>>(ops, u.op) {
+            return Self::by_channels::<
+                O,
+                ShapedOp<LookupInBlock>,
+                PlaceIn<H, ShapedOp<LookupInBlock>>,
+                V4,
+            >(&x, u);
+        }
+        if check_op_family::<ShapedOp<BlockEntry>>(ops, u.op) {
+            return Self::entry::<O>(&x, u);
+        }
         if check_op_family::<B>(ops, u.op) {
             return Self::shared::<O, B, PlaceIn<S, B>>(&x, u);
         }
@@ -409,7 +564,9 @@ impl<O, H, B: Shared, S: Holds<B>> LawSpec<O> for PartitionDeepSeek4<H, B, S> wh
         QuantMx,
     > + Holds<ShapedOp<RmsScale>> + Holds<ShapedOp<UnrotatePairs>> + Holds<
         ShapedOp<GroupedMatmul>,
-    > + Holds<ShapedOp<CutGatedSilu>> + Holds<ShapedOp<AttendBlocks>>,
+    > + Holds<ShapedOp<CutGatedSilu>> + Holds<ShapedOp<AttendBlocks>> + Holds<
+        ShapedOp<LookupInBlock>,
+    > + Holds<SectionSlice> + Holds<SectionConcat> + Holds<ShapedOp<BlockEntry>>,
     O: At<Matmul, PlaceIn<H, Matmul>> + At<Add, PlaceIn<H, Add>> + At<
         Slice,
         PlaceIn<H, Slice>,
@@ -422,7 +579,13 @@ impl<O, H, B: Shared, S: Holds<B>> LawSpec<O> for PartitionDeepSeek4<H, B, S> wh
     > + At<ShapedOp<GroupedMatmul>, PlaceIn<H, ShapedOp<GroupedMatmul>>> + At<
         ShapedOp<CutGatedSilu>,
         PlaceIn<H, ShapedOp<CutGatedSilu>>,
-    > + At<ShapedOp<AttendBlocks>, PlaceIn<H, ShapedOp<AttendBlocks>>> + At<B, PlaceIn<S, B>>,
+    > + At<ShapedOp<AttendBlocks>, PlaceIn<H, ShapedOp<AttendBlocks>>> + At<
+        ShapedOp<LookupInBlock>,
+        PlaceIn<H, ShapedOp<LookupInBlock>>,
+    > + At<SectionSlice, PlaceIn<H, SectionSlice>> + At<
+        SectionConcat,
+        PlaceIn<H, SectionConcat>,
+    > + At<ShapedOp<BlockEntry>, PlaceIn<H, ShapedOp<BlockEntry>>> + At<B, PlaceIn<S, B>>,
  {
     fn check_part(ops: &[RegisteredSpec], binds: &[u64], u: &PartUseData) -> (r: Result<
         (),

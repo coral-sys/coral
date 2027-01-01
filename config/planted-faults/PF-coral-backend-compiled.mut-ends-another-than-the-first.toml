@@ -1,0 +1,10 @@
+# Control: The last of the line is taken out of it as the one that ended.
+[planted_features.expect."PF-coral-backend-compiled.mut-ends-another-than-the-first"]
+site = "std/backends/compiled/src/own/held.rs::OwnerHeld::first_over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-ends-another-than-the-first".edit]]
+file = "std/backends/compiled/src/own/held.rs"
+fn = "first_over"
+replace = '''
+self.runs.pop_front()'''
+with = '''
+self.runs.pop_back()'''

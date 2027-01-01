@@ -92,6 +92,7 @@ pub proof fn lemma_bok_operand(
     ensures
         operand_follows(w.operator_graph, k, b, bi, a),
 {
+    reveal(operand_follows);
     reveal(binding_ok_opaque);
 }
 

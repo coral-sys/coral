@@ -944,6 +944,12 @@ pub fn blocks_catalog() -> KernelCatalogWire {
     all
 }
 
+/// The entries that only eight chips ask for. Their code is that of other kernels of
+/// [`blocks_catalog`].
+pub fn entries_of_eight() -> Vec<KernelEntryWire> {
+    block_need::OF_EIGHT.iter().map(entry).collect()
+}
+
 fn block_kernels() -> impl Iterator<Item = &'static Kernel> {
     block_need::ROW_OPS
         .iter()
@@ -1349,13 +1355,15 @@ fn make_sample(need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
         word("settings", 7, Format::U32),
         word("positions", 1, Format::I64),
     ];
-    build::contract(
+    let mut built = build::contract(
         need,
         &code::SAMPLE,
         &inputs,
         &[word("token", 1, Format::I64)],
         consts(&w[..1]),
-    )
+    )?;
+    build::feed::promise_token(need, &mut built.contract, w[0]);
+    Ok(built)
 }
 
 /// Attention over pages. Its window is word 5, 0 where every place up to the row's own is seen, and

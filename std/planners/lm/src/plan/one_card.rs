@@ -10,6 +10,7 @@ use coral_plan_schema::ids::NodeIxWire;
 use coral_plan_schema::kernel::{KernelCatalogWire, BatchBucketWire};
 use coral_plan_schema::planned::Placement;
 use coral_plan_schema::token_step::{PromptForm, Proposer, StoreWire, TokenModel};
+use std::collections::BTreeSet;
 use std::num::NonZeroU64;
 
 /// The size classes that `catalog` lists for `devices` GPUs, in its order. Refused: no list for
@@ -171,26 +172,30 @@ fn check_regions(m: &TokenModel, drafter: Option<&Proposer>) -> Result<(), Build
             stated: r.has_stated_values,
         });
     }
+    let store = |region: u64| m.regions[region as usize].store;
+    let paged = |region: u64| m.stores[store(region) as usize].cells.is_none();
+    let rows = rows_of(m);
+    let row = |region: u64| rows[region as usize];
     for (node, reads) in (0..).map(NodeIxWire).zip(&m.graph.nodes) {
-        // The step that makes a state also reads it from the state's region. A fed read finds the
-        // last outputs, which lie in no region.
-        let back = |reach: &Reach| reach.reads_many_steps() || *reach == Reach::Before;
         let there = reads
             .inputs
             .iter()
-            .filter(|(s, reach)| back(reach) || recurrent_states.contains(s));
+            .filter(|x| from_there(x, &recurrent_states));
         // The first value read has to lie in the node's own region. Further pages that the node
-        // reads, or a state, may lie in one more region, of another store. A node whose first value
-        // is a state reads no pages.
-        let store = |region: Option<u64>| region.map(|r| m.regions[r as usize].store);
-        let paged = |region: Option<u64>| {
-            store(region).is_some_and(|s| m.stores[s as usize].cells.is_none())
-        };
+        // reads, or a state, may lie in the same row, or in one more, of another store. A node
+        // whose first value is a state reads no pages.
         let (own, mut second) = (region_of(node), None);
         for (at, (source, reach)) in there.enumerate() {
             let region = region_of(*source);
-            let further = || at > 0 && back(reach) && store(region) != store(own) && paged(own);
-            if region != own && !(further() && *second.get_or_insert(region) == region) {
+            let known = at > 0 && region.map(row) == own.map(row);
+            let mut further = || {
+                at > 0
+                    && back(*reach)
+                    && region.map(store) != own.map(store)
+                    && own.is_some_and(paged)
+                    && *second.get_or_insert(region.map(row)) == region.map(row)
+            };
+            if region != own && !known && !further() {
                 return Err(BuildError::ReadsAnotherLayer {
                     node: node.0,
                     source: source.0,
@@ -199,6 +204,49 @@ fn check_regions(m: &TokenModel, drafter: Option<&Proposer>) -> Result<(), Build
         }
     }
     Ok(())
+}
+
+/// The step that makes a state also reads it from the state's region. A fed read finds the last
+/// outputs, which lie in no region.
+fn back(reach: Reach) -> bool {
+    reach.reads_many_steps() || reach == Reach::Before
+}
+
+/// Whether an input is read from the region of its value; `states`: the recurrent states.
+fn from_there((value, reach): &(NodeIxWire, Reach), states: &[NodeIxWire]) -> bool {
+    back(*reach) || states.contains(value)
+}
+
+/// **A row of a store of pages may lie in several arrays**, each a region: they are read by the
+/// same nodes, and all of them by each. The first one stands for the row, and here is for each
+/// region of `m` the one that stands for its row. A region of another layer has other readers. A
+/// node that reads one kept value and nothing else, such as the count of what is kept there, is
+/// not asked: it may read one array of a row alone.
+fn rows_of(m: &TokenModel) -> Vec<u64> {
+    let states = m.graph.carried();
+    let mut readers = vec![BTreeSet::new(); m.regions.len()];
+    for (node, reads) in (0_u64..).zip(&m.graph.nodes) {
+        let read = reads.inputs.iter().filter(|x| from_there(x, &states));
+        let read = read.filter(|_| reads.inputs.len() > 1);
+        let regions = read.filter_map(|(source, _)| *m.region_of.get(source.0 as usize)?);
+        for of in regions.filter_map(|r| usize::try_from(r).ok()) {
+            readers.get_mut(of).map(|all| all.insert(node));
+        }
+    }
+    let store = |region: usize| m.regions[region].store;
+    let paged = |region: usize| {
+        let store = m.stores.get(store(region) as usize);
+        store.is_some_and(|s| s.cells.is_none())
+    };
+    let of = |region: usize| {
+        let with_it = |r: &usize| {
+            let same = readers[*r] == readers[region] && !readers[region].is_empty();
+            store(*r) == store(region) && same
+        };
+        let first = (0..region).find(|r| paged(region) && with_it(r));
+        first.unwrap_or(region) as u64
+    };
+    (0..m.regions.len()).map(of).collect()
 }
 
 /// A network beside the model, whose regions are in the pool too.
@@ -348,7 +396,10 @@ fn pool(
         };
         regions.push(sized().ok_or(BuildError::TooLarge { region })?);
     }
-    Ok(Pool { regions })
+    Ok(Pool {
+        regions,
+        once: false,
+    })
 }
 
 /// Where the plans of `m` run on the devices of `at`: the classes that `catalog` lists for that

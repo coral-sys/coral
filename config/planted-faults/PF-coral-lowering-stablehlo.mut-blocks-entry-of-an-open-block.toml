@@ -1,0 +1,8 @@
+# Control: A row sees the entry behind its closed ones too. Verus refuses lemma_one_sees_closed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-entry-of-an-open-block"]
+site = "std/lowerings/stablehlo/src/proofs/block_in_order.rs::lemma_one_sees_closed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-entry-of-an-open-block".edit]]
+file = "std/lowerings/stablehlo/src/proofs/block_in_order.rs"
+fn = "sees_entry"
+replace = 'k < (a.far)(at.0, at.1).has(t) &&'
+with = 'k <= (a.far)(at.0, at.1).has(t) &&'

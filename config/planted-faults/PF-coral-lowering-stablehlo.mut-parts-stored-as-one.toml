@@ -1,0 +1,12 @@
+# Control: an output that stores the join of all parts is taken for one of a part. Verus refuses is_held.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-stored-as-one"]
+site = "std/lowerings/stablehlo/src/checked/outputs.rs::is_held"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-stored-as-one".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs.rs"
+fn = "is_held"
+replace = '''
+    if !at.is_itself() {
+        return false;
+    }
+'''
+with = ''

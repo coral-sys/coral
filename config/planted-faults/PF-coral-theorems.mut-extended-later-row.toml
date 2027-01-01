@@ -1,0 +1,8 @@
+# Control: an extended operand of a row may read its group though a later row of it is there (lemma_control_group).
+[planted_features.expect."PF-coral-theorems.mut-extended-later-row"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_group"
+[[planted_features.expect."PF-coral-theorems.mut-extended-later-row".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = '&&& gi.window.pick is Group ==> 0 < n && ws.last() == x.s'
+with = '&&& true'

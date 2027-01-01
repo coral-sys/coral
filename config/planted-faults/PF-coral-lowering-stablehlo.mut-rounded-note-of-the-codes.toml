@@ -1,0 +1,8 @@
+# Control: the note of a row of codes says that it has the rounded numbers. Verus refuses lemma_made_node.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-note-of-the-codes"]
+site = "std/lowerings/stablehlo/src/checked/noted.rs::lemma_made_node"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-note-of-the-codes".edit]]
+file = "std/lowerings/stablehlo/src/checked/note.rs"
+fn = "lowers"
+replace = 'ProvedOperator::MxCodes => lowers_within::<PartOp<MxCodes>>(words, rows, xs, out),'
+with = 'ProvedOperator::MxCodes => lowers_within::<QuantMx>(words, rows, xs, out),'

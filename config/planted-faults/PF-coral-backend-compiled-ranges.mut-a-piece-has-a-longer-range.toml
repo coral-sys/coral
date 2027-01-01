@@ -1,0 +1,8 @@
+# Control: A piece is said to have a range that ends behind it.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-a-piece-has-a-longer-range"]
+site = "std/backends/compiled-ranges/src/pieces.rs::Pieces::whose_at"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-a-piece-has-a-longer-range".edit]]
+file = "std/backends/compiled-ranges/src/pieces.rs"
+fn = "whose_at"
+replace = ' && to <= self.list[p].to'
+with = ''

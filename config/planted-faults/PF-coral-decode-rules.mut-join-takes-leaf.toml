@@ -1,0 +1,18 @@
+# Control: a joining node that gives on the leaf's token though the step took one on the device; lemma_join_either_at must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-join-takes-leaf"]
+site = "std/decode/rules/src/token/values.rs::lemma_join_either_at"
+[[planted_features.expect."PF-coral-decode-rules.mut-join-takes-leaf".edit]]
+file = "std/ops/dense/src/feed_token.rs"
+fn = "feed_word_exact"
+replace = '''
+                if ins[1].len() == 1 {
+                    ins[1][0]
+                } else {
+                    ins[0][0]
+                },'''
+with = '''
+                if ins[0].len() == 1 {
+                    ins[0][0]
+                } else {
+                    ins[1][0]
+                },'''

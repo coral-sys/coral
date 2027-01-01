@@ -1,14 +1,18 @@
-//! `rule_requests_ok` of the run cut after its last finished record (`lemma_cut_requests`), which
-//! `theorem_e2e` requires. The request map comes from the session's request record
-//! (`Lineage::lemma_request_map_below`), and the other client leaves from those of the live run
+//! `request_map_ok` of the run cut after its last finished record (`lemma_cut_requests`), as the
+//! session knows it: it comes from the session's request record
+//! (`Lineage::lemma_request_map_below`). The other client leaves come from those of the live run
 //! (`lemma_leaves_cut`). The cut keeps every leaf value of the run. A step below the cut keeps its
 //! stage and its parents, and so its depth on every edge, so its leaves must have the same values.
+//! `read_requests` makes `rule_requests_ok` of both, of the run as the claim reads it.
 #[cfg(verus_keep_ghost)]
-use super::premises::{cut_served, rule_checked};
+use super::premises::rule_checked;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{
     step_graph_links, entry_agrees, schema_links, map_agrees, record_below,
-    requests::map::{table_keyed, values_held},
+    requests::{
+        map::{table_keyed, values_held},
+        record_below::step_graph_upto,
+    },
     run_matches_log_inputs, same_below, Lineage, LineageLog,
 };
 #[cfg(verus_keep_ghost)]
@@ -21,8 +25,7 @@ use coral_plan_ir::plugin::links::{device_feed_ok, feed_edge_apart, links_ok};
 use coral_graph_ir::plugin::op::OpList;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::request_map::{
-    leaves_ok, lemma_chain_extends, lemma_last_input_below, rule_place, rule_request,
-    rule_requests_ok,
+    leaves_ok, request_map_ok, lemma_chain_extends, lemma_last_input_below,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::{
@@ -39,10 +42,6 @@ use coral_spec::execution::plan_verifier::{optimized_graph, SemanticsEnv};
 use coral_spec::model::graph::{
     instantiated, is_pad, parent, EdgeId, OperatorGraph, GraphNodeId, StepGraph, StepId, ValueId,
 };
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::run::unfinished_run::cut;
-#[cfg(verus_keep_ghost)]
-use coral_theorems::execution::run::unfinished_run::{lemma_cut_parts, lemma_invocations_floor};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::input_node;
 use vstd::prelude::*;
@@ -141,62 +140,39 @@ pub(crate) proof fn lemma_leaves_cut(
     }
 }
 
-/// What `values_held` and `table_keyed` say of auxiliary inputs, for the cut run and the requests
-/// as the host knows them. The host has learned no token, so it knows exactly what the steps were
-/// given.
-proof fn lemma_aux_inputs_below(steps: &Lineage, w: Served, w2: Served, l: LinksV, n: nat)
-    requires
-        steps.inv() && steps.learned() == Set::<StepId>::empty(),
-        w.r.step_graph.steps.is_prefix_of(steps.step_graph().steps) && n
-            <= w.r.step_graph.steps.len(),
-        values_held(w, l, record_below(steps.requests(), w.r.step_graph.steps.len()))
-            && reqs_aux_inputs_keyed(l, steps.requests()),
-        w2.d == w.d && w2.sem == w.sem && w2.r.step_graph.steps == w.r.step_graph.steps.take(
-            n as int,
-        ),
-        same_below(w.r, w2.r, n),
-        forall|q: ReqId| #[trigger] w2.m.contains_key(q) ==> w.m.contains_key(q),
-        forall|q: ReqId| #[trigger] w.m.contains_key(q) ==> steps.requests().reqs.contains_key(q),
-    ensures
-        values_held(w2, l, record_below(steps.known_requests(), n)) && table_keyed(
-            w2,
-            l,
-            record_below(steps.known_requests(), n),
-        ),
-{
-    steps.lemma_values_below(w, w2, l, n);
-    reveal(reqs_aux_inputs_keyed);
-    steps.lemma_table_below(w2, l, n);
-}
-
-/// **The requests of the cut run are placed as the theorem requires.** The run is read between
-/// records, and record `k` is the last finished one: later records may be in flight or have failed
-/// half way, and the session may have linked steps that no record has run.
+/// **The requests of the cut run are placed as the theorem requires**, in the run as the host knows
+/// it. The run is read between records: later ones may be in flight or have failed half way, and
+/// the session may have linked steps that no record has run.
+///
+/// `z` is the run `w` as the host knows it (`Lineage::knows_run`): the run itself while no token
+/// was learned, and else the run as the claim reads it (`tokens_read`). `w2` is `z` cut to its
+/// first `n` steps, with the same leaf values at the steps that stay.
 ///
 /// `steps` is the session's lineage. The caller shows that the run's steps are the session's first
 /// ones (`holds_run`), that the graph is the one that the rule's links name (the session builds it
 /// from them), and that the run and its table agree with the lines of the run's steps (`behind`,
 /// which the session keeps).
 ///
-/// It also shows that the other client leaves of the live run are right (`leaves_ok`, by
-/// `leaves_given::lemma_leaves_ok`). This is required of the whole run, also of a record in flight,
-/// so a record's leaves must be in `ingress` from its submission on.
-///
-/// Finally, the host has learned no token that a step took on the GPU. So what the steps were given
-/// is all that the host knows.
+/// It also shows that the cut run holds the auxiliary inputs that the lines say (`values_held`).
 pub(crate) proof fn lemma_cut_requests<O: OpList, R: StepRule<O>>(
     steps: &Lineage,
     pe: SemanticsEnv,
     w: Served,
+    z: Served,
+    w2: Served,
     rule: R,
-    k: nat,
+    n: nat,
 )
     requires
         steps.inv(),
         schema_links(steps.schema()) == step_graph_links(R::links(rule.words())),
         rule_checked::<O, R>(w.d, pe, rule),
-        w.r.step_graph.steps.is_prefix_of(steps.step_graph().steps) && w.r.step_graph.group
-            == R::links(rule.words()).input_edge,
+        w.r.step_graph.steps.is_prefix_of(steps.step_graph().steps),
+        z == (Served { r: z.r, ..w }) && z.r.step_graph.group == R::links(rule.words()).input_edge,
+        steps.knows_run(w.r, z.r, R::links(rule.words()), w.sem.codecs),
+        n <= w.r.step_graph.steps.len(),
+        w2.d == w.d && w2.sem == w.sem && w2.r.step_graph == step_graph_upto(z.r.step_graph, n),
+        w2.m == requests_before_step(w.m, n) && same_below(z.r, w2.r, n),
         run_matches_log_inputs(
             w.r,
             R::links(rule.words()),
@@ -214,49 +190,35 @@ pub(crate) proof fn lemma_cut_requests<O: OpList, R: StepRule<O>>(
                 reqs: steps.requests().reqs,
             },
         ),
-        leaves_ok(w, R::links(rule.words()), rule_place::<O, R>(rule), rule_request::<O, R>(rule)),
-        steps.learned() == Set::<StepId>::empty(),
         forall|q: ReqId| #[trigger]
             w.m.contains_key(q) ==> steps.requests().reqs[q].last is Some && (
             steps.requests().reqs[q].last->0).0 < w.r.step_graph.steps.len(),
-        steps.no_group_crosses(cut(w.r, k).step_graph.steps.len()),
-        values_held(
-            w,
-            R::links(rule.words()),
-            record_below(steps.requests(), w.r.step_graph.steps.len()),
-        ) && reqs_aux_inputs_keyed(R::links(rule.words()), steps.requests()),
+        steps.no_group_crosses(n),
+        values_held(w2, R::links(rule.words()), record_below(steps.known_requests(), n))
+            && reqs_aux_inputs_keyed(R::links(rule.words()), steps.requests()),
     ensures
-        rule_requests_ok(cut_served(w, k), rule),
+        request_map_ok(w2, R::links(rule.words())),
 {
     let l = R::links(rule.words());
-    let w2 = cut_served(w, k);
-    let n = cut(w.r, k).step_graph.steps.len();
     reveal(rule_checked);
-    lemma_cut_parts(w.r, k);
-    lemma_invocations_floor(w.r, k + 1);
+    lemma_map_upto(w.m, n);
     assert(l.feed matches Some(f) ==> feed_edge_apart(l, f.edge)) by {
         reveal(links_ok);
         reveal(device_feed_ok);
     }
-    steps.lemma_nothing_learned(w.r, l, w.sem.codecs);
-    steps.lemma_known_run(w, w, l);
-    assert(same_below(w.r, w2.r, n)) by {
-        reveal(same_below);
-    }
+    steps.lemma_known_run(w, z, l);
+    assert(z.r.step_graph.steps.len() == w.r.step_graph.steps.len()
+        <= steps.step_graph().steps.len());
     assert forall|q: ReqId| #[trigger]
         w.m.contains_key(q) implies steps.requests().reqs.contains_key(q) by {
         reveal(map_agrees);
         reveal(entry_agrees);
     }
-    assert(values_held(w2, l, record_below(steps.known_requests(), n)) && table_keyed(
-        w2,
-        l,
-        record_below(steps.known_requests(), n),
-    )) by {
-        lemma_aux_inputs_below(steps, w, w2, l, n);
+    assert(table_keyed(w2, l, record_below(steps.known_requests(), n))) by {
+        reveal(reqs_aux_inputs_keyed);
+        steps.lemma_table_below(w2, l, n);
     }
-    steps.lemma_request_map_below(w, w2, l, n);
-    lemma_leaves_cut(w, w2, l, rule_place::<O, R>(rule), rule_request::<O, R>(rule), n);
+    steps.lemma_request_map_below(z, w2, l, n);
 }
 
 } // verus!

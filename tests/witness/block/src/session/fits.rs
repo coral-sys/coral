@@ -541,9 +541,9 @@ proof fn lemma_round_lies(j: nat)
     ensures
         ({
             let a = run_args(record_of(j));
-            &&& a.base.contains_key(BufferId(0)) && a.base[BufferId(0)] == slot_addr(18)
-            &&& a.base.contains_key(BufferId(1)) && a.base[BufferId(1)] == slot_addr(16)
-            &&& a.base.contains_key(BufferId(2)) && a.base[BufferId(2)] == slot_addr(17)
+            &&& a.base.contains_key(BufferId(0)) && a.base[BufferId(0)] == slot_addr(16)
+            &&& a.base.contains_key(BufferId(1)) && a.base[BufferId(1)] == slot_addr(17)
+            &&& a.base.contains_key(BufferId(2)) && a.base[BufferId(2)] == slot_addr(18)
             &&& at_first_buffer_part(a, BlockPart::Whole) && at_first_buffer_part(
                 a,
                 BlockPart::RequestPart,
@@ -565,9 +565,9 @@ proof fn lemma_round_words(j: nat, m: Mem)
     lemma_round_ints(j);
     lemma_round_lies(j);
     lemma_as_many(l, a, m);
-    lemma_pointer(l, a, m, 0, 0, BlockPart::Whole, 18);
-    lemma_pointer(l, a, m, 1, 1, BlockPart::RequestPart, 16);
-    lemma_pointer(l, a, m, 2, 2, BlockPart::RequestPart, 17);
+    lemma_pointer(l, a, m, 0, 0, BlockPart::Whole, 16);
+    lemma_pointer(l, a, m, 1, 1, BlockPart::RequestPart, 17);
+    lemma_pointer(l, a, m, 2, 2, BlockPart::RequestPart, 18);
     lemma_param_term_value(a, p_words());
     lemma_param_term_value(a, p_before());
     lemma_scalar(l, a, m, 3, par(p_words()), 4, 1);
@@ -763,17 +763,17 @@ proof fn lemma_round_slots(j: nat)
     requires
         is_round_at(j),
     ensures
-        stated_reads(j) == slot_bytes(16).union(
-            byte_range(slot_addr(17), (8 * (record_of(j) - 2)) as nat),
-        ).union(slot_bytes(18)),
-        stores_of(j) == slot_bytes(17),
+        stated_reads(j) == slot_bytes(17).union(
+            byte_range(slot_addr(18), (8 * (record_of(j) - 2)) as nat),
+        ).union(slot_bytes(16)),
+        stores_of(j) == slot_bytes(18),
 {
     lemma_round_ints(j);
-    lemma_slot_range(17);
-    assert(reads_slot(j, 16) && reads_slot(j, 18) && (j == 7 ==> reads_slot(j, 17)));
-    assert(loads_of(j) =~= slot_bytes(16).union(
-        byte_range(slot_addr(17), (8 * (record_of(j) - 2)) as nat),
-    ).union(slot_bytes(18)));
+    lemma_slot_range(18);
+    assert(reads_slot(j, 17) && reads_slot(j, 16) && (j == 7 ==> reads_slot(j, 18)));
+    assert(loads_of(j) =~= slot_bytes(17).union(
+        byte_range(slot_addr(18), (8 * (record_of(j) - 2)) as nat),
+    ).union(slot_bytes(16)));
 }
 
 /// What it reads at any memory.
@@ -792,8 +792,8 @@ proof fn lemma_round_reads(j: nat, m: Mem)
     lemma_param_term_value(a, p_words());
     lemma_param_term_value(a, p_before());
     lemma_num(a, 1);
+    lemma_slot_range(17);
     lemma_slot_range(16);
-    lemma_slot_range(18);
     lemma_words(
         m,
         a,
@@ -817,7 +817,7 @@ proof fn lemma_round_reads(j: nat, m: Mem)
         m,
         a,
         round_reads(),
-        (slot_bytes(16), byte_range(slot_addr(17), (8 * b) as nat), slot_bytes(18)),
+        (slot_bytes(17), byte_range(slot_addr(18), (8 * b) as nat), slot_bytes(16)),
     );
 }
 
@@ -835,7 +835,7 @@ proof fn lemma_round_wrote(j: nat, m: Mem)
     lemma_round_slots(j);
     lemma_param_term_value(a, p_rows());
     lemma_num(a, 1);
-    lemma_slot_range(17);
+    lemma_slot_range(18);
     lemma_words(m, a, 2, (par(p_rows()), num(1), 2), 1, BlockForm::Rows, BlockPart::RequestPart);
     lemma_one_write(m, a, round_writes());
 }

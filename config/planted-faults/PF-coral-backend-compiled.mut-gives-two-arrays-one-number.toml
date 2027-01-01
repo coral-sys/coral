@@ -1,0 +1,11 @@
+# Control: The number of an array is given to the next one too.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-two-arrays-one-number"]
+site = "std/backends/compiled/src/seam/memory.rs::RangeContents::number"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-two-arrays-one-number".edit]]
+file = "std/backends/compiled/src/seam/memory.rs"
+fn = "number"
+replace = '''
+        self.next = next;
+'''
+with = '''
+'''

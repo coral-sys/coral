@@ -1,0 +1,13 @@
+# Control: the last part's list stands before the others in a chip's rows. Verus refuses what the
+# scores and the counts are.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-pieces-turned"]
+site = "std/lowerings/stablehlo/src/emit/lists.rs::lists_at_home"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-pieces-turned".edit]]
+file = "std/lowerings/stablehlo/src/emit/lists.rs"
+fn = "lists_at_home"
+replace = 'let lists = b.reshape(lists, &[own, parts, places + 1])?;'
+with = '''
+let lists = b.reshape(lists, &[own, parts, places + 1])?;
+    let last = b.slice(lists, 1, parts - 1, parts)?;
+    let rest = b.slice(lists, 1, 0, parts - 1)?;
+    let lists = b.concatenate(&[last, rest], 1)?;'''

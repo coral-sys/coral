@@ -4,7 +4,15 @@ site = "plan/dataflow/src/values_index.rs::find_writer"
 [[planted_features.expect."PF-coral-plan-dataflow.mut-fact-skips-unjudged".edit]]
 file = "plan/dataflow/src/values_index.rs"
 fn = "find_writer"
-replace = '''    if let Err((w, _)) = check_listed(d, q, ix.always.as_slice(), (lo, hi), rd, at, steps) {
+replace = '''    if let Err((w, _)) = check_listed(
+        d,
+        q,
+        (ix.always.as_slice(), false),
+        (lo, hi),
+        rd,
+        at,
+        steps,
+    ) {
         hi = w;
     }
 '''

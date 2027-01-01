@@ -24,14 +24,20 @@ use super::pieces::of_piece;
 use super::moved_pins::lemma_moved_index;
 #[cfg(verus_keep_ghost)]
 use super::pins::{
-    lemma_param_range, lemma_pin_blocks, lemma_pin_of_batch_token, members_form, pin_form,
+    lemma_batch_pin, lemma_before_form, lemma_param_range, lemma_pin_blocks,
+    lemma_pin_of_batch_token, stored::lemma_stored_counts, ends_at_token, pin_form, stored_form,
 };
 #[cfg(verus_keep_ghost)]
 use super::plan_takes::lemma_unit;
 #[cfg(verus_keep_ghost)]
-use super::windows::{first_token, pin_at, pins_held, batched_request_pinned, NamedUnit};
+use super::windows::{
+    batched_request_pinned, first_read, first_token, of_stored, pin_at, pins_held, stored_counts,
+    NamedUnit,
+};
 #[cfg(verus_keep_ghost)]
 use super::words::*;
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::closed_block_reads::stored_port;
 #[cfg(verus_keep_ghost)]
 use super::*;
 #[cfg(verus_keep_ghost)]
@@ -64,8 +70,9 @@ use coral_plan_dataflow::card_rows::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::{
-    key_ranges::range_key,
-    key_forms::{by_blocks, from_token_word, is_const, members_of},
+    key_ranges::{lemma_range_key, range_key},
+    before_record::port_cut,
+    key_forms::{batch_token_key, by_blocks, from_token_word, is_const, members_of},
     paged_read::{lemma_no_words, lemma_param_at, scaled_param, TableAt},
     read_points::{lemma_held_params, lemma_read_held, ReadForm},
 };
@@ -105,6 +112,10 @@ use coral_runtime_table_checks::staged_facts::record_check::stores_match;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
+
+mod asked_port;
+#[cfg(verus_keep_ghost)]
+use asked_port::lemma_asked_port;
 
 verus! {
 
@@ -474,22 +485,27 @@ proof fn lemma_port_held(
                 kd,
                 ks.0,
                 p,
-            );
+            ) && cut_over(kd, bd, p, there);
         assert(x.binding.item_index == bd.item_index.den() && x.binding.item_group
             == bd.item_group.den());
         lemma_asked_port(dx, (r, kn), s, bt, x, (u, p, ks, e, there), (w, i));
     }
+    if of_stored(x, p) && batch_token_key(x.binding.item_group, x.binding.item_index) {
+        lemma_stored_there(dx, r, kn, s, bt, x, at);
+    }
 }
 
-/// `lemma_port_held`, for the unit as it was asked and the tables that its port reads.
-proof fn lemma_asked_port(
+/// At the item of a batch token, a port with its request's positions from before the record has the
+/// counts that `stored_counts` says. Only a unit that has all batch tokens has such a port, so the
+/// tables are those of the port as it stands.
+proof fn lemma_stored_there(
     dx: DeploymentData,
-    (r, kn): (Run, (nat, int)),
+    r: Run,
+    kn: (nat, int),
     s: SentBlock,
     bt: Batch,
     x: NamedUnit,
-    (u, p, ks, e, there): (int, int, (ContractData, BindingData), int, CellTables),
-    (w, i): (int, int),
+    at: (int, int, int, int),
 )
     requires
         input_bounds_ok(dx),
@@ -499,66 +515,48 @@ proof fn lemma_asked_port(
         bt.wf(),
         0 <= r.invocations[kn.1].plan < dx.plans@.len(),
         args_ok(dx.den(), r.invocations[kn.1].plan, r.invocations[kn.1].args),
-        0 <= u < r.invocations[kn.1].units.len()
+        0 <= at.0 < r.invocations[kn.1].units.len()
             == dx.plans@[r.invocations[kn.1].plan as int].units@.len(),
-        0 < r.invocations[kn.1].units[u].events.len(),
-        x.memory == entry(r.invocations[kn.1].units[u]) && x.args == r.invocations[kn.1].args,
-        x.contract == contract_of(dx.den(), r.invocations[kn.1].plan, u),
-        x.binding == plan_unit(dx.den(), r.invocations[kn.1].plan, u).binding,
-        0 <= w < bt.requests@.len(),
-        0 <= i < bt.requests@[w].count,
-        range_key(x.binding.item_group, x.binding.item_index, 0),
-        0 <= first_token_index(bt.den(), w) + i - first_token(x.binding) < x.items(),
-        ({
-            let q = r.invocations[kn.1].plan as int;
-            let un = dx.plans@[q].units@[u];
-            let kd = dx.contracts@[un.contract.0 as int];
-            &&& un.contract.0 < dx.contracts@.len()
-            &&& 0 <= p < un.binding.inputs@.len() == kd.inputs@.len()
-            &&& x.contract.inputs[p] == kd.inputs@[p].den() && x.binding.inputs[p]
-                == un.binding.inputs@[p].den()
-            &&& x.binding.item_index == un.binding.item_index.den() && x.binding.item_group
-                == un.binding.item_group.den()
-            &&& own_pin(kd, un.binding, p)
-            &&& 0 <= e < s.table_places.cells@.len() && unit_said(dx, q, u, ks) && from_first_token(
-                ks.1,
-            ) && port_reads(
-                dx,
-                q,
-                s.table_places.requests_param,
-                ks.0,
-                ks.1,
-                p,
-                (s.table_places.cells@[e].at, there),
-            ) && tables_before(dx, q, s.table_places.cells@[e].at, there, u) && counts_own_alike(
-                kd,
-                ks.0,
-                p,
-            )
-        }),
+        0 < r.invocations[kn.1].units[at.0].events.len(),
+        x.memory == entry(r.invocations[kn.1].units[at.0]) && x.args == r.invocations[kn.1].args,
+        x.contract == contract_of(dx.den(), r.invocations[kn.1].plan, at.0),
+        x.binding == plan_unit(dx.den(), r.invocations[kn.1].plan, at.0).binding,
+        0 <= at.1 < x.contract.inputs.len(),
+        0 <= at.2 < bt.requests@.len(),
+        0 <= at.3 < bt.requests@[at.2].count,
+        of_stored(x, at.1) && batch_token_key(x.binding.item_group, x.binding.item_index),
     ensures
-        batched_request_pinned(x, bt.den(), p, w, i),
+        stored_counts(x, bt.den(), at.1, at.2, at.3),
 {
+    let (u, p, w, i) = at;
     let q = r.invocations[kn.1].plan as int;
+    lemma_bounds_unit(dx, q, u);
+    lemma_unit(dx, q, u);
     let bd = dx.plans@[q].units@[u].binding;
     let kd = dx.contracts@[dx.plans@[q].units@[u].contract.0 as int];
-    bt.lemma_batch();
-    let t = s.table_places.cells@[e].at;
-    let (c, item) = (first_token(x.binding), first_token_index(bt.den(), w) + i);
-    lemma_port_moved(dx, q, u, ks, p);
-    assert(p < ks.0.inputs@.len()) by {
-        reveal(port_moved);
+    reveal(ContractData::den);
+    assert(x.contract.inputs[p] == kd.inputs@[p].den());
+    assert(unit_words(dx, q, s.table_places, u)) by {
+        reveal(rows_read);
+        reveal(names_words);
     }
-    reveal(port_reads);
-    let (port, pin, index) = (
-        ks.0.inputs@[p].den(),
-        ks.1.inputs@[p].pin->Some_0.den(),
-        ks.1.inputs@[p].index.den(),
-    );
+    reveal(unit_words);
+    assert(x.binding.inputs[p] == bd.inputs@[p].den());
+    lemma_no_pin();
+    assert(bd.inputs@[p].pin is Some);
+    assert(port_words(dx, q, s.table_places, u, p));
+    lemma_range_key(x.binding.item_group, x.binding.item_index);
+    let (e, there) = lemma_port_unmoved(dx, q, s.table_places, u, p);
+    let pin = bd.inputs@[p].pin->Some_0.den();
+    let port = x.contract.inputs[p];
     lemma_pinned(pin);
     assert(port.pin == pinned(pin));
+    let index = x.binding.inputs[p].index;
+    assert(port.view == kd.inputs@[p].view.den() && port.members == kd.inputs@[p].members.den());
+    assert(port_cut(port.view) == stored_form(index, there));
     lemma_tables_there(dx, r, kn, s, bt, u, (e, there));
-    lemma_pin_range(dx, r, kn.1, s, bt, pin, t);
+    lemma_pin_range(dx, r, kn.1, s, bt, pin, s.table_places.cells@[e].at);
+    bt.lemma_batch();
     assert(bt.requests@.len() <= there.requests) by {
         reveal(cells_match);
     }
@@ -567,56 +565,34 @@ proof fn lemma_asked_port(
         reveal(BatchEntry::wf);
         assert(bt.requests@[w].wf());
     }
-    let n = bt.requests@[w].old + i + 1;
-    if by_blocks(index) {
-        let f = lemma_blocks_form(
-            dx,
-            q,
-            s.table_places.requests_param,
-            (ks.0, ks.1, p),
-            (t, there),
-        );
-        lemma_asked_blocks(dx, (r, kn), (s.made.pages[e], bt), x, (u, p, ks), (there, f), (w, i));
-        assert(!from_token_word(index));
-        lemma_port_back(x, (kd, bd), ks, p, c, (item, w, n));
-    } else if !group_form(port.members, index) {
-        lemma_pin_of_batch_token(
-            x.memory,
-            x.args,
-            (s.made.pages[e], bt),
-            there,
-            port,
-            index,
-            (w, i),
-        );
-        lemma_port_back(x, (kd, bd), ks, p, c, (item, w, n));
+    lemma_batch_pin(x.memory, x.args, (s.made.pages[e], bt), there, pin, (w, i));
+    lemma_stored_counts(x.memory, x.args, (s.made.pages[e], bt), there, index, (w, i));
+    let item = first_token_index(bt.den(), w) + i;
+    assert(linear_dims_below(pin.count, 0));
+    lemma_first_facts_held(dx, r, kn, x, u);
+    assert(first_read(x, p, item) == if from_token_word(index) {
+        word_value(x.memory, x.args, seq![item], index.words[0].1)
     } else {
-        lemma_group_back(x, (kd, bd), ks, p, c);
-    }
-    assert(pin_at(x, p, item - c, w, bt.den()[w].chain.len() - bt.den()[w].count + i + 1));
+        Some(0int)
+    });
+    reveal(stored_counts);
 }
 
-/// A port that the asked unit counts by a group is one of a group.
-proof fn lemma_group_back(
-    x: NamedUnit,
-    kb: (ContractData, BindingData),
-    ks: (ContractData, BindingData),
-    p: int,
-    c: int,
-)
+/// The integer facts of a unit's first launch hold when the unit starts: the record is finished.
+proof fn lemma_first_facts_held(dx: DeploymentData, r: Run, kn: (nat, int), x: NamedUnit, u: int)
     requires
-        port_moved(kb, ks, p, c),
-        x.contract.inputs[p] == kb.0.inputs@[p].den() && x.binding.inputs[p]
-            == kb.1.inputs@[p].den(),
-        group_form(ks.0.inputs@[p].members.den(), ks.1.inputs@[p].index.den()),
+        unfinished_physical(dx.den(), r, kn.0),
+        0 <= kn.1 <= kn.0,
+        0 <= u < r.invocations[kn.1].units.len(),
+        0 < r.invocations[kn.1].units[u].events.len(),
+        x.memory == entry(r.invocations[kn.1].units[u]) && x.args == r.invocations[kn.1].args,
+        x.contract == contract_of(dx.den(), r.invocations[kn.1].plan, u),
     ensures
-        of_group(x, p),
+        x.contract.events.len() > 0 && ints_hold(x.contract.events[0].int_pre, x.memory, x.args),
 {
-    reveal(port_moved);
-    let a = kb.1.inputs@[p].index.den();
-    if ks.1.inputs@[p].index.den() != a {
-        lemma_moved_index(x.memory, x.args, a, c, 0);
-    }
+    lemma_finished_invocations(dx.den(), r, kn.0);
+    assert(invocation_physical(dx.den(), r.invocations[kn.1]));
+    reveal(invocation_physical);
 }
 
 /// `lemma_port_blocks` for the unit as it was asked: as it stands, or as the step's.

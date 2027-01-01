@@ -214,7 +214,7 @@ proof fn lemma_doubling_ends(j: nat, y: real) -> (k: nat)
 }
 
 /// `2^(n + 1)` is twice `2^n`.
-proof fn lemma_pow2_real_next(n: int)
+pub proof fn lemma_pow2_real_next(n: int)
     ensures
         pow2_real(n) > 0real,
         pow2_real(n + 1) == 2real * pow2_real(n),
@@ -266,7 +266,7 @@ proof fn lemma_pow2_real_next(n: int)
 }
 
 /// `two_at(k)` is `2^(k - 33)`.
-proof fn lemma_two_at_is_power(k: nat)
+pub proof fn lemma_two_at_is_power(k: nat)
     ensures
         two_at(k) == pow2_real(k - 33),
     decreases k,

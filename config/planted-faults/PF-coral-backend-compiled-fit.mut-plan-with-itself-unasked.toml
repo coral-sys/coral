@@ -1,0 +1,8 @@
+# Control: A plan is not held against itself, as the next record may run it again.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-plan-with-itself-unasked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::check_plan_pairs"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-plan-with-itself-unasked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "check_plan_pairs"
+replace = 'let mut p: usize = q;'
+with = 'let mut p: usize = q + 1;'

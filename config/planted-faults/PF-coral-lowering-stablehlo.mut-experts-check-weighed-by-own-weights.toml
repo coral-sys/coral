@@ -1,0 +1,8 @@
+# Control: each chip may weigh the experts by weights of its own. Verus refuses weights_and_results.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-check-weighed-by-own-weights"]
+site = "std/lowerings/stablehlo/src/checked/routed/node.rs::weights_and_results"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-check-weighed-by-own-weights".edit]]
+file = "std/lowerings/stablehlo/src/checked/routed/node.rs"
+fn = "weights_and_results"
+replace = 'if !is_everywhere(x, j) {'
+with = 'if false {'

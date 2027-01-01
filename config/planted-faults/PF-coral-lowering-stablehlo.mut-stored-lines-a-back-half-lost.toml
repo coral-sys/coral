@@ -1,0 +1,8 @@
+# Control: A row of a back half always leaves its line to the front half, also where the step has no such row. Verus refuses places_put.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-lines-a-back-half-lost"]
+site = "std/lowerings/stablehlo/src/emit/row_lines.rs::places_put"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-lines-a-back-half-lost".edit]]
+file = "std/lowerings/stablehlo/src/emit/row_lines.rs"
+fn = "places_put"
+replace = 'h.is_back, h.has_other)?'
+with = 'h.is_back, h.is_back)?'

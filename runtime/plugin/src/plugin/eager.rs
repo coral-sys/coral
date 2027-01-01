@@ -213,6 +213,43 @@ pub struct EagerBackend<D> {
     device: D,
 }
 
+impl<D> EagerBackend<D> {
+    /// The device inside.
+    pub closed spec fn inner(&self) -> D {
+        self.device
+    }
+
+    /// The device inside, to read: a target asks it which programs it holds.
+    pub fn device(&self) -> (d: &D)
+        ensures
+            *d == self.inner(),
+    {
+        &self.device
+    }
+}
+
+impl<D: DeviceMemory + DeviceRecords + MarkUnusable> EagerBackend<D> {
+    /// Its view is that of the device inside, also of a backend that nobody says is well formed: so
+    /// what a view has of a handle as it was opened, such as its programs, is said of that device.
+    pub proof fn lemma_view(&self)
+        ensures
+            self.view() == self.inner().view(),
+    {
+    }
+
+    /// **What a well formed backend says of the device inside**: that one is well formed too, its
+    /// view is the backend's, and it captured nothing.
+    pub proof fn lemma_inner(&self)
+        requires
+            self.wf(),
+        ensures
+            self.inner().wf(),
+            self.inner().view() == self.view(),
+            self.view().captured == IMap::<nat, RecordedGraph>::empty(),
+    {
+    }
+}
+
 /// A captured graph. Nothing here makes one, and nobody else can.
 pub struct NoGraph {
     #[allow(dead_code, reason = "a private field, so that no other code makes one")]
@@ -602,6 +639,17 @@ pub trait OpensEager: Sized {
 pub struct EagerOpener<O> {
     /// The device's opener.
     pub opener: O,
+}
+
+impl<O: OpensEager> EagerOpener<O> {
+    /// A backend with the files of this opener has a device with the files of the device's opener.
+    pub proof fn lemma_files_in(&self, b: &EagerBackend<O::D>)
+        requires
+            self.files_in(b),
+        ensures
+            self.opener.files_in(&b.inner()),
+    {
+    }
 }
 
 impl<O: OpensEager> BackendOpener for EagerOpener<O> {

@@ -1,0 +1,8 @@
+# Control: the mean is taken over all rows of an item together. Verus refuses rms_scale.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rms-scale-over-all-rows"]
+site = "std/lowerings/stablehlo/src/emit/dense/rms_scale.rs::rms_scale"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rms-scale-over-all-rows".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/rms_scale.rs"
+fn = "rms_scale"
+replace = 'let made = rms_norm(b, NormInput::AsStored, words, rows, &with)?;'
+with = 'let made = rms_norm(b, NormInput::AsStored, &[1, words[0].wrapping_mul(words[1]), words[2], words[3], words[4]], rows, &with)?;'

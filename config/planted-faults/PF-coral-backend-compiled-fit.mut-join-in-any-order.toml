@@ -1,0 +1,8 @@
+# Control: Two whole ranks are exchanged, and the parts of a row stand in another order.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-in-any-order"]
+site = "std/backends/compiled-fit/src/chips.rs::is_joined"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-in-any-order".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_joined"
+replace = 'if own.on[k as usize] != (part == r as u64) {'
+with = 'if false && own.on[k as usize] != (part == r as u64) {'

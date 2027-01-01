@@ -1,0 +1,9 @@
+# Control: the bit of an entry stands one place lower in its word, and the first has none. Verus
+# refuses what the bits are.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-bits-one-place-off"]
+site = "std/lowerings/stablehlo/src/emit/chosen.rs::bit_of_each"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-bits-one-place-off".edit]]
+file = "std/lowerings/stablehlo/src/emit/chosen.rs"
+fn = "bit_of_each"
+replace = 'Number::Int(WORD as i64 - 1)'
+with = 'Number::Int(WORD as i64)'

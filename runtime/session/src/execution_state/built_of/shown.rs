@@ -39,6 +39,12 @@ use coral_runtime_execution::session::path::groups::lemma_state;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::request_table::first_lines;
 #[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::tokens_read::learned_was_read;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::{seen::word_at, session::every_word};
+#[cfg(verus_keep_ghost)]
+use coral_theorems::execution::run::read_back::lemma_word_feed;
+#[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::steps_took::{rows_right, steps_right};
 use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -347,6 +353,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
         requires
             self.holds() && !self.stopped && self.step_shown(x, token_ids)
                 && x.input_token@.codec is Int,
+            self.links().feed is None,
         ensures
             ({
                 let id = ValueId { step: StepId(x.number as nat), node: self.links().input_node };
@@ -364,7 +371,16 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
             (#[trigger] l.fact(t)) matches Some(f) && f.step == Some(s) && f.token_ids == Some(
                 token_ids,
             );
-        // No step of it was told a token since, so what the host knows of it is what it was given.
+        // No step takes a token on the device, so none was told one since: what the host knows of
+        // it is what it was given.
+        assert(!l.learned().contains(s)) by {
+            reveal(clauses::learned_right);
+            reveal(learned_was_read);
+            if l.learned().contains(s) {
+                let a = word_at(w.d, self.links(), every_word());
+                let _ = lemma_word_feed(w.r, a, w.r.emitted, s);
+            }
+        }
         self.handle.lemma_steps();
         l.lemma_last_row(t);
         l.lemma_lines();

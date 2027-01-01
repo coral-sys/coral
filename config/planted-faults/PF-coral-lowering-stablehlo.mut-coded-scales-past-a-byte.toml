@@ -1,0 +1,8 @@
+# Control: The scales are taken of a rounding whose least power may be one below those that a byte names. Verus refuses check_scales.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-scales-past-a-byte"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::check_scales"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-scales-past-a-byte".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "check_scales"
+replace = 'words[3] > 57'
+with = 'words[3] > 58'

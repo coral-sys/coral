@@ -1,0 +1,8 @@
+# A node that reads one input twice let through: the law would be false of it, since the core finds both inputs at the first. Refused at the check of the reads.
+[planted_features.expect."PF-coral-rewrite-dense.mut-row-reads-one-input-twice"]
+site = "std/rewrites/dense/src/row_of_rows.rs::check_reads"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-row-reads-one-input-twice".edit]]
+file = "std/rewrites/dense/src/row_of_rows.rs"
+fn = "check_reads"
+replace = 'return Err(RowRefusal::ReadTwice);'
+with = '{}'

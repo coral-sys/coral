@@ -4,7 +4,7 @@
 
 use coral_plan_kernel_declarations::kernel_of;
 use coral_backend_gpu_init::card::KernelCard;
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, KernelDeclarations};
+use coral_plan_ir::plugin::kernels::{DeclaredKernel, KernelDeclarations, PartAsked};
 use vstd::prelude::*;
 
 verus! {
@@ -55,6 +55,20 @@ impl KernelDeclarations for Mi210Kernels {
     #[verifier::external_body]
     fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKernel> {
         kernel_of(coral_kernel_mi210::declared::declared(name, row, args)?)
+    }
+
+    /// No answer.
+    // verus-lint: allow(bytes): a digest is bytes
+    closed spec fn program_answered(
+        parts: Seq<PartAsked>,
+        inner: Seq<bool>,
+        digest: Seq<u8>,
+    ) -> bool {
+        false
+    }
+
+    fn program(_parts: &[PartAsked], _inner: &[bool]) -> Option<Vec<u8>> {
+        None
     }
 }
 

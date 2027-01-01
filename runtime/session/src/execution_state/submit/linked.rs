@@ -1555,6 +1555,77 @@ proof fn lemma_rows_rise(xs: Seq<BatchedRequestNumbers>, n0: int, i: int, j: int
     assert(xs[j - 1].steps.count >= 1);
 }
 
+/// Each batched request of the record gives what its batch entry gives.
+#[verifier::opaque]
+spec fn entries_give(b: Batch, parts: Seq<InvocationPart>, ends: Seq<BatchedRequestEnds>) -> bool {
+    forall|k: int|
+        0 <= k < parts.len() && (#[trigger] parts[k]).batch_index < b.requests@.len()
+            ==> b.requests@[parts[k].batch_index as int].gives == ends[k].gives
+}
+
+/// A batch entry that no batched request of the record has gives nothing.
+#[verifier::opaque]
+spec fn others_give_none(b: Batch, parts: Seq<InvocationPart>) -> bool {
+    forall|x: int|
+        0 <= x < b.requests@.len() && (forall|k: int|
+            0 <= k < parts.len() ==> (#[trigger] parts[k]).batch_index != x) ==> (
+        #[trigger] b.requests@[x]).gives.count == 0
+}
+
+/// `lemma_emitting`, with its two conditions on the entries by name: open together, each would give
+/// the other new entries to speak of.
+proof fn lemma_emitting_by_name(
+    b: Batch,
+    parts: Seq<InvocationPart>,
+    ends: Seq<BatchedRequestEnds>,
+    s: int,
+    i: int,
+)
+    requires
+        0 <= s <= b.requests@.len(),
+        0 <= i <= parts.len(),
+        table_order(parts),
+        forall|k: int| 0 <= k < i ==> (#[trigger] parts[k]).batch_index < s,
+        forall|k: int| i <= k < parts.len() ==> (#[trigger] parts[k]).batch_index >= s,
+        entries_give(b, parts, ends),
+        others_give_none(b, parts),
+    ensures
+        output_count_before(b, s) == outputs_given_below(ends, i),
+    decreases s,
+{
+    if s > 0 {
+        b.requests@[s - 1].lemma_gives();
+        if i > 0 && parts[i - 1].batch_index == s - 1 {
+            assert forall|k: int| 0 <= k < i - 1 implies (#[trigger] parts[k]).batch_index < s
+                - 1 by {
+                assert(parts[k].batch_index < parts[i - 1].batch_index);
+            }
+            lemma_emitting_by_name(b, parts, ends, s - 1, i - 1);
+            assert(b.requests@[s - 1].gives == ends[i - 1].gives) by {
+                reveal(entries_give);
+            }
+        } else {
+            assert forall|k: int| 0 <= k < i implies (#[trigger] parts[k]).batch_index < s - 1 by {
+                if k < i - 1 {
+                    assert(parts[k].batch_index < parts[i - 1].batch_index);
+                }
+            }
+            lemma_emitting_by_name(b, parts, ends, s - 1, i);
+            assert(b.requests@[s - 1].gives.count == 0) by {
+                assert forall|k: int| 0 <= k < parts.len() implies (#[trigger] parts[k]).batch_index
+                    != s - 1 by {
+                    if k < i {
+                        assert(parts[k].batch_index < s - 1);
+                    }
+                }
+                reveal(others_give_none);
+            }
+        }
+    } else if i > 0 {
+        assert(parts[0].batch_index < s);
+    }
+}
+
 /// The batch entries below `s` give as many outputs as the first `i` batched requests of the
 /// record, when those are the ones whose batch index is below `s`.
 proof fn lemma_emitting(
@@ -1580,29 +1651,14 @@ proof fn lemma_emitting(
             #[trigger] b.requests@[x]).gives.count == 0,
     ensures
         output_count_before(b, s) == outputs_given_below(ends, i),
-    decreases s,
 {
-    if s > 0 {
-        if i > 0 && parts[i - 1].batch_index == s - 1 {
-            assert forall|k: int| 0 <= k < i - 1 implies (#[trigger] parts[k]).batch_index < s
-                - 1 by {
-                assert(parts[k].batch_index < parts[i - 1].batch_index);
-            }
-            lemma_emitting(b, parts, ends, s - 1, i - 1);
-            b.requests@[s - 1].lemma_gives();
-        } else {
-            assert forall|k: int| 0 <= k < i implies (#[trigger] parts[k]).batch_index < s - 1 by {
-                if k < i - 1 {
-                    assert(parts[k].batch_index < parts[i - 1].batch_index);
-                }
-            }
-            lemma_emitting(b, parts, ends, s - 1, i);
-            assert(b.requests@[s - 1].gives.count == 0);
-            b.requests@[s - 1].lemma_gives();
-        }
-    } else if i > 0 {
-        assert(parts[0].batch_index < s);
+    assert(entries_give(b, parts, ends)) by {
+        reveal(entries_give);
     }
+    assert(others_give_none(b, parts)) by {
+        reveal(others_give_none);
+    }
+    lemma_emitting_by_name(b, parts, ends, s, i);
 }
 
 /// `lemma_kind_places` of a batch.

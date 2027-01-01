@@ -6,7 +6,7 @@ use super::memory_on::{floating, stored, On};
 use super::ranges::{both, joined, without, Span};
 use super::reading::{part_reading, points_of};
 use super::seen::{self, Blind, Numbered};
-use super::unit::{at_its_edge, facts_given, read_by, At, Unit};
+use super::unit::{at_its_edge, facts_given, read_by, At, Unit, EXTENDED};
 use super::words::{
     beside, common, cuts, equal, left, none_below_0, weighty, Laid, Line, Range, Table, Tables,
     LAID,
@@ -318,6 +318,12 @@ impl<'x, 'a, 'f> WithTables<'x, 'a, 'f> {
         };
         let mut body: Vec<Operator<'_>> = vec![];
         for n in &c.body {
+            if n.args
+                .iter()
+                .any(|a| matches!(a, OperandData::Extended { .. }))
+            {
+                return Err(EXTENDED.into());
+            }
             let r =
                 at.d.policy
                     .ops

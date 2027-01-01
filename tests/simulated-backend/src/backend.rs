@@ -801,6 +801,7 @@ impl CpuBackend {
             host: self.host@,
             sid: self.sid@,
             deployment: self.deployment@,
+            programs: Seq::empty(),
             log: self.log.entries(),
             captured: self.caps.graphs(),
             graph_comms: self.gcomms@,

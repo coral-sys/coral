@@ -1,0 +1,9 @@
+# Control: the place behind a list's last entry counts as an entry too. Verus refuses which places
+# have an entry.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-reads-the-count"]
+site = "std/lowerings/stablehlo/src/emit/lists.rs::lists_at_home"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-reads-the-count".edit]]
+file = "std/lowerings/stablehlo/src/emit/lists.rs"
+fn = "lists_at_home"
+replace = 'b.compare(Order::Lt, place, many)?'
+with = 'b.compare(Order::Le, place, many)?'

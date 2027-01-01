@@ -1,0 +1,12 @@
+# Control: an operand goes on with values of another length than its port has.
+[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-other-length"]
+site = "tests/witness/one-layer/src/ports.rs::find_not_going_on"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-other-length".edit]]
+file = "tests/witness/one-layer/src/ports.rs"
+fn = "find_not_going_on"
+replace = '''
+                if seen[p].len != xs[*body as usize].len {
+                    return Some(b);
+                }
+'''
+with = ''

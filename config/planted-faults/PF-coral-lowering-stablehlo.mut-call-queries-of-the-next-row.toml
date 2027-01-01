@@ -1,0 +1,10 @@
+# Control: A row is said to ask with the next row's query. Verus refuses lemma_call_stands.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-queries-of-the-next-row"]
+site = "std/lowerings/stablehlo/src/proofs/attended.rs::lemma_call_stands"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-call-queries-of-the-next-row".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attended.rs"
+fn = "asks_rows"
+replace = '''c.chip,
+            t,'''
+with = '''c.chip,
+            t + 1,'''

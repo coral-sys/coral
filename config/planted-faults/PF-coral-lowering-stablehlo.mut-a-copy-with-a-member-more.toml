@@ -1,0 +1,8 @@
+# Control: an output that copies a port may have one member more than the port has, for which the contract has no number. Verus refuses lemma_point_copied.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-copy-with-a-member-more"]
+site = "std/lowerings/stablehlo/src/proofs/copies.rs::lemma_point_copied"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-copy-with-a-member-more".edit]]
+file = "std/lowerings/stablehlo/src/proofs/copies.rs"
+fn = "has_its_members"
+replace = '==> 0 <= pt[1] < member_count('
+with = '==> 0 <= pt[1] <= member_count('

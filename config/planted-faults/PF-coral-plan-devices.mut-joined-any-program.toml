@@ -1,0 +1,12 @@
+# Control: a merged unit may run another program than the one that the target names for its parts. check_join must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-any-program"]
+site = "plan/devices/src/declared.rs::check_join"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-any-program".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_join"
+replace = '''
+    if !same(digest.as_slice(), k.events[0].launches[0].digest.as_slice()) {
+'''
+with = '''
+    if false {
+'''

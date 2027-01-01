@@ -5,11 +5,14 @@
 //!   `item_isolation_accepts`, and accepted by the run's own measure.
 //! - [`control_goes_on_from_another_request`]: an item that goes on from another request's is
 //!   refused by the binding, and by what is claimed of a call that ran.
+//! - [`control_counts_back_over_another_request`]: the same of an item whose extended operand
+//!   counts back over an item of another request.
 //! - [`control_looks_up_the_next_item`]: the premise is false of a kernel that takes the next
 //!   item's whole number; if each item's needs held every input of the call, it would be true of
 //!   it.
 //! - [`control_takes_a_stale_item`]: the premise is false of a kernel that takes for its own what
 //!   an earlier call left in an item past the last one.
+//! - [`reads_before_stored`]: a kernel that reads a pool before it stores the step's rows there.
 //! - [`control_gives_everything`]: if the pinned code were said to give everything, the premise
 //!   would hold and say nothing.
 //! - [`witness_a_plan_that_does_not_run_it`]: a right kernel in a plan that never runs it, where
@@ -28,7 +31,9 @@ use crate::execution::kernel_contract::miss::{
     two_items_ran, item_byte_view,
 };
 #[cfg(verus_keep_ghost)]
-use crate::execution::kernel_contract::piece::{comes_after, lemma_ancestor_is_before};
+use crate::execution::kernel_contract::piece::{
+    comes_after, lemma_ancestor_is_before, lemma_window_is_past,
+};
 #[cfg(verus_keep_ghost)]
 use crate::execution::run::emissions_explained::window::lemma_ancestor_depth;
 #[cfg(verus_keep_ghost)]
@@ -39,14 +44,20 @@ use coral_spec::serving::any_relation::{
 use coral_spec::execution::plan_verifier::{
     args_ok, bases_aligned, contract_of, plan_unit, writes_apart,
 };
+#[cfg(verus_keep_ghost)]
+use coral_spec::optimization::preservation::exact_in_rel;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::session::word_place;
 use coral_spec::execution::kernel_contract::{Binding, ContractId, KernelContract, Port, UnitEvent};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::port_scalar;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::{
-    AtomicEvent, BodyNode, Operand, at_ije, binding_ok, carry_eval, carry_members_exact, elem_at,
-    elem_point, entry, exit, has_point, item_count, item_inputs, item_step, member_count,
-    member_len, member_tensor, members_exact, out, port, port_tensors,
+    AtomicEvent, BodyNode, Operand, at_ije, view_index_words, views_index_words, binding_ok,
+    carry_eval, carry_members_exact, elem_at, extended_follows, extended_item,
+    extended_members_exact, operand_follows, operand_words, elem_point, entry, exit, has_point,
+    item_count, item_inputs, item_reads, item_step, member_count, member_len, member_tensor,
+    members_exact, out, port, port_tensors,
 };
 use coral_spec::model::eval::{CodecEnv, Tensor, EvaluationContext};
 #[cfg(verus_keep_ghost)]
@@ -54,12 +65,12 @@ use coral_spec::model::eval::Scalar;
 #[cfg(verus_keep_ghost)]
 use coral_spec::optimization::rewrite::Pick;
 #[cfg(verus_keep_ghost)]
-use coral_spec::model::graph::{ancestor, depth, window_steps};
+use coral_spec::model::graph::{ancestor, depth, window_steps, window_top};
 use coral_spec::model::graph::OpId;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::{
     BufferId, Cell, affine_reads, agree_on, byte_range, cell_bytes, cells_bytes, cells_reads,
-    eval_linear, guards_reads, lemma_no_pin, point_ok, view_scalar,
+    eval_linear, guards_reads, lemma_no_pin, no_pin, pin_reads, point_ok, view_scalar,
 };
 use coral_spec::execution::memory::{Addr, Args, Mem, Names, Point, View};
 #[cfg(verus_keep_ghost)]
@@ -73,19 +84,21 @@ use coral_spec::serving::request::Served;
 use coral_spec::execution::item_isolation::{LaunchDigests, Gives, CallItem};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::item_isolation::{
-    all_ports, launch_digests_of, computed_independently, first_item_of_chain, gave_at, gives_some,
-    item_continues_previous, in_item_chain, item_vals, item_index_words_all, kernel_items_isolated,
+    all_ports, launch_digests_of, computed_independently, gave_at, gives_some, in_item_chain,
+    item_takes_from, item_vals, item_index_words_all, kernel_items_isolated,
     kernel_results_allowed, launch_reads, kernel_may_compute, needs, invocation_addresses_apart,
     others_cells, own_cells, own_index_words, contract_at, past_the_items, pinned_gives,
     placing_cells, placing_of, plan_runs, port_cells, item_isolation_accepts, item_index_words,
     contract_items_isolated, run_can_call, same_for_item, stale_cells, stale_place, stays,
-    result_independent_at,
+    result_independent_at, table_words, under_a_value_gone_on_from, unnamed_reads,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::calls_ran::{call_ran, entry_int_pre_holds, inputs_named};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::{contracts_declared, evaluation_context_of};
 use vstd::prelude::*;
+
+mod reads_before_stored;
 
 verus! {
 
@@ -216,6 +229,7 @@ proof fn control_gives_everything(
             pinned_gives(code)(c, args, m, i, vals),
         claimed_by_any(t) && release_claim(t) && run_of(t, w),
         execution_assumptions(t, w.r) && kernel_assumption(t, w.r) && !uses_served_relation(t, op),
+        word_place(t.opened).feeds.len() > 0 ==> exact_in_rel(t.opened.sem.policy),
     ensures
         kernel_items_isolated(t) && kernel_results_allowed(t, w),
         item_isolation_accepts(t, w)(op, ins, x) == run_accepts(t, w)(op, ins, x),
@@ -260,6 +274,7 @@ proof fn control_goes_on_from_another_request(
     ensures
         !binding_ok(w, k, b, ev.args, names, entry(ev)),
 {
+    reveal(in_item_chain);
     if binding_ok(w, k, b, ev.args, names, entry(ev)) {
         lemma_goes_on_in_own_past(w, k, b, ev, names, i, j);
     }
@@ -327,6 +342,122 @@ proof fn control_ran_on_from_another_request(
         lemma_ancestor_depth(world.step_graph, s, win.edge, n);
         assert(ancestor(world.step_graph, s, win.edge, n) == Some(ws[0]));
         lemma_ancestor_is_before(world.step_graph, s, win.edge, n);
+        assert(false);
+    }
+}
+
+/// Control: **an extended operand that counts back over an item of another request, refused by the
+/// binding.** Operand `x.1` of body node `x.0` of item `at.0` takes the value of item `at.1`, whose
+/// step is none that the step of `at.0` comes after. No word on a kernel is asked.
+proof fn control_counts_back_over_another_request(
+    w: EvaluationContext,
+    k: KernelContract,
+    b: Binding,
+    ev: UnitEvent,
+    names: Names,
+    at: (int, int),
+    x: (int, int),
+)
+    requires
+        0 <= at.0 < item_count(entry(ev), ev.args, k),
+        counts_back_over(k, ev, at.0, at.1, x),
+        item_step(entry(ev), ev.args, names, b, at.0) is Some,
+        !(item_step(entry(ev), ev.args, names, b, at.1) matches Some(s) && comes_after(
+            w.step_graph,
+            item_step(entry(ev), ev.args, names, b, at.0)->Some_0,
+            s,
+        )),
+    ensures
+        !binding_ok(w, k, b, ev.args, names, entry(ev)),
+{
+    reveal(in_item_chain);
+    let (i, h) = at;
+    assert(item_takes_from(k, ev.args, entry(ev), i, h)) by {
+        reveal(item_takes_from);
+        assert(k.body[x.0].args[x.1] is Extended);
+    }
+    assert(in_item_chain(k, ev.args, entry(ev), h, h));
+    assert(in_item_chain(k, ev.args, entry(ev), i, h));
+    control_goes_on_from_another_request(w, k, b, ev, names, i, h);
+}
+
+/// Operand `x.1` of body node `x.0` is an extended one, and among its members at item `i` is the
+/// value of item `h` before it.
+spec fn counts_back_over(k: KernelContract, ev: UnitEvent, i: int, h: int, x: (int, int)) -> bool {
+    let (m, args) = (entry(ev), ev.args);
+    &&& 0 <= x.0 < k.body.len() && 0 <= x.1 < k.body[x.0].args.len() && 0 <= h < i
+    &&& k.body[x.0].args[x.1] matches Operand::Extended { init, count, own, .. } && carry_eval(
+        m,
+        args,
+        k,
+        init,
+        count,
+        i,
+    ) matches Some(n) && carry_eval(m, args, k, init, own.last, i) matches Some(last) && exists|
+        j: int,
+    |
+        member_count(m, args, k.inputs[init as int], i) <= j < n && h == #[trigger] extended_item(
+            last,
+            own.every,
+            n,
+            j,
+        )
+}
+
+/// Control: **the same of a call of a run.** What is claimed of a call that ran is false of it, so
+/// no trace with such a call has the claim. That the operand follows its edge of the graph
+/// (`operand_follows`) is a part of the binding that hangs on no run: with it the edge leaves out
+/// no step of its range.
+proof fn control_ran_back_over_another_request(
+    t: SessionTrace,
+    w: Served,
+    k: int,
+    u: int,
+    i: int,
+    h: int,
+    x: (int, int),
+)
+    requires
+        ({
+            let (d, r) = (t.opened.d, read_run(t, w).r);
+            let (st, ev) = (r.invocations[k], r.invocations[k].units[u]);
+            let (c, b) = (contract_of(d, st.plan, u), plan_unit(d, st.plan, u).binding);
+            let world = evaluation_context_of(t.opened.sem, d, r);
+            &&& 0 <= i < item_count(entry(ev), ev.args, c) && counts_back_over(c, ev, i, h, x)
+            &&& operand_follows(world.operator_graph, c, b, x.0, x.1)
+            &&& item_step(entry(ev), ev.args, st.names, b, i) matches Some(s) && !(item_step(
+                entry(ev),
+                ev.args,
+                st.names,
+                b,
+                h,
+            ) matches Some(o) && comes_after(r.step_graph, s, o))
+        }),
+    ensures
+        !call_ran(t.opened.sem, t.opened.d, read_run(t, w).r, k, u),
+{
+    reveal(operand_follows);
+    let (sem, d, r) = (t.opened.sem, t.opened.d, read_run(t, w).r);
+    if call_ran(sem, d, r, k, u) {
+        let (st, ev) = (r.invocations[k], r.invocations[k].units[u]);
+        let (c, b) = (contract_of(d, st.plan, u), plan_unit(d, st.plan, u).binding);
+        let world = evaluation_context_of(sem, d, r);
+        reveal(call_ran);
+        reveal(inputs_named);
+        assert(members_exact(world, c, b, ev.args, st.names, entry(ev), i, x.0, x.1));
+        reveal(extended_members_exact);
+        reveal(extended_follows);
+        let (init, own) = (c.body[x.0].args[x.1]->Extended_init, c.body[x.0].args[x.1]->own);
+        let s = item_step(entry(ev), ev.args, st.names, b, i)->Some_0;
+        let win = world.operator_graph.nodes[b.body_nodes[x.0]].inputs[x.1].window;
+        let ws = window_steps(world.step_graph, s, win);
+        let n = ws.len() as int;
+        let last = carry_eval(entry(ev), ev.args, c, init, own.last, i)->Some_0;
+        let j = choose|j: int|
+            member_count(entry(ev), ev.args, c.inputs[init as int], i) <= j < n && h
+                == #[trigger] extended_item(last, own.every, n, j);
+        assert(item_step(entry(ev), ev.args, st.names, b, h) == Some(ws[j]));
+        lemma_window_is_past(world.step_graph, s, win, j);
         assert(false);
     }
 }
@@ -437,6 +568,7 @@ proof fn lemma_two_terms(m: Mem, n: int, j: int, o: nat)
     let (c, args) = (two_item_call(n, o), two_args());
     reveal(item_index_words_all);
     reveal(item_index_words);
+    reveal(operand_words);
     lemma_no_pin();
     lemma_two_item_terms(m, args, Seq::empty());
     lemma_two_item_terms(m, args, seq![j]);
@@ -605,13 +737,16 @@ proof fn lemma_two_cells_there(m: Mem, n: int, ps: ISet<int>, j: int, o: nat)
     assert(point_ok(m, two_args(), c.inputs[0].view, pt));
 }
 
-/// Item `j` goes on from none.
-proof fn lemma_two_first(m: Mem, n: int, j: int, o: nat)
+/// Item `j` takes a value from no other, so its chain is itself.
+proof fn lemma_two_alone(m: Mem, n: int, j: int, o: nat)
     ensures
-        first_item_of_chain(two_item_call(n, o), two_args(), m, j) == j,
+        forall|h: int| #[trigger]
+            in_item_chain(two_item_call(n, o), two_args(), m, j, h) == (h == j),
 {
-    assert(!item_continues_previous(two_item_call(n, o), two_args(), m, j)) by {
-        reveal(item_continues_previous);
+    reveal(in_item_chain);
+    let c = two_item_call(n, o);
+    assert forall|h: int| !#[trigger] item_takes_from(c, two_args(), m, j, h) by {
+        reveal(item_takes_from);
     }
 }
 
@@ -624,8 +759,9 @@ proof fn lemma_two_own(m: Mem, n: int, i: int, o: nat)
         !own_cells(two_item_call(n, o), two_args(), m, i).contains(item_byte_addr(1 - i)),
         !own_index_words(two_item_call(n, o), two_args(), m, i).contains(item_byte_addr(1 - i)),
 {
+    reveal(in_item_chain);
     let c = two_item_call(n, o);
-    lemma_two_first(m, n, i, o);
+    lemma_two_alone(m, n, i, o);
     lemma_two_terms(m, n, i, o);
     lemma_two_cells_there(m, n, all_ports(c), i, o);
     if port_cells(c, two_args(), m, all_ports(c), i).contains(item_byte_addr(1 - i)) {
@@ -674,8 +810,9 @@ proof fn lemma_two_other(m: Mem, i: int, o: nat)
             item_byte_addr(1 - i),
         ),
 {
+    reveal(in_item_chain);
     let (c, args, none) = (two_item_call(2, o), two_args(), nothing_places());
-    lemma_two_first(m, 2, i, o);
+    lemma_two_alone(m, 2, i, o);
     lemma_two_terms(m, 2, i, o);
     lemma_two_cells_there(m, 2, all_ports(c).difference(none), 1 - i, o);
     assert(!in_item_chain(c, args, m, i, 1 - i));
@@ -1051,7 +1188,7 @@ proof fn lemma_two_dead(m: Mem, o: nat)
         !needs(two_item_call(1, o), two_args(), m, nothing_places(), 1).contains(item_byte_addr(1)),
 {
     let (c, args) = (two_item_call(1, o), two_args());
-    lemma_two_first(m, 1, 1, o);
+    lemma_two_alone(m, 1, 1, o);
     lemma_two_terms(m, 1, 1, o);
     lemma_two_placing(m, 1, 1, o);
     lemma_two_stale(m, o);

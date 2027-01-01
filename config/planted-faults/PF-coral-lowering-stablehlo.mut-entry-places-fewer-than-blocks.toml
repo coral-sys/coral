@@ -1,0 +1,8 @@
+# Control: the pool is not asked to have a place for each block of its pages. Verus refuses lemma_listed_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-places-fewer-than-blocks"]
+site = "std/lowerings/stablehlo/src/checked/entry_stores.rs::lemma_listed_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-places-fewer-than-blocks".edit]]
+file = "std/lowerings/stablehlo/src/checked/entry_stores.rs"
+fn = "found"
+replace = '&& of.k.places == pages * page'
+with = ''

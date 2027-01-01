@@ -1,0 +1,8 @@
+# Control: the array of a port of bytes may have elements of another type, whose numbers are not the bytes. Verus refuses check_bounded.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounded-of-other-elements"]
+site = "std/lowerings/stablehlo/src/checked/ports/bounded.rs::check_bounded"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-bounded-of-other-elements".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/bounded.rs"
+fn = "check_bounded"
+replace = 'if !same_element(at.element, Element::U8) {'
+with = 'if false {'

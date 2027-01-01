@@ -29,6 +29,7 @@ fn rests(k: &ContractData, bi: usize) -> BTreeSet<u64> {
         OperandData::Input(p) => BTreeSet::from([*p]),
         OperandData::Body(b) => rests(k, *b as usize),
         OperandData::Carry { .. } => BTreeSet::new(),
+        OperandData::Extended { init, .. } => BTreeSet::from([*init]),
     };
     k.body[bi].args.iter().flat_map(of).collect()
 }
@@ -61,8 +62,10 @@ fn a_port_of_the_mixing_that_a_result_does_not_rest_on_names_a_weight() {
                 .filter(|p| all.iter().any(|on| !on.contains(&copied(*p))))
             {
                 let at = &u.binding.inputs[p as usize].node;
-                let node = nodes.expansions[at.base.0 as usize].subs[at.sub as usize]
-                    .as_ref()
+                let node = nodes.expansions[at.base.0 as usize]
+                    .subs
+                    .get(at.sub)
+                    .and_then(Option::as_ref)
                     .expect("a node of the graph");
                 let kind = match d.reference_graph.kinds[node.op as usize] {
                     OpKindData::Weight => "a weight",

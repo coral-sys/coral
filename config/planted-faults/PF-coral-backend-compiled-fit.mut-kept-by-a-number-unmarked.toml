@@ -1,0 +1,8 @@
+# Control: A table whose numbers a fact is about is not marked as kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-number-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_guarded"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-number-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_guarded"
+replace = 'mark_words(v, marks);'
+with = ''

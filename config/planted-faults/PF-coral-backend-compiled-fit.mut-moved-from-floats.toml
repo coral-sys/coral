@@ -1,0 +1,8 @@
+# Control: An operator that only moves numbers takes floats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-from-floats"]
+site = "std/backends/compiled-fit/src/copies.rs::check_moved_whole"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-from-floats".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "check_moved_whole"
+replace = 'if !check_operand_whole(d, w, l, c, &moved, &args[k]) {'
+with = 'if false && !check_operand_whole(d, w, l, c, &moved, &args[k]) {'

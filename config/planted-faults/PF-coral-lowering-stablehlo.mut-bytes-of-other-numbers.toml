@@ -1,0 +1,8 @@
+# Control: Bytes that a packing made of other numbers than the node's are taken for the node's. Verus refuses packing_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-bytes-of-other-numbers"]
+site = "std/lowerings/stablehlo/src/checked/bytes_brought.rs::packing_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-bytes-of-other-numbers".edit]]
+file = "std/lowerings/stablehlo/src/checked/bytes_brought.rs"
+fn = "packing_of"
+replace = 'c.scale_bytes.0 == part.0 && c.scales.0 == node.0'
+with = 'c.scale_bytes.0 == part.0'

@@ -10,6 +10,7 @@ that are known. `cargo run -p external-session-run` prints both.
 | a model: one table, whose rows say the next token, and a sampler | `run/src/model.rs` | the plan is checked against its graph |
 | three kernels in Rust, and what each is declared to do | `run/src/kernels.rs` | each contract of the plan is held against the declaration, which is believed |
 | a device: a memory, and calls that run at once | `run/src/device.rs` | `EagerBackend` makes a whole backend of it; its records are believed |
+| a device that runs compiled programs, in place of that one | `run-compiled/src/lib.rs` | Coral's `CompiledDevice` over a driver whose programs are Rust functions; the plans are the same, and a launch has pointers alone |
 | picks: operators, formats, step rule, kinds of state | `src/lib.rs` (`Library`) | the plan is checked with them |
 
 Coral gives the plan builder, the start with all its checks, the session, the policy by which no request reuses what another one computed (`NoReuse`), the host's own kernels and the scheduler.

@@ -14,6 +14,13 @@ pub(super) fn stage_line(target: &str, began: Instant, what: &str) -> String {
     )
 }
 
+/// What the load takes of the host's memory at once, on a card whose driver says what it holds.
+pub(super) fn at_once_line(target: &str, bytes: u64) -> String {
+    format!(
+        "{target}: of that memory the load takes at most {bytes} bytes at once, the checkpoint's files and the server itself among them"
+    )
+}
+
 /// **Why the session did not start on `gpus`**, for the server to print. A lack of memory is said
 /// in words, with the GPU's number as the user gave it and what to do. `first`: the row of the
 /// first GPU in the plans' device table. `host_cache_sizes`: the size of the host cache.

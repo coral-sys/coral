@@ -36,11 +36,13 @@
     "mut-* features are planted Verus negative controls: build them only with `cargo verus`"
 );
 
+pub mod before_record;
 pub mod bind_graph;
 pub mod bindings;
 pub mod card_facts;
 pub mod carry_forms;
 pub mod coordinates_serve;
+pub mod counted_rows;
 pub mod counts;
 pub mod find_points;
 pub mod found_coordinates;
@@ -51,11 +53,16 @@ pub mod kept_points;
 pub mod key_forms;
 pub mod key_plans;
 pub mod key_ranges;
+mod key_reads;
+mod key_uses;
 pub mod mirror;
 pub mod model_match;
 pub mod more_facts;
+mod more_facts_binding;
 pub mod one_output;
+pub mod operands_within;
 pub mod own_pages;
+pub mod own_terms;
 pub mod owned_cells;
 pub mod request_tokens;
 pub mod packed_out;
@@ -66,6 +73,7 @@ pub mod paged_read;
 pub mod point_terms;
 pub mod points_rule;
 pub mod port_points;
+mod port_readers;
 pub mod pin_loads;
 pub mod read_at_token;
 pub mod read_check;

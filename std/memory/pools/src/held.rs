@@ -652,7 +652,7 @@ mod tests {
     /// nor after the others came back.
     #[test]
     fn a_page_that_is_set_aside_is_never_given() {
-        let mut pool = PagePool::with_reserved_pages(4, 1);
+        let mut pool = PagePool::with_reserved_pages(4, 1, 1);
         assert_eq!((pool.size(), pool.count_free_pages()), (4, 3));
         for _ in 0..2 {
             let mut a = vec![];
@@ -662,5 +662,40 @@ mod tests {
             release_all_pages(&mut pool, &mut a, Ghost::assume_new(), Ghost::assume_new());
         }
         assert_eq!(pool.count_free_pages(), 3);
+    }
+
+    /// The pages that a pool of `pages` gives until it has none, in their order.
+    fn given(pages: u32, reserved_pages: u32, parts: u32) -> Vec<u32> {
+        let mut pool = PagePool::with_reserved_pages(pages, reserved_pages, parts);
+        let mut a = vec![];
+        while take_page_for(&mut pool, &mut a, Ghost::assume_new(), Ghost::assume_new()) {}
+        a
+    }
+
+    /// A pool in eight parts gives a page of each part, then the next of each. One part gives the
+    /// order that a pool without parts has, and so does a number that does not divide the pages.
+    #[test]
+    fn pages_are_dealt_from_each_part_in_turn() {
+        let dealt = given(24, 0, 8);
+        let parts: Vec<Vec<u32>> = dealt
+            .chunks(8)
+            .map(|round| round.iter().map(|p| p / 3).collect())
+            .collect();
+        assert_eq!(parts, vec![(0..8).rev().collect::<Vec<u32>>(); 3]);
+        assert_eq!(dealt[..8], [23, 20, 17, 14, 11, 8, 5, 2]);
+        let plain: Vec<u32> = (0..24).rev().collect();
+        for parts in [0, 1, 5, 7, 25] {
+            assert_eq!(given(24, 0, parts), plain, "{parts} parts");
+        }
+    }
+
+    /// In any number of parts each page is given once, and one that is set aside is not.
+    #[test]
+    fn each_page_is_given_once_in_any_number_of_parts() {
+        for (reserved_pages, parts) in [(0, 2), (0, 8), (0, 64), (1, 8), (1, 1), (9, 8), (64, 8)] {
+            let mut a = given(64, reserved_pages, parts);
+            a.sort_unstable();
+            assert_eq!(a, (reserved_pages..64).collect::<Vec<u32>>());
+        }
     }
 }

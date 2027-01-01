@@ -1,0 +1,8 @@
+# Control: Nothing says any more that the live pages are no more than the pool has. Verus refuses lemma_table_asked.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-more-pages-than-the-pool"]
+site = "std/lowerings/stablehlo/src/proofs/stored.rs::lemma_table_asked"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-more-pages-than-the-pool".edit]]
+file = "std/lowerings/stablehlo/src/proofs/stored.rs"
+fn = "live_fits"
+replace = '0 <= p <= at.t.shape[0]'
+with = '0 <= p'

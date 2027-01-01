@@ -1,0 +1,8 @@
+# Control: Nobody asks a program for the floats that it copies.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-copies-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_program"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-copies-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_program"
+replace = 'check_copies(w, l, c)?;'
+with = ''

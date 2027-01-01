@@ -4,5 +4,5 @@ site = "core/theorems/src/serving/client_output_values.rs::lemma_release_client_
 [[planted_features.expect."PF-coral-theorems.mut-output-explained-by-faults-alone".edit]]
 file = "core/theorems/src/serving/client_output_values.rs"
 fn = "lemma_release_client_output_values_ok"
-replace = 'run_taint(t.opened.sem, t.opened.d, read_run(t, w).r),'
-with = 'coral_spec::execution::run::run_faults(t.opened.sem.codecs, t.opened.d, read_run(t, w).r),'
+replace = 'run_taint(t.opened.sem, t.opened.d, seen_read(t, w).r),'
+with = 'coral_spec::execution::run::run_faults(t.opened.sem.codecs, t.opened.d, seen_read(t, w).r),'

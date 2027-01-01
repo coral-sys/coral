@@ -1,0 +1,8 @@
+# Control: The check of a text takes it that each clamp has one reader, whatever the look at them said. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-check-skips-the-readers"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-check-skips-the-readers".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'against.push(TextRefusal::Readers(why));'
+with = 'let _ = why;'

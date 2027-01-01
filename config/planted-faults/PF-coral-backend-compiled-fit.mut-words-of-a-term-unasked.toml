@@ -1,0 +1,8 @@
+# Control: The words of a number that is read from a table are left out.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-term-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_term"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-a-term-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_term"
+replace = 'if !check_word(f, at, own, &a.words[j].1, x, steps) {'
+with = 'if false && !check_word(f, at, own, &a.words[j].1, x, steps) {'

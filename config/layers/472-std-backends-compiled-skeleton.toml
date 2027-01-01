@@ -1,0 +1,24 @@
+# std/backends/compiled-skeleton (coral-backend-compiled-skeleton): the session over a device that runs compiled programs. Proofs alone; tests/witness/tpu-root alone uses it, for the served root.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/compiled-skeleton"
+dir = "std/backends/compiled-skeleton"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "plan/analysis",
+  "plan/devices",
+  "plan/ir",
+  "plan/verifier",
+  "runtime/execution",
+  "runtime/plugin",
+  "runtime/runner",
+  "runtime/session",
+  "runtime/submission",
+  "runtime/table-checks",
+  "std/backends/compiled-model",
+  "std/backends/compiled-records",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -1,0 +1,10 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. kernels/latent/ calls them.
+
+[[file]]
+path = "kernel.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/tpu-inference"
+commit = "8c924ec10350d8503b83e3016ff22b49b22dc8f5"
+upstream_path = "tpu_inference/kernels/mla/v1/kernel.py"
+license = "Apache-2.0"
+sha256 = "46183002385db276b885553877d35342229cdf2cd832cbde625782057f53d2cc"

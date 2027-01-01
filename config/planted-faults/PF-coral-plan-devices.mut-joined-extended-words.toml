@@ -1,0 +1,8 @@
+# Control: The list of the buffers by whose words a node goes leaves out those of the count of an operand behind a port. put_node must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-extended-words"]
+site = "plan/devices/src/declared/buffer_lists.rs::put_node"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-extended-words".edit]]
+file = "plan/devices/src/declared/buffer_lists.rs"
+fn = "put_node"
+replace = 'put_words(count, to);'
+with = ''

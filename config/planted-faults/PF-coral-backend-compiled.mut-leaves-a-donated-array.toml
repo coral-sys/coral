@@ -1,0 +1,12 @@
+# Control: A step leaves an array in its value that the program takes for good.
+[planted_features.expect."PF-coral-backend-compiled.mut-leaves-a-donated-array"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::take_donated"
+[[planted_features.expect."PF-coral-backend-compiled.mut-leaves-a-donated-array".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "take_donated"
+replace = '''
+                if self.donates(request.program, at) {
+'''
+with = '''
+                if at > 0 && self.donates(request.program, at) {
+'''

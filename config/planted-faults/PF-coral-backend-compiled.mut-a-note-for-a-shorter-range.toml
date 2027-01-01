@@ -1,0 +1,12 @@
+# Control: What was noted of a number is taken for a range that is only a part of its array.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-note-for-a-shorter-range"]
+site = "std/backends/compiled/src/seam/memory/launch/sources.rs::RangeContents::by_note"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-note-for-a-shorter-range".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/sources.rs"
+fn = "by_note"
+replace = '''
+        if own.at != span.at || own.len != span.len {
+'''
+with = '''
+        if own.at != span.at {
+'''

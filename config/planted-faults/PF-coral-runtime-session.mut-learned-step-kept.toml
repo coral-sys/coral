@@ -1,0 +1,8 @@
+# Control: the step that waited first is dropped without being let go once the next one has learned.
+[planted_features.expect."PF-coral-runtime-session.mut-learned-step-kept"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/learned.rs::has_learned"
+[[planted_features.expect."PF-coral-runtime-session.mut-learned-step-kept".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/learned.rs"
+fn = "has_learned"
+replace = 'if first.own {'
+with = 'if false {'

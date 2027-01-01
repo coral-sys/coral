@@ -1,0 +1,8 @@
+# Control: An array that a program gave counts as noted when it was only taken.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-given-counts-as-taken"]
+site = "std/backends/compiled-fit/src/one_array.rs::is_same_note"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-given-counts-as-taken".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "is_same_note"
+replace = '&& a.given == b.given '
+with = ''

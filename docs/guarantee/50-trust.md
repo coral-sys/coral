@@ -112,6 +112,14 @@ claim is conditional on them, and the instance lists them (1.1).
 
 K is assumed, not proved, and nothing asks for a test of it. A deployment that relies on fewer U hypotheses is stronger; none on a GPU is without one.
 
+**What a target on a TPU relies on beside what every target does** stands in five files. The largest part is in [`xla-program-contract`](../../trust/assumptions/xla-program-contract.md): what the texts of its programs are believed to do. That a program of several kernels does what its parts do is in `kernel-declarations`; that no result rests on other requests' tokens, which the programs of `tpu-v6e` are handed beside their own, is in `kernel-contracts`; what hands the files and the chips on is in `std/devices/tpu-vendor`. The rest is in the rows of `std/drivers/pjrt`, each marked as promised by the library's interface, measured, or not shown. What nobody promises is of Hypothesis U, these six among it. "Measured" means on v5e chips. On v6e less was asked: for 1 only a chain of programs, each taking the array of the one before; for 2 only what the library says as a program is loaded; for 6 sums and exchanges by themselves, and not behind the sums of a served program.
+1. A program waits for those that make its arrays, and for those that still use what it takes for good: measured.
+2. Row `c` of a program's arrays is replica `c` of the mesh: measured in both orders, and the driver asks the library for it as it loads a program.
+3. An array that the host sent has the library's default order of bytes on the chip, the one that the build tool holds every program to: not shown; its bits come back unchanged: measured for four formats.
+4. After a failed copy no call that takes the array ends well: not shown. (An error of the call itself ends the use of the chips, so nothing after it is believed.)
+5. Whole numbers that a program does not write keep their bits when an array comes back in place: measured.
+6. After a sum or an exchange between the chips all of them have the same bits (`xla-equal-copies`): measured, at some sizes. For some models more is believed there, of values that each chip computes for itself: not shown.
+
 **What every target on a GPU relies on: the card reads what the host has just stored.** Each step's input words reach the
 card by a copy from the host's pinned, mapped memory, and the copy has to read the words that the host stored there
 before the call. We found no sentence of AMD or NVIDIA that promises it (trust assumption `std/drivers/ffi`,

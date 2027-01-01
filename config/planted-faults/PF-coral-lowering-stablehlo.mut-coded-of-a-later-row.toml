@@ -1,0 +1,8 @@
+# Control: The row that is rounded may be the node's own, of which nothing is known yet. Verus refuses check_source.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-of-a-later-row"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::check_source"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-of-a-later-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "check_source"
+replace = '*k >= j'
+with = '*k > j'

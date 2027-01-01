@@ -1,0 +1,8 @@
+# Control: a port of 64-bit numbers by any format is taken as low words, as if its row said the bounds of 256 experts. Verus refuses bounds_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-any-format"]
+site = "std/lowerings/stablehlo/src/checked/ports/words.rs::bounds_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-port-any-format".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/words.rs"
+fn = "bounds_of"
+replace = 'word_bounds(&asked.codecs[view.codec as usize])'
+with = 'Some((0u64, 255u64))'

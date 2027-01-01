@@ -1,0 +1,8 @@
+# Control: The meaning of the promise asks chip 0 alone, so a false one on another chip leaves the store known. Verus refuses lemma_false_promise.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-promise-broken-on-another-chip"]
+site = "std/lowerings/stablehlo/src/proofs/cases/store_once.rs::lemma_false_promise"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-promise-broken-on-another-chip".edit]]
+file = "std/lowerings/stablehlo/src/meaning/ops.rs"
+fn = "all_differ_on_every_chip"
+replace = 'forall|c: int| 0 <= c < chips ==> #[trigger] all_differ(at, c)'
+with = 'chips > 0 ==> all_differ(at, 0)'

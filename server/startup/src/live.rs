@@ -2,6 +2,7 @@
 //! loop, and the frontend of the pinned checkpoint. Every number here is a proposal: a wrong one
 //! costs a refusal at the start or some time, never a wrong token.
 use crate::drafts::Drafting;
+use crate::settings::is_greedy;
 use crate::PolicyOf;
 use coral_server_scheduling_policy::{CopyPacing, Knobs, Window};
 use crate::uses::table_writers;
@@ -11,24 +12,27 @@ use coral_plan_schema::planned::{PagedStore, PlanUses};
 use coral_plan_schema::token_step::{PromptForm, TokenModel};
 use coral_server_worker::{
     live_for, standard_engine, RequestQueue, CachedPromptTokens, Executor, Listen, NoLoop,
-    OwnTextOnly, RequestReports, Scheduler, RecordLog, BatchExecutor, BatchScheduler, ServedEngine,
-    StopReason, Stopped, TextDraftsPerStep, AuxInputPlans,
+    GreedyRequests, GreedyTwins, RequestNotes, RequestReports, Scheduler, RecordLog, BatchExecutor,
+    BatchScheduler, ServedEngine, StopReason, Stopped, TextDraftsPerStep, AuxInputPlans,
 };
 use crate::web::{openai_frontend, DecodeRule, HttpFrontend, PicturesOf, ReadFile, MOST_REQUESTS};
 use coral_server_worker::wire::{ModelInfo, PlanLimits, StatesKept, StepSchemaWire};
 use coral_server_command::{HashOf, NotServed, OpenedServer, Say};
 use std::time::Instant;
 
-/// The pages that a request takes at once when it needs more.
-const PAGES_AT_ONCE: u32 = 8;
 /// The requests that may be in the server, those that wait for a request slot among them: as many
 /// as may have a connection. How many of these there are is bounded by their memory too
 /// ([`Batching::max_held`]).
 pub(crate) const REQUESTS: usize = MOST_REQUESTS;
 /// The most outputs that a client may leave unread.
 const UNREAD: u64 = 64;
-/// Who `GET /v1/models` says owns the model.
-const OWNER: &str = "coral";
+/// Who `GET /v1/models` says owns the model. A build for tests says there too that nothing of it is
+/// verified, so that words and times taken from it are not read as a served target's.
+const OWNER: &str = if coral_server_command::FLAG.is_some() {
+    "coral, UNVERIFIED TEST BUILD: nothing served is verified"
+} else {
+    "coral"
+};
 /// The bytes of one entry of the block table.
 const ENTRY: u64 = 4;
 /// With this set to 1 in the environment, in any build, each request and each batch is a line on
@@ -165,6 +169,7 @@ pub(crate) fn store_config(
     Ok(StoreConfigWire {
         units: s.units,
         reserved_pages: s.reserved_pages,
+        parts: s.parts,
         cells_per_unit: s.cells,
         table,
         steps_read: s.back,
@@ -353,6 +358,8 @@ fn ended(why: String, reason: &StopReason, how: fn(String) -> NotServed) -> NotS
 pub struct Batching {
     /// The batches that each plan takes; `None` for a plan that runs no step of a request.
     pub sizes: Vec<Option<PlanLimits>>,
+    /// Each plan that has a greedy twin, and that twin.
+    pub greedy_twins: Vec<(u32, u32)>,
     /// The most steps that a batch adds to a request: `width` of the plans, or 1 where nobody tries
     /// a draft token, whatever the plans have room for.
     pub width: u64,
@@ -447,6 +454,7 @@ where
             log,
             cached,
             own_text,
+            greedy,
         } = reports;
         let knobs = knobs(session, &how)?;
         let scheduler = BatchScheduler::new(
@@ -505,6 +513,13 @@ where
                 None => scheduler,
             },
         };
+        let scheduler = match greedy {
+            Some(GreedyRequests { notes, .. }) => scheduler.with_greedy_twins(GreedyTwins {
+                plans: how.greedy_twins,
+                requests: notes,
+            })?,
+            None => scheduler,
+        };
         let start = Instant::now();
         let scheduler = scheduler.paced_by(move || start.elapsed(), how.initial_copy_pacing);
         let scheduler = scheduler
@@ -545,7 +560,11 @@ where
     let reports = RequestReports {
         log: record_log().then(|| RecordLog::to(sha256, std::io::stderr())),
         cached: how.prompt_tokens_details.then(CachedPromptTokens::default),
-        own_text: how.drafts_from_all_answers.then(OwnTextOnly::default),
+        own_text: how.drafts_from_all_answers.then(RequestNotes::default),
+        greedy: (!how.greedy_twins.is_empty()).then(|| GreedyRequests {
+            is: is_greedy,
+            notes: RequestNotes::default(),
+        }),
     };
     if let (Some(log), Some(version)) = (&reports.log, &untested_driver) {
         log.untested_driver(version);
@@ -587,10 +606,14 @@ fn knobs<S: Executor>(session: &S, how: &Batching) -> Result<Knobs, String> {
     Ok(Knobs {
         chunk: number("steps of a batch", chunk)?,
         page,
-        // Where a piece of a prompt may end: at a page's end, or after any token.
-        grain: number("tokens between the places where a prompt may be cut", grain)?,
+        // Where a piece of a prompt may end: at a page's end, or after any token, or where the
+        // target's policy says.
+        grain: match cuts_prompts_at(how.policy, how.prompt, how.keeps_states) {
+            Some(tokens) => tokens,
+            None => number("tokens between the places where a prompt may be cut", grain)?,
+        },
         steps_per_batch: number("steps of a request in a batch", how.width)?,
-        pages_at_once: PAGES_AT_ONCE,
+        pages_at_once: pages_at_once(how.policy),
         // The host feeds each continuing step, but that behind a batch in flight: there the GPU has
         // the token.
         token_from_host: true,
@@ -606,6 +629,27 @@ fn knobs<S: Executor>(session: &S, how: &Batching) -> Result<Knobs, String> {
         pages: number("pages", how.pages)?,
         window: Window::of(&stores, page)?,
     })
+}
+
+/// The pages that a request takes at once, by the target's policy. At least one: with none it would
+/// wait for ever.
+pub fn pages_at_once(policy: PolicyOf) -> u32 {
+    policy().pages_at_once().max(1)
+}
+
+/// Behind a multiple of how many tokens a prompt may be cut, where the target's policy says it.
+/// `None`: it names no number, or the model has recurrent states, which are kept where a page ends,
+/// or takes a prompt token by token.
+pub(crate) fn cuts_prompts_at(
+    policy: PolicyOf,
+    prompt: PromptForm,
+    keeps_states: bool,
+) -> Option<u32> {
+    let pages_alone = !keeps_states && matches!(prompt, PromptForm::Pieces);
+    policy()
+        .cuts_prompts_at()
+        .filter(|_| pages_alone)
+        .map(|tokens| tokens.get())
 }
 
 fn number(what: &str, n: u64) -> Result<u32, String> {

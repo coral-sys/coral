@@ -1,0 +1,13 @@
+# Control: The same, and what is said of the calls tells it too: that a pair is a row's key and value has to refuse it. Verus refuses lemma_pair.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-value-for-key-and-told"]
+site = "std/lowerings/stablehlo/src/proofs/store.rs::lemma_pair"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-value-for-key-and-told".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'side_by_side(b, keys, values, rows, z)?'
+with = 'side_by_side(b, values, keys, rows, z)?'
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-value-for-key-and-told".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "paired_rows"
+replace = 'seq![means::reshape(a.keys, one), means::reshape(a.values, one)]'
+with = 'seq![means::reshape(a.values, one), means::reshape(a.keys, one)]'

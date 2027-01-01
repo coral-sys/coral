@@ -1,0 +1,12 @@
+# Control: the rows that an operand over blocks takes may stand otherwise far apart (expected refusal: check_by_blocks_own).
+[planted_features.expect."PF-coral-plan-units.mut-blocks-own-rows-any-distance"]
+site = "plan/units/src/counted_rows.rs::check_by_blocks_own"
+[[planted_features.expect."PF-coral-plan-units.mut-blocks-own-rows-any-distance".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "check_by_blocks_own"
+replace = '''
+own.every != c.block as u64 ||
+'''
+with = '''
+
+'''

@@ -1,0 +1,12 @@
+# Control: The log is retired while something of the device may still run.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-retires-while-it-runs"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::retire_all"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-retires-while-it-runs".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::retire_all"
+replace = '''
+            at_rest(old(self).calls()),
+'''
+with = '''
+
+'''

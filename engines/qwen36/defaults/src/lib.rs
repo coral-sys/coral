@@ -29,7 +29,8 @@ const _: () =
 /// many fit depends on the weights, so each server gives its own number.
 pub const fn on_one_h100(max_pages: u64) -> WorldConfig {
     WorldConfig {
-        gpus: 1,
+        devices: 1,
+        ranks: 1,
         max_pages: Some(max_pages),
         // vLLM's attention for heads of 256 numbers, which runs here, reads pages of 64 rows.
         page_rows: HEADS_16_2.PAGE as u64,

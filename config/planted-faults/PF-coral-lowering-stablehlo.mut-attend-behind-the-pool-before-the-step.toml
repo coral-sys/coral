@@ -1,0 +1,8 @@
+# Control: The kernel is handed the pool as it was before the step, without its own rows. Verus refuses lemma_kept_is_left.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-the-pool-before-the-step"]
+site = "std/lowerings/stablehlo/src/proofs/attention.rs::lemma_kept_is_left"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attend-behind-the-pool-before-the-step".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "reads"
+replace = '(left(w).at)'
+with = '((self.from.pool)(w).at)'

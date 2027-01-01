@@ -1,0 +1,9 @@
+# Control: a row that has taken its first entry is given the second one. Verus refuses what the
+# places have.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-first-entry-skipped"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::lines_of_places"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-first-entry-skipped".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "lines_of_places"
+replace = 'with(b, BinaryOperation::Maximum, at, 0)?'
+with = 'with(b, BinaryOperation::Maximum, at, 1)?'

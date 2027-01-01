@@ -2,6 +2,7 @@
 //! how much of each column the plan's last record used, so nothing is written anew when a step of
 //! another plan runs in between.
 use super::block::{check_kind_allowed, write_block, write_late, BlockColumn, Used, ColumnContent};
+use super::step_words::StepWord;
 #[cfg(verus_keep_ghost)]
 use super::{
     block::{columns, column_ends_at, column_end, ends_are, room_in, says, used_by, kind_allowed},
@@ -232,6 +233,11 @@ impl BlockColumns {
                     return None;
                 }
             }
+            if let ColumnContent::Entries(_, n) = tables[i].what {
+                if n > tables[i].at.n {
+                    return None;
+                }
+            }
             if let ColumnContent::Beside(x) = tables[i].what {
                 if x.n as usize > tables[i].at.n {
                     return None;
@@ -254,7 +260,7 @@ impl BlockColumns {
 fn empty_word(w: ColumnContent) -> (v: i64)
     ensures
         column_end(w, (0, 0, 0)).1 == v && (w is List || w is Whole || w is Cut || w is Beside
-            || column_end(w, (0, 0, 0)).0 == 0),
+            || w is Entries || column_end(w, (0, 0, 0)).0 == 0),
 {
     proof {
         if let ColumnContent::Unit(_, x) = w {
@@ -263,6 +269,11 @@ fn empty_word(w: ColumnContent) -> (v: i64)
     }
     match w {
         ColumnContent::Slots(_, _) => -1,
+        ColumnContent::ByStep(
+            StepWord::Nth(_)
+            | StepWord::Seat(_, _, _)
+            | StepWord::Front(_, _),
+        ) => -1,
         ColumnContent::Word(v) => v,
         _ => 0,
     }
@@ -278,6 +289,7 @@ pub open spec fn empty_fits(t: BlockColumn) -> bool {
         ColumnContent::List(x, _) => x.n <= t.at.n,
         ColumnContent::Whole(_, n) => n <= t.at.n,
         ColumnContent::Cut(_, n) => n <= t.at.n,
+        ColumnContent::Entries(_, n) => n <= t.at.n,
         ColumnContent::Beside(x) => x.n <= t.at.n,
         _ => true,
     }

@@ -1,0 +1,12 @@
+# Control: A step is refused, and the arrays that were given for good do not come back.
+[planted_features.expect."PF-coral-backend-pjrt.mut-keeps-the-arrays-of-a-refused-step"]
+site = "std/backends/pjrt/src/objects/driver.rs::TpuDriver::execute"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-keeps-the-arrays-of-a-refused-step".edit]]
+file = "std/backends/pjrt/src/objects/driver.rs"
+fn = "execute"
+replace = '''
+return Err(ExecuteError::Refused { why: gone(), donated: given_back(inputs) });
+'''
+with = '''
+return Err(ExecuteError::Refused { why: gone(), donated: Vec::new() });
+'''

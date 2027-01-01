@@ -1,0 +1,8 @@
+# Control: The contract leaves out bytes between two runs of a new result.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-hole-between-rows"]
+site = "std/backends/compiled-fit/src/cover.rs::check_all_written"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-hole-between-rows".edit]]
+file = "std/backends/compiled-fit/src/cover.rs"
+fn = "check_all_written"
+replace = 'if runs[k].from <= end && end < runs[k].to {'
+with = 'if end < runs[k].to {'

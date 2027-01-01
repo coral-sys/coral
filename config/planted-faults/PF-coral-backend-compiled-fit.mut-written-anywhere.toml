@@ -1,0 +1,8 @@
+# Control: Any write counts as one into the buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-written-anywhere"]
+site = "std/backends/compiled-fit/src/taken.rs::is_written_into"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-written-anywhere".edit]]
+file = "std/backends/compiled-fit/src/taken.rs"
+fn = "is_written_into"
+replace = 'if units[u].buffer.0 == b {'
+with = 'if true {'

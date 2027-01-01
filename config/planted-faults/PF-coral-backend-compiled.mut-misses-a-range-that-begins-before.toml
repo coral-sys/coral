@@ -1,0 +1,14 @@
+# Control: Two ranges that share bytes are said to be apart when the second begins first.
+[planted_features.expect."PF-coral-backend-compiled.mut-misses-a-range-that-begins-before"]
+site = "std/backends/compiled/src/seam/memory.rs::Span::meets"
+[[planted_features.expect."PF-coral-backend-compiled.mut-misses-a-range-that-begins-before".edit]]
+file = "std/backends/compiled/src/seam/memory.rs"
+fn = "meets"
+replace = '''
+self.at < other.at + other.len && other.at < self.at + self.len
+    }
+'''
+with = '''
+self.at <= other.at && other.at < self.at + self.len
+    }
+'''

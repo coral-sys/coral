@@ -1,0 +1,8 @@
+# Control: The chips of one device are of two kinds.
+[planted_features.expect."PF-coral-backend-pjrt.mut-chips-kind-mixed"]
+site = "std/backends/pjrt/src/objects/kinds.rs::chips_taken"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-chips-kind-mixed".edit]]
+file = "std/backends/pjrt/src/objects/kinds.rs"
+fn = "chips_taken"
+replace = 'if own != kind {'
+with = 'if false && own != kind {'

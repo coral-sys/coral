@@ -182,13 +182,19 @@ impl ByCount for Option<PinData> {
 
 impl ByCount for OperandData {
     open(crate) spec fn by(&self, n: u64) -> bool {
-        *self matches OperandData::Carry { cont, .. } && cont.by(n)
+        match self {
+            OperandData::Carry { cont, .. } => cont.by(n),
+            OperandData::Extended { init: _, body: _, count, own } => count.by(n) || own.last.by(n),
+            OperandData::Input(_) | OperandData::Body(_) => false,
+        }
     }
 
     fn is_by(&self, n: u64) -> bool {
         match self {
             OperandData::Carry { cont, .. } => cont.is_by(n),
-            _ => false,
+            OperandData::Extended { init: _, body: _, count, own } => count.is_by(n)
+                || own.last.is_by(n),
+            OperandData::Input(_) | OperandData::Body(_) => false,
         }
     }
 }

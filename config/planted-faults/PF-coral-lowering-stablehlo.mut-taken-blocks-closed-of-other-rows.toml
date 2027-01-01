@@ -1,0 +1,9 @@
+# Control: the search whose closed blocks are read may be of a step of other rows. Verus refuses that the
+# value has a number for each row of the attention.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-closed-of-other-rows"]
+site = "std/lowerings/stablehlo/src/checked/attend_taken.rs::find_closed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-closed-of-other-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_taken.rs"
+fn = "find_closed"
+replace = 'if n.rows == rows {'
+with = 'if true {'

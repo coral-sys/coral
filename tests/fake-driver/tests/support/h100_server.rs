@@ -245,7 +245,7 @@ impl SchedulingPolicy for AtMost {
             MOST_BESIDE_ANSWERS.get()
         )]
     }
-    fn most_beside_answers(&self) -> Option<u32> {
+    fn most_beside_answers(&self, _: usize) -> Option<u32> {
         MOST_BESIDE_ANSWERS.get().copied()
     }
 }
@@ -326,6 +326,7 @@ fn device(ordinal: i32, kernels: &[KernelFile], matrix: &[PinnedFile]) -> Result
 fn open(
     mut config: OpenConfig,
     session: SessionConfig,
+    _: Option<u64>,
     on_opened: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     let made = MADE.get().ok_or(NoSession::Stopped)?;
@@ -410,6 +411,7 @@ fn open(
 fn not_on_the_list(
     _: OpenConfig,
     _: SessionConfig,
+    _: Option<u64>,
     _: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     Err(NoSession::Stopped)

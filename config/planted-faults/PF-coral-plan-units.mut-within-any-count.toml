@@ -1,0 +1,8 @@
+# Control: an operand may count more tokens than its request has up to the reader (expected refusal: check_by_rows).
+[planted_features.expect."PF-coral-plan-units.mut-within-any-count"]
+site = "plan/units/src/operands_within.rs::check_by_rows"
+[[planted_features.expect."PF-coral-plan-units.mut-within-any-count".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_by_rows"
+replace = 'check_up_to_token(count, &p.members) && '
+with = ''

@@ -1,0 +1,8 @@
+# Control: each item of a block stores its row, and not the last one alone. Verus refuses the lemma that says what the guards of a store are worth.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-every-item-ends-a-block"]
+site = "plan/devices/src/declared/goes_on_blocks.rs::Step::lemma_slot_guards"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-every-item-ends-a-block".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "stores_where"
+replace = '''Some(b) => seq![slot_at(slots), slot_over(slots, 1, b.every)],'''
+with = '''Some(b) => seq![slot_at(slots), slot_over(slots, b.every, b.every)],'''

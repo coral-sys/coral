@@ -12,7 +12,7 @@
 [[layer]]
 name = "std/kernels"
 dir = "std/kernels"
-exclude_dirs = ["std/kernels/contract-forms", "std/kernels/contract-parts", "std/kernels/h100", "std/kernels/h100-attention", "std/kernels/h100-builds", "std/kernels/h100-entries", "std/kernels/h100-experts", "std/kernels/h100-experts-fp8", "std/kernels/h100-products", "std/kernels/h100-recurrent", "std/kernels/h100-rows", "std/kernels/h100-declarations", "std/kernels/manifest", "std/kernels/mi210", "std/kernels/mi210-declarations"]
+exclude_dirs = ["std/kernels/contract-forms", "std/kernels/contract-parts", "std/kernels/h100", "std/kernels/h100-attention", "std/kernels/h100-builds", "std/kernels/h100-entries", "std/kernels/h100-experts", "std/kernels/h100-experts-fp8", "std/kernels/h100-products", "std/kernels/h100-recurrent", "std/kernels/h100-rows", "std/kernels/h100-declarations", "std/kernels/manifest", "std/kernels/mi210", "std/kernels/mi210-declarations", "std/kernels/tpu", "std/kernels/tpu-declarations"]
 allow_empty = true
 report_unused = false
 may_depend_on = [

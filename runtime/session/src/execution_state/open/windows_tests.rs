@@ -110,6 +110,7 @@ fn store(units: u32, table: usize) -> StoreShape {
     StoreShape {
         units,
         reserved_pages: 0,
+        parts: 1,
         rows: 2,
         width: units as usize / 2,
         cells: 16,

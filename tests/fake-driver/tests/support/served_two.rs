@@ -105,6 +105,7 @@ pub fn config(queue: u64, request_slots: u16) -> SessionConfig {
         stores: vec![StoreConfigWire {
             units: 6,
             reserved_pages: 0,
+            parts: 1,
             cells_per_unit: 16,
             table: Some(TableConfigWire {
                 requests: TABLE_ROWS as u64,

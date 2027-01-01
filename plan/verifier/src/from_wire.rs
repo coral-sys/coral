@@ -23,8 +23,8 @@ use coral_plan_schema::binary::BinaryUse;
 use coral_plan_schema::data::*;
 use coral_plan_schema::declared::{DeclaredBuffer, DeclaredParam, DeclaredWire};
 use coral_plan_schema::ids::*;
-use coral_plan_schema::origin::{OriginPlaceWire, DeclarationOriginWire};
-use coral_plan_devices::contract_bytes::placed::{OriginData, RolePlace};
+use coral_plan_schema::origin::{DeclarationOriginWire, JoinOriginWire, OriginPlaceWire, UnitPartWire};
+use coral_plan_devices::contract_bytes::placed::{JoinOrigin, OriginData, RolePlace, UnitPart};
 use vstd::prelude::*;
 use coral_spec::model::value::WordKindData;
 
@@ -75,6 +75,14 @@ pub struct ExUseWire(UseWire);
 /// The fields of `DeclarationOriginWire`, for Verus.
 #[verifier::external_type_specification]
 pub struct ExOriginWire(DeclarationOriginWire);
+
+/// The fields of `JoinOriginWire`, for Verus.
+#[verifier::external_type_specification]
+pub struct ExJoinOriginWire(JoinOriginWire);
+
+/// The fields of `UnitPartWire`, for Verus.
+#[verifier::external_type_specification]
+pub struct ExUnitPartWire(UnitPartWire);
 
 /// The fields of `OriginPlaceWire`, for Verus.
 #[verifier::external_type_specification]
@@ -139,6 +147,10 @@ pub struct ExLaunchWire(LaunchWire);
 /// The fields of `EventWire`, for Verus.
 #[verifier::external_type_specification]
 pub struct ExEventWire(EventWire);
+
+/// The fields of `OwnItemsWire`, for Verus.
+#[verifier::external_type_specification]
+pub struct ExOwnItemsWire(OwnItemsWire);
 
 /// The cases of `OperandWire`, for Verus.
 #[verifier::external_type_specification]
@@ -569,6 +581,14 @@ pub open spec fn same_event(w: EventWire, m: EventData) -> bool {
     &&& same_list(int_post@, m_int_post@, |a: AssertWire, b: AssertData| same_assert(a, b))
 }
 
+/// The same items of an extended operand.
+#[verifier::opaque]
+pub open spec fn same_own_items(w: OwnItemsWire, m: OwnItemsData) -> bool {
+    let OwnItemsWire { last, every } = w;
+    let OwnItemsData { last: m_last, every: m_every } = m;
+    same_affine(last, m_last) && every == m_every
+}
+
 /// The same operand.
 #[verifier::opaque]
 pub open spec fn same_operand(w: OperandWire, m: OperandData) -> bool {
@@ -580,6 +600,15 @@ pub open spec fn same_operand(w: OperandWire, m: OperandData) -> bool {
             body: m_body,
             cont: m_cont,
         } && init == m_init && body == m_body && same_affine(cont, m_cont),
+        OperandWire::Extended { init, body, count, own } => m matches OperandData::Extended {
+            init: m_init,
+            body: m_body,
+            count: m_count,
+            own: m_own,
+        } && init == m_init && body == m_body && same_affine(count, m_count) && same_own_items(
+            own,
+            m_own,
+        ),
     }
 }
 
@@ -1292,6 +1321,15 @@ pub(crate) fn event_of(w: EventWire) -> (m: EventData)
     }
 }
 
+fn own_items_of(w: OwnItemsWire) -> (m: OwnItemsData)
+    ensures
+        same_own_items(w, m),
+{
+    reveal(same_own_items);
+    let OwnItemsWire { last, every } = w;
+    OwnItemsData { last: affine_of(last), every }
+}
+
 fn operand_of(w: OperandWire) -> (m: OperandData)
     ensures
         same_operand(w, m),
@@ -1304,6 +1342,12 @@ fn operand_of(w: OperandWire) -> (m: OperandData)
             init,
             body,
             cont: affine_of(cont),
+        },
+        OperandWire::Extended { init, body, count, own } => OperandData::Extended {
+            init,
+            body,
+            count: affine_of(count),
+            own: own_items_of(own),
         },
     }
 }
@@ -1691,7 +1735,23 @@ fn place_of(w: OriginPlaceWire) -> RolePlace {
     RolePlace { buffer: buffer_ix_of(buffer), at: linear_of(at) }
 }
 
-fn origin_of(w: DeclarationOriginWire) -> OriginData {
+/// The origin of a unit: of a kernel, or of the parts that it was made of.
+fn origin_of(mut w: DeclarationOriginWire) -> OriginData {
+    let join = w.join.take();
+    let mut origin = kernel_origin_of(w);
+    if let Some(JoinOriginWire { was, parts }) = join {
+        let mut all: Vec<UnitPart> = Vec::new();
+        for UnitPartWire { contract, origin } in parts {
+            all.push(
+                UnitPart { contract: contract_of(contract), origin: kernel_origin_of(origin) },
+            );
+        }
+        origin.join = Some(JoinOrigin { was: frame_of(was), parts: all });
+    }
+    origin
+}
+
+fn kernel_origin_of(w: DeclarationOriginWire) -> OriginData {
     let DeclarationOriginWire {
         name,
         variant,
@@ -1702,6 +1762,7 @@ fn origin_of(w: DeclarationOriginWire) -> OriginData {
         codecs,
         rank_devices: cards,
         states_values: values,
+        join: _,
     } = w;
     let mut at: Vec<RolePlace> = Vec::new();
     for p in places {
@@ -1711,7 +1772,18 @@ fn origin_of(w: DeclarationOriginWire) -> OriginData {
     for p in params {
         own.push(param_ix_of(p));
     }
-    OriginData { name, variant, args, places: at, params: own, ops, codecs, cards, values }
+    OriginData {
+        name,
+        variant,
+        args,
+        places: at,
+        params: own,
+        ops,
+        codecs,
+        cards,
+        values,
+        join: None,
+    }
 }
 
 /// The origins as the check reads them. Nothing is promised of them: each is a hint, and the check

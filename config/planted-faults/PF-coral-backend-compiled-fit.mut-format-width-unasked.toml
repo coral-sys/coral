@@ -1,0 +1,8 @@
+# Control: A cell of half a number is taken.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-format-width-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_format_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-format-width-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_format_allowed"
+replace = 'width % 2 == 0'
+with = 'true'

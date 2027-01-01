@@ -1,12 +1,14 @@
 # coral-test-contract-answers
 
 ## Role
-Says whether the kernel contracts still say what they said. `src/contracts.rs` lists every contract of both cards and of the simulated device, each with one SHA-256 of all that it says at every row and at the ends of its sizes.
+Says whether the kernel contracts still say what they said. `src/contracts.rs` lists every contract of each card and of the simulated device, each with one SHA-256 of all that it says at every row and at the ends of its sizes.
 `src/offered.rs` has beside each how many sizes it offers to a catalog on a grid of some 40 numbers of rows, and one SHA-256 of them. `tests/pinned.rs` asks each contract and holds it against both, so an edit of a text, a part, a form or a builder names the contracts that it changes. Outside the claim: no server uses it.
 
-**What a green test does not say:** what a contract says is asked at the ends of each size that a row and its builds take. Between them the test asks only whether a size is offered and can be built, at some 40 numbers of rows by 4 of requests with the most pages. `contract-judge write` and `hold` ask 17 numbers of requests, and the least pages too. A size on neither grid is asked by nothing.
+**What a green test does not say:** what a contract says is asked at the ends of each size that a row and its builds take. Between them the test asks only whether a size is offered and can be built, at some 40 numbers of rows by 4 of requests with the most pages, and at the most rows and requests of the row itself where these are fewer than the most of its card. `contract-judge write` and `hold` ask 17 numbers of requests, and the least pages too. A size on neither grid is asked by nothing.
 
-`contract-scaffold sync` writes the list from the contracts' sources and keeps the digests; it cannot run a contract. A new contract has none, and the test is red until it has. `contract-judge pin` writes `src/offered.rs` whole: after a merge conflict in it take either side and pin again.
+`contract-scaffold sync` writes the list from the contracts' sources and keeps the digests; it cannot run a contract. A new contract has none, and the test is red until it has. `contract-judge pin` writes `src/offered.rs` and `src/firsts.rs` whole: after a merge conflict in one take either side and pin again.
+`src/firsts.rs` has where the search for a contract's sizes begins: the first size that each row takes, and the builds of its card's list that the contract never launches, since another one does. To find either, rows are built whole up to a hundred thousand times, so all tests but one begin at the list. **Whether a row has come to take a smaller size is asked by that one**: `the_search_finds_every_first_size` searches from the beginning, for every contract: a minute on four processors.
+The contracts are held in four test files, `tests/pinned.rs` and `tests/pinned_h100_1.rs` to `_3.rs`, each in less than half a minute; `FILES` in `src/hold.rs` says which has which, and a test holds that each contract is in one.
 
 ## A contract that you change
 Main's digests are what a change is judged by; no older tree is needed. All of this from `coral/`.
@@ -15,7 +17,7 @@ Main's digests are what a change is judged by; no older tree is needed. All of t
   `contract.events[0].launches[0].args[3].Ptr.offset.linear.constant: today 32768, new 0`. The arguments, grid and build of a launch are what the card gets; the rest is what is claimed of it. A name is `H100/kv_write` or `kv_write`; without one it is every contract.
   Exit code 0: equal, 1: red, 2: nothing was judged.
   A line `offers N sizes, the list has M` is a size that a catalog gets no more, or gets now: `hold` names it.
-3. It is what you meant: `.. -- pin` writes the new digests into both lists, and your request says for each contract what moved and why. A card's answer is about a contract by its digest: one that moved is asked anew.
+3. It is what you meant: `.. -- pin` writes the new digests into the lists, and your request says for each contract what moved and why. A card's answer is about a contract by its digest: one that moved is asked anew.
 
 A new contract has no digest until `pin`, and nothing to be held against: read what it says once, with `write`.
 

@@ -1,0 +1,8 @@
+# Control: the check of the tables by which a row's entries are found does not ask the contract which rows are whose. It is the one place that asks it: the checks of a search's scores and of the count of its entries (part_scores::find_tables) rest on it and ask it not again. Verus refuses check_entries_asked.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-rows-unasked"]
+site = "std/lowerings/stablehlo/src/checked/entries/asked.rs::check_entries_asked"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-rows-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/asked.rs"
+fn = "check_entries_asked"
+replace = 'if !asks_rows(facts, &s) {'
+with = 'if false {'

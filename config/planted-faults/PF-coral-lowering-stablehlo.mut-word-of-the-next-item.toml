@@ -1,0 +1,8 @@
+# Control: a view with an index word reads the row that the next item's word names. Verus refuses the case of a real view.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-word-of-the-next-item"]
+site = "std/lowerings/stablehlo/src/proofs/cases/picked.rs::lemma_item_word"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-word-of-the-next-item".edit]]
+file = "std/lowerings/stablehlo/src/proofs/picked.rs"
+fn = "word_of"
+replace = 'i * at.words + at.column'
+with = '(i + 1) * at.words + at.column'

@@ -1,0 +1,9 @@
+# Control: an operand goes on with the values of its own operator, so a value would be made of itself. The nearest fault to an attention that reads what a later
+# item stores: that one no contract can state, since such an operand ends with the item's own value (`Operand::Extended`).
+[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-from-itself"]
+site = "tests/witness/one-layer/src/check.rs::check_body_operand"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-from-itself".edit]]
+file = "tests/witness/one-layer/src/check.rs"
+fn = "check_body_operand"
+replace = '*body < b as u64 &&'
+with = '*body <= b as u64 &&'

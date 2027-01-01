@@ -189,6 +189,21 @@ pub proof fn lemma_plain_token_ids_none(g: StepSchema, b: Seq<u8>)
     reveal(plain_token_ids);
 }
 
+/// The bytes of one input token that are plain are no place of a value.
+pub proof fn lemma_plain_token(g: StepSchema, b: Seq<u8>)
+    requires
+        schema_ok(g) && plain_token_ids(g, b) && b.len() == g.input_form.width,
+    ensures
+        !valued(g.links(), token_id_in(record::input_token_at(g, b, 0))),
+{
+    Lineage::lemma_schema_parts(g);
+    reveal(plain_token_ids);
+    vstd::arithmetic::div_mod::lemma_div_by_self(g.input_form.width as int);
+    if g.values@.len() == 0 {
+        lemma_plain_none(g.links(), token_id_in(record::input_token_at(g, b, 0)));
+    }
+}
+
 /// Edge `e` is the edge of a kind of value.
 // verus-lint: allow(no-new-open-spec): a verified policy tells the edges apart with it
 // verus-lint: allow(closed-by-default-owed): heavy, and each proof that uses it reads its body

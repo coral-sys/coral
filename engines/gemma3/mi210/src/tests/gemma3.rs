@@ -242,6 +242,7 @@ fn a_prompt_goes_in_beside_all_active_requests() {
         request_slots: 32,
         places: 131_072,
         ahead: 1,
+        batches: 1,
         steps: 2432,
         kept: world.window_kept_pages.unwrap_or(0),
     };
@@ -396,6 +397,10 @@ fn it_starts_with_the_prefix_cache_off() -> Result<(), std::io::Error> {
 /// **The sliding-window store has what the request slots need for as many records (submitted
 /// batches) in flight as the start was given.** Three is the smallest number that needs one more
 /// page for each request slot. It is more than was tried on the card.
+///
+/// Beside that the store sets pages apart for prompts: those of the longest step, 2,432 rows on
+/// pages of 16, for each batch in flight and for the one that is made meanwhile. With one in flight
+/// that is one step's, with three it is four's.
 #[test]
 fn three_batches_in_flight_take_a_page_more_a_request_slot() -> Result<(), std::io::Error> {
     let root = dir("gemma3-deep")?;
@@ -417,7 +422,11 @@ fn three_batches_in_flight_take_a_page_more_a_request_slot() -> Result<(), std::
         ..s
     });
     let deep = Application {
-        card: Card { several, ..NO_GPU },
+        card: Card {
+            several,
+            several_beside_a_window: true,
+            ..NO_GPU
+        },
         ..MI210_GEMMA3
     };
     let six = six_layers();
@@ -428,11 +437,25 @@ fn three_batches_in_flight_take_a_page_more_a_request_slot() -> Result<(), std::
         &six,
         &[TWO, &[FLAG, "--max-in-flight", "3"]].concat(),
     )?)?;
+    let apart = 2_432 / MI210_GEMMA3.config.world.page_rows;
     assert_eq!(
         more,
-        few + 32,
-        "a page more for each of the 32 request slots"
+        few + 32 + 3 * apart,
+        "a page more for each of the 32 request slots, and the prompts' pages of three steps more"
     );
+    std::fs::remove_dir_all(&root)
+}
+
+/// **Two batches in flight are refused by name**, since no run on this card had them beside a store
+/// behind a window. Without the option the start has one.
+#[test]
+fn two_batches_in_flight_are_refused() -> Result<(), std::io::Error> {
+    assert_eq!(MI210_GEMMA3.config.world.max_in_flight_batches, 1);
+    let root = dir("gemma3-two-in-flight")?;
+    let said = start_on(OWN, &root, &six_layers(), &["--max-in-flight", "2"])?;
+    let why =
+        "--max-in-flight 2: beside a store behind a window this card takes one batch in flight";
+    assert!(said.contains(why), "{said}");
     std::fs::remove_dir_all(&root)
 }
 

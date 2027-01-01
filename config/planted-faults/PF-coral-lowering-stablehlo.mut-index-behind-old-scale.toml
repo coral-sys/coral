@@ -1,0 +1,9 @@
+# Control: the scores read the scale as it was before the step's store, beside the codes from
+# behind it. Verus refuses lemma_entry_found.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-old-scale"]
+site = "std/lowerings/stablehlo/src/proofs/search_index_behind.rs::lemma_entry_found"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-old-scale".edit]]
+file = "std/lowerings/stablehlo/src/proofs/search_index_behind.rs"
+fn = "reads_what_is_left"
+replace = '((self.left.1)(w).at)'
+with = '((self.scales.a.pool)(w).at)'

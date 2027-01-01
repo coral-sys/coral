@@ -1,0 +1,8 @@
+# Control: the second operand may be any value and not the weights of the heads. Verus refuses check_rows_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-weights-unasked"]
+site = "std/lowerings/stablehlo/src/checked/part_scores.rs::check_rows_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-weights-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores.rs"
+fn = "check_rows_read"
+replace = 'let two = check_operand(x, (b, 1), OperatorInput::Rows(n.weights), (None, None), asks);'
+with = 'let two: Result<(), No> = Ok(());'

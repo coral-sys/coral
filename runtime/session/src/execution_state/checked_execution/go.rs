@@ -90,9 +90,15 @@ pub struct ActiveRequest {
     pub input_own: bool,
     /// The name of the output that gave its last token.
     pub last_token: Option<HostOutputName>,
-    /// Whether the GPU gave one of its steps its token. From there on no page goes to the prefix
-    /// cache: the session has no text that says what the page was made from.
-    pub by_gpu: bool,
+    /// **The steps before its last one that wait for a token to be read.** Its last step took its
+    /// token on the device, and the host has not read that token yet: then the first is the last
+    /// step whose text is known, and each after it took a token that is not read either. Empty: the
+    /// text of its last step is known. The step after the first learns its token as soon as the
+    /// host has read it (`CheckedExecution::learns_read_token`), and the first is let go.
+    pub unread: Vec<KeptStep>,
+    /// A step of it never learned its token. From there on no page goes to the prefix cache: the
+    /// session has no text that says what the page was made from.
+    pub text_lost: bool,
     /// The tokens that its client can still take, with those in flight subtracted.
     pub room: u32,
     /// Proposed tokens to follow its last token, for its next record alone.
@@ -103,6 +109,16 @@ pub struct ActiveRequest {
     pub open: Vec<StepName>,
     /// Its batched request in the next record.
     pub upcoming: UpcomingBatchedRequest,
+}
+
+/// A step that a request keeps until the step after it knows its token.
+#[derive(Clone, Copy)]
+pub struct KeptStep {
+    /// The step.
+    pub step: StepName,
+    /// The request slot lets it go. Else it is the step at the end of a page, which waits for the
+    /// cache or belongs to it.
+    pub own: bool,
 }
 
 impl ActiveRequest {
@@ -120,7 +136,7 @@ impl ActiveRequest {
     /// A request slot that nobody has.
     pub(super) fn nobody() -> (s: Self)
         ensures
-            !s.own && !s.input_own && s.open@.len() == 0,
+            !s.own && !s.input_own && s.open@.len() == 0 && s.unread@.len() == 0,
     {
         let none = StepName { session: 0, slot: 0, generation: 0 };
         ActiveRequest {
@@ -132,7 +148,8 @@ impl ActiveRequest {
             input: none,
             input_own: false,
             last_token: None,
-            by_gpu: false,
+            unread: Vec::new(),
+            text_lost: false,
             room: 0,
             proposed_tokens: Vec::new(),
             open: Vec::new(),
@@ -512,6 +529,9 @@ pub(super) open spec fn names_once(x: ActiveRequest, r: RequestSlotEntry) -> boo
     // It has no batched request with proposed tokens in flight.
     &&& x.open@.len()
         == 0
+    // No step of it waits for a token: a round takes none on the device.
+    &&& x.unread@.len()
+        == 0
     // Within its prompt it does not have the prompt's last step.
     &&& r.live && r.old < r.prompt ==> !x.input_own
 }
@@ -562,6 +582,9 @@ pub(super) open spec fn moved(
     } else {
         t.input == s.input && t.input_own == s.input_own
     }
+    // A round takes no token on the device, so no step of it waits for one.
+    &&& form.apart ==> t.unread@
+        == s.unread@
     // The token that it went on from belongs to none of the new steps.
     &&& t.who == s.who && t.root == s.root && t.last_token == (if holds {
         s.last_token
@@ -749,6 +772,7 @@ pub(super) open spec fn same_active_request(a: ActiveRequest, b: ActiveRequest) 
         == a.step && b.own == a.own && b.input == a.input && b.input_own == a.input_own
         && b.last_token == a.last_token && b.room == a.room
     &&& b.proposed_tokens@ == a.proposed_tokens@ && b.open@ == a.open@
+    &&& b.unread@ == a.unread@ && b.text_lost == a.text_lost
 }
 
 /// The first batched request that cannot make its steps. `None`: each can, and at least one runs.
@@ -1356,7 +1380,7 @@ spec fn row_ends_noted(
     a: Seq<PageEnd>,
     b: Seq<PageEnd>,
 ) -> bool {
-    if holds || new.steps@.len() == 0 || x.by_gpu {
+    if holds || new.steps@.len() == 0 || x.text_lost {
         b == a
     } else {
         ends_noted(a, b, new.steps@, w.request_slot, w.old, w.steps, page)
@@ -1365,12 +1389,13 @@ spec fn row_ends_noted(
 
 /// Writes down what a record that went leaves in one active request: the steps that `w` says ran,
 /// which the engine named `new`. `how.0`: they took in proposed tokens. `how.1`: they end its
-/// prompt, and its rounds follow that end (`ends_prompt`).
+/// prompt, and its rounds follow that end (`ends_prompt`). `how.2`: the step takes its token on the
+/// device, so the step before stays until the host has read that token.
 fn note_one(
     x: &mut ActiveRequest,
     new: &AddedSteps,
     w: &LaunchedBatchedRequest,
-    how: (bool, bool),
+    how: (bool, bool, bool),
     c: &StepEdges,
     gone: &mut Vec<StepName>,
     ends: &mut Vec<PageEnd>,
@@ -1378,6 +1403,8 @@ fn note_one(
     requires
         old(x).open@.len() == 0 && w.old + w.steps <= u32::MAX && c.page > 0 && new.reads@.len()
             <= u16::MAX,
+        // No round takes a token on the device.
+        c.form.apart ==> !how.2,
     ensures
         moved(*old(x), *final(x), how.0, *new, how.1, c.form),
         c.form.apart ==> final(ends)@ == old(ends)@,
@@ -1392,18 +1419,20 @@ fn note_one(
         ),
         // It lets go the step that it went on from, if that was its own, and nothing else: never
         // the prompt's last step.
-        if old(x).own && !how.0 && new.steps@.len() > 0 {
+        if old(x).own && !how.0 && new.steps@.len() > 0 && !(how.2 && !old(x).text_lost) {
             final(gone)@ == old(gone)@.push(old(x).step)
         } else {
             final(gone)@ == old(gone)@
         },
 {
-    let (holds, last_of_prompt) = how;
+    let (holds, last_of_prompt, on_device) = how;
     let (steps, gives) = (new.steps.as_slice(), new.reads.as_slice().len() as u32);
     if holds {
         replace_steps(&mut x.open, steps);
     } else if !steps.is_empty() {
-        if x.own {
+        if on_device && !x.text_lost {
+            x.unread.push(KeptStep { step: x.step, own: x.own });
+        } else if x.own {
             gone.push(x.step);
         }
         let last = steps[steps.len() - 1];
@@ -1416,7 +1445,7 @@ fn note_one(
                 x.input_own = true;
             }
         } else {
-            let ended = if x.by_gpu {
+            let ended = if x.text_lost {
                 false
             } else {
                 note_ends(steps, w.request_slot, w.old, w.steps, c.page, ends)

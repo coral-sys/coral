@@ -1,0 +1,8 @@
+# Control: an operand that goes on from another port passes for one of port p (expected refusal: own_arg_up_to_row).
+[planted_features.expect."PF-coral-plan-dataflow.mut-extended-any-port"]
+site = "plan/dataflow/src/own_name_extended.rs::own_arg_up_to_row"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-extended-any-port".edit]]
+file = "plan/dataflow/src/own_name_extended.rs"
+fn = "own_arg_up_to_row"
+replace = '&& *init == p as u64'
+with = ''

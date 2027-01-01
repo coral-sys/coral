@@ -1,0 +1,8 @@
+# Control: the cut port has one row of the step too. Verus refuses the lemma that says how many members it has.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-one-row-too-many"]
+site = "plan/devices/src/declared/goes_on_read.rs::Step::lemma_had_at"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-one-row-too-many".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "had_of"
+replace = '''None => and_low(and_before(number(0), x, 3), x, -1),'''
+with = '''None => and_low(and_before(number(1), x, 3), x, -1),'''

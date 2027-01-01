@@ -1,0 +1,8 @@
+# Control: each place names which of its row's experts it is, and not its row, so a step with fewer rows than that has one past its last. Verus refuses by_their_keys.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-row-past"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::by_their_keys"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-row-past".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "by_their_keys"
+replace = 'let row = b.iota(Element::I32, &each, 0)?;'
+with = 'let row = b.iota(Element::I32, &each, 1)?;'

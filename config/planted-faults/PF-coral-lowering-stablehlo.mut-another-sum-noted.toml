@@ -1,0 +1,8 @@
+# Control: The note names the first term as the sum that was rounded. Verus refuses add.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-another-sum-noted"]
+site = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs::add"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-another-sum-noted".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs"
+fn = "add"
+replace = 'sum, value: made }'
+with = 'sum: first, value: made }'

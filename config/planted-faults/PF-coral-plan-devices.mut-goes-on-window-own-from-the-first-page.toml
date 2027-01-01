@@ -1,0 +1,8 @@
+# Control: a slot is the place of its own position on the pages counted from the request's first one. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-own-from-the-first-page"]
+site = "plan/devices/src/declared/goes_on_slots.rs::Step::lemma_own_way"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-own-from-the-first-page".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slots_own"
+replace = 'and_gone(and_behind(and_dim(number(0), 1, 0), x, 1), x, -x.page, 1)'
+with = 'and_behind(and_dim(number(0), 1, 0), x, 1)'

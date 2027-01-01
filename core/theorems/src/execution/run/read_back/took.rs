@@ -120,29 +120,6 @@ pub open spec fn sources_left(cx: CodecEnv, d: Deployment, r: Run, a: TokenSourc
             left_word(cx, d, r.invocations[k], u, id, t)
 }
 
-/// **A unit that computes something stores a fed output from its own body**: only a unit that
-/// computes nothing copies one. And a fed output is computed: it is no input of a client and no
-/// weight.
-#[verifier::opaque]
-pub open spec fn sources_apart(d: Deployment, a: TokenSources) -> bool {
-    &&& forall|q: nat, u: int, o: int|
-        #![trigger contract_of(d, q, u).outputs[o]]
-        q < d.plans.len() && 0 <= u < d.plans[q as int].units.len() && 0 <= o < contract_of(
-            d,
-            q,
-            u,
-        ).outputs.len() && !(contract_of(d, q, u).outputs[o].source is Body) && is_source(
-            a,
-            plan_unit(d, q, u).binding.outputs[o].node,
-        ) ==> contract_of(d, q, u).body.len() == 0
-    &&& forall|n: GraphNodeId| #[trigger]
-        is_source(a, n) ==> !(optimized_graph(d).kinds[optimized_graph(
-            d,
-        ).nodes[n].op] is ClientInput) && !(optimized_graph(d).kinds[optimized_graph(
-            d,
-        ).nodes[n].op] is Weight)
-}
-
 /// Unit `u` of invocation `k` computed `id` and left `t` for it.
 spec fn left_by(
     cx: CodecEnv,
@@ -416,7 +393,7 @@ proof fn lemma_carried_sized(sn: ReadRun, ws: IMap<ValueId, Tensor>)
     requires
         words_left(sn, ws),
     ensures
-        explains(flat_world(sn.sem, sn.d, sn.r, None), ISet::full(), carried_words(sn, ws)),
+        explains(flat_world(sn.sem, sn.d, sn.r), ISet::full(), carried_words(sn, ws)),
 {
     let env = carried_words(sn, ws);
     assert forall|id: ValueId| #[trigger] env.contains_key(id) implies {
@@ -436,7 +413,7 @@ proof fn lemma_carried_sized(sn: ReadRun, ws: IMap<ValueId, Tensor>)
             reveal(left_word);
         }
     }
-    lemma_flat_explained(sn.sem, sn.d, sn.r, None, env);
+    lemma_flat_explained(sn.sem, sn.d, sn.r, env);
 }
 
 // ---------------------------------------------------------------- One invocation
@@ -626,8 +603,8 @@ proof fn lemma_copies_carry(
         n as int,
     );
     let (c, un, ev) = (contract_of(sn.d, st.plan, u), plan_unit(sn.d, st.plan, u), st.units[u]);
-    let f = flat_world(sn.sem, sn.d, sn.r, None);
-    lemma_flat_fields(sn.sem, sn.d, sn.r, None);
+    let f = flat_world(sn.sem, sn.d, sn.r);
+    lemma_flat_fields(sn.sem, sn.d, sn.r);
     assert(ev.args == st.args && event_chain_ok(ev));
     lemma_world_fields(sn.sem, sn.d, sn.r);
     assert(meets_frame(c, sn.sem.codecs, ev)) by {
@@ -636,7 +613,7 @@ proof fn lemma_copies_carry(
     assert(pads_present(w, env));
     lemma_inputs_of_stored(w, sn.d, st, env, env, u);
     lemma_carried_sized(sn, ws);
-    lemma_binding_flat(sn, None, c, un.binding, ev.args, st.names, entry(ev));
+    lemma_binding_flat(sn, c, un.binding, ev.args, st.names, entry(ev));
     assert forall|id: ValueId| !#[trigger] defines(c, un.binding, ev, st.names, id) by {}
     lemma_unit_step(f, un, c, ev, st.names, ISet::full(), env);
     assert(extend(f, un, c, ev, st.names, env) =~= env);
@@ -692,7 +669,7 @@ proof fn lemma_value_in(
 
 /// **Which value stands at a point of a computed output**, at the unit's end: that of item `pt[0]`,
 /// at element `pt[2]`.
-pub(super) proof fn lemma_out_value(
+pub(crate) proof fn lemma_out_value(
     w: EvaluationContext,
     k: KernelContract,
     b: Binding,

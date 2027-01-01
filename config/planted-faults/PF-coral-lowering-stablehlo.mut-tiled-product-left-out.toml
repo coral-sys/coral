@@ -1,0 +1,8 @@
+# Control: the shared expert's product is not added to what the kernel gives. Verus refuses and_the_product.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-product-left-out"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiled.rs::and_the_product"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-product-left-out".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiled.rs"
+fn = "and_the_product"
+replace = 'let sum = b.binary(BinaryOperation::Add, made, product)?;'
+with = 'let sum = made;'

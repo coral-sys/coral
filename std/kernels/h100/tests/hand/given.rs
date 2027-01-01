@@ -171,7 +171,7 @@ impl Given {
                 let args: Vec<_> = node.args.iter().map(|a| self.formula(a)).collect();
                 format!("{name}[{}]({})", words.join(" "), args.join(", "))
             }
-            OperandWire::Carry { .. } => panic!("{of:?}"),
+            OperandWire::Carry { .. } | OperandWire::Extended { .. } => panic!("{of:?}"),
         }
     }
 

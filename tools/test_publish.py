@@ -395,7 +395,7 @@ class Publish(Tree):
         import replay_sources  # noqa: PLC0415
         ws = WS
         rc, lines = publish.gpu_coverage(ws)  # as it is
-        self.assertEqual((rc, len(lines)), (0, len(list((ws / "release/replays").glob("*/vendor.toml")))))
+        self.assertEqual((rc, len(lines)), (0, len(list((ws / "release/replays").glob("*/runtime-files.toml")))))
         for line in lines:
             self.assertRegex(line, r"^publish: GPU comparison, no check: \w+: ")
             self.assertRegex(line, r"not compared on this GPU$|no other part of this version was tried on this GPU by it$")

@@ -1,0 +1,8 @@
+# Control: the port may show a state to a request that has none. Verus refuses check_view.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-shown-to-a-request-without-one"]
+site = "std/lowerings/stablehlo/src/checked/carried/view.rs::check_view"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-shown-to-a-request-without-one".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/view.rs"
+fn = "check_view"
+replace = 'own.push(of_request(t.has, (-1, 0, 1, 0)));'
+with = 'own.push(of_request(t.has, (0, 0, 1, 0)));'

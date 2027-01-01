@@ -1,0 +1,10 @@
+# Control: the settings and the position are asked of the first chip alone, though another chip may choose for the row. Verus refuses ask_all_chips.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-settings-of-the-first-chip"]
+site = "std/lowerings/stablehlo/src/checked/chosen.rs::ask_all_chips"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-settings-of-the-first-chip".edit]]
+file = "std/lowerings/stablehlo/src/checked/chosen.rs"
+fn = "ask_all_chips"
+replace = '''while c < chips
+        invariant'''
+with = '''while c < chips && c < 1
+        invariant'''

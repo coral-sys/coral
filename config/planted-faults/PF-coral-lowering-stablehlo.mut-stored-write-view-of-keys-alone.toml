@@ -1,0 +1,8 @@
+# Control: The write views name the keys and not the values: then a value that a row stores is one that has to come back as it was. Verus refuses lemma_named.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-write-view-of-keys-alone"]
+site = "std/lowerings/stablehlo/src/proofs/stored.rs::lemma_named"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-write-view-of-keys-alone".edit]]
+file = "std/lowerings/stablehlo/src/proofs/stored.rs"
+fn = "rows_written"
+replace = '0 <= half < 2'
+with = 'half == 0'

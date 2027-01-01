@@ -1,0 +1,8 @@
+# Control: The rows get the slots that the table has one word behind their own. Verus refuses pool_left.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-slots-one-word-late"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::pool_left"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-slots-one-word-late".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "pool_left"
+replace = 'b.slice(table, 0, 0, rows)?'
+with = 'b.slice(table, 0, 1, if rows < u64::MAX { rows + 1 } else { rows })?'

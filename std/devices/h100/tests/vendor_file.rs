@@ -1,26 +1,29 @@
-//! The H100's `vendor.toml` names the vendor and the files that the H100 really opens. By that
-//! file, `tools/replay_sources.py` decides which sources the H100's compared replays rest on: it
-//! leaves out what belongs to another vendor.
+//! The H100's `vendor.toml` names the vendor whose card it really is, and the `runtime-files.toml`
+//! of its compared replays the files that it really opens. By both, `tools/replay_sources.py`
+//! decides which sources those replays rest on: it leaves out what belongs to another vendor.
 use coral_device_h100::{constants, pins};
 
-/// Checks that `text`, a vendor.toml, names the vendor of this crate's backend and the list of
-/// runtime files that `tests/pins.rs` compares with `pins::RUNTIME`.
-fn check_vendor_file(text: &str) -> Result<(), String> {
-    let said = |key: &str| {
-        let value = text.lines().find_map(|l| {
-            l.strip_prefix(key)?
-                .strip_prefix(" = \"")?
-                .strip_suffix('"')
-        });
-        value.ok_or_else(|| format!("no line `{key} = \"...\"`"))
-    };
-    let (vendor, backend) = (said("vendor")?, constants().backend);
+/// What the line `key` of `text` says.
+fn said<'a>(text: &'a str, key: &str) -> Result<&'a str, String> {
+    let value = text.lines().find_map(|l| {
+        l.strip_prefix(key)?
+            .strip_prefix(" = \"")?
+            .strip_suffix('"')
+    });
+    value.ok_or_else(|| format!("no line `{key} = \"...\"`"))
+}
+
+/// Checks that `vendor`, a vendor.toml, names the vendor of this crate's backend, and `files`, a
+/// runtime-files.toml, the list of runtime files that `tests/pins.rs` compares with
+/// `pins::RUNTIME`.
+fn check_vendor_file(vendor: &str, files: &str) -> Result<(), String> {
+    let (vendor, backend) = (said(vendor, "vendor")?, constants().backend);
     if backend.split(':').next() != Some(vendor) {
         return Err(format!(
             "it says the vendor {vendor}, and this opens {backend}"
         ));
     }
-    let list = said("runtime_files")?;
+    let list = said(files, "runtime_files")?;
     if list != "std/kernels/h100/kernels/cuda/closure-files" || pins::H100.runtime != pins::RUNTIME
     {
         return Err(format!(
@@ -31,10 +34,13 @@ fn check_vendor_file(text: &str) -> Result<(), String> {
 }
 
 #[test]
-fn the_replays_vendor_file_says_what_is_opened_here() -> Result<(), String> {
-    let text = include_str!("../../../../release/replays/h100/vendor.toml");
-    check_vendor_file(text)?;
-    let refused = |from: &str, to: &str| check_vendor_file(&text.replace(from, to));
+fn the_vendor_file_and_the_replays_list_say_what_is_opened_here() -> Result<(), String> {
+    let vendor = include_str!("../vendor.toml");
+    let files = include_str!("../../../../release/replays/h100/runtime-files.toml");
+    check_vendor_file(vendor, files)?;
+    let refused = |from: &str, to: &str| {
+        check_vendor_file(&vendor.replace(from, to), &files.replace(from, to))
+    };
     let other = refused("\"cuda\"", "\"hip\"");
     assert_eq!(
         other,
@@ -51,6 +57,10 @@ fn the_replays_vendor_file_says_what_is_opened_here() -> Result<(), String> {
     assert_eq!(
         refused("vendor =", "seller ="),
         Err("no line `vendor = \"...\"`".to_owned())
+    );
+    assert_eq!(
+        refused("runtime_files =", "files ="),
+        Err("no line `runtime_files = \"...\"`".to_owned())
     );
     Ok(())
 }

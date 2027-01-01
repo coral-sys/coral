@@ -1,0 +1,8 @@
+# Control: a row sees as many positions of an open block as its slot is into the block, and not one more. Verus refuses lemma_row_counted.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-by-the-slot-itself"]
+site = "std/lowerings/stablehlo/src/checked/entries/counted.rs::lemma_row_counted"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-by-the-slot-itself".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/counted.rs"
+fn = "open_ones"
+replace = 'self.chip, i) + 1) % self.block'
+with = 'self.chip, i) + 0) % self.block'

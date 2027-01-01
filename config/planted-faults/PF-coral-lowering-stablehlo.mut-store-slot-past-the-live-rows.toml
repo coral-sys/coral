@@ -1,0 +1,8 @@
+# Control: The store no longer asks that a row past the live ones has no slot: it would be stored. Verus refuses lemma_all_slots.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-slot-past-the-live-rows"]
+site = "std/lowerings/stablehlo/src/proofs/store.rs::lemma_all_slots"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-slot-past-the-live-rows".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "slots_asked"
+replace = '&&& none_past(slots, c, live)'
+with = '&&& true'

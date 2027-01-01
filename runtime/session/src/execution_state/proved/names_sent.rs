@@ -88,6 +88,8 @@ use super::super::steps::propose::*;
 #[cfg(verus_keep_ghost)]
 use super::passed::lemma_passed;
 #[cfg(verus_keep_ghost)]
+use super::readouts_noted::lemma_token_older_apart;
+#[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::path::submit::{
     copy::{copy_gives, lemma_copy_listed},
     pass::lemma_pass_listed,
@@ -416,6 +418,8 @@ proof fn lemma_token_named<
     q: int,
 )
     requires
+        t.turned(),
+        submitted(t, s),
         sent_record(t, s),
         sub.steps == s.at.steps@.steps && sub.names == s.at.steps@.names,
     ensures
@@ -429,6 +433,7 @@ proof fn lemma_token_named<
         t.old.kept_now(),
     );
     lemma_named_lines(sub, q, s.kind, t.old.kept_now());
+    lemma_token_older_apart(t, s);
     lemma_between_apart(
         t.old.handle.steps().step_graph().steps.len(),
         s.linked.steps().step_graph().steps.len(),

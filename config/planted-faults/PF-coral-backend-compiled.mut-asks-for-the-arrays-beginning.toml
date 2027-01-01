@@ -1,0 +1,12 @@
+# Control: A read-back of a part notes the beginning of the array as what was asked for.
+[planted_features.expect."PF-coral-backend-compiled.mut-asks-for-the-arrays-beginning"]
+site = "std/backends/compiled/src/seam/memory/copies.rs::RangeContents::read"
+[[planted_features.expect."PF-coral-backend-compiled.mut-asks-for-the-arrays-beginning".edit]]
+file = "std/backends/compiled/src/seam/memory/copies.rs"
+fn = "read"
+replace = '''
+            from: lost(usize::try_from(inside.offset).ok())?,
+'''
+with = '''
+            from: 0,
+'''

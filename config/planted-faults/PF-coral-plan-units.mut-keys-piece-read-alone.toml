@@ -1,8 +1,8 @@
 # Control: an operand may read the port alone, one step back, though the piece's second batch token comes after the first and not after the step before the piece (expected refusal: check_reaches).
 [planted_features.expect."PF-coral-plan-units.mut-keys-piece-read-alone"]
-site = "plan/units/src/key_forms.rs::check_reaches"
+site = "plan/units/src/key_reads.rs::check_reaches"
 [[planted_features.expect."PF-coral-plan-units.mut-keys-piece-read-alone".edit]]
-file = "plan/units/src/key_forms.rs"
+file = "plan/units/src/key_reads.rs"
 fn = "check_reaches"
 replace = 'PortReach::Piece => false,'
 with = 'PortReach::Piece => w.edge == n.back.edge && w.lo == 1 && w.hi == Some(2u64),'

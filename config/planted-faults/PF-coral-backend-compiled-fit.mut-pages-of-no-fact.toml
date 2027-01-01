@@ -1,0 +1,8 @@
+# Control: Nothing says that a page's number leads into the buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-pages-of-no-fact"]
+site = "std/backends/compiled-fit/src/reads.rs::check_cell_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-pages-of-no-fact".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_cell_held"
+replace = 'if !fits || !check_whole(f, ps, c.buffer.0, steps) {'
+with = 'if !check_whole(f, ps, c.buffer.0, steps) {'

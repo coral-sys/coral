@@ -1,0 +1,8 @@
+# Control: The first weights use the second scale. Verus refuses opened_weights.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-weights-by-the-second-scale"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::opened_weights"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-weights-by-the-second-scale".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "opened_weights"
+replace = '(0, 0, copies))?'
+with = '(1, 0, copies))?'

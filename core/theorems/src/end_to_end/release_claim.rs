@@ -23,7 +23,13 @@ use coral_spec::execution::session::{
     execution_assumptions, kernel_assumption, device_handles_distinct, run_of,
 };
 #[cfg(verus_keep_ghost)]
-use coral_spec::serving::session::read_run;
+use coral_spec::serving::session::{one_word_place, read_run, word_place};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::join_right;
+#[cfg(verus_keep_ghost)]
+use crate::serving::seen_rule::{lemma_serve_read};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::{feed_facts};
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::{release_claim, run_serves, shown};
 use coral_spec::serving::request::Served;
@@ -36,13 +42,20 @@ use vstd::prelude::*;
 verus! {
 
 /// **The bridge.** A sealed deployment, some run, `shown` of every run, and what the trace says of
-/// its own steps, items and outputs give the claim.
+/// its own steps, items and outputs give the claim. Where steps take their token on the device it
+/// asks three things besides: that all rules take it at one place (`one_word_place`), that it gives
+/// there what the same token from the host gives (`join_right`), and what the plans and the run say
+/// of such steps (`feed_facts`). The session proves all three (`theorem_claim`).
 pub proof fn theorem_release(t: SessionTrace, pe: SemanticsEnv)
     requires
         seal_data(t.opened.d, pe) && policy_env_ok(pe) && env_matches(pe, t.opened.sem)
             && seal_physical(t.opened.d),
         exists|w: Served| #[trigger] run_of(t, w),
         forall|w: Served| #[trigger] run_of(t, w) ==> shown(t, w),
+        forall|w: Served| #[trigger]
+            run_of(t, w) && execution_assumptions(t, w.r) && kernel_assumption(t, w.r)
+                ==> feed_facts(t.opened.sem, t.opened.d, read_run(t, w).r, word_place(t.opened)),
+        one_word_place(t.opened) && join_right(t.opened.sem, t.opened.d, word_place(t.opened)),
         session_trace_consistent(t),
         handles_cover_collectives(t.opened.d, t.world.device_handles, t.world.joins),
         device_handles_distinct(t.world.device_handles),
@@ -68,6 +81,12 @@ proof fn lemma_run_serves(t: SessionTrace, pe: SemanticsEnv, w: Served)
         seal_data(t.opened.d, pe) && policy_env_ok(pe) && env_matches(pe, t.opened.sem)
             && seal_physical(t.opened.d),
         shown(t, w),
+        execution_assumptions(t, w.r) && kernel_assumption(t, w.r) ==> feed_facts(
+            t.opened.sem,
+            t.opened.d,
+            read_run(t, w).r,
+            word_place(t.opened),
+        ),
         contracts_declared(t.opened.d, t.opened.declared),
     ensures
         run_serves(t, w),
@@ -80,6 +99,7 @@ proof fn lemma_run_serves(t: SessionTrace, pe: SemanticsEnv, w: Served)
         if kernel_assumption(t, w.r) {
             theorem_serve(pe, t.opened.sem, d, t.opened.declared, c.r);
             lemma_calls_ran(pe, t.opened.sem, d, c.r);
+            lemma_serve_read(pe, t.opened.sem, d, c.r, word_place(t.opened));
         }
     }
 }

@@ -1,11 +1,12 @@
 //! Each served target has a page of the claim, `docs/guarantee/05k-target-<name>.md`, and no other
 //! target has one: a page of a target that nobody can start would say that it is served. A
-//! withdrawn one (`WITHDRAWN`) keeps its page, which says so in its first lines. The claim's first
-//! page lists the same targets. And each page says for each trust assumption that speaks of "each
+//! withdrawn one (`WITHDRAWN`) keeps its page, which says so in its first lines, and an unfinished
+//! one (`UNFINISHED`) may have one that says there that it is not served. The claim's first page
+//! lists the served targets. And each page says for each trust assumption that speaks of "each
 //! served target's page" what was seen. A kernel that waits for the launches it depends on stands
 //! on a page by its name, as far as its manifest says that it waits: FlashAttention-3's does not
 //! say it.
-use coral_cli::{SERVED, WITHDRAWN};
+use coral_cli::{SERVED, UNFINISHED, WITHDRAWN};
 use std::collections::BTreeMap;
 use std::io::Error;
 
@@ -39,6 +40,41 @@ fn says_withdrawn(page: &str) -> bool {
         .any(|l| l.starts_with("**Not served since "))
 }
 
+/// Whether `page` says in its first lines that its target was never served.
+fn says_unfinished(page: &str) -> bool {
+    page.lines()
+        .take(10)
+        .any(|l| l.starts_with("**Not claimed, not served"))
+}
+
+/// Whether `page` has a place that is still to be filled in: `[[what belongs here]]`, or a name in
+/// capitals between two at signs, `@NAME@`.
+fn has_blank(page: &str) -> bool {
+    let name = |word: &str| {
+        word.starts_with(|c: char| c.is_ascii_uppercase())
+            && word
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+    };
+    let words: Vec<&str> = page.split('@').collect();
+    // The first piece and the last one have an at sign on one side only.
+    page.contains("[[") || (words.len() > 2 && words[1..words.len() - 1].iter().any(|w| name(w)))
+}
+
+/// What is wrong with the page of the target `name` by itself.
+fn misformed(name: &str, page: &str) -> Vec<String> {
+    let mut found = vec![];
+    if !page.starts_with(&format!("### The target `{name}`: ")) {
+        found.push(format!("{name}: the page has another title"));
+    }
+    if has_blank(page) {
+        found.push(format!(
+            "{name}: the page has a blank that nobody filled in"
+        ));
+    }
+    found
+}
+
 /// What is wrong with the pages `pages` and the first page `first` for the targets `served` and
 /// those of [`WITHDRAWN`], by name.
 fn wrong(served: &[&str], pages: &BTreeMap<String, String>, first: &str) -> Vec<String> {
@@ -49,10 +85,8 @@ fn wrong(served: &[&str], pages: &BTreeMap<String, String>, first: &str) -> Vec<
             found.push(format!("{name}: no page"));
             continue;
         };
-        if !page.starts_with(&format!("### The target `{name}`: ")) {
-            found.push(format!("{name}: the page has another title"));
-        }
-        if says_withdrawn(page) != withdrawn.contains(name) {
+        found.extend(misformed(name, page));
+        if says_withdrawn(page) != withdrawn.contains(name) || says_unfinished(page) {
             found.push(format!(
                 "{name}: the list and the page differ on whether it is served"
             ));
@@ -67,10 +101,21 @@ fn wrong(served: &[&str], pages: &BTreeMap<String, String>, first: &str) -> Vec<
             }
         }
     }
-    let others = pages
-        .keys()
-        .filter(|name| !served.contains(&name.as_str()) && !withdrawn.contains(&name.as_str()));
-    found.extend(others.map(|name| format!("{name}: a page of a target that is not served")));
+    if has_blank(first) {
+        found.push("the first page has a blank that nobody filled in".to_string());
+    }
+    let unfinished: Vec<&str> = UNFINISHED.iter().map(|t| t.name()).collect();
+    for (name, page) in pages {
+        let on = |list: &[&str]| list.contains(&name.as_str());
+        if on(served) || on(&withdrawn) {
+            continue;
+        }
+        if on(&unfinished) && says_unfinished(page) {
+            found.extend(misformed(name, page));
+        } else {
+            found.push(format!("{name}: a page of a target that is not served"));
+        }
+    }
     let after = first
         .split_once("**Main serves these targets and no other.**")
         .map_or("", |x| x.1);
@@ -169,6 +214,22 @@ fn each_served_target_has_its_page_and_no_other_has_one() -> Result<(), Error> {
             [format!("{name}: 0 lines of the row {row}")]
         );
     }
+    for blank in ["[[a number]]", "@A_NUMBER_1@"] {
+        let mut p = pages.clone();
+        p.insert(name.to_string(), format!("{}{blank}\n", pages[name]));
+        assert_eq!(
+            wrong(&served, &p, &first),
+            [format!(
+                "{name}: the page has a blank that nobody filled in"
+            )]
+        );
+        assert_eq!(
+            wrong(&served, &pages, &format!("{first}{blank}\n")),
+            ["the first page has a blank that nobody filled in"]
+        );
+    }
+    // An address, or one at sign alone, is no blank.
+    assert!(!has_blank("a@b.c and @NAME"));
     // A served target whose page says that it is not, and a withdrawn one whose page does not say
     // it.
     let differ = |name: &str, page: String| {
@@ -187,6 +248,28 @@ fn each_served_target_has_its_page_and_no_other_has_one() -> Result<(), Error> {
     );
     for gone in WITHDRAWN.iter().map(|t| t.name()) {
         differ(gone, pages[gone].replace("**Not served since ", "**Since "));
+    }
+    let first_words = "**Not claimed, not served";
+    differ(
+        name,
+        pages[name].replacen("\n\n", &format!("\n\n{first_words}.**\n\n"), 1),
+    );
+    // The page of an unfinished target that does not say it, and one with a blank.
+    for new in UNFINISHED.iter().map(|t| t.name()) {
+        let Some(page) = pages.get(new) else {
+            continue;
+        };
+        let mut p = pages.clone();
+        p.insert(new.to_string(), page.replacen(first_words, "**Claimed", 1));
+        assert_eq!(
+            wrong(&served, &p, &first),
+            [format!("{new}: a page of a target that is not served")]
+        );
+        p.insert(new.to_string(), format!("{page}[[a number]]\n"));
+        assert_eq!(
+            wrong(&served, &p, &first),
+            [format!("{new}: the page has a blank that nobody filled in")]
+        );
     }
     let unlisted = wrong(
         &served,

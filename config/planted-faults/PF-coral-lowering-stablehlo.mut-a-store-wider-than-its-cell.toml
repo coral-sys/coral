@@ -1,0 +1,8 @@
+# Control: A launch may say that it writes more bytes than the output's cell has. Verus refuses same_cell.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-store-wider-than-its-cell"]
+site = "std/lowerings/stablehlo/src/compose/dense.rs::same_cell"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-store-wider-than-its-cell".edit]]
+file = "std/lowerings/stablehlo/src/compose/dense.rs"
+fn = "same_cell"
+replace = ' && a.width == b.width'
+with = ''

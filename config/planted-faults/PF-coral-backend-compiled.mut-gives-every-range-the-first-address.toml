@@ -1,0 +1,14 @@
+# Control: Every new range begins at address 0.
+[planted_features.expect."PF-coral-backend-compiled.mut-gives-every-range-the-first-address"]
+site = "std/backends/compiled/src/seam/memory.rs::RangeContents::alloc"
+[[planted_features.expect."PF-coral-backend-compiled.mut-gives-every-range-the-first-address".edit]]
+file = "std/backends/compiled/src/seam/memory.rs"
+fn = "alloc"
+replace = '''
+                self.allocations.push(Span { at, len });
+                Some(at)
+'''
+with = '''
+                self.allocations.push(Span { at, len });
+                Some(0)
+'''

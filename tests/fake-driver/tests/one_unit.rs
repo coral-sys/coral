@@ -285,6 +285,9 @@ fn arg(a: &OperandData) -> R<OpArg> {
         OperandData::Carry { .. } => {
             Err("a unit whose items go on from one another is not asked here".into())
         }
+        OperandData::Extended { .. } => {
+            Err("a unit whose items take values of several others is not asked here".into())
+        }
     }
 }
 

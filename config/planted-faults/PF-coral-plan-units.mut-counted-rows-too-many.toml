@@ -1,0 +1,12 @@
+# Control: the host's word may be more than the rows that the request had before the step (expected refusal: check_said).
+[planted_features.expect."PF-coral-plan-units.mut-counted-rows-too-many"]
+site = "plan/units/src/counted_rows.rs::check_said"
+[[planted_features.expect."PF-coral-plan-units.mut-counted-rows-too-many".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "check_said"
+replace = '''
+    let ok = check_said_first(k, bounds(), guards, above, steps);
+'''
+with = '''
+    let ok = true;
+'''

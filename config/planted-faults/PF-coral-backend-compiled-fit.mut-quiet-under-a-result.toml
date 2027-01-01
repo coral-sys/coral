@@ -1,0 +1,8 @@
+# Control: An argument that a result may lie over counts as one that no result writes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-quiet-under-a-result"]
+site = "std/backends/compiled-fit/src/outlasts.rs::find_quiet"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-quiet-under-a-result".edit]]
+file = "std/backends/compiled-fit/src/outlasts.rs"
+fn = "find_quiet"
+replace = '            if !check_apart(f, &given[r], p) {'
+with = '            if false {'

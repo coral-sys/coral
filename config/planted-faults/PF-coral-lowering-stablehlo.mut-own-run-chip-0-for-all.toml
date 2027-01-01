@@ -1,0 +1,8 @@
+# Control: the table has chip 0's first number for every chip. Verus refuses own_first.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-chip-0-for-all"]
+site = "std/lowerings/stablehlo/src/emit/dense/own_run.rs::own_first"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-chip-0-for-all".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/own_run.rs"
+fn = "own_first"
+replace = 'let number = b.constant(Number::Int(firsts[k] as i64), Element::I32, &[1])?;'
+with = 'let number = b.constant(Number::Int(firsts[0] as i64), Element::I32, &[1])?;'

@@ -70,6 +70,7 @@ fn opens() -> (Opens, (u32, u32)) {
     session.stores = vec![StoreConfigWire {
         units: store.units,
         reserved_pages: store.reserved_pages,
+        parts: 1,
         cells_per_unit: store.cells,
         table: Some(TableConfigWire {
             requests: TABLE_ROWS,

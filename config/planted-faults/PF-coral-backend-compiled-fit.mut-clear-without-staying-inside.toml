@@ -1,0 +1,8 @@
+# Control: An array of another allocation counts as clear of a number that may leave its buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-clear-without-staying-inside"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_clear"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-clear-without-staying-inside".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_clear"
+replace = 'if stays && b'
+with = 'if b'

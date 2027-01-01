@@ -39,6 +39,7 @@ use vstd::arithmetic::power2::{lemma2_to64, pow2};
 use vstd::prelude::*;
 
 pub mod always;
+pub mod drawn;
 
 verus! {
 
@@ -550,6 +551,52 @@ pub proof fn lemma_sample_wf(w: Seq<nat>)
 pub proof fn lemma_sample_id()
     ensures
         Sample::id() == "coral/sample"@,
+{
+}
+
+/// **Where `exact` has a value the settings ask for greedy decoding**, and it is the first largest
+/// logit: by the numbers of the first two settings' words, `0x7f80_0000` for the temperature's.
+pub proof fn lemma_exact_is_greedy(vocab: nat, l: Tensor, s: Tensor, p: Tensor)
+    ensures
+        Sample::exact(seq![vocab], seq![seq![l], seq![s], seq![p]]) matches Some(t) ==> {
+            &&& 1 <= vocab == l.len() && s.len() == SETTINGS_WORDS
+            &&& s[0] == 0real || s[0] >= 2139095040real || s[1] == 1real
+            &&& t == seq![first_max(l, vocab) as real]
+        },
+{
+}
+
+/// **With a temperature whose bits are 0 the operator never chooses**: where it accepts a token at
+/// all it has one value.
+pub proof fn lemma_cold_is_exact(w: Seq<nat>, ins: Seq<Seq<Tensor>>, t: Tensor)
+    requires
+        Sample::decides(w, ins, t),
+        ins[1][0][0] == 0real,
+    ensures
+        Sample::exact(w, ins) is Some,
+{
+}
+
+/// **Where the operator accepts a token and has no one value**, the settings ask for a draw: the
+/// temperature's bits are not 0 and below those of an infinite one, and top-k is not 1.
+pub proof fn lemma_drawn_is_warm(w: Seq<nat>, ins: Seq<Seq<Tensor>>, t: Tensor)
+    requires
+        Sample::decides(w, ins, t),
+        Sample::exact(w, ins) is None,
+    ensures
+        ins[1][0][0] != 0real && ins[1][0][0] < 2139095040real && ins[1][0][1] != 1real,
+{
+}
+
+/// What the operator has a value for, or accepts one: one row of logits, one of settings and one
+/// position.
+pub proof fn lemma_takes_one_each(w: Seq<nat>, ins: Seq<Seq<Tensor>>, t: Tensor)
+    requires
+        Sample::exact(w, ins) == Some(t) || Sample::decides(w, ins, t),
+    ensures
+        ins.len() == 3,
+        ins[0].len() == 1 && ins[1].len() == 1 && ins[2].len() == 1,
+        ins[1][0].len() == SETTINGS_WORDS && ins[2][0].len() == 1,
 {
 }
 

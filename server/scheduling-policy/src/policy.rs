@@ -15,6 +15,7 @@ use crate::active_requests::{pack_batch, Dealing, LongPrompts, RequestAsk};
 use crate::ids::{ArrivalOrder, CachedTokens, UnreadTokens};
 use coral_runtime_requests::PlanLimits;
 use std::cmp::Reverse;
+use std::num::NonZeroU32;
 use std::time::Duration;
 
 /// A request whose prompt waits to be read, with a request slot or without.
@@ -139,10 +140,36 @@ pub trait SchedulingPolicy: Send {
         0
     }
 
-    /// The most tokens of a step with prompt tokens while requests are decoding, their draft tokens
-    /// among them. `None`: as many as a plan holds.
-    fn most_beside_answers(&self) -> Option<u32> {
+    /// The most tokens of a step with prompt tokens while `writing` requests are decoding, their
+    /// draft tokens among them. `None`: as many as a plan holds. While nobody is decoding there is
+    /// no such limit, whatever it says.
+    fn most_beside_answers(&self, writing: usize) -> Option<u32> {
+        let _ = writing;
         None
+    }
+
+    /// How many pages a running request takes at once when it needs one, if its answer may get that
+    /// long. With many the block table changes less often. With few no request holds pages that its
+    /// answer may never fill, so more requests fit into the pool: nobody knows how long an answer
+    /// gets. 0 counts as 1.
+    fn pages_at_once(&self) -> u32 {
+        PAGES_AT_ONCE
+    }
+
+    /// **Where a prompt that does not fit into a step may be cut**: behind a multiple of so many of
+    /// its tokens. A smaller number leaves fewer rows of a step empty. `None`: where a page ends. A
+    /// page is shared by the step that fills it, wherever the piece of that step began, so any
+    /// number is right for a model that keeps all it needs in pages. For one with recurrent states,
+    /// which are kept where a page ends, it is not asked.
+    fn cuts_prompts_at(&self) -> Option<NonZeroU32> {
+        None
+    }
+
+    /// **Whether the target has two plans for each size of a step**: one that takes any batch, and
+    /// behind it its greedy twin, which takes the likeliest token of each request and refuses who
+    /// draws. A step goes by the second if every request that it gives a token to is greedy.
+    fn has_greedy_twins(&self) -> bool {
+        false
     }
 
     /// How much of long prompts the target's attention holds in its quick form in one step
@@ -191,6 +218,10 @@ pub trait SchedulingPolicy: Send {
         let _ = (plan, us, before);
     }
 }
+
+/// The pages that a request takes at once where the policy names no number
+/// ([`SchedulingPolicy::pages_at_once`]).
+pub const PAGES_AT_ONCE: u32 = 8;
 
 /// The limit of a policy that names none: in no recorded load of a target that reads by arrival has
 /// a request waited so long.

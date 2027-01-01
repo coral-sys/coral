@@ -31,7 +31,7 @@ use coral_plan_dataflow::card_rows::{
     affine_counts_plainly, all_tokens, fact_as_step,
     facts::{lemma_carried_holds, lemma_fact_whole},
     has_tokens, holds_at, holds_on_card, lemma_rows_say, moved_affine, parameter_plus, pin_as_step,
-    rows_fact,
+    rows_fact, token_factor,
     unit::{carried_to, unit_as_step},
     CardTokens,
 };
@@ -39,6 +39,8 @@ use coral_plan_dataflow::card_rows::{
 use coral_plan_dataflow::reach_values::{fact_live_at, facts_quiet, int_quiet_from};
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::words_live::{all_live, facts_of};
+#[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::{counts_before, port_cut};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::{before_own, by_blocks, from_token_word, members_of};
 #[cfg(verus_keep_ghost)]
@@ -472,6 +474,12 @@ proof fn lemma_port_alike(
 
 /// **What the asked unit's port has at batch token `at.0`, the unit's own port has at item
 /// `at.0 - c`**: the pin `at.1`, and the members up to the request's first `at.2` positions.
+///
+/// Of a port with the positions from before the record the pin alone is said, and what it counts
+/// is said in `words_there::lemma_stored_there`. Which port is one the guard that ends its members
+/// says (`counts_before`). Its count does not: a word of the host stands there as well for the
+/// members of a read that ends at the token, and taken for one, such a port would show the token's
+/// own position.
 pub(super) proof fn lemma_port_back(
     x: NamedUnit,
     kb: (ContractData, BindingData),
@@ -492,8 +500,12 @@ pub(super) proof fn lemma_port_back(
                 ks.1.inputs@[p].index.den(),
             );
             &&& pinned_at(x.memory, x.args, pin, at.0) == Some(at.1)
-            &&& !from_token_word(index) ==> member_count(x.memory, x.args, port, at.0)
-                == members_of(
+            &&& !counts_before(port.view, port.members) && !from_token_word(index) ==> member_count(
+                x.memory,
+                x.args,
+                port,
+                at.0,
+            ) == members_of(
                 index,
                 if before_own(port.members) && !by_blocks(index) {
                     at.2 - 1
@@ -501,12 +513,14 @@ pub(super) proof fn lemma_port_back(
                     at.2
                 },
             )
-            &&& from_token_word(index) ==> (word_value(
+            &&& !counts_before(port.view, port.members) && from_token_word(index) ==> (word_value(
                 x.memory,
                 x.args,
                 seq![at.0],
                 index.words[0].1,
             ) matches Some(y) ==> member_count(x.memory, x.args, port, at.0) == at.2 - y)
+            &&& counts_before(port.view, port.members) && from_token_word(x.binding.inputs[p].index)
+                ==> port_cut(x.contract.inputs[p].view).words.len() == 4
         }),
     ensures
         pin_at(x, p, at.0 - c, at.1, at.2),

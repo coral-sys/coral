@@ -3,6 +3,7 @@ mod cover;
 mod keeps;
 mod two_copies;
 
+use super::visit::names_live;
 use super::*;
 use coral_plan_schema::declared::OpModeWire;
 use coral_plan_schema::data::{
@@ -723,7 +724,10 @@ fn toy(ranks: Vec<u64>) -> Target {
             requests: 1,
             tokens: 1,
         }],
-        pool: Pool { regions: vec![] },
+        pool: Pool {
+            regions: vec![],
+            once: false,
+        },
         pages: vec![],
         slots: 1,
         width: std::num::NonZeroU64::MIN,
@@ -816,6 +820,8 @@ fn plans_of(
     let cert = split.cert(g.nodes.len());
     let layout = PlanLayout {
         own_rows: crate::plan::OwnRows::default(),
+        whole_arrays: false,
+        order: vec![],
         graph: &g,
         reference_graph: g1,
         policy,
@@ -1064,6 +1070,8 @@ fn on_card(
     let cert = vec![RewriteWire::Identity; g.nodes.len()];
     let layout = PlanLayout {
         own_rows: crate::plan::OwnRows::default(),
+        whole_arrays: false,
+        order: vec![],
         graph: g,
         reference_graph: g1,
         policy,
@@ -1201,6 +1209,7 @@ fn declared(need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
         codecs: vec![],
         rank_devices: vec![(0, need.rank)],
         states_values: true,
+        join: None,
     };
     Ok(BuiltWire {
         origin: Some(origin),

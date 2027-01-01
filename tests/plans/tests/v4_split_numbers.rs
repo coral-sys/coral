@@ -154,6 +154,7 @@ fn rows() -> Vec<(Vec<RegisteredSpecWire>, PartUseWire)> {
         longest: Some(524_288),
         max_request_tokens: None,
         reads: WindowReads::LastSteps,
+        chips: None,
         floats: false,
     };
     let source = config(PUBLISHED).expect("JSON");

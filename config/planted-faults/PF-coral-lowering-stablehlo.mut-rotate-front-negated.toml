@@ -1,0 +1,8 @@
+# Control: the half that goes to the back is negated, not the one that comes to the front: the turn goes the other way. Verus refuses halves_across.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rotate-front-negated"]
+site = "std/lowerings/stablehlo/src/emit/dense/rotate.rs::halves_across"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rotate-front-negated".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/rotate.rs"
+fn = "halves_across"
+replace = 'let made = b.concatenate(&[back, front], 2)?;'
+with = 'let back = b.unary(UnaryOperation::Negate, back)?; let front = b.unary(UnaryOperation::Negate, front)?; let made = b.concatenate(&[back, front], 2)?;'

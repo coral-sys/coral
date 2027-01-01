@@ -1,0 +1,8 @@
+# Control: the steps that waited for a token are not let go as their request leaves.
+[planted_features.expect."PF-coral-runtime-session.mut-left-waiting-steps-kept"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/counts.rs::release_request_steps"
+[[planted_features.expect."PF-coral-runtime-session.mut-left-waiting-steps-kept".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/counts.rs"
+fn = "release_request_steps"
+replace = 'release_kept_steps(x.unread.as_slice(), owed);'
+with = ''

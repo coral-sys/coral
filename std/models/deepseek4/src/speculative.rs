@@ -204,6 +204,7 @@ mod tests {
         longest: None,
         max_request_tokens: None,
         reads: WindowReads::LastSteps,
+        chips: None,
         floats: false,
     };
 

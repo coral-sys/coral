@@ -7,9 +7,10 @@ use std::path::{Path, PathBuf};
 
 /// Where the sources of each crate of the list stand: the crate, the folder from `std`, and how the
 /// names of its folders begin.
-const SOURCES: [(&str, &str, &str); 3] = [
+const SOURCES: [(&str, &str, &str); 4] = [
     ("coral_kernel_h100", "kernels", "h100"),
     ("coral_kernel_mi210", "kernels", "mi210"),
+    ("coral_kernel_tpu", "kernels", "tpu"),
     ("coral_cpu_kernels", "../tests", "cpu-kernels"),
 ];
 

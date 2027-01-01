@@ -1,0 +1,23 @@
+[package]
+name = "coral-server-device-tpu"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What every application on a mesh of eight TPU v5e chips takes of the card: how the chips are found, its programs, its groups of files and its serving root, as the one value that the shared boot takes. It names no model."
+
+[lib]
+name = "coral_server_device_tpu"
+path = "src/lib.rs"
+
+[dependencies]
+coral-kernel-tpu = { path = "../../../std/kernels/tpu", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-server-startup = { path = "../../startup", version = "0.1.0" }
+coral-shared-tpu = { path = "../../../engines/shared/tpu", version = "0.1.0" }
+coral-shared-tpu-v6e = { path = "../../../engines/shared/tpu-v6e", version = "0.1.0" }
+
+[lints]
+workspace = true

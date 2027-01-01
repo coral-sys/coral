@@ -1,0 +1,8 @@
+# Control: a guard that reads the last coordinate counts as staged for each of its values where it is for the first one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-room-by-the-first-word"]
+site = "runtime/table-checks/src/staged_facts/eval.rs::is_staged_along"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-room-by-the-first-word".edit]]
+file = "runtime/table-checks/src/staged_facts/eval.rs"
+fn = "is_staged_along"
+replace = 'b as u64'
+with = '1'

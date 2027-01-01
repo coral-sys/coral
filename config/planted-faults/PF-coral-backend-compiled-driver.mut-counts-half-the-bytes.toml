@@ -1,0 +1,12 @@
+# Control: An element of eight bytes is counted as four, so bytes of half the length are taken as the array's.
+[planted_features.expect."PF-coral-backend-compiled-driver.mut-counts-half-the-bytes"]
+site = "std/backends/compiled-driver/src/arrays.rs::width_of"
+[[planted_features.expect."PF-coral-backend-compiled-driver.mut-counts-half-the-bytes".edit]]
+file = "std/backends/compiled-driver/src/arrays.rs"
+fn = "width_of"
+replace = '''
+Element::I64 => 8,
+'''
+with = '''
+Element::I64 => 4,
+'''

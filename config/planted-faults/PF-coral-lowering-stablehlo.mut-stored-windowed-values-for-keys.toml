@@ -1,0 +1,8 @@
+# Control: The check lets the kernel be given other keys than those which the contract names. Verus refuses check_stored_windowed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-windowed-values-for-keys"]
+site = "std/lowerings/stablehlo/src/checked/attended/windowed_storing.rs::check_stored_windowed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-windowed-values-for-keys".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/windowed_storing.rs"
+fn = "check_stored_windowed"
+replace = 'new_keys.0 != n.keys.0 || '
+with = ''

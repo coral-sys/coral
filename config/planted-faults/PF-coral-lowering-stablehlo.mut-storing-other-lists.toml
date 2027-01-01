@@ -1,0 +1,8 @@
+# Control: The check holds the keys' and values' ports against the table of the lengths in place of the lists of pages. Verus refuses check_stored_and_attended.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-other-lists"]
+site = "std/lowerings/stablehlo/src/checked/attended/storing.rs::check_stored_and_attended"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-other-lists".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/storing.rs"
+fn = "check_stored_and_attended"
+replace = 'table: step.t.table,'
+with = 'table: step.t.lens,'

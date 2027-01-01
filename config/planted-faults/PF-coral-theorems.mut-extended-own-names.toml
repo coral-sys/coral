@@ -1,0 +1,8 @@
+# Control: an own member may be the step of any row (lemma_control_early).
+[planted_features.expect."PF-coral-theorems.mut-extended-own-names"]
+site = "core/theorems/src/execution/kernel_contract/extended_blocks.rs::lemma_control_early"
+[[planted_features.expect."PF-coral-theorems.mut-extended-own-names".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = 'had <= j < n ==> item_step('
+with = 'had <= j < 0 ==> item_step('

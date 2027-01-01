@@ -15,6 +15,7 @@
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_device_h100::H100Kernels;
 use coral_device_mi210::Mi210Kernels;
+use coral_backend_compiled_fit::sent_back::check_none_sent_back;
 use coral_plan_ir::data::DeploymentData;
 use coral_plan_schema::planned::CopyPages;
 use coral_plan_verifier::from_wire::{deployment_of, origins_of};
@@ -22,7 +23,6 @@ use coral_plan_verifier::model_wire::model_of;
 use coral_plan_verifier::verify::{verify_deployment, VerifiedDeployment};
 use coral_server_startup::{Application, OwnHostCache};
 use coral_test_plans::libraries::{H100LmLibrary, LmLibrary};
-use coral_witness_one_layer::sent_back::check_none_sent_back;
 use coral_witness_one_layer::session::{check_deployment, NotShown, Shown};
 
 #[path = "../support/as_started.rs"]
@@ -99,4 +99,22 @@ fn llama_on_one_mi210_until_a_page_comes_back() {
     let (t, text) = as_started::TARGETS[0];
     let r = asked::<LmLibrary<Mi210Kernels>>(t, text, check_deployment);
     assert_eq!(r, Ok((Shown::WithAnswers, false)));
+}
+
+/// **No plan of a target on compiled programs sends a page back from the host**, of any step size:
+/// what the claim over such a device asks of the start (`none_sent_back`).
+#[test]
+fn no_plan_for_the_tpu_sends_a_page_back() {
+    let mut asked = Vec::new();
+    for (t, text) in as_started::TARGETS {
+        if !t.name.starts_with("tpu") {
+            continue;
+        }
+        let made = as_started::started(t, text).unwrap_or_else(|e| panic!("{}: {e}", t.name));
+        let d = deployment_of(made.plans.deployment);
+        println!("SENT BACK {}: {} plans", t.name, d.plans.len());
+        assert!(check_none_sent_back(&d), "{}", t.name);
+        asked.push(t.name);
+    }
+    as_started::none_left_out("tpu", &asked).expect("each listed target on a TPU is asked");
 }

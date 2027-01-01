@@ -48,11 +48,10 @@ use coral_runtime_session_tables::origins::{
 };
 use coral_runtime_session_tables::origins::CellContents;
 #[cfg(verus_keep_ghost)]
-use coral_plan_units::own_pages::{in_own_pages, lemma_own_pages, member_place, page_places};
+use coral_plan_units::own_pages::{in_own_pages, member_place, page_places};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::paged_read::entry;
 use coral_plan_units::read_points::ReadForm;
-use coral_spec::execution::kernel_contract::Port;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::StepId;
 use coral_spec::execution::memory::*;
@@ -191,28 +190,19 @@ pub proof fn lemma_batch_read(
     }
 }
 
-/// **Every point of a paged read is a live cell of its own request**, where what is known of its
-/// batch token holds (`ReadForm::held_at`). `at.2`: a point of the port's view.
-pub proof fn lemma_live_read(
-    h: InvocationCells,
-    mem: (Mem, Args),
-    f: ReadForm,
-    at: (Port, Affine, Point),
-)
+/// **Every point of a paged read that is in its own request's pages (`own_pages::in_own_pages`) is
+/// a live cell of that request.** Where what is known of its batch token holds
+/// (`ReadForm::held_at`), or where the read has the blocks from before the record alone
+/// (`own_pages::older_form`), every point of its view is there.
+pub proof fn lemma_live_read(h: InvocationCells, mem: (Mem, Args), f: ReadForm, pt: Point)
     requires
-        f.port(at.0, at.1) && f.held_at(mem.0, mem.1, at.2[0]) && point_ok(
-            mem.0,
-            mem.1,
-            at.0.view,
-            at.2,
-        ),
+        in_own_pages(mem.0, mem.1, f, pt),
         read_over(mem.0, mem.1, f, h.paged_run, h.record) && h.ready(),
     ensures
-        at.2.len() == 6 && reads_own_position(h, (at.2[3], member_place(f, at.2[1]), at.2[4])),
+        reads_own_position(h, (pt[3], member_place(f, pt[1]), pt[4])),
 {
     let InvocationCells { r, paged_run: w, record: k, held } = h;
-    let ((m, args), pt) = (mem, at.2);
-    lemma_own_pages(m, args, f, at.0, at.1, pt);
+    let (m, args) = mem;
     let (s, x, q) = (pt[3], member_place(f, pt[1]), pt[4]);
     let (tk, j) = (w.records[k].taken, w.records[k].tables);
     let c = j.cells.cells as int;

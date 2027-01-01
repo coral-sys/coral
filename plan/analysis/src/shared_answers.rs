@@ -36,6 +36,22 @@ impl SharedAnswers {
         SharedAnswers { kept: TryLock::new(None, Ghost(AnyAnswers)) }
     }
 
+    /// Whether one of the questions so far was given up (`Answers::given_up`), as far as the kept
+    /// answers can be looked at now. Nothing rests on it: it is a word more in a refusal.
+    pub fn given_up(&self) -> bool {
+        match self.kept.try_take() {
+            Some((kept, place)) => {
+                let r = match &kept {
+                    Some(answers) => answers.given_up(),
+                    None => false,
+                };
+                place.put(kept);
+                r
+            },
+            None => false,
+        }
+    }
+
     /// The answer of `overlap::check_meet_only`, kept or new.
     pub fn meet_only(
         &self,

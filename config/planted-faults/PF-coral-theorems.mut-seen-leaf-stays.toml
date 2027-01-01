@@ -2,7 +2,7 @@
 [planted_features.expect."PF-coral-theorems.mut-seen-leaf-stays"]
 site = "core/theorems/src/execution/run/read_back.rs::lemma_seen_leaf"
 [[planted_features.expect."PF-coral-theorems.mut-seen-leaf-stays".edit]]
-file = "core/theorems/src/execution/run/read_back/run.rs"
+file = "core/spec/src/serving/seen.rs"
 fn = "leaf_seen"
 replace = '''v.node == a.leaf && word_read(r, a, rd, v.step) is Some'''
 with = '''false'''

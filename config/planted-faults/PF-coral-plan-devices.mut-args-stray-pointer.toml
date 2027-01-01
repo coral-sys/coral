@@ -4,5 +4,5 @@ site = "plan/devices/src/launch_args.rs::check_launch"
 [[planted_features.expect."PF-coral-plan-devices.mut-args-stray-pointer".edit]]
 file = "plan/devices/src/launch_args.rs"
 fn = "check_launch"
-replace = 'if !event_has(&k.events[j], buffer.0, steps) {'
-with = 'if s == 0 && !event_has(&k.events[j], buffer.0, steps) {'
+replace = 'if !event_has(&k.events[j], buffer.0, &mut near, steps) {'
+with = 'if s == 0 && !event_has(&k.events[j], buffer.0, &mut near, steps) {'

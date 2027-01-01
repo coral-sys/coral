@@ -1,0 +1,8 @@
+# Control: Bit i + 1 of a row's word is taken for whether it reads entry i. Verus refuses lemma_sees_by_truths.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-a-bit-of-the-next-entry"]
+site = "std/lowerings/stablehlo/src/proofs/block_truths.rs::lemma_sees_by_truths"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-a-bit-of-the-next-entry".edit]]
+file = "std/lowerings/stablehlo/src/proofs/block_truths.rs"
+fn = "bit_of"
+replace = 'pow2(i as nat)'
+with = 'pow2((i + 1) as nat)'

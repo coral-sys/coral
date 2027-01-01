@@ -1,0 +1,8 @@
+# Control: The check takes a step of more rows than its window, whose first rows a later row would see from behind what stood before the step. Verus refuses check_window.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-step-past-it"]
+site = "std/lowerings/stablehlo/src/checked/paged/window.rs::check_window"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-step-past-it".edit]]
+file = "std/lowerings/stablehlo/src/checked/paged/window.rs"
+fn = "check_window"
+replace = 'if rows > w.size && w.had.is_none() {'
+with = 'if false {'

@@ -89,6 +89,7 @@ fn served_by(s: &Fake, pages: u32, places: u32, how: How) -> ServedEngine<FakeQu
         log: how.log,
         cached: how.cached,
         own_text: None,
+        greedy: None,
     };
     ServedEngine::start_reporting(100, reports, |handle| crate::standard_engine(s, t, handle))
         .expect("a thread")

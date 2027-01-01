@@ -1,0 +1,8 @@
+# Control: the scores read pages by their place in the list and not by the number that the list has there. Verus refuses own_part.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-page-not-listed"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::own_part"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-page-not-listed".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "own_part"
+replace = 'let own = b.take_rows(by_part, part)?;'
+with = 'let _ = b.take_rows(by_part, part)?; let own = b.iota(Element::I32, &[lists[0], lists[1] / index.parts], 1)?;'

@@ -1,0 +1,8 @@
+# Control: Some chip has no part of a join.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-of-some-chips"]
+site = "std/backends/compiled-fit/src/chips.rs::is_joined"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-of-some-chips".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_joined"
+replace = 'if own.on[k as usize] != (part == r as u64) {'
+with = 'if own.on[k as usize] && part != r as u64 {'

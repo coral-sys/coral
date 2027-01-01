@@ -1,0 +1,8 @@
+# Control: the joined contract may say of any port that it is a copy. Verus refuses the function that compares two ports.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-not-compared"]
+site = "plan/devices/src/declared/joining_end.rs::check_same_port"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-not-compared".edit]]
+file = "plan/devices/src/declared/joining_end.rs"
+fn = "check_same_port"
+replace = 'check_same_number(of, &b.mirror) &&'
+with = ''

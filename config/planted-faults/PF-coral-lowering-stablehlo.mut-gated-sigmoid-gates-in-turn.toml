@@ -1,0 +1,8 @@
+# Control: the values of a row take the gates in turn, not a run of values each. Verus refuses gated_sigmoid.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-gated-sigmoid-gates-in-turn"]
+site = "std/lowerings/stablehlo/src/emit/dense/gate.rs::gated_sigmoid"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-gated-sigmoid-gates-in-turn".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/gate.rs"
+fn = "gated_sigmoid"
+replace = 'let open = b.broadcast(open, &[rows, gates, each], &[0, 1])?;'
+with = 'let open = b.broadcast(open, &[rows, each, gates], &[0, 2])?;'

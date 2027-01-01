@@ -8,9 +8,11 @@ exclude = ["tests/**"]
 constructors = [
   { name = "LoadedSession::new", type = "LoadedSession", function = "new", home = ["server/startup/src/lib.rs"], allow = [
     "engines/deepseek4/h100/src/session.rs",
+    "engines/deepseek4/tpu/src/session.rs",
     "engines/gemma3/mi210/src/pictures_session.rs",
     "engines/qwen36/h100-fp8/src/session.rs",
     "server/devices/h100/src/session.rs",
     "server/devices/mi210/src/session.rs",
+    "server/devices/tpu/src/session.rs",
   ] },
 ]

@@ -1,0 +1,8 @@
+# Control: The plan may let the picked rows go past those that the event reads.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-rows-past-the-read"]
+site = "std/backends/compiled-fit/src/named.rs::check_picks"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-rows-past-the-read".edit]]
+file = "std/backends/compiled-fit/src/named.rs"
+fn = "check_picks"
+replace = '        Some(limit) if limit <= rows => {},'
+with = '        Some(limit) => {},'

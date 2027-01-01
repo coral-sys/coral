@@ -1,0 +1,8 @@
+# Control: The arrays near a number are those of its buffer by number, and not of its allocation.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-near-arrays-of-one-buffer"]
+site = "std/backends/compiled-fit/src/pieces.rs::Arrays::new"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-near-arrays-of-one-buffer".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "new"
+replace = 'let a = f.buffers[b as usize].alloc;'
+with = 'let a = b;'

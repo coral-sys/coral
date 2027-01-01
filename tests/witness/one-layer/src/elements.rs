@@ -123,7 +123,7 @@ pub proof fn lemma_read_at(
 /// How many members a port has whose count is the number 1 and that has no pin.
 pub proof fn lemma_one_member(m: Mem, args: Args, q: Port, i: int)
     requires
-        q.pin.get() is None && q.members == super::check::const_affine(1),
+        q.pin.get() is None && q.members == super::ports::const_affine(1),
     ensures
         member_count(m, args, q, i) == 1,
 {

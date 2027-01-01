@@ -6,6 +6,7 @@
 kind = "tcb_boundary"
 forbid = ["external_type_specification"]
 exclude = [
+  "plan/ir/src/program_types.rs",  # not trusted: a compiled program as a plan describes it, plain data, transparent form only
   "plan/verifier/src/from_wire.rs",  # not trusted: a builder's plan as plain data, transparent form only
   "plan/verifier/src/model_wire.rs",  # not trusted: the reference model's plain data, transparent form only
   "runtime/executor/src/wire_specs.rs",  # not trusted: the wire's plain data, transparent form only
@@ -26,6 +27,7 @@ exclude = [
   "std/backends/hip/src/vendor/raw.rs",  # assumption hip-open: the driver and a prepared group, opaque
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/drivers/pjrt/src/library.rs",  # the binding's objects, opaque, and its plain data (assumption std/drivers/pjrt)
 ]
 tests = true
 reason = "outside the trusted crates of support/ and the exact paths this rule's exclude lists"

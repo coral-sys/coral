@@ -1,0 +1,8 @@
+# Control: An argument that the program takes for good is added as one that may share its bytes.
+[planted_features.expect."PF-coral-backend-compiled.mut-taken-for-good-is-not-alone"]
+site = "std/backends/compiled/src/seam/memory/launch/ranges.rs::RangeContents::arguments"
+[[planted_features.expect."PF-coral-backend-compiled.mut-taken-for-good-is-not-alone".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/ranges.rs"
+fn = "arguments"
+replace = 'let good = takes[at].donated;'
+with = 'let good = false;'

@@ -24,7 +24,7 @@ const NO_GPU: Card = Card {
     nodes_memory: || None,
     card_memory: || None,
     root: Root {
-        open: |_, _, _| Err(NoSession::Stopped),
+        open: |_, _, _, _| Err(NoSession::Stopped),
         ..CARD.root
     },
     ..CARD

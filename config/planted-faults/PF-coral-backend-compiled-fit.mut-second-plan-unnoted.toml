@@ -1,0 +1,8 @@
+# Control: The arrays of the second plan are not noted.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-second-plan-unnoted"]
+site = "std/backends/compiled-fit/src/two_plans.rs::check_plan_pair"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-second-plan-unnoted".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "check_plan_pair"
+replace = 'if let Err((u, why)) = note_plan(d, q, p, ps, &common, &mut notes) {'
+with = 'if let Err((u, why)) = note_plan(d, q, q, ps, &common, &mut notes) {'

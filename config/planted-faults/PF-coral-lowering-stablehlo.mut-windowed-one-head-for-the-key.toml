@@ -1,0 +1,8 @@
+# Control: The check takes one key head for the whole key. Verus refuses sizes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-one-head-for-the-key"]
+site = "std/lowerings/stablehlo/src/checked/attended/windowed.rs::sizes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-one-head-for-the-key".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/windowed.rs"
+fn = "sizes"
+replace = 'dim: of[1].shape[3] * of[1].shape[4],'
+with = 'dim: of[1].shape[4],'

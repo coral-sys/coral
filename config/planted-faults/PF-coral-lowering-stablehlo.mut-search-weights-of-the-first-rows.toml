@@ -1,0 +1,8 @@
+# Control: each piece of rows weighs its heads with the weights of the first piece. Verus refuses taken_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-weights-of-the-first-rows"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::taken_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-weights-of-the-first-rows".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "taken_rows"
+replace = 'b.slice(asked.weights, 0, from, to)?'
+with = 'b.slice(asked.weights, 0, 0, to - from)?'

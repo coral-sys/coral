@@ -1,0 +1,8 @@
+# Control: the requests of the run as it is read, of a session that may have learned a token which nobody has read, such as another request's.
+[planted_features.expect."PF-coral-runtime-execution.mut-learned-word-unread"]
+site = "runtime/execution/src/session/read_requests.rs::lemma_read_requests"
+[[planted_features.expect."PF-coral-runtime-execution.mut-learned-word-unread".edit]]
+file = "runtime/execution/src/session/read_requests.rs"
+fn = "reads_tokens_so"
+replace = '&&& learned_was_read(s, w.r, a, w.r.emitted, w.sem.codecs)'
+with = ''

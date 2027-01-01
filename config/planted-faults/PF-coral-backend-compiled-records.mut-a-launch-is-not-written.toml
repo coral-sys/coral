@@ -1,0 +1,12 @@
+# Control: A program ran, and the writer hands the launch back without an entry in the log.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-a-launch-is-not-written"]
+site = "std/backends/compiled-records/src/device_story.rs::DeviceStory::note_launch"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-a-launch-is-not-written".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "DeviceStory::note_launch"
+replace = '''
+self.book.note(Ghost(calls), at, stream, e, held, record)
+'''
+with = '''
+Tracked(None)
+'''

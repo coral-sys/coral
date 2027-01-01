@@ -1,0 +1,14 @@
+# Control: A backend says that the device is at rest, and has not waited for the program that runs.
+[planted_features.expect."PF-coral-compiled-backends.mut-rests-while-it-runs"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::drain"
+[[planted_features.expect."PF-coral-compiled-backends.mut-rests-while-it-runs".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "drain"
+replace = '''
+                Ok(Waited::Done) => true,
+                _ => false,
+'''
+with = '''
+                Ok(Waited::Done) => true,
+                _ => true,
+'''

@@ -1,0 +1,14 @@
+# Control: A chip of a kind that nobody knows is taken for a TPU v5e.
+[planted_features.expect."PF-coral-backend-pjrt.mut-chips-kind-unknown"]
+site = "std/backends/pjrt/src/objects/kinds.rs::known"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-chips-kind-unknown".edit]]
+file = "std/backends/pjrt/src/objects/kinds.rs"
+fn = "known"
+replace = '''
+    } else {
+        None
+    }'''
+with = '''
+    } else {
+        Some("tpu:v5e")
+    }'''

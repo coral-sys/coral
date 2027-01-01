@@ -1,0 +1,8 @@
+# Control: A text whose first lines say something else than the program's data is taken.
+[planted_features.expect."PF-coral-device-tpu.mut-texts-other-data"]
+site = "std/devices/tpu/src/target.rs::check_texts"
+[[planted_features.expect."PF-coral-device-tpu.mut-texts-other-data".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "check_texts"
+replace = 'if !check_head(p.text(), p.wire()) {'
+with = 'if false && !check_head(p.text(), p.wire()) {'

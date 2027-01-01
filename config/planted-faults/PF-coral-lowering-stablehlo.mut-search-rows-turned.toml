@@ -1,0 +1,13 @@
+# Control: each chip sends its rows with the first one behind the others. Verus refuses what the
+# words of all rows are.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-rows-turned"]
+site = "std/lowerings/stablehlo/src/emit/chosen.rs::laid_by_page"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-rows-turned".edit]]
+file = "std/lowerings/stablehlo/src/emit/chosen.rs"
+fn = "laid_by_page"
+replace = 'b.all_gather(words, Cut { axis: 0, parts })'
+with = '''
+let first = b.slice(words, 0, 0, 1)?;
+    let rest = b.slice(words, 0, 1, own)?;
+    let words = b.concatenate(&[rest, first], 0)?;
+    b.all_gather(words, Cut { axis: 0, parts })'''

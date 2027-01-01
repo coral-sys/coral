@@ -45,9 +45,9 @@ pub open spec fn slot_at(k: nat, b: nat) -> nat {
     } else if b == 2 {
         name_slot(k)
     } else if b == 3 {
-        18
-    } else if b == 4 {
         17
+    } else if b == 4 {
+        18
     } else if b == 5 {
         outbox_of(k)
     } else {
@@ -146,7 +146,7 @@ pub open spec fn copies_from(j: nat) -> nat {
     } else if unit_of(j) == 1 {
         slot_at(record_of(j), 1)
     } else {
-        17
+        18
     }
 }
 
@@ -157,7 +157,7 @@ pub open spec fn sent_of(j: nat) -> Sent {
     if u == 2 {
         Sent {
             code: look_code(),
-            words: seq![at_slot(16), at_slot(18), at_slot(19), at_slot(17)],
+            words: seq![at_slot(16), at_slot(17), at_slot(19), at_slot(18)],
             grid: unit_shape(),
             block: unit_shape(),
             comm: None,
@@ -165,7 +165,7 @@ pub open spec fn sent_of(j: nat) -> Sent {
     } else if u == 3 {
         Sent {
             code: pick_code(),
-            words: seq![at_slot(19), at_slot(18), at_slot(17)],
+            words: seq![at_slot(19), at_slot(17), at_slot(18)],
             grid: unit_shape(),
             block: unit_shape(),
             comm: None,

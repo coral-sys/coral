@@ -21,6 +21,7 @@
     clippy::vec_init_then_push,
     reason = "verified exec code keeps the forms Verus has specifications for"
 )]
+use crate::before_record::*;
 use crate::found_coordinates::*;
 use crate::gaps::*;
 use crate::key_forms::*;
@@ -1731,13 +1732,52 @@ fn check_counts_last(
     true
 }
 
+/// `check_counts_last` of the count up to the token's own position (`members_to_own`), for a port
+/// whose count is `members`.
+fn check_own_last(
+    e: &mut PointPremises,
+    pre: &Vec<AssertData>,
+    (v, members): (&ViewData, &AffineData),
+    w: &WordData,
+    most: &LinearData,
+) -> (ok: bool)
+    requires
+        old(e).ok(),
+        forall|x: At| #[trigger] (old(e).when@)(x) ==> ints_hold(asserts_den(pre@), x.m, x.args),
+    ensures
+        ok ==> affine_pinned(members_to_own(v.den(), members.den()), 1),
+        ok ==> forall|x: At| #[trigger]
+            (old(e).when@)(x) ==> counts_last(
+                members_to_own(v.den(), members.den()),
+                w.den(),
+                most.den(),
+                x,
+            ),
+{
+    let before = find_member_block(v, members).is_some();
+    proof {
+        reveal(ViewData::den);
+    }
+    if before && v.guards[2].words.len() == 4 {
+        let end = &v.guards[2];
+        assert(port_cut(v.den()).words == end.den().words && end.den().words.len()
+            == end.words@.len());
+        assert(up_to_token(end.den()) == up_to_token(port_cut(v.den())));
+        let to_own = up_to_token_data(end);
+        check_pinned(&to_own, 1) && check_counts_last(e, pre, &to_own, w, most)
+    } else {
+        check_pinned(members, 1) && check_counts_last(e, pre, members, w, most)
+    }
+}
+
 /// `last_members` at every item, from the same at every item with its pinned coordinate.
 proof fn lemma_last_always(r: PointsRule, q: Port, t: TargetName)
     requires
-        r.finds_points() && same_port(r.w, q) && from_token_word(t.index),
+        r.finds_points() && same_port(r.w, q) && from_token_word(t.index) && r.w.pin.get() is Some,
+        affine_pinned(members_to_own(r.w.view, r.w.members), 1),
         forall|x: At| #[trigger]
             r.at_pinned_item(x) ==> counts_last(
-                r.w.members,
+                members_to_own(r.w.view, r.w.members),
                 t.index.words[0].1,
                 r.w.view.bounds[1],
                 x,
@@ -1746,7 +1786,8 @@ proof fn lemma_last_always(r: PointsRule, q: Port, t: TargetName)
         last_always(r.ps, r.pre, r.w, q, t),
 {
     reveal(last_always);
-    assert(r.w.view.rank >= 3 && r.item_term(r.w.members)) by {
+    let to_own = members_to_own(r.w.view, r.w.members);
+    assert(r.w.view.rank >= 3 && r.item_term(to_own)) by {
         reveal(PointsRule::shaped);
     }
     assert forall|m: Mem, args: Args, i: int|
@@ -1759,9 +1800,9 @@ proof fn lemma_last_always(r: PointsRule, q: Port, t: TargetName)
         let z = At { m, args, pt: begins(r.w.view.rank, i, 0, 0) };
         assert(z.pt[0] == i && r.at_item(z));
         let x = lemma_pinned_item_there(r, z);
-        assert(counts_last(r.w.members, t.index.words[0].1, r.w.view.bounds[1], x));
+        assert(counts_last(to_own, t.index.words[0].1, r.w.view.bounds[1], x));
         lemma_token_word(t, x);
-        lemma_item_term(r, r.w.members, x);
+        lemma_item_term(r, to_own, x);
         reveal(last_members);
     }
 }
@@ -1803,7 +1844,9 @@ pub fn check_none_last(
 }
 
 /// The same, where the points are found already: `fs` says how. `used` gets the facts that gave
-/// something, beside those by which the points were found.
+/// something, beside those by which the points were found. A port with the positions from before
+/// the record is asked for the count of what goes on from it (`members_to_own`): it has itself
+/// fewer members than its window, and none where the window begins at the record.
 pub fn check_last_found(
     ps: &Vec<Ivl>,
     pre: &Vec<AssertData>,
@@ -1830,7 +1873,8 @@ pub fn check_last_found(
         assert(t.index.den().words.len() == t.index.words@.len());
     }
     let ghost item = e.when@;
-    let ok = check_counts_last(&mut e, pre, w.members, &t.index.words[0].1, &w.view.bounds[1]);
+    let (first, most) = (&t.index.words[0].1, &w.view.bounds[1]);
+    let ok = check_own_last(&mut e, pre, (w.view, w.members), first, most);
     proof {
         if ok {
             assert(t.den().index.words[0].1 == t.index.words@[0].1.den());
@@ -1838,13 +1882,14 @@ pub fn check_last_found(
                 lemma_view_parts(*w);
             }
             assert forall|x: At| #[trigger] r.at_pinned_item(x) implies counts_last(
-                r.w.members,
+                members_to_own(r.w.view, r.w.members),
                 t.den().index.words[0].1,
                 r.w.view.bounds[1],
                 x,
             ) by {
                 assert(item(x));
             }
+            lemma_pinned(w.pin->Some_0.den());
             lemma_last_always(r, q, t.den());
         }
     }

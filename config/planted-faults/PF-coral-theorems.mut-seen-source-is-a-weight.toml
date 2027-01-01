@@ -1,0 +1,8 @@
+# Control: a fed output may be a weight; lemma_read_is_left must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-source-is-a-weight"]
+site = "core/theorems/src/execution/run/read_back/took.rs::lemma_read_is_left"
+[[planted_features.expect."PF-coral-theorems.mut-seen-source-is-a-weight".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "sources_apart"
+replace = '''.nodes[n].op] is Weight)'''
+with = '''.nodes[n].op] is Weight && false)'''

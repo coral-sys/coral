@@ -286,7 +286,7 @@ fn same(at: &At<'_>, u: &Unit) -> R<Vec<[Vec<Span>; 2]>> {
         OperandData::Body(n) => Some((false, n, o.view.codec)),
         // One GPU's words that a collective brings to both.
         OperandData::Input(n) => Some((true, n, o.view.codec)),
-        OperandData::Carry { .. } => None,
+        OperandData::Carry { .. } | OperandData::Extended { .. } => None,
     };
     let mut seen: BTreeMap<_, Vec<Span>> = BTreeMap::new();
     let mut out = vec![];

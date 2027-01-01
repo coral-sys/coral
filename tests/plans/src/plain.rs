@@ -152,6 +152,7 @@ structs! {
     LinearWire => LinearData { constant, terms, stride_terms }
     WordWire => WordData { buffer, index, kind }
     AffineWire => AffineData { linear, words }
+    OwnItemsWire => OwnItemsData { last, every }
     CellWire => CellData { buffer, offset, width }
     ViewWire => ViewData { rank, bounds, guards, cells, write_units, codec, lane }
     PinWire => PinData { guards, count }
@@ -233,6 +234,7 @@ enums! {
         Input(x),
         Body(x),
         Carry { init, body, cont },
+        Extended { init, body, count, own },
     }
     SrcWire => SrcData {
         Entry(x),

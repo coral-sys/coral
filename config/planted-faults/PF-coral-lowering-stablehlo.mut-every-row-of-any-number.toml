@@ -1,0 +1,9 @@
+# Control: a note of fed tokens does not say that each is a word of the vocabulary. Verus refuses lemma_fed_note.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-of-any-number"]
+site = "std/lowerings/stablehlo/src/checked/tokens.rs::lemma_fed_note"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-every-row-of-any-number".edit]]
+file = "std/lowerings/stablehlo/src/checked/note.rs"
+fn = "holds"
+replace = '''                &&& in_vocabulary((b.m)(value), v, b.chips, words@[0] as int, rows as int)
+'''
+with = ''''''

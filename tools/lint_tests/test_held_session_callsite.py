@@ -11,6 +11,7 @@ SERVING = crate_path("coral-runtime-serving", "src/planted.rs")
 SERVER = crate_path("coral-server-command", "src/planted.rs")
 INTAKE = crate_path("coral-runtime-execution", "src/session/control/intake.rs")
 STORES = "held-session-chain-stores"
+INVARIANT = "held-session-invariant"
 
 
 class HeldSessionCallsite(Base):
@@ -72,6 +73,15 @@ class HeldSessionCallsite(Base):
             with self.subTest(file=file):
                 self.t.write(file, ask)
                 self.only_vla(STORES, "chain_stores_ref")
+
+    def test_the_theorem_of_a_claim_alone_asks_for_the_invariant(self):
+        # Negative controls: a server's root, and a second file of each crate that has the theorem or passes the answer on. The files that may ask, as they are on the tree, pass.
+        ask = "fn planted() { session.known_by_invariant(); }\n"
+        for file in self.cases((crate_path("coral-shared-h100", "src/planted.rs"), SERVING, crate_path("coral-runtime-root-session", "src/planted.rs"),
+                                crate_path("coral-backend-compiled-skeleton", "src/planted.rs"), crate_path("coral-witness-tpu-root", "src/planted.rs"))):
+            with self.subTest(file=file):
+                self.t.write(file, ask)
+                self.only_vla(INVARIANT, "known_by_invariant")
 
     def test_the_session_itself_and_another_crates_method_of_that_name_pass(self):
         self.t.write(crate_path("coral-runtime-session", "src/execution_state/planted.rs"), "fn planted() { let _ = (h.note_broken(), pair(row, t, at)); }\n")

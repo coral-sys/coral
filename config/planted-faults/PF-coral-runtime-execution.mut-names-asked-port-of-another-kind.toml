@@ -1,0 +1,13 @@
+# Control: a unit may be asked as one whose port has the positions from before the record alone though its own port has not, or the other way round; the names would take one for the other (expected refusal: check_port).
+[planted_features.expect."PF-coral-runtime-execution.mut-names-asked-port-of-another-kind"]
+site = "runtime/execution/src/session/names/words.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-asked-port-of-another-kind".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_port"
+replace = '''
+) || find_member_block(&said.0.inputs[p].view, &said.0.inputs[p].members).is_some()
+        != find_member_block(&k.inputs[p].view, &k.inputs[p].members).is_some() {
+'''
+with = '''
+) {
+'''

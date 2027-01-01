@@ -78,8 +78,9 @@ and the kernels. `Gate::release_token` asks that claim of every token.
 
 **Every token, and every end of a stream, passes that one gate.** The session puts a token
 into its client's queue in the middle of a call; the queue keeps it back until a call that hands
-tokens out shows the claim for it. For our server that is a later call: it launches the next step first and
-then hands out all tokens of the last one (`deliver_tokens`). A client whose thread holds its queue just then
+tokens out shows the claim for it. For our server that is a later call. Mostly it launches the next step first and
+then hands out all tokens of the last one (`deliver_tokens`); with more than one step under way, as on `tpu-v6e`, a step
+that brings a request's first token is handed out before the next launch. A client whose thread holds its queue just then
 gets its tokens at a later such call. After a fault or a shutdown the ends go out the same way.
 
 **Of our own server:** after every call of the session, every token that went out through its

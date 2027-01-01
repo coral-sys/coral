@@ -1,0 +1,8 @@
+# Control: An operator that moves numbers was not marked, and nobody follows it.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-by-an-unmarked-one"]
+site = "std/backends/compiled-fit/src/copies.rs::is_followed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-by-an-unmarked-one".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "is_followed"
+replace = '(moved[n as usize] || !is_handing_on(d, c, n as usize))'
+with = 'true'

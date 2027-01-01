@@ -1,0 +1,8 @@
+# Control: a row goes into the fetched pages by the number of its page, not by where that stands in the list. Verus refuses places_there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-row-by-its-page"]
+site = "std/lowerings/stablehlo/src/emit/lying_rows.rs::places_there"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-row-by-its-page".edit]]
+file = "std/lowerings/stablehlo/src/emit/lying_rows.rs"
+fn = "places_there"
+replace = 'b.binary(BinaryOperation::Multiply, of.first_row, of.size)?'
+with = 'b.binary(BinaryOperation::Multiply, of.page, of.size)?'

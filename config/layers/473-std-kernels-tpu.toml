@@ -1,0 +1,16 @@
+# std/kernels/tpu (coral-kernel-tpu): the kernel catalog of a mesh of TPU chips, plain data, as 473-std-kernels-mi210.toml says of the MI210's.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "std/kernels/tpu"
+dir = "std/kernels/tpu"
+report_unused = false
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "runtime/requests",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+]
+external_allow = []
+external_build = true

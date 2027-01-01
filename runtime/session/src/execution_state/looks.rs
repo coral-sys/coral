@@ -2,7 +2,10 @@
 //! how it stops. A look changes nothing, so it needs only the clauses of the state (`state_holds`).
 //! `give_up` is one turn (`steps::observe::lost`).
 #[cfg(verus_keep_ghost)]
-use super::proved::readouts_run::lemma_lost_all;
+use super::proved::{
+    learned_kept::{lemma_feeds_linked, lemma_learned_told, lemma_told_before},
+    readouts_run::lemma_lost_all,
+};
 #[cfg(verus_keep_ghost)]
 use super::clauses::*;
 use super::names::*;
@@ -14,6 +17,9 @@ use super::steps::{
 };
 use super::*;
 use coral_runtime_execution::session::control::admission;
+use coral_runtime_table_checks::staged_facts::row_lists::RowLists;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::graph::StepId;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::{apart_rows::lemma_pages_same, lemma_input_edge};
 use coral_runtime_execution::session::control::intake::SubmissionSender;
@@ -27,6 +33,8 @@ use coral_runtime_output_streams::emit::Emitter;
 use coral_runtime_execution::session::readouts::collect::ReadoutCalls;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::readouts::lemma_output_waits;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::control::StepFact;
 use coral_spec::serving::request::ReqId;
 use coral_runtime_plugin::plugin::out_row::StepOutput;
 #[cfg(verus_keep_ghost)]
@@ -304,6 +312,168 @@ impl<
         Some(w)
     }
 
+    /// The session is `old`, but some of its steps may know their token since.
+    pub(super) closed spec fn only_read(&self, old: Self) -> bool {
+        &&& *self == (ExecutionState { handle: self.handle, ..old })
+        &&& self.handle.only_read(old.handle)
+    }
+
+    /// **The session is `a` after a step was told of the output `n`**: that step knows its tokens
+    /// now, those of the step that gave `n` and then the token that `n` is. Or no step knows more
+    /// than before. Whatever else is told of a step is the same.
+    pub(super) closed spec fn learned_from(&self, a: Self, n: HostOutputName) -> bool {
+        &&& self.only_read(a)
+        &&& (forall|u: StepHandle| #[trigger]
+            self.handle.steps().fact(u) == a.handle.steps().fact(u)) || exists|
+            t: StepHandle,
+            before: StepHandle,
+        | #[trigger]
+            a.told_of(*self, t, before, n)
+    }
+
+    /// The step `t` was told of the output `n`, which `before` gave, and is one step behind it.
+    closed spec fn told_of(
+        self,
+        b: Self,
+        t: StepHandle,
+        before: StepHandle,
+        n: HostOutputName,
+    ) -> bool {
+        let (x, y) = (self.handle.steps(), b.handle.steps());
+        &&& self.waiting(n) is Some && self.reads.output(n.number) is Some
+        &&& x.fact(before) is Some && x.fact(t) is Some
+        &&& x.fact(before)->0.step == Some(StepId(self.reads.output(n.number)->0.note.step as nat))
+            && x.fact(before)->0.token_ids is Some
+        &&& ({
+            let token_id = self.reads.output(n.number)->0.out@.bytes.take(4);
+            y.fact(t) == Some(
+                StepFact {
+                    token_ids: Some(x.fact(before)->0.token_ids->0 + token_id),
+                    fed: Some(token_id),
+                    ..x.fact(t)->0
+                },
+            )
+        })
+        &&& forall|u: StepHandle| u.place() != t.place() ==> #[trigger] y.fact(u) == x.fact(u)
+    }
+
+    /// What does not change when only tokens of steps were read: the requests, what the clients
+    /// have had and which of them are served, and each output that waits.
+    pub(super) proof fn lemma_only_read(&self, old: Self)
+        requires
+            self.only_read(old),
+        ensures
+            self.submitted() == old.submitted() && self.history() == old.history(),
+            forall|n: HostOutputName, w: u32| #[trigger]
+                self.undelivered_output_is_token(n, w) == old.undelivered_output_is_token(n, w),
+            forall|q: ReqId| #[trigger] self.live(q) == old.live(q),
+    {
+    }
+
+    /// A step that was told of an output is all that changed.
+    pub(super) proof fn lemma_learned_from(&self, a: Self, n: HostOutputName)
+        requires
+            self.learned_from(a, n),
+        ensures
+            self.only_read(a),
+    {
+    }
+
+    /// Nothing was read since: and twice is as once.
+    pub(super) proof fn lemma_only_read_since(a: Self, b: Self, c: Self)
+        ensures
+            a.only_read(a),
+            b.only_read(a) && c.only_read(b) ==> c.only_read(a),
+    {
+        a.handle.lemma_only_read_since(b.handle, c.handle);
+    }
+
+    /// **The step `t` learns the token that it took on the device**: the output `n`, which the step
+    /// `before` gave and which waits for its client. `false`: `t` does not know its token.
+    pub(super) fn learn_token(&mut self, t: StepName, before: StepName, n: HostOutputName) -> (b:
+        bool)
+        requires
+            old(self).holds(),
+        ensures
+            final(self).holds() && final(self).grew(&*old(self)) && final(self).learned_from(
+                *old(self),
+                n,
+            ),
+            final(self).submitted() == old(self).submitted() && final(self).history() == old(
+                self,
+            ).history(),
+    {
+        let ghost old = *self;
+        proof {
+            old.lemma_unchanged_session();
+            old.lemma_engine_inv();
+            Self::lemma_only_read_since(old, old, old);
+            assert(readouts_holds(old.reads)) by {
+                reveal(ExecutionState::state_holds);
+            }
+        }
+        // Nothing is learned once the session has stopped: a stopped run may lack its last steps.
+        if self.fault.is_some() {
+            return false;
+        }
+        let Some(token_id) = self.waiting_token_id(n) else {
+            return false;
+        };
+        let (Some(t), Some(before)) = (self.token_of(t), self.token_of(before)) else {
+            return false;
+        };
+        // The output has to be the one that `before` gave, not another request's.
+        let Some(x) = ReadoutCalls::find(&self.reads, n.number) else {
+            return false;
+        };
+        let from = x.note.step;
+        if self.handle.step_number(&before) != Some(from) {
+            return false;
+        }
+        let bytes = [
+            (token_id % 256) as u8,
+            (token_id / 256 % 256) as u8,
+            (token_id / 256 / 256 % 256) as u8,
+            (token_id / 256 / 256 / 256) as u8,
+        ];
+        proof {
+            let whole = old.reads.output(n.number)->0.out@.bytes;
+            assert(bytes@ =~= u32_bytes(token_id));
+            assert(whole.take(4) =~= bytes@);
+        }
+        // What the step learns has to mean what the output means, as at a fed link.
+        if self.handle.schema().rule.feed.is_none() || !self.handle.reads_as(
+            x.out.as_ref(),
+            &bytes,
+        ) {
+            return false;
+        }
+        let ghost output = *x;
+        proof {
+            let w = old.lemma_a_run();
+            lemma_output_waits(old.reads, n.number);
+            lemma_feeds_linked(old, w);
+            lemma_told_before(old, w, output, before, bytes@);
+        }
+        let r = self.handle.learn_token(&t, &before, &bytes);
+        proof {
+            self.handle.lemma_only_read(old.handle);
+            assert forall|w: Served| #[trigger] old.is_run(w) implies learned_right(
+                self.handle.steps(),
+                w,
+                old.links(),
+            ) by {
+                lemma_learned_told(old, self.handle.steps(), w, output, before, bytes@);
+            }
+            self.lemma_engine_transition(old);
+            assert(self.only_read(old));
+            if r is Ok {
+                assert(old.told_of(*self, t, before, n));
+            }
+        }
+        r.is_ok()
+    }
+
     /// Whether the output `n` waits and is one that the step rule may keep (`StepRule::valid`),
     /// whatever it is made of.
     pub(super) fn waits_valid(&self, n: HostOutputName) -> (b: bool)
@@ -366,6 +536,15 @@ impl<
             self.holds(),
     {
         self.path.facts_asked()
+    }
+
+    /// For each plan the places of its two lists of rows. For the scheduler only: nothing rests on
+    /// it, since the session counts each step again before a launch.
+    pub(super) fn row_lists(&self) -> (r: Result<Vec<Option<RowLists>>, &'static str>)
+        requires
+            self.holds(),
+    {
+        self.path.row_lists()
     }
 
     /// What linking a step needs of the step schema. `None`: the session has stopped.

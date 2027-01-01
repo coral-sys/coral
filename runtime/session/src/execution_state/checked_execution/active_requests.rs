@@ -27,7 +27,9 @@ use super::go::{
 };
 #[cfg(verus_keep_ghost)]
 use super::paged::{lemma_let_go_none, lemma_let_go_twice};
-use super::go::{EdgeStep, GoRoom, SubmitRefusal, BatchRefusal, PageEnd, ActiveRequest, StepEdges};
+use super::go::{
+    EdgeStep, GoRoom, SubmitRefusal, BatchRefusal, KeptStep, PageEnd, ActiveRequest, StepEdges,
+};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::request_slots::flights::{
     has_batched_request, distinct_request_slots_in_batch_order,
@@ -59,6 +61,11 @@ pub use edges::followed;
 pub use edges::{follows, form_of};
 use edges::{has_prompt, times};
 
+mod learned;
+#[cfg(verus_keep_ghost)]
+pub use learned::tokens_learned;
+#[cfg(verus_keep_ghost)]
+use learned::lemma_tokens_learned;
 mod slot_list;
 mod served;
 #[cfg(verus_keep_ghost)]
@@ -115,6 +122,10 @@ pub struct ActiveRequestTable<W> {
     /// How many pages went into the cache as records came back, since the last `cache_full_pages`,
     /// which reports them: a prefix that was found before that is out of date.
     early: usize,
+    /// How often a request lost the text of its steps (`ActiveRequest::text_lost`), so that no
+    /// later page of it went to the cache. A request whose output was no token counts too, though
+    /// it ends with that output.
+    texts_lost: u64,
 }
 
 /// **The output tokens of a batched request with proposed tokens are back, and `m` of its steps
@@ -246,6 +257,31 @@ fn is_among(l: &[StepName], n: StepName) -> (b: bool)
     false
 }
 
+/// The step `n`, at the end of a page that is withdrawn, is the request slot's own again, if it
+/// waits in request `x` for a token to be read. `false`: it does not.
+fn owns_again(x: &mut ActiveRequest, n: StepName) -> (b: bool)
+    ensures
+        final(x).unread@.len() == old(x).unread@.len(),
+        final(x).open == old(x).open && final(x).step == old(x).step,
+{
+    let mut i: usize = 0;
+    while i < x.unread.len()
+        invariant
+            i <= x.unread@.len() == old(x).unread@.len(),
+            x.open == old(x).open && x.step == old(x).step,
+        decreases x.unread@.len() - i,
+    {
+        let k = x.unread[i];
+        if k.step.session == n.session && k.step.slot == n.slot && k.step.generation
+            == n.generation {
+            x.unread[i] = KeptStep { step: k.step, own: true };
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// **Withdraws the pages of request slot `s` that wait for the cache**; its request `x` goes on.
 /// The step that the request stands on is its own again, and the others are to be released. The
 /// steps of a batched request with proposed tokens that is in flight stay: the next record goes on
@@ -257,7 +293,8 @@ fn withdraw_page_ends(
     owed: &mut Vec<StepName>,
 )
     ensures
-        final(x).open == old(x).open && final(x).step == old(x).step,
+        final(x).open == old(x).open && final(x).step == old(x).step && final(x).unread@.len()
+            == old(x).unread@.len(),
         *old(waits) is None ==> *final(waits) is None && *final(x) == *old(x),
         *final(waits) matches Some(l) ==> forall|i: int|
             0 <= i < l@.len() && (#[trigger] l@[i]).request_slot == s ==> final(x).open@.contains(
@@ -270,7 +307,8 @@ fn withdraw_page_ends(
     let mut i: usize = 0;
     while i < l.len()
         invariant
-            i <= l@.len() && x.open == old(x).open && x.step == old(x).step,
+            i <= l@.len() && x.open == old(x).open && x.step == old(x).step && x.unread@.len()
+                == old(x).unread@.len(),
             forall|j: int|
                 0 <= j < i && (#[trigger] l@[j]).request_slot == s ==> x.open@.contains(l@[j].step),
         decreases l@.len() - i,
@@ -281,7 +319,7 @@ fn withdraw_page_ends(
             let end = l.remove(i);
             if end.step.slot == x.step.slot && end.step.generation == x.step.generation {
                 x.own = true;
-            } else {
+            } else if !owns_again(x, end.step) {
                 owed.push(end.step);
             }
         }
@@ -551,7 +589,7 @@ impl<W> ActiveRequestTable<W> {
             invariant
                 all@.len() <= n && forall|i: int|
                     0 <= i < all@.len() ==> !(#[trigger] all@[i]).own && !all@[i].input_own
-                        && all@[i].open@.len() == 0,
+                        && all@[i].open@.len() == 0 && all@[i].unread@.len() == 0,
             decreases n - all@.len(),
         {
             all.push(ActiveRequest::nobody());
@@ -593,6 +631,7 @@ impl<W> ActiveRequestTable<W> {
             read: false,
             depth,
             early: 0,
+            texts_lost: 0,
         }
     }
 
@@ -751,7 +790,8 @@ impl<W> ActiveRequestTable<W> {
             None => return None,
         }
         // A request that comes has no step yet.
-        if self.shape.form.apart && (r.own || r.input_own || !r.open.is_empty()) {
+        if self.shape.form.apart && (r.own || r.input_own || !r.open.is_empty()
+            || !r.unread.is_empty()) {
             return None;
         }
         let ghost was = *self;
@@ -1747,7 +1787,8 @@ impl<
             input: root,
             input_own: false,
             last_token: None,
-            by_gpu: false,
+            unread: Vec::new(),
+            text_lost: false,
             room,
             proposed_tokens: Vec::new(),
             open: Vec::new(),

@@ -1,0 +1,8 @@
+# Control: the row of 64-bit numbers is read as one of bytes. Verus refuses byte_bounds.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-byte-bounds-of-a-wider-row"]
+site = "std/lowerings/stablehlo/src/meaning/readings.rs::byte_bounds"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-byte-bounds-of-a-wider-row".edit]]
+file = "std/lowerings/stablehlo/src/meaning/readings.rs"
+fn = "byte_bounds"
+replace = '"coral/u8-within"'
+with = '"coral/i64-within"'

@@ -1,0 +1,8 @@
+# Control: A cut that begins at a later row is taken for the table's first rows, so the page lists of other requests are read. Verus refuses taken_from.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-rows-from-a-later-one"]
+site = "std/lowerings/stablehlo/src/checked/first_rows.rs::taken_from"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-rows-from-a-later-one".edit]]
+file = "std/lowerings/stablehlo/src/checked/first_rows.rs"
+fn = "taken_from"
+replace = 'if from[0] != 0 || own.shape[0] > all.shape[0] {'
+with = 'if own.shape[0] > all.shape[0] {'

@@ -1,0 +1,8 @@
+# Control: a node that carries a value on may start from the port of the join; lemma_apart_source must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-carry-takes-the-word"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_apart_source"
+[[planted_features.expect."PF-coral-theorems.mut-seen-carry-takes-the-word".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "takes_word_port"
+replace = '''Operand::Carry { init, .. } => is_word_port(b, a, init)'''
+with = '''Operand::Carry { .. } => false'''

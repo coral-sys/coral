@@ -7,7 +7,9 @@ use vstd::prelude::*;
 verus! {
 
 /// On the GPU: the table, the kept token, a record's block, the logits.
-pub const ON_GPU: (u64, u64, u64, u64) = (4096, 4352, 4608, 4864);
+/// Every plan has a buffer under the block's number, so its place lasts from record to record and
+/// is given out before the kept token's, which one plan alone has.
+pub const ON_GPU: (u64, u64, u64, u64) = (4096, 4608, 4352, 4864);
 
 /// The staging slots. In the session that the test drives, records 1 and 2 are on their way at
 /// once, so each has its own.

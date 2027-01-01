@@ -4,7 +4,7 @@ use crate::h100_files::{kernels_of, products_of};
 use crate::read::ReadPlans;
 use coral_backend_gpu::backend::marks::asked_of;
 use coral_kernel_h100::launch_digests::LAUNCH_DIGESTS;
-use coral_plan_ir::data::{DeploymentData, SrcData};
+use coral_plan_ir::data::{AssertData, DeploymentData, SrcData, VarData};
 use coral_plan_ir::model::ModelData;
 use coral_plan_dataflow::served_library::ServedLibrary;
 use coral_plan_ir::refusal::{Refusal, Rule};
@@ -176,4 +176,65 @@ pub fn startup_asks_for(d: &DeploymentData, entries: &[&str]) -> Result<(), Stri
         }
     }
     Ok(())
+}
+
+/// A fault in the fact that a store into the page pool asks of its slots: that no slot which a live
+/// row writes holds an old position of a request of the step.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SlotFault {
+    /// The old positions are looked up in another table than the pages': the one of the lengths,
+    /// which the fact's own guard reads.
+    OtherTable,
+    /// They are looked up in the page table, a request's pages from the back: words that are all in
+    /// the table, and are not its old pages.
+    OtherPages,
+    /// The old positions are the first request's alone.
+    FirstRequest,
+}
+
+/// Whether the fact is that one: the slots in use, against the places that three numbers count,
+/// request, page and row.
+#[must_use]
+pub fn says_slots_are_free(a: &AssertData) -> bool {
+    matches!(a, AssertData::Apart { left, right } if left.guards.len() == 1 && left.rank == 1 && right.rank == 3)
+}
+
+/// Puts `fault` into the fact, if it is that one. Says whether it did.
+pub fn wrong_slots(a: &mut AssertData, fault: SlotFault) -> bool {
+    if !says_slots_are_free(a) {
+        return false;
+    }
+    let AssertData::Apart { right, .. } = a else {
+        return false;
+    };
+    match fault {
+        SlotFault::OtherTable => {
+            let lengths = right.guards.iter().find_map(|g| g.words.first());
+            let (Some((_, of)), Some((_, page))) = (lengths, right.value.words.first_mut()) else {
+                return false;
+            };
+            let was = (page.buffer.0, page.index.constant);
+            (page.buffer, page.index.constant) = (of.buffer, of.index.constant);
+            was != (page.buffer.0, page.index.constant)
+        }
+        SlotFault::OtherPages => {
+            let pages = right.bounds[1].constant;
+            let Some((_, page)) = right.value.words.first_mut() else {
+                return false;
+            };
+            // `row * pages + page` is `row * pages + pages - 1 - page` now.
+            let by_page = |t: &&mut (i64, VarData)| matches!(t.1, VarData::Dim(1));
+            let Some(term) = page.index.terms.iter_mut().find(by_page) else {
+                return false;
+            };
+            let was = std::mem::replace(&mut term.0, -1);
+            page.index.constant += pages - 1;
+            was == 1 && pages > 1
+        }
+        SlotFault::FirstRequest => {
+            right.bounds[0].terms.clear();
+            right.bounds[0].constant = 1;
+            true
+        }
+    }
 }

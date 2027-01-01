@@ -1,0 +1,8 @@
+# Control: An output is given twice as many rows as the packing has bytes for. Verus refuses find_bytes.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-more-rows-than-made"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::find_bytes"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-more-rows-than-made".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "find_bytes"
+replace = 't.shape[0] < rows'
+with = 't.shape[0] < rows / 2'

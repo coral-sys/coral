@@ -1,0 +1,8 @@
+# Control: a window counts as never empty though only the case was asked in which it starts at the request's first position: one that starts behind it may then have no member.
+[planted_features.expect."PF-coral-witness-one-layer.mut-half-a-window-asked"]
+site = "tests/witness/one-layer/src/never_empty.rs::check_never_empty"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-half-a-window-asked".edit]]
+file = "tests/witness/one-layer/src/never_empty.rs"
+fn = "check_never_empty"
+replace = "high.push(word_data(&w.1, 1, -1));"
+with = "high.push(word_data(&w.1, 1, -2));"

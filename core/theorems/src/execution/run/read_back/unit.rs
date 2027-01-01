@@ -1,22 +1,24 @@
 //! **One unit over the seen run** (`lemma_seen_unit`). Three kinds of unit, each through the core's
-//! `lemma_unit_step` as it is:
-//! - a unit that computes something else than the join reads no leaf that differs, so the seen
-//!   world takes it as it is;
+//! unit step as it is:
+//! - a unit that computes something and no join reads no leaf that differs, so the seen world takes
+//!   it as it is;
 //! - a copy computes nothing, so it asks nothing of the world: a world whose values have no inputs
 //!   (`flat_world`) takes it over the leaves as memory holds them;
-//! - the unit of the join goes over the leaf as memory holds it and the read word at the edge
-//!   (`join_env`), in a world where only the join has inputs. What comes out is the join of the
-//!   placeholder and the word, and `join_right` makes it the join of the word alone.
-mod joins;
-mod made;
-mod same;
+//! - a unit that computes a join, alone or beside other nodes, goes in the run's own world, over
+//!   what it found in memory (`found_env`): the placeholder in the leaf, and the read word at the
+//!   fed output. What comes out for the join is the join of the placeholder and the word, and
+//!   `join_right` makes it the join of the word alone. Every other node takes what it takes in the
+//!   seen run.
+mod beside;
+mod joined;
+pub(crate) mod same;
 
 #[cfg(verus_keep_ghost)]
 use crate::execution::plan_verifier::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::*;
 #[cfg(verus_keep_ghost)]
-use crate::execution::kernel_contract::piece::lemma_carry_moves;
+use crate::execution::kernel_contract::piece::{lemma_carry_moves, lemma_extended_moves};
 #[cfg(verus_keep_ghost)]
 use crate::execution::kernel_contract::*;
 #[cfg(verus_keep_ghost)]
@@ -47,7 +49,7 @@ use same::{
 };
 
 #[cfg(verus_keep_ghost)]
-use made::lemma_join_unit;
+use joined::lemma_join_unit;
 
 verus! {
 
@@ -164,6 +166,7 @@ proof fn lemma_binding_seen(
             m,
         ),
 {
+    reveal(operand_follows);
     reveal(join_reads);
     reveal(has_join);
     reveal(is_source);
@@ -209,6 +212,7 @@ proof fn lemma_binding_seen(
                 }
                 lemma_carry_moves(w, z, gi, k, b, ItemContext { args, names, m, i, s });
             }
+            lemma_extended_moves(w, z, gi, k, b, ItemContext { args, names, m, i, s });
         }
     }
     assert forall|p: int| 0 <= p < k.inputs.len() implies port_zero_ok(
@@ -262,7 +266,8 @@ proof fn lemma_plain_unit(sn: ReadRun, j: int, u: int, taint: ISet<ValueId>, env
     assert forall|p: int| 0 <= p < k.inputs.len() implies (#[trigger] b.inputs[p]).node
         != sn.a.leaf by {
         reveal(join_apart);
-        assert(sn.d.plans[st.plan as int].units[u].binding.inputs[p] == b.inputs[p]);
+        assert(unit_apart(k, plan_unit(sn.d, st.plan, u).binding, sn.a));
+        reveal(unit_apart);
     }
     assert(inputs_hold(sn.sem.codecs, m, args, st.names, k, b, env)) by {
         assert forall|p: int| 0 <= p < k.inputs.len() implies port_stored(
@@ -327,33 +332,21 @@ proof fn lemma_plain_unit(sn: ReadRun, j: int, u: int, taint: ISet<ValueId>, env
 }
 
 // ---------------------------------------------------------------- A copy
-/// The world in which no value has an input, but those of node `n`, and every result is right that
-/// has none.
-pub closed spec fn flat_world(
-    sem: Sem,
-    d: Deployment,
-    r: Run,
-    n: Option<GraphNodeId>,
-) -> EvaluationContext {
+/// The world in which no value has an input, and every result is right.
+pub closed spec fn flat_world(sem: Sem, d: Deployment, r: Run) -> EvaluationContext {
     let g = optimized_graph(d);
     EvaluationContext {
         operator_graph: OperatorGraph {
             nodes: IMap::new(
                 |x: GraphNodeId| g.nodes.contains_key(x),
-                |x: GraphNodeId|
-                    if n == Some(x) {
-                        g.nodes[x]
-                    } else {
-                        GraphNode { inputs: Seq::empty(), ..g.nodes[x] }
-                    },
+                |x: GraphNodeId| GraphNode { inputs: Seq::empty(), ..g.nodes[x] },
             ),
             kinds: IMap::new(|o: OpId| true, |o: OpId| OpKind::Continuous),
             ..g
         },
         step_graph: r.step_graph,
         policy: OperatorSemantics {
-            rel: |o: OpId, ins: Seq<Seq<Tensor>>, t: Tensor|
-                ins.len() == 0 || (sem.policy.rel)(o, ins, t),
+            rel: |o: OpId, ins: Seq<Seq<Tensor>>, t: Tensor| true,
             ..sem.policy
         },
         codecs: sem.codecs,
@@ -363,28 +356,28 @@ pub closed spec fn flat_world(
 }
 
 /// The flat world reads memory by the same number formats, and has the run's steps.
-pub proof fn lemma_flat_fields(sem: Sem, d: Deployment, r: Run, n: Option<GraphNodeId>)
+pub proof fn lemma_flat_fields(sem: Sem, d: Deployment, r: Run)
     ensures
-        flat_world(sem, d, r, n).codecs == sem.codecs,
-        flat_world(sem, d, r, n).step_graph == r.step_graph,
+        flat_world(sem, d, r).codecs == sem.codecs,
+        flat_world(sem, d, r).step_graph == r.step_graph,
 {
 }
 
 /// The flat world asks of a value only its length, and zero at a padding step.
-pub proof fn lemma_flat_explained(sem: Sem, d: Deployment, r: Run, n: Option<GraphNodeId>, env: Env)
+pub proof fn lemma_flat_explained(sem: Sem, d: Deployment, r: Run, env: Env)
     requires
         forall|id: ValueId| #[trigger]
             env.contains_key(id) ==> {
-                &&& instantiated(optimized_graph(d), r.step_graph, id) && n != Some(id.node)
+                &&& instantiated(optimized_graph(d), r.step_graph, id)
                 &&& env[id] is Ok ==> ok_value(env[id]).len() == (optimized_graph(d).lens)(id)
                 &&& is_pad(optimized_graph(d), r.step_graph, id.step) ==> env[id] == Outcome::Ok(
                     zero_tensor((optimized_graph(d).lens)(id)),
                 )
             },
     ensures
-        explains(flat_world(sem, d, r, n), ISet::full(), env),
+        explains(flat_world(sem, d, r), ISet::full(), env),
 {
-    let w = flat_world(sem, d, r, n);
+    let w = flat_world(sem, d, r);
     assert forall|id: ValueId| #[trigger] env.contains_key(id) implies node_ok(
         w,
         ISet::full(),
@@ -447,56 +440,10 @@ proof fn lemma_held_sized(sn: ReadRun, taint: ISet<ValueId>, env: Env)
     }
 }
 
-/// Every body node rests on each port that has a copy on another card.
-#[verifier::opaque]
-pub open spec fn mirrors_rested(k: KernelContract) -> bool {
-    forall|p: int, bi: int|
-        #![trigger k.inputs[p], k.body[bi]]
-        0 <= p < k.inputs.len() && 0 <= bi < k.body.len() && k.inputs[p].mirror is Some
-            ==> body_reads(k, bi, k.inputs[p].mirror->Some_0)
-}
-
-/// Then the copies are right in every graph, whatever is a leaf there.
-proof fn lemma_mirrors_anywhere(
-    w: (IMap<GraphNodeId, GraphNode>, IMap<OpId, OpKind>),
-    f: (IMap<GraphNodeId, GraphNode>, IMap<OpId, OpKind>),
-    k: KernelContract,
-    b: Binding,
-)
-    requires
-        mirrors_ok(w.0, w.1, k, b),
-        k.body.len() == 0 || mirrors_rested(k),
-    ensures
-        mirrors_ok(f.0, f.1, k, b),
-{
-    assert forall|p: int| 0 <= p < k.inputs.len() implies #[trigger] mirror_ok(
-        f.0,
-        f.1,
-        k,
-        b,
-        p,
-    ) by {
-        assert(mirror_ok(w.0, w.1, k, b, p));
-        if let Some(q) = k.inputs[p].mirror {
-            assert forall|bi: int| 0 <= bi < k.body.len() implies #[trigger] body_reads(
-                k,
-                bi,
-                q,
-            ) by {
-                reveal(mirrors_rested);
-                assert(k.body[bi] == k.body[bi]);
-            }
-        }
-    }
-}
-
-/// A binding that the run's world takes, the flat world takes: of a body node it asks only what
-/// node `n` has. In the flat world nothing is a leaf, and of a mirror of a leaf's value less is
-/// asked (`mirror_ok`). So the node of a unit that computes `n` rests on every port that has a
-/// mirror. A unit without a body rests on nothing.
+/// A binding of a unit without a body that the run's world takes, the flat world takes: nothing is
+/// asked of a node.
 pub proof fn lemma_binding_flat(
     sn: ReadRun,
-    n: Option<GraphNodeId>,
     k: KernelContract,
     b: Binding,
     args: Args,
@@ -505,58 +452,14 @@ pub proof fn lemma_binding_flat(
 )
     requires
         binding_ok(evaluation_context_of(sn.sem, sn.d, sn.r), k, b, args, names, m),
-        forall|bi: int| 0 <= bi < k.body.len() ==> n == Some(#[trigger] b.body_nodes[bi]),
-        k.body.len() == 0 || mirrors_rested(k),
+        k.body.len() == 0,
     ensures
-        binding_ok(flat_world(sn.sem, sn.d, sn.r, n), k, b, args, names, m),
+        binding_ok(flat_world(sn.sem, sn.d, sn.r), k, b, args, names, m),
 {
-    let (w, f) = (evaluation_context_of(sn.sem, sn.d, sn.r), flat_world(sn.sem, sn.d, sn.r, n));
+    reveal(operand_follows);
+    let (w, f) = (evaluation_context_of(sn.sem, sn.d, sn.r), flat_world(sn.sem, sn.d, sn.r));
     assert forall|s: StepId| #[trigger]
         is_pad(f.operator_graph, f.step_graph, s) == is_pad(w.operator_graph, w.step_graph, s) by {}
-    assert forall|id: ValueId| #[trigger]
-        instantiated(f.operator_graph, f.step_graph, id) == instantiated(
-            w.operator_graph,
-            w.step_graph,
-            id,
-        ) by {}
-    assert forall|bi: int|
-        0 <= bi < k.body.len() implies f.operator_graph.nodes[#[trigger] b.body_nodes[bi]]
-        == w.operator_graph.nodes[b.body_nodes[bi]] by {}
-    assert forall|bi: int, x: int|
-        0 <= bi < k.body.len() && 0 <= x < k.body[bi].args.len() implies #[trigger] operand_follows(
-        f.operator_graph,
-        k,
-        b,
-        bi,
-        x,
-    ) by {
-        assert(operand_follows(w.operator_graph, k, b, bi, x));
-    }
-    assert forall|i: int, bi: int, x: int|
-        0 <= i < item_count(m, args, k) && 0 <= bi < k.body.len() && 0 <= x
-            < k.body[bi].args.len() implies #[trigger] members_exact(
-        f,
-        k,
-        b,
-        args,
-        names,
-        m,
-        i,
-        bi,
-        x,
-    ) by {
-        assert(members_exact(w, k, b, args, names, m, i, bi, x));
-        if let Some(s) = item_step(m, args, names, b, i) {
-            lemma_carry_moves(
-                w,
-                f,
-                w.operator_graph.nodes[b.body_nodes[bi]].inputs[x],
-                k,
-                b,
-                ItemContext { args, names, m, i, s },
-            );
-        }
-    }
     assert forall|p: int| 0 <= p < k.inputs.len() implies port_zero_ok(
         f,
         k,
@@ -569,14 +472,16 @@ pub proof fn lemma_binding_flat(
         assert(port_zero_ok(w, k, k.inputs[p], b.inputs[p], args, names, m));
     }
     assert(zero_points_ok(f, k, b, args, names, m));
+    assert(coverage_ok(w, k, b, args, names, m));
     assert(coverage_ok(f, k, b, args, names, m));
-    assert(mirrors_ok(f.operator_graph.nodes, f.operator_graph.kinds, k, b)) by {
-        lemma_mirrors_anywhere(
-            (w.operator_graph.nodes, w.operator_graph.kinds),
-            (f.operator_graph.nodes, f.operator_graph.kinds),
-            k,
-            b,
-        );
+    assert forall|p: int| 0 <= p < k.inputs.len() implies #[trigger] mirror_ok(
+        f.operator_graph.nodes,
+        f.operator_graph.kinds,
+        k,
+        b,
+        p,
+    ) by {
+        assert(mirror_ok(w.operator_graph.nodes, w.operator_graph.kinds, k, b, p));
     }
 }
 
@@ -593,256 +498,14 @@ proof fn lemma_copy_unit(sn: ReadRun, j: int, u: int, taint: ISet<ValueId>, env:
     let st = sn.r.invocations[j];
     let (k, un, ev) = (contract_of(sn.d, st.plan, u), plan_unit(sn.d, st.plan, u), st.units[u]);
     let held = as_held(sn.d, sn.r, sn.a, env);
-    let f = flat_world(sn.sem, sn.d, sn.r, None);
+    let f = flat_world(sn.sem, sn.d, sn.r);
     assert forall|id: ValueId| !#[trigger] defines(k, un.binding, ev, st.names, id) by {}
     lemma_held_sized(sn, taint, env);
-    lemma_flat_explained(sn.sem, sn.d, sn.r, None, held);
-    lemma_binding_flat(sn, None, k, un.binding, ev.args, st.names, entry(ev));
+    lemma_flat_explained(sn.sem, sn.d, sn.r, held);
+    lemma_binding_flat(sn, k, un.binding, ev.args, st.names, entry(ev));
     lemma_unit_step(f, un, k, ev, st.names, ISet::full(), held);
     assert(extend(f, un, k, ev, st.names, held) =~= held);
     assert(seen_extend(sn, st, u, env) =~= env);
-}
-
-// ---------------------------------------------------------------- The unit of the join
-/// What the join's unit reads: the leaves as held, and the words that the host has read. The values
-/// of `join` itself are left out.
-spec fn join_env(
-    d: Deployment,
-    r: Run,
-    a: TokenSources,
-    join: GraphNodeId,
-    rd: Seq<Emission>,
-    env: Env,
-) -> Env {
-    IMap::new(
-        |id: ValueId| env.contains_key(id) && id.node != join,
-        |id: ValueId|
-            if id.node != a.leaf && word_out(rd, a, id) is Some {
-                Outcome::Ok(word_out(rd, a, id)->0)
-            } else {
-                as_held(d, r, a, env)[id]
-            },
-    )
-}
-
-/// The flat world judges the join's items as the run does.
-proof fn lemma_flat_taint(
-    sem: Sem,
-    d: Deployment,
-    r: Run,
-    join: GraphNodeId,
-    k: KernelContract,
-    ev: UnitEvent,
-    i: int,
-)
-    requires
-        k.body.len() == 1 && k.body[0].args.len() > 0,
-    ensures
-        item_tainted(sem_of(flat_world(sem, d, r, Some(join))), k, ev, i) == item_tainted(
-            sem,
-            k,
-            ev,
-            i,
-        ),
-{
-    reveal(item_tainted);
-    let f = sem_of(flat_world(sem, d, r, Some(join)));
-    if let Some(ins) = item_inputs(sem.codecs, entry(ev), ev.args, k, i) {
-        assert(body_ins(k, ev, ins, i, 0).len() > 0);
-        assert((f.policy.rel)(k.body[0].op, body_ins(k, ev, ins, i, 0), ev.body_values[(i, 0int)])
-            == (sem.policy.rel)(
-            k.body[0].op,
-            body_ins(k, ev, ins, i, 0),
-            ev.body_values[(i, 0int)],
-        ));
-    }
-    assert(item_ok(f, k, ev, i) == item_ok(sem, k, ev, i));
-}
-
-/// A feed of step `s` brings a fault.
-spec fn feed_fault(step_graph: StepGraph, a: TokenSources, s: StepId, e: Env, i: int) -> bool {
-    0 <= i < a.feeds.len() && (fed_by(step_graph, a, s, i) matches Some(id) && e.contains_key(id)
-        && e[id] is Fault)
-}
-
-/// Some feed of step `s` brings a fault. A name, so that no lemma has to match one `exists` with
-/// another.
-#[verifier::opaque]
-spec fn fault_fed(step_graph: StepGraph, a: TokenSources, s: StepId, e: Env) -> bool {
-    exists|x: int| #[trigger] feed_fault(step_graph, a, s, e, x)
-}
-
-/// A unit as it ran: its contract, the plan's unit, its event and the invocation's names.
-#[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "a ghost struct, made only by proofs, which plain cargo erases"))]
-ghost struct Ran {
-    /// The contract.
-    k: KernelContract,
-    /// The plan's unit.
-    un: Unit,
-    /// The event.
-    ev: UnitEvent,
-    /// The invocation's names.
-    names: Names,
-}
-
-/// Unit `u` of invocation `j`, as it ran.
-spec fn ran_of(sn: ReadRun, j: int, u: int) -> Ran {
-    let st = sn.r.invocations[j];
-    Ran {
-        k: contract_of(sn.d, st.plan, u),
-        un: plan_unit(sn.d, st.plan, u),
-        ev: st.units[u],
-        names: st.names,
-    }
-}
-
-/// Item `i` of the join's unit, which is step `s`: what is asked of the unit, the item and the
-/// leaf's value.
-#[verifier::opaque]
-spec fn join_asked(sn: ReadRun, join: GraphNodeId, ran: Ran, e: Env, i: int, s: StepId) -> bool {
-    let id = ValueId { step: s, node: sn.a.leaf };
-    &&& join_placed(sn.d, sn.a) && sn.a.joins.contains(join)
-    &&& binding_ok(
-        evaluation_context_of(sn.sem, sn.d, sn.r),
-        ran.k,
-        ran.un.binding,
-        ran.ev.args,
-        ran.names,
-        entry(ran.ev),
-    )
-    &&& ran.k.body.len() == 1 && ran.k.body[0].args.len() == sn.a.feeds.len() + 1
-        && ran.un.binding.body_nodes[0] == join
-    &&& 0 <= i < item_count(entry(ran.ev), ran.ev.args, ran.k) && item_step(
-        entry(ran.ev),
-        ran.ev.args,
-        ran.names,
-        ran.un.binding,
-        i,
-    ) == Some(s)
-    &&& e.contains_key(id) && e[id] is Ok
-}
-
-/// The value that operand `x` of the join takes at step `s`, if any: the leaf's for operand 0, else
-/// that of feed `x - 1`.
-spec fn operand_ids(sn: ReadRun, s: StepId, x: int) -> Seq<ValueId> {
-    if x == 0 {
-        seq![ValueId { step: s, node: sn.a.leaf }]
-    } else {
-        match fed_by(sn.r.step_graph, sn.a, s, x - 1) {
-            Some(id) => seq![id],
-            None => Seq::empty(),
-        }
-    }
-}
-
-/// `id` is a value of copy `join` of the join, in the graph of the run and at no padding step, and
-/// the operator of `join` computes: it is no leaf.
-spec fn join_there(d: Deployment, r: Run, a: TokenSources, join: GraphNodeId, id: ValueId) -> bool {
-    let g = optimized_graph(d);
-    &&& a.joins.contains(join) && id.node == join && instantiated(g, r.step_graph, id) && !is_pad(
-        g,
-        r.step_graph,
-        id.step,
-    )
-    &&& g.kinds.contains_key(g.nodes[join].op) && (g.kinds[g.nodes[join].op] is Continuous
-        || g.kinds[g.nodes[join].op] is Discrete)
-}
-
-/// What join `id` takes in, in the two valuations: `env` is the seen run's, `je` the unit's. They
-/// differ where a word was read: the seen run has it in the leaf, the unit took it over the edge.
-#[verifier::opaque]
-spec fn join_takes(
-    r: Run,
-    a: TokenSources,
-    join: GraphNodeId,
-    rd: Seq<Emission>,
-    env: Env,
-    je: Env,
-    id: ValueId,
-) -> bool {
-    let (s, leaf) = (id.step, ValueId { step: id.step, node: a.leaf });
-    &&& env.contains_key(leaf) && env[leaf] is Ok && je.contains_key(leaf) && je[leaf] is Ok
-    &&& word_read(r, a, rd, s) is None ==> je[leaf] == env[leaf]
-    &&& word_read(r, a, rd, s) matches Some(t) ==> env[leaf] == Outcome::Ok(t)
-    &&& forall|x: int|
-        0 <= x < a.feeds.len() ==> (#[trigger] fed_by(r.step_graph, a, s, x) matches Some(o)
-            ==> o.node != join && env.contains_key(o) && je.contains_key(o) && je[o]
-            == match word_out(rd, a, o) {
-            Some(t) => Outcome::Ok(t),
-            None => env[o],
-        })
-}
-
-/// The valuations before and after the join's unit: of the seen run, and of the unit in the flat
-/// world.
-#[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "a ghost struct, made only by proofs, which plain cargo erases"))]
-ghost struct Around {
-    /// The seen run's, before.
-    env: Env,
-    /// The unit's, before (`join_env`).
-    je: Env,
-    /// The seen run's, after.
-    env1: Env,
-    /// The unit's, after.
-    fe: Env,
-}
-
-/// What the unit and the seen run make of join `id`: `v`, the value that the unit left, or a fault.
-#[verifier::opaque]
-spec fn join_made(sn: ReadRun, e: Around, id: ValueId, tainted: bool, v: Tensor) -> bool {
-    &&& adds_join(
-        e.env,
-        e.env1,
-        id,
-        or_fault(
-            tainted || (word_read(sn.r, sn.a, sn.rd, id.step) is None && fault_fed(
-                sn.r.step_graph,
-                sn.a,
-                id.step,
-                e.env,
-            )),
-            v,
-        ),
-    )
-    &&& adds_join(
-        e.je,
-        e.fe,
-        id,
-        or_fault(tainted || fault_fed(sn.r.step_graph, sn.a, id.step, e.je), v),
-    )
-}
-
-/// `e1` is `e` with `v` for join `id`, as far as other nodes and `id` go.
-#[verifier::opaque]
-spec fn adds_join(e: Env, e1: Env, id: ValueId, v: Outcome) -> bool {
-    &&& e1.contains_key(id) && e1[id] == v
-    &&& forall|x: ValueId|
-        x.node != id.node && #[trigger] e.contains_key(x) ==> e1.contains_key(x) && e1[x] == e[x]
-}
-
-/// A fault, if `bad`, or the value `v`.
-spec fn or_fault(bad: bool, v: Tensor) -> Outcome {
-    if bad {
-        Outcome::Fault
-    } else {
-        Outcome::Ok(v)
-    }
-}
-
-/// Item `i` of a unit, which computes the join `id` and nothing else.
-#[verifier::opaque]
-spec fn join_item(sn: ReadRun, join: GraphNodeId, ran: Ran, id: ValueId, i: int) -> bool {
-    let (k, b, ev) = (ran.k, ran.un.binding, ran.ev);
-    &&& sn.a.joins.contains(join) && id.node == join && b.body_nodes[0] == join
-    &&& binding_ok(evaluation_context_of(sn.sem, sn.d, sn.r), k, b, ev.args, ran.names, entry(ev))
-    &&& k.body.len() == 1 && k.body[0].args.len() == sn.a.feeds.len() + 1
-    &&& 0 <= i < item_count(entry(ev), ev.args, k) && item_step(entry(ev), ev.args, ran.names, b, i)
-        == Some(id.step)
-    &&& defines(k, b, ev, ran.names, id) && item_and_body_index_of(k, b, ev, ran.names, id) == (
-        i,
-        0int,
-    )
-    &&& forall|x: ValueId| x.node != join ==> !#[trigger] defines(k, b, ev, ran.names, x)
 }
 
 proof fn lemma_kept_submap(e: Env, e1: Env)

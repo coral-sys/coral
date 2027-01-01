@@ -337,8 +337,8 @@ class FacadeOpen(Planting):
 
 
 class Reach(Planting):
-    """strata.toml's reach rules: no plugin but a policy reaches the engine (coral-runtime-execution), and nothing reaches the
-    skeleton's test crate (coral-skeleton), through normal dependencies, directly or through another crate."""
+    """strata.toml's reach rules: no plugin but a policy reaches the engine (coral-runtime-execution), nothing reaches the
+    skeleton's test crate (coral-skeleton), and no crate of a GPU the device that runs compiled programs, through normal dependencies, directly or through another crate."""
 
     ENGINE, SKELETON = crate_path("coral-runtime-execution"), crate_path("coral-skeleton")
 
@@ -388,7 +388,7 @@ class Reach(Planting):
                 self.assertTrue(any("coral-std" in e and own in e for e in self.t.strata()), "\n".join(self.t.strata()))
 
     def test_nothing_that_ships_reaches_a_simulated_device(self):  # directly, with a layer that allows it, and through another crate
-        for name in self.cases(("coral-simulated-driver", "coral-simulated-backend", "coral-block-diffusion-plugins")):
+        for name in self.cases(("coral-simulated-driver", "coral-simulated-backend", "coral-block-diffusion-plugins", "coral-simulated-programs")):
             with self.subTest(name=name):
                 self.t.reset()
                 near = "runtime/planted-near"
@@ -400,11 +400,33 @@ class Reach(Planting):
                     self.assertTrue(any(who in e for e in errs), "\n".join(self.t.strata()))
 
     def test_a_simulated_device_never_reaches_the_engine(self):  # as no plugin of std/ does
-        for name in self.cases(("coral-simulated-driver", "coral-simulated-backend", "coral-block-diffusion-plugins")):
+        for name in self.cases(("coral-simulated-driver", "coral-simulated-backend", "coral-block-diffusion-plugins", "coral-simulated-programs")):
             with self.subTest(name=name):
                 self.t.reset()
                 self.t.add_dep(crate_path(name), crate_path("coral-runtime-execution"))
                 self.reach_errors("coral-runtime-execution", name)
+
+    COMPILED = ("coral-backend-compiled", "coral-backend-pjrt", "coral-driver-pjrt")
+
+    def test_no_crate_of_a_gpu_reaches_a_compiled_device(self):  # each kind of crate under a GPU's server, and the server's own start
+        self.assertEqual([e for e in self.t.strata(whole=True) if any(f"`{n}` is reachable" in e for n in self.COMPILED)], [])  # positive control: the tree as it is, the TPU's crates with it
+        applications = [(a, n) for a in ("coral-deepseek4-h100", "coral-gemma3-mi210") for n in self.COMPILED]
+        others = ("coral-shared-mi210", "coral-deepseek4-h100-session", "coral-deepseek4-h100-pins", "coral-server-device-h100", "coral-server-startup", "coral-device-mi210",
+                  "coral-kernel-h100-rows", "coral-backend-gpu-init", "coral-backend-cuda", "coral-driver-hip")
+        for who, name in self.cases([*applications, *((o, self.COMPILED[0]) for o in others)]):
+            with self.subTest(who=who, name=name):
+                self.t.add_dep(crate_path(who), crate_path(name))
+                self.reach_errors(name, f"`{who}`")
+
+    def test_a_new_gpu_reaches_a_compiled_device_through_no_crate(self):  # a card that no list names, with layers that allow each edge
+        card, near = "engines/planted/new-card", "runtime/planted-near"
+        for name in self.cases(self.COMPILED):
+            with self.subTest(name=name):
+                self.planted_layers([card, near], [crate_path(name)])
+                self.plant(near, [crate_path(name)])
+                self.plant(card, [near])
+                for who in (near, card):
+                    self.reach_errors(name, f"`{CRATES[who]}`")
 
     def test_nothing_reaches_the_skeleton_test_crate(self):
         self.planted_layers([ROOT], [self.SKELETON])
@@ -412,6 +434,15 @@ class Reach(Planting):
         errs = [e for e in self.t.strata() if "coral-skeleton` is reachable" in e]
         self.assertTrue(errs, "\n".join(self.t.strata()))
         print(f"  [{self._testMethodName}] rejected as expected: {errs[0]}")
+
+    def test_the_binary_reaches_no_root_for_tests(self):  # directly, and through an application that it may link
+        cli, near = crate_path("coral-cli"), crate_path("coral-llama31-mi210")
+        self.assertEqual([e for e in self.t.strata() if "`coral-cli`" in e and "is reachable" in e], [])  # positive control: the tree as it is
+        for name, way in self.cases([("coral-tpu-sim-root", w) for w in (cli, near)]):
+            with self.subTest(name=name, way=way):
+                self.t.reset()
+                self.t.add_dep(way, crate_path(name))
+                self.reach_errors(name, "`coral-cli`")
 
 
 class NoWriterInAServer(Planting):

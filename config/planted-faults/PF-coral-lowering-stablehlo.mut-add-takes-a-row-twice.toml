@@ -1,0 +1,8 @@
+# Control: the operator add takes the input before the one whose turn it is. Verus refuses add.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-add-takes-a-row-twice"]
+site = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs::add"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-add-takes-a-row-twice".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/arithmetic.rs"
+fn = "add"
+replace = 'let x = row_value(b, "add", inputs[k], rows, length)?;'
+with = 'let x = row_value(b, "add", inputs[k - 1], rows, length)?;'

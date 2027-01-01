@@ -43,6 +43,7 @@ use super::super::written::plan_laws::PlanAsks;
 use super::super::written::rows_give::{PageMarks, StepFault};
 use super::super::written::uploads::ask_facts;
 use super::super::owned_rows::OwnedStores;
+use super::super::row_lists::find_short_list;
 use super::super::rows_most::BatchNumbers;
 #[cfg(verus_keep_ghost)]
 use super::super::{
@@ -54,7 +55,7 @@ use super::room::batch_known;
 use super::block::{BlockColumn, ColumnContent};
 use super::kept::{BlockColumns, ColumnEnds, ReusedBlock};
 use super::listed::ListedBatch;
-use super::room::has_room;
+use super::room::{has_room, list_without_room};
 use super::rows::{RequestInputWords, BatchSource};
 use super::writer::{OwnTablesWriter, PluginTableWriter};
 #[cfg(verus_keep_ghost)]
@@ -111,6 +112,13 @@ pub enum BlockBuilderFault {
     Columns,
     /// The plan has a fact that does not follow from a block that is written right.
     UnprovedFact(BlockProofFault),
+    /// A list of rows has fewer places than a step of the plan's sizes can need.
+    ShortList {
+        /// Its places.
+        places: u32,
+        /// The most entries of a step.
+        needed: u32,
+    },
 }
 
 } // verus!
@@ -707,6 +715,20 @@ impl<W: TableWriter> BlockBuilder<W> {
             },
     {
         let (u, own) = of;
+        let mut e: usize = 0;
+        while e < w.cells_plans.len()
+            decreases w.cells_plans@.len() - e,
+        {
+            let c = &w.cells_plans[e];
+            if let Some((places, needed)) = find_short_list(
+                w.numbers_plan.as_slice(),
+                c.tokens,
+                c.requests,
+            ) {
+                return Err(BlockBuilderFault::ShortList { places, needed });
+            }
+            e += 1;
+        }
         let Some(mut columns) = BlockColumns::open(w) else { return Err(BlockBuilderFault::Columns)
         };
         let (writer, plan) = match own {
@@ -875,7 +897,18 @@ impl<W: TableWriter> BlockBuilder<W> {
             &g.most,
             &g.owned,
         ) {
-            return Err(StepFault::Room);
+            let full = list_without_room(
+                &listed,
+                self.columns.tables.as_slice(),
+                &g.most,
+                &g.owned,
+            );
+            return Err(
+                match full {
+                    Some(places) => StepFault::Entries { places },
+                    None => StepFault::Room,
+                },
+            );
         }
         values_fit(&self.plan.asks, w, &listed, late)?;
         proof {

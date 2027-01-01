@@ -1,0 +1,8 @@
+# Control: a port of codes and scales is taken for a value that no note calls their weight. Verus refuses check_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-that-no-note-names"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-that-no-note-names".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_read"
+replace = 'Err("a weight of codes and scales, and no note says that the value is made of any")'
+with = 'Ok(())'

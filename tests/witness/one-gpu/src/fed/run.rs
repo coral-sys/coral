@@ -69,7 +69,7 @@ pub open spec fn slot_row(k: nat) -> DeviceId {
 pub open spec fn slot_size(k: nat) -> nat {
     if k == 16 || k == 32 || k == 38 || k == 40 {
         16
-    } else if k == 17 || k == 19 || 35 <= k < 38 {
+    } else if k == 18 || k == 19 || 35 <= k < 38 {
         8
     } else {
         48
@@ -79,7 +79,7 @@ pub open spec fn slot_size(k: nat) -> nat {
 /// **The slots are where the test sees a real session put them** (`places`).
 pub proof fn lemma_places()
     ensures
-        slot_addr(16).offset == ON_GPU.0 && slot_addr(17).offset == ON_GPU.1 && slot_addr(18).offset
+        slot_addr(16).offset == ON_GPU.0 && slot_addr(18).offset == ON_GPU.1 && slot_addr(17).offset
             == ON_GPU.2 && slot_addr(19).offset == ON_GPU.3,
         slot_addr(staging_of(0)).offset == STAGED.0 && slot_addr(staging_of(1)).offset == STAGED.1
             && slot_addr(staging_of(2)).offset == STAGED.2,
@@ -97,11 +97,11 @@ pub open spec fn writes_slot(j: nat) -> Option<nat> {
     } else if j == 1 {
         Some(16)
     } else if unit_of(j) == 1 {
-        Some(18)
+        Some(17)
     } else if unit_of(j) == 2 {
         Some(19)
     } else if unit_of(j) == 3 {
-        Some(17)
+        Some(18)
     } else if unit_of(j) == 4 {
         Some(outbox_of(record_of(j)))
     } else {
@@ -110,18 +110,18 @@ pub open spec fn writes_slot(j: nat) -> Option<nat> {
 }
 
 /// Event `j` reads slot `k`. An upload reads what the host staged for it, which is no load of the
-/// device. The lookup of record 2 reads the token that record 1 left in slot 17.
+/// device. The lookup of record 2 reads the token that record 1 left in slot 18.
 pub open spec fn reads_slot(j: nat, k: nat) -> bool {
     if unit_of(j) == 0 {
         k == name_slot(record_of(j))
     } else if unit_of(j) == 1 {
         false
     } else if unit_of(j) == 2 {
-        k == 16 || k == 18 || k == 17 && record_of(j) == 2
+        k == 16 || k == 17 || k == 18 && record_of(j) == 2
     } else if unit_of(j) == 3 {
-        k == 19 || k == 18
+        k == 19 || k == 17
     } else if unit_of(j) == 4 {
-        k == 17
+        k == 18
     } else {
         k == outbox_of(record_of(j))
     }
@@ -166,17 +166,17 @@ pub open spec fn token_byte(k: nat, o: nat) -> u8 {
 pub open spec fn held_byte(i: nat, k: nat, o: nat) -> u8 {
     if k == 38 || k == 40 || k == 32 && i > 0 || k == 16 && i > 1 {
         table_byte(o)
-    } else if k == 39 || k == 41 || k == 33 && i > 2 || k == 18 && 3 < i <= 9 {
+    } else if k == 39 || k == 41 || k == 33 && i > 2 || k == 17 && 3 < i <= 9 {
         block_byte(1, o)
-    } else if k == 42 || k == 34 && i > 8 || k == 18 && i > 9 {
+    } else if k == 42 || k == 34 && i > 8 || k == 17 && i > 9 {
         block_byte(2, o)
     } else if k == 19 && i > 10 {
         logits_byte(2, o)
     } else if k == 19 && i > 4 {
         logits_byte(1, o)
-    } else if k == 17 && i > 11 || k == 36 && i > 12 {
+    } else if k == 18 && i > 11 || k == 36 && i > 12 {
         token_byte(2, o)
-    } else if k == 17 && i > 5 || k == 35 && i > 6 {
+    } else if k == 18 && i > 5 || k == 35 && i > 6 {
         token_byte(1, o)
     } else {
         7

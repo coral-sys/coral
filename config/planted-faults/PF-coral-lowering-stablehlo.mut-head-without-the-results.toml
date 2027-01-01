@@ -1,0 +1,8 @@
+# Control: The emitter writes a head that names no result. Verus refuses Module::headed: the text does not say the module's own data.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-head-without-the-results"]
+site = "std/lowerings/stablehlo/src/head.rs::Module::headed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-head-without-the-results".edit]]
+file = "std/lowerings/stablehlo/src/head.rs"
+fn = "Module::headed"
+replace = 'with_head(mesh, self.takes.as_slice(), self.gives.as_slice(), rest)'
+with = 'with_head(mesh, self.takes.as_slice(), &[], rest)'

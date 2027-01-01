@@ -1,0 +1,8 @@
+# Control: a kernel passes for a believed one by its role and types. Verus refuses is_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-kernel-of-any-text"]
+site = "std/lowerings/stablehlo/src/emit/recurrent/called.rs::is_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-recurrent-kernel-of-any-text".edit]]
+file = "std/lowerings/stablehlo/src/emit/recurrent/called.rs"
+fn = "is_step"
+replace = 'if !role || !listed(call) || conv'
+with = 'if !role || conv'

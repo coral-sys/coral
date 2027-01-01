@@ -1,0 +1,8 @@
+# Control: What a program takes is noted as given.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-noted-as-given"]
+site = "std/backends/compiled-fit/src/one_array.rs::note_taken"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-taken-noted-as-given".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "note_taken"
+replace = '&w.takes[i].array, false'
+with = '&w.takes[i].array, true'

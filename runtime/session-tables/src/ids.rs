@@ -46,6 +46,9 @@ pub struct StoreShape {
     /// The first `reserved_pages` units are given to no request, 0 or 1 of them: a kernel loads
     /// them whatever its list says.
     pub reserved_pages: u32,
+    /// In how many equal parts, one behind the other, the memory of the units lies: units are given
+    /// out from each part in turn. 1: it is one piece.
+    pub parts: u32,
     /// Rows of its block table: the most requests of a record.
     pub rows: usize,
     /// Units one row can list.

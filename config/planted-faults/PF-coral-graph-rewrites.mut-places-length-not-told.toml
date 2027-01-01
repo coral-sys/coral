@@ -1,0 +1,8 @@
+# Control: the length of a slice is taken for the whole value, which is that of a place without a node. append_slices must not verify.
+[planted_features.expect."PF-coral-graph-rewrites.mut-places-length-not-told"]
+site = "graph/rewrites/src/derive_slices.rs::append_slices"
+[[planted_features.expect."PF-coral-graph-rewrites.mut-places-length-not-told".edit]]
+file = "graph/rewrites/src/derive_slices.rs"
+fn = "append_slices"
+replace = 'if len == lens.usual() {'
+with = 'if len <= u64::MAX {'

@@ -1,0 +1,9 @@
+# Control: nobody asks what the truths of the taken entries come from. Verus refuses that none stands past
+# the closed entries.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-choice-unasked"]
+site = "std/lowerings/stablehlo/src/checked/attend_taken.rs::check_choice"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-choice-unasked".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_taken.rs"
+fn = "check_choice"
+replace = 'check_taken_choice(x, (b, 8), &named, (&names_of(n), g))?;'
+with = 'let _ = &named;'

@@ -1,0 +1,8 @@
+# Control: Each group has the first group's word on which of its rows count. Verus refuses groups_in_turn.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-counts-of-the-first-group"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::groups_in_turn"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-counts-of-the-first-group".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "groups_in_turn"
+replace = 'b.slice(at.counts, 0, from, from + 1)?'
+with = 'b.slice(at.counts, 0, 0, 1)?'

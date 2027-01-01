@@ -293,6 +293,44 @@ impl Homes<'_> {
         }
     }
 
+    /// What says how many tensors an operand has that goes on is on the GPUs, and it goes on from
+    /// one of `n` ports.
+    spec fn holds_counts(self, s: BodyNodeData, n: nat) -> bool {
+        forall|a: int|
+            0 <= a < s.args@.len() ==> (#[trigger] s.args@[a] matches OperandData::Extended {
+                init,
+                count,
+                ..
+            } ==> init < n && self.holds_term(count))
+    }
+
+    /// `holds_counts`.
+    fn check_counts(&self, s: &BodyNodeData, n: usize) -> (r: bool)
+        ensures
+            r ==> self.holds_counts(*s, n as nat),
+    {
+        let mut a: usize = 0;
+        while a < s.args.len()
+            invariant
+                a <= s.args@.len(),
+                forall|x: int|
+                    0 <= x < a ==> (#[trigger] s.args@[x] matches OperandData::Extended {
+                        init,
+                        count,
+                        ..
+                    } ==> init < n && self.holds_term(count)),
+            decreases s.args@.len() - a,
+        {
+            if let OperandData::Extended { init, count, .. } = &s.args[a] {
+                if *init >= n as u64 || !self.check_term(count) {
+                    return false;
+                }
+            }
+            a += 1;
+        }
+        true
+    }
+
     proof fn lemma_term(self, a: AffineData, args: Args, d: Deployment, q: nat)
         requires
             self.holds_term(a) && args_ok(d, q, args) && d.plans[q as int].frame == self.f.den(),
@@ -453,9 +491,10 @@ pub fn check_on_gpus(k: &ContractData, f: &FrameData, devices: &Vec<DeviceData>)
         invariant
             b <= k.body@.len(),
             forall|x: int| 0 <= x < b ==> h.holds_term((#[trigger] k.body@[x]).len),
+            forall|x: int| 0 <= x < b ==> h.holds_counts(#[trigger] k.body@[x], k.inputs@.len()),
         decreases k.body@.len() - b,
     {
-        if !h.check_term(&k.body[b].len) {
+        if !h.check_term(&k.body[b].len) || !h.check_counts(&k.body[b], k.inputs.len()) {
             return false;
         }
         b += 1;
@@ -515,6 +554,23 @@ pub fn check_on_gpus(k: &ContractData, f: &FrameData, devices: &Vec<DeviceData>)
             ) by {
                 assert(h.holds_term(k.body@[x].len));
                 h.lemma_term(k.body@[x].len, args, d, q);
+            }
+            assert forall|x: int, a: int|
+                0 <= x < kd.body.len() && 0 <= a < kd.body[x].args.len() implies (
+            #[trigger] kd.body[x].args[a] matches Operand::Extended { init, count, .. } ==> term_on(
+                args,
+                near,
+                kd.inputs[init as int].pin,
+                count,
+            )) by {
+                assert(h.holds_counts(k.body@[x], k.inputs@.len()));
+                assert(kd.body[x].args[a] == k.body@[x].args@[a].den());
+                if let OperandData::Extended { init, count, .. } = k.body@[x].args@[a] {
+                    h.lemma_term(count, args, d, q);
+                    assert(port_on(args, near, kd.inputs[init as int]));
+                    reveal(port_on);
+                    reveal(term_on);
+                }
             }
             reveal(contract_on);
         }

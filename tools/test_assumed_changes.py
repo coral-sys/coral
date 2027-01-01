@@ -364,6 +364,76 @@ class Pins(unittest.TestCase):
             self.assertEqual((sorted(a.measure(f"{d}/.git", base, lint)), a.measure(f"{d}/.git", lint, words)), (["VERUS_LINT_REV of coral/tools/lint-tools.env"], {}))
 
 
+class Believed(unittest.TestCase):
+    """What a theorem under `believed` asks is believed of a machine: each definition that its `requires` reads waits for a sign, and nothing that it promises or proves does."""
+    ROOTS = 'premises = ["coral_s::assumes"]\nbelieved = ["coral_t::story::by_its_texts"]\nconclusions = []\ncontracts = []\nends = []\nsign = ["coral/core/"]\noutside = ["Ghost"]\n'
+    TREE = {
+        a.ROOTS: ROOTS,
+        "coral/core/s/Cargo.toml": '[package]\nname = "coral-s"\n',
+        "coral/core/s/src/lib.rs": "pub open spec fn assumes(n: nat) -> bool { n > 0 }\npub open spec fn release_claim(n: nat) -> bool { n > 1 }\n",
+        "coral/std/e/Cargo.toml": '[package]\nname = "coral-e"\n',
+        "coral/std/e/src/lib.rs": "pub mod kinds;\npub mod words;\npub mod proofs;\n",
+        "coral/std/e/src/kinds.rs": "pub struct KindWire { pub n: nat, pub at: SideWire }\npub enum SideWire { Left, Right }\npub const Left: u8 = 1;\npub struct Held<'a> { pub slot: PhantomData<&'a ()> }\n",
+        "coral/std/e/src/words.rs": "pub use crate::kinds::KindWire as Kind;\nuse crate::kinds::SideWire as Side;\npub open spec fn files_hold(n: nat) -> bool { kernel_keeps(n) && lines(n) == 1 && exists|k: Kind| k.n == n && k.at == Side::Left || k.at == FIRST }\npub const FIRST: Side = Side::Right;\npub open spec fn kernel_keeps(n: nat) -> bool { n > 3 }\nspec fn lines(n: nat) -> nat { n + 1 }\n"
+                                    "pub open spec fn told(n: nat) -> bool { n > 5 }\npub open spec fn unread(n: nat) -> bool { n > 7 }\n",
+        "coral/std/e/src/proofs.rs": "use crate::words::*;\npub proof fn lemma_held(n: nat)\n    requires\n        files_hold(n),\n    ensures\n        told(n),\n{\n    reveal(told);\n}\n",
+        "coral/tests/witness/tpu-root/Cargo.toml": '[package]\nname = "coral-t"\n[dependencies]\ncoral-e = "0"\ncoral-s = "0"\n',
+        "coral/tests/witness/tpu-root/src/lib.rs": "pub mod story;\n",
+        "coral/tests/witness/tpu-root/src/story.rs": "use coral_e::{proofs::lemma_held, words::{files_hold, told}};\nuse coral_s::release_claim;\npub fn by_its_texts(n: Ghost<nat>)\n    requires\n        files_hold(n@),\n    ensures\n        release_claim(n@),\n        told(n@),\n{\n    proof {\n        lemma_held(n@);\n    }\n}\n",
+    }
+    WORDS, STORY = "coral/std/e/src/words.rs", "coral/tests/witness/tpu-root/src/story.rs"
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.addCleanup(self.d.cleanup)
+        self.git("init", "-q")
+        self.base = self.put(self.TREE)
+
+    def git(self, *x):
+        return subprocess.run(["git", "-C", self.d.name, "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True, text=True).stdout.strip()
+
+    def put(self, files):
+        for at, text in files.items():
+            (Path(self.d.name) / at).parent.mkdir(parents=True, exist_ok=True)
+            (Path(self.d.name) / at).write_text(text)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x", "--allow-empty")
+        return self.git("rev-parse", "HEAD")
+
+    def asked(self, at, old, new):
+        self.assertEqual(self.TREE[at].count(old), 1, old)
+        return sorted(a.measure(f"{self.d.name}/.git", self.base, self.put({**self.TREE, at: self.TREE[at].replace(old, new)})))
+
+    def test_planted_one_word_of_what_it_asks(self):
+        for at, old, new, held in ((self.WORDS, "n > 3", "n > 4", "coral_e::words::kernel_keeps"), (self.WORDS, "n + 1", "n + 2", "coral_e::words::lines"), (self.WORDS, "kernel_keeps(n) && ", "", "coral_e::words::files_hold"),
+                                   ("coral/std/e/src/kinds.rs", "pub n: nat", "pub n: int", "coral_e::kinds::KindWire"), ("coral/std/e/src/kinds.rs", "Left, Right", "Left, Right, Up", "coral_e::kinds::SideWire"),
+                                   (self.WORDS, "Side = Side::Right", "Side = Side::Left", "coral_e::words::FIRST")):  # by the name that a re-export gives it
+            self.assertIn(held, self.asked(at, old, new), old)
+
+    def test_planted_a_condition_taken_out_of_the_theorem_itself(self):
+        self.assertIn("coral_t::story::by_its_texts", self.asked(self.STORY, "files_hold(n@),", "files_hold(n@ + 1),"))
+
+    def test_control_what_it_promises_what_proves_it_and_what_it_does_not_read(self):
+        for at, old, new in ((self.WORDS, "n > 5", "n > 6"), (self.WORDS, "n > 7", "n > 8"), ("coral/std/e/src/kinds.rs", "u8 = 1", "u8 = 2"), ("coral/std/e/src/proofs.rs", "reveal(told);", "reveal(told); assert(true);"), (self.STORY, "told(n@),", "told(n@) && true,")):
+            self.assertEqual(self.asked(at, old, new), [], old)
+
+    def test_planted_one_that_is_not_followed_is_an_error_and_no_silence(self):
+        for at, old, new in ((a.ROOTS, "story::by_its_texts", "story::by_its_text"), (self.STORY, "files_hold(n@),", "files_held(n@),")):
+            with self.assertRaisesRegex(RuntimeError, "is defined nowhere"):
+                self.asked(at, old, new)
+
+    def test_planted_a_theorem_that_is_not_on_the_list(self):
+        more = self.TREE[self.STORY].replace("by_its_texts", "by_its_runs")
+        for new in (more.replace("use ", "// use "), more.replace("use ", "// use ").replace("pub fn", "pub proof fn")):
+            with self.assertRaisesRegex(RuntimeError, "by_its_runs promises the release claim and is not under `believed`"):
+                a.measure(f"{self.d.name}/.git", self.base, self.put({**self.TREE, self.STORY: self.TREE[self.STORY] + new}))
+        for new in (more.replace("pub fn", "fn"), more.replace("        release_claim(n@),\n", "")):  # a step of a proof, and one that does not promise it
+            self.assertEqual(a.measure(f"{self.d.name}/.git", self.base, self.put({**self.TREE, self.STORY: self.TREE[self.STORY] + new.replace("use ", "// use ")})), {})
+
+    def test_the_list_itself_asks(self):
+        self.assertEqual(self.asked(a.ROOTS, '"coral_t::story::by_its_texts"', ""), [a.ROOTS, "coral_t::story::by_its_texts"])
+
+
 class TrustRows(unittest.TestCase):
     """A changed row of the trust page is named as one: a block that says there is none lets it land before the sign."""
     ROW = "coral/trust/assumptions/code-pin.md"
@@ -410,7 +480,10 @@ class TrustRows(unittest.TestCase):
         text = "| Row | Callers |\n| --- | --- |\n| `code-pin` | `device.rs` |\n\nLimit (1): one call.\n"
         self.assertEqual(self.changed({self.ROW: text}, {self.ROW: text.replace("device.rs", "other.rs")}), [f"trust assumption {self.ROW}"])  # another caller is no new name
         self.assertEqual(self.changed({self.ROW: text}, {self.ROW: text.replace("one call", "two calls")}), [f"trust assumption {self.ROW}"])
-        self.assertEqual(self.changed({self.ROW: text}, {self.ROW.replace("rows/", "rows/std/"): text}), [])
+        there = self.ROW.replace("assumptions/", "assumptions/std/")
+        self.assertNotEqual(there, self.ROW)  # else the page is held against itself
+        self.assertEqual(self.changed({self.ROW: text}, {there: text}), [])
+        self.assertEqual(self.changed({self.ROW: text}, {there: text.replace("one call", "two calls")}), [f"trust assumption {self.ROW}", f"trust assumption {there}"])  # the move hides no change
 
 
 if __name__ == "__main__":

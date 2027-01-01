@@ -1,0 +1,14 @@
+# std/backends/compiled-driver (coral-backend-compiled-driver): what the driver of a device that runs compiled programs promises, and its types. It names no vendor and decides nothing.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/compiled-driver"
+dir = "std/backends/compiled-driver"
+report_unused = false
+may_depend_on = [
+  "plan/ir",
+  "plan/schema",
+  "std/backends/compiled-model",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

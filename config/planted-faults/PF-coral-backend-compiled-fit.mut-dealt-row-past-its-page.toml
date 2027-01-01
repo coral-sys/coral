@@ -1,0 +1,8 @@
+# Control: a row of a dealt pool may begin inside its page and end behind it (expected refusal: has_rows_paged).
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-row-past-its-page"]
+site = "std/backends/compiled-fit/src/dealt.rs::has_rows_paged"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-dealt-row-past-its-page".edit]]
+file = "std/backends/compiled-fit/src/dealt.rs"
+fn = "has_rows_paged"
+replace = 'if c.offset.words.len() != 1 || !check_cell_in_prefix( f, &v.bounds, c, c.offset.words[0].0 as i128, ) {'
+with = 'if c.offset.words.len() != 1 {'

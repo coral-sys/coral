@@ -105,6 +105,8 @@ fn on_two(
     build(
         PlanLayout {
             own_rows: crate::plan::OwnRows::default(),
+            whole_arrays: false,
+            order: vec![],
             graph: &g,
             reference_graph: g1,
             policy,

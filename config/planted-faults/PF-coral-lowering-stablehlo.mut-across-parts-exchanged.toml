@@ -1,0 +1,8 @@
+# Control: the contract lists rank 1's part before rank 0's, the text the chips' parts in their order. Verus refuses that operand p is on chip p.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-across-parts-exchanged"]
+site = "std/lowerings/stablehlo/src/proofs/cases/across.rs::lemma_the_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-across-parts-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/proofs/cases/across.rs"
+fn = "ranks_body"
+replace = 'node_of(2, seq![Operand::Body(0), Operand::Body(1)], 2),'
+with = 'node_of(2, seq![Operand::Body(1), Operand::Body(0)], 2),'

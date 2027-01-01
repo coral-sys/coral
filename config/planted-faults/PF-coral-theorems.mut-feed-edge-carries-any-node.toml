@@ -1,0 +1,8 @@
+# Control: any node's value may go over the feed edge; control_scores_over_the_feed_edge must not verify.
+[planted_features.expect."PF-coral-theorems.mut-feed-edge-carries-any-node"]
+site = "core/theorems/src/serving/seen_claim.rs::control_scores_over_the_feed_edge"
+[[planted_features.expect."PF-coral-theorems.mut-feed-edge-carries-any-node".edit]]
+file = "core/spec/src/serving/seen.rs"
+fn = "reads_token_of"
+replace = '0 <= i < a.feeds.len() && inp.source == a.feeds[i].output'
+with = '0 <= i < a.feeds.len()'

@@ -1,0 +1,8 @@
+# Control: The store may be given other numbers than those of the node with which the operand goes on. Verus refuses check_lines.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-other-rows"]
+site = "std/lowerings/stablehlo/src/checked/read_lines.rs::check_lines"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-other-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/read_lines.rs"
+fn = "check_lines"
+replace = 'check_brings(x.steps, (given.new, given.node), given.at, ((n.rows, many), bits))?;'
+with = ''

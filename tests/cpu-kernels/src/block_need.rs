@@ -1,7 +1,7 @@
 //! The kernels of a model with entries for blocks of words, and their contracts: the operators of
 //! `coral_operator_values` that such a model has beside a dense one's, and the writes of what it
 //! keeps. [`super::blocks_catalog`] adds them to the dense models' kernels.
-use super::build::paged::{block_read, keep_of_blocks, keep_part, KeptWidths, ReadInput};
+use super::build::paged::{block_read, keep_of_blocks, keep_part, keep_raw, KeptWidths, ReadInput};
 use super::build::stored::Place;
 use super::build::{self, consts, op, rows, shared, Format, Shape, Slot};
 use super::*;
@@ -63,11 +63,23 @@ fn row_op(id: &str, w: &[u64]) -> Option<(u64, Vec<InputLayout>, u64)> {
         ("coral/choice-of-parts", [parts @ 1..=9, chosen]) => {
             (18, (0..*parts).map(|_| Row(2 * chosen)).collect(), *chosen)
         }
+        ("coral/choice-by-scores", [parts @ 1..=9, _, _, places]) => (
+            20,
+            (0..*parts).map(|_| Row(places + 1)).collect(),
+            parts * places / 32,
+        ),
         ("coral/lookup-back", [rows, width, _]) => (14, vec![Place, Shared(rows * width)], *width),
         ("coral/lookup-in-block", [block, width]) => {
             (15, vec![Place, Shared(block * width)], *width)
         }
-        ("coral/add", [n, 1, _]) => (17, vec![Row(*n)], *n),
+        ("coral/add", [n, parts @ (1 | 3..=9), _]) => {
+            (17, (0..*parts).map(|_| Row(*n)).collect(), *n)
+        }
+        ("coral/concat", [1, lens @ ..]) if (3..=9).contains(&lens.len()) => (
+            19,
+            lens.iter().copied().map(Row).collect(),
+            lens.iter().sum(),
+        ),
         _ => return None,
     })
 }
@@ -177,7 +189,47 @@ fn make_read(need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
             }));
             (3, ins, 2 * chosen, 0)
         }
-        ("coral/attend-blocks", [heads, width, turned, group, window, block, chosen, _]) => {
+        ("coral/block-scores", [heads, width, block, group, _, _, _, places]) => {
+            let at = KeptWidths {
+                codes: *width,
+                scales: width.checked_div(*group).ok_or(OTHER)?,
+                turned: 0,
+            };
+            let state = need.state_layout.ok_or(OTHER)?;
+            let mut ins = vec![
+                Given(rows("q", heads * width)),
+                Given(rows("weights", *heads)),
+            ];
+            ins.extend((0..2).map(|part| Ends {
+                len: at.len(part),
+                place: at.place(part, &state, *block),
+                block: *block,
+            }));
+            (4, ins, *places, 0)
+        }
+        // Its words say nothing of an entry: the only one that is counted is the index's, with 128
+        // codes and one scale for each block of 4. The scales lie in an array of their own.
+        ("coral/entries-of-part", [_, _, _, _]) => {
+            let at = KeptWidths {
+                codes: 128,
+                scales: 1,
+                turned: 0,
+            };
+            let state = need.state_layout.ok_or(OTHER)?;
+            let ins = vec![Ends {
+                len: at.len(1),
+                place: Place {
+                    alone: false,
+                    ..at.place(1, &state, 4)
+                },
+                block: 4,
+            }];
+            (6, ins, 1, 0)
+        }
+        (
+            "coral/attend-blocks" | "coral/attend-taken-blocks",
+            [heads, width, turned, group, window, block, chosen, _],
+        ) => {
             let codes = width.checked_sub(*turned).ok_or(OTHER)?;
             let at = KeptWidths {
                 codes,
@@ -209,7 +261,8 @@ fn make_read(need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
             if *chosen > 0 {
                 ins.push(Given(rows("chosen", *chosen)));
             }
-            (1, ins, heads * width, *window)
+            let which = if id == "coral/attend-blocks" { 1 } else { 5 };
+            (which, ins, heads * width, *window)
         }
         _ => return Err(OTHER),
     };
@@ -277,6 +330,94 @@ pub(super) const ONE_PART: &[Kernel] = &[Kernel {
     buckets: ALL,
     build: make_row,
 }];
+
+/// What eight chips ask beside the others' kernels: the joins of what they have made in parts, the
+/// sum and the parts of a row side by side; and the writes of a raw row's values and of its gates,
+/// each by itself. Only a catalog for eight chips has them ([`super::entries_of_eight`]).
+pub(super) const OF_EIGHT: &[Kernel] = &[
+    Kernel {
+        id: "coral.cpu/sum-of-eight-f32",
+        code: &code::BLOCK_ROWS,
+        run: block_rows::run,
+        ops: || vec![compute("coral/add", vec![any(), is(8), is(F32)])],
+        buckets: ALL,
+        build: make_row,
+    },
+    Kernel {
+        id: "coral.cpu/concat-of-eight-f32",
+        code: &code::BLOCK_ROWS,
+        run: block_rows::run,
+        ops: || {
+            let parts = (0..8).map(|_| any());
+            vec![compute(
+                "coral/concat",
+                [is(1)].into_iter().chain(parts).collect(),
+            )]
+        },
+        buckets: ALL,
+        build: make_row,
+    },
+    Kernel {
+        id: "coral.cpu/choice-by-scores-f32",
+        code: &code::BLOCK_ROWS,
+        run: block_rows::run,
+        ops: || {
+            let words = vec![any(), any(), any(), any()];
+            vec![compute("coral/choice-by-scores", words)]
+        },
+        buckets: ALL,
+        build: make_row,
+    },
+    kernel!(
+        "coral.cpu/block-scores-f32",
+        BLOCK_READS,
+        block_reads,
+        SEVERAL,
+        vec![compute(
+            "coral/block-scores",
+            vec![any(), any(), any(), any(), any(), any(), any(), any()]
+        )],
+        make_read
+    ),
+    kernel!(
+        "coral.cpu/entries-of-part-f32",
+        BLOCK_READS,
+        block_reads,
+        SEVERAL,
+        vec![compute(
+            "coral/entries-of-part",
+            vec![any(), any(), any(), any()]
+        )],
+        make_read
+    ),
+    kernel!(
+        "coral.cpu/attend-taken-blocks-f32",
+        BLOCK_READS,
+        block_reads,
+        SEVERAL,
+        vec![compute(
+            "coral/attend-taken-blocks",
+            vec![any(), any(), any(), any(), any(), any(), any(), is(F32)]
+        )],
+        make_read
+    ),
+    kernel!(
+        "coral.cpu/keep-raw-values-f32",
+        KEEP_ROW,
+        keep_row,
+        SEVERAL,
+        vec![kept("coral/matmul", vec![is(1), any(), any(), is(F32)])],
+        |need| keep_raw(need, &code::KEEP_ROW, 0)
+    ),
+    kernel!(
+        "coral.cpu/keep-raw-gates-f32",
+        KEEP_ROW,
+        keep_row,
+        SEVERAL,
+        vec![kept("coral/add", vec![any(), is(2), is(F32)])],
+        |need| keep_raw(need, &code::KEEP_ROW, 1)
+    ),
+];
 
 /// The kernels that no operator asks for: launches that a contract has in front of its own.
 pub(super) const IN_FRONT: &[(&Code, CpuKernel)] = &[(&code::CLOSED_BLOCKS, closed_blocks::run)];

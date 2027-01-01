@@ -1,0 +1,19 @@
+# std/devices/tpu-vendor (coral-device-tpu-vendor): what opens a TPU's chips for the checked startup of std/devices/tpu: the driver under the backend, with the programs that the start checked. Its plain part, the library's
+# file and the table of the programs' data, is a trait without a promise. The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/devices/tpu-vendor"
+dir = "std/devices/tpu-vendor"
+report_unused = false
+may_depend_on = [
+  "plan/schema",
+  "runtime/plugin",
+  "std/backends/compiled",
+  "std/backends/compiled-driver",
+  "std/backends/pjrt",
+  "std/devices/tpu",
+  "std/drivers/pjrt",
+  "std/kernels/tpu",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

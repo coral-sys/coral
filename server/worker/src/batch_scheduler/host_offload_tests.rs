@@ -13,6 +13,8 @@ mod window_pages;
 pub(super) struct Time {
     now: std::sync::Arc<std::sync::atomic::AtomicU64>,
     step: u64,
+    /// How long the call that submits a batch takes. The devices work on the batch meanwhile.
+    launch: u64,
     page: u64,
     /// When each batch in flight is over, the oldest first.
     over: VecDeque<u64>,
@@ -77,6 +79,7 @@ impl Time {
         Time {
             now,
             step,
+            launch: 0,
             page,
             over,
             held,
@@ -188,6 +191,7 @@ impl Time {
         let over = self.heard(from + self.step);
         self.over.push_back(over);
         self.back.push(0);
+        self.passes(self.launch);
     }
 
     /// The oldest batch is waited for.
@@ -1868,5 +1872,36 @@ fn who_waits_for_a_beginning_goes_on_when_the_other_one_fails_or_leaves() {
             scheduler.held_by_copies() == 0 && h.pool.iter().flatten().all(|p| p.readers == 0),
             "a page is still read"
         );
+    }
+}
+
+/// **The time in which a batch is submitted is counted as that batch's**, where the devices work on
+/// it meanwhile, as a backend does that lets a batch of many launches wait for its first ones. The
+/// clock of this session stands still but for such calls and for waits, so the times of all batches
+/// together are the whole time, also with batches that nothing was prepared for.
+#[test]
+fn a_slow_submission_is_in_the_time_of_its_batch() {
+    for launch in [0, 15_000] {
+        let mut h = Made {
+            host: Host {
+                time: Some(Time {
+                    launch,
+                    ..Time::of(20_000, 100)
+                }),
+                ..Host::default()
+            },
+            ..Made::new(200)
+        };
+        let mut scheduler = h.timed_scheduler(false);
+        // The second one comes while the first writes, so that some batches are picked anew.
+        let comes = [(0, tokens(1_000, 40), 12), (4, tokens(2_000, 40), 12)];
+        serve(&mut h, &mut scheduler, &comes);
+        let counts = scheduler.counts().expect("it counts");
+        let sizes = counts.step_sums.now();
+        let (batches, us) = sizes
+            .values()
+            .fold((0, 0), |(n, us), s| (n + s[0], us + s[1]));
+        assert_eq!(batches as usize, h.went.len(), "every batch is counted");
+        assert_eq!(us, h.time().now(), "launches of {launch} us");
     }
 }

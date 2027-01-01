@@ -1,0 +1,8 @@
+# Control: A program that cuts a value inside itself is opened as one that the claim speaks of.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-uncovered-taken"]
+site = "std/backends/compiled/src/seam/life.rs::CompiledOpener::open_claimed"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-uncovered-taken".edit]]
+file = "std/backends/compiled/src/seam/life.rs"
+fn = "CompiledOpener::open_claimed"
+replace = 'if !covers_all(self.programs.as_slice()) {'
+with = 'if false && !covers_all(self.programs.as_slice()) {'

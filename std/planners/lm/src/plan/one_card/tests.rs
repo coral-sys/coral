@@ -242,7 +242,8 @@ fn a_region_is_as_large_as_its_units() {
     assert_eq!(
         of_model(&m),
         Ok(Pool {
-            regions: vec![pages; 2]
+            regions: vec![pages; 2],
+            once: false
         })
     );
     // Each of two devices holds half of each row.
@@ -848,9 +849,10 @@ fn a_prompt_token_by_token_has_steps_without_an_output() {
     assert_eq!(of(&m, vec![1], &[(1, 1), (2, 2), (2, 8)]), Ok(true));
 }
 
-/// **A node may read what is kept in two regions if the second is of another store.** Its own
-/// region is that of the first value. Refused, with the node and the value: two regions of one
-/// store, a third region, and a node in the region of the second value.
+/// **A node may read what is kept in two regions if the second is of another store, or if both hold
+/// the parts of one row**: then the same nodes read both. Its own region is that of the first
+/// value. Refused, with the node and the value: a region of the same store that another node reads
+/// too, a third region, and a node in the region of the second value.
 #[test]
 fn a_node_may_read_from_two_stores() {
     let m = two_layers();
@@ -898,10 +900,37 @@ fn a_node_may_read_from_two_stores() {
         })
     };
     assert_eq!(apart(1, &|_| {}), None);
+    assert_eq!(apart(0, &|_| {}), None, "one row in two arrays");
     assert_eq!(
-        apart(0, &|_| {}),
+        apart(0, &|m| m.region_of[attention] = Some(2)),
+        refused(first),
+        "in the second array of its row"
+    );
+    let other = m.graph.nodes.iter().rposition(reads).expect("another one");
+    assert_ne!(other, attention);
+    assert_eq!(
+        apart(0, &|m| m.graph.nodes[other]
+            .inputs
+            .push((second, Reach::Prefix))),
         refused(second),
-        "two regions of one store"
+        "a region of the same store that has another reader"
+    );
+    // A node that reads the second array and nothing else, such as the count of what is kept there.
+    let counts = |own: u64| {
+        apart(0, &move |m| {
+            let op = m.graph.op_index("t/count", &[], Kind::Continuous);
+            let inputs = [(second, Reach::Prefix)];
+            let count = m.graph.node(op.expect("row"), &inputs, 1).expect("node");
+            m.region_of.resize(count.0 as usize, None);
+            m.region_of.push(Some(own));
+        })
+    };
+    let node = m.graph.nodes.len() as u64;
+    let source = second.0;
+    assert_eq!(
+        [counts(2), counts(0)],
+        [None, Some(BuildError::ReadsAnotherLayer { node, source })],
+        "it has the region of what it reads"
     );
     assert_eq!(
         apart(1, &|m| m.region_of[attention] = Some(2)),

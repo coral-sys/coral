@@ -1,0 +1,8 @@
+# Control: The same of the words of a condition.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-guards-words-unasked"]
+site = "std/backends/compiled-fit/src/reads.rs::check_read_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-guards-words-unasked".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_read_held"
+replace = 'if !check_words_held(f, ps, &v.guards[k], &v.bounds, &one.ds, steps) {'
+with = 'if false && !check_words_held(f, ps, &v.guards[k], &v.bounds, &one.ds, steps) {'

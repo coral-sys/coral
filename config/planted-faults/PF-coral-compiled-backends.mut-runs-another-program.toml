@@ -1,0 +1,8 @@
+# Control: A backend runs its other program, and writes down the one of the plan. The driver's call names another file, so the launch is not that call.
+[planted_features.expect."PF-coral-compiled-backends.mut-runs-another-program"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::launch"
+[[planted_features.expect."PF-coral-compiled-backends.mut-runs-another-program".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = 'self.story.ask().driver.execute(&self.program, inputs)'
+with = 'self.story.ask().driver.execute(&self.other, inputs)'

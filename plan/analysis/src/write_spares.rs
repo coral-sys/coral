@@ -116,6 +116,14 @@ pub open spec fn event_on_other_tiles(f: FrameData, e: EventData, rs: Seq<ReadPl
             ==> tiles_spared(f, #[trigger] unit_of(e, j, k), (#[trigger] rs[i]).buf)
 }
 
+/// **Each write of event `e` stays in its buffers where the event's start facts hold.** Shown once
+/// for an event, it serves every read that is held against it.
+#[verifier::opaque]
+pub open spec fn writes_stay(f: FrameData, e: EventData) -> bool {
+    forall|j: int|
+        0 <= j < e.writes@.len() ==> view_fits_pre(f, #[trigger] e.writes@[j], e.int_pre@)
+}
+
 /// No fact is needed then.
 pub proof fn lemma_on_other_tiles(
     f: FrameData,
@@ -424,13 +432,17 @@ fn check_unit_spares(
 }
 
 /// `event_on_other_tiles`, soundly: enough for all but a few events in a thousand, and no list of
-/// facts has to be made for it.
+/// facts has to be made for it. `stay` says that `writes_stay` is shown already; without it each
+/// write is asked.
 pub fn check_event_on_other_tiles(
     f: &FrameData,
     e: &EventData,
+    stay: bool,
     rs: &Vec<ReadRef<'_>>,
     steps: &mut u64,
 ) -> (r: bool)
+    requires
+        stay ==> writes_stay(*f, *e),
     ensures
         r ==> event_on_other_tiles(*f, *e, places_den(rs@)),
 {
@@ -438,6 +450,7 @@ pub fn check_event_on_other_tiles(
     while j < e.writes.len()
         invariant
             j <= e.writes@.len(),
+            stay ==> writes_stay(*f, *e),
             forall|j2: int, k: int, i: int|
                 0 <= j2 < j && 0 <= k < e.writes@[j2].write_units@.len() && 0 <= i < places_den(
                     rs@,
@@ -449,16 +462,17 @@ pub fn check_event_on_other_tiles(
         decreases e.writes@.len() - j,
     {
         let v = &e.writes[j];
-        if !check_view_on_other_tiles(f, v, rs, steps) || !check_view_fits_given_facts(
+        if !check_view_on_other_tiles(f, v, rs, steps) || !(stay || check_view_fits_given_facts(
             f,
             v,
             &e.int_pre,
             steps,
-        ) {
+        )) {
             return false;
         }
         proof {
             reveal(tiles_spared);
+            reveal(writes_stay);
         }
         j += 1;
     }
@@ -526,15 +540,18 @@ fn check_view_on_other_tiles(
     true
 }
 
-/// **`event_spares_places`, soundly.**
+/// **`event_spares_places`, soundly**; `stay` as above.
 pub fn check_event_spares_places(
     f: &FrameData,
     e: &EventData,
+    stay: bool,
     pre: &Vec<&AssertData>,
     rs: &Vec<ReadRef<'_>>,
     answers: &SharedAnswers,
     steps: &mut u64,
 ) -> (r: bool)
+    requires
+        stay ==> writes_stay(*f, *e),
     ensures
         r ==> event_spares_places(*f, *e, listed(pre@), places_den(rs@)),
 {
@@ -543,6 +560,7 @@ pub fn check_event_spares_places(
     while j < e.writes.len()
         invariant
             j <= e.writes@.len(),
+            stay ==> writes_stay(*f, *e),
             ps == places_den(rs@),
             forall|j2: int, k: int, i: int|
                 0 <= j2 < j && 0 <= k < e.writes@[j2].write_units@.len() && 0 <= i < ps.len()
@@ -555,7 +573,10 @@ pub fn check_event_spares_places(
         decreases e.writes@.len() - j,
     {
         let v = &e.writes[j];
-        let stays = check_view_fits_given_facts(f, v, &e.int_pre, steps);
+        let stays = stay || check_view_fits_given_facts(f, v, &e.int_pre, steps);
+        proof {
+            reveal(writes_stay);
+        }
         let mut k: usize = 0;
         while k < v.write_units.len()
             invariant
@@ -604,13 +625,13 @@ pub fn check_event_spares_always(
     proof {
         reveal(event_spares_always);
     }
-    if check_event_on_other_tiles(f, e, rs, steps) {
+    if check_event_on_other_tiles(f, e, false, rs, steps) {
         proof {
             lemma_on_other_tiles(*f, *e, e.int_pre@, places_den(rs@));
         }
         return true;
     }
-    check_event_spares_places(f, e, &refs_of(&e.int_pre), rs, answers, steps)
+    check_event_spares_places(f, e, false, &refs_of(&e.int_pre), rs, answers, steps)
 }
 
 } // verus!

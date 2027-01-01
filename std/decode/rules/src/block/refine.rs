@@ -20,6 +20,10 @@ use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::plugin::decode::DecodeSpec;
 use coral_plan_ir::plugin::links::Links;
 #[cfg(verus_keep_ghost)]
+use coral_plan_ir::plugin::links::feeds;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::eval::Tensor;
+#[cfg(verus_keep_ghost)]
 use coral_spec::serving::links::LinksV;
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::law::operator_semantics_of;
@@ -561,6 +565,19 @@ impl<
         cx: coral_spec::model::eval::CodecEnv,
         j: int,
     ) {
+    }
+
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    ) {
+        reveal(feeds);
+        reveal(round_links);
     }
 
     fn feed_check(

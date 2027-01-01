@@ -1,0 +1,8 @@
+# Control: the high word of each pair is taken for the low one, so every named expert would be 0. Verus refuses lookup_in_words.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-high-for-low"]
+site = "std/lowerings/stablehlo/src/emit/dense/low_words.rs::lookup_in_words"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-high-for-low".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/low_words.rs"
+fn = "lookup_in_words"
+replace = 'b.slice(pairs, 2, 0, 1)?'
+with = 'b.slice(pairs, 2, 1, 2)?'

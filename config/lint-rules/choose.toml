@@ -8,15 +8,25 @@ modes = ["spec", "exec"]
 reason = "in a spec or exec function (or outside every function)"
 help = "define the value constructively, or move the step into a proof function and return its witness"
 
+# token_place_of: the place where a server's steps take a token on the device, read from a rule that feeds. The choice is
+# determined: every feeding rule has the same place (`one_word_place`). The server meets that, no reader grants it: it is a
+# clause of `release_claim`, and the first clause of each sentence that reads the place and may stand alone (`one_client`,
+# `all_clients_on`, `answered_by_any`, `all_answered_by_any`). Control: control_two_places_in_one_answer (coral-theorems).
 # expand_len: the length of a value a rewrite adds; every consumer triple gives the same length under the rewrite
 # checks (lemma_expand_len_any in eval.rs; control lemma_expand_len_disagree), so the choice is determined.
 allow = [
+  { file = "core/spec/src/serving/session.rs", item = "token_place_of" },
   { file = "core/spec/src/optimization/rewrite.rs", item = "expand_len" },
   # root: it is the one r >= 0 with r^n == x (lemma_root), None where none exists.
   { file = "support/math/src/real.rs", item = "root" },
   # softplus: the r with exp(r) = 1 + exp(x). `exp` is the real exponential (trust assumption real-functions), so there is
   # exactly one. Verus does not prove that r exists: if `exp` were something else, the operator could have an arbitrary value there.
   { file = "support/math/src/real.rs", item = "softplus" },
+  # ln: the r with exp(r) = x, as softplus. It stands behind its `exists`; the element is not known without one.
+  { file = "std/lowerings/stablehlo/src/meaning/num.rs", item = "ln" },
+  # request_by: the request whose row a step's row is, by tables that are right. A row is of one request alone (`lemma_one_request`,
+  # proofs/attended.rs), and there only is the name read (`lemma_read_of`). Where the tables are not right, nothing is said of the row.
+  { file = "std/lowerings/stablehlo/src/checked/attend_window.rs", item = "request_by" },
   # Below, a spec name for the one value that a fact, by name, says exists.
   # step: the live token at a name's place. It stands behind its `exists`; the function gives None without one.
   { file = "runtime/session/src/execution_state/calls.rs", item = "step" },

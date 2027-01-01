@@ -28,5 +28,9 @@ exclude = [
   "server/scheduling-policy/src/ids.rs",
   # A launch of a contract in the making, whose events only the builders of contracts number.
   "plan/contract-builders/src/ids.rs",
+  # What the owner of a compiled device's arrays gives out: numbers that only it makes and reads.
+  "std/backends/compiled/src/own/ids.rs",
+  # The number that a program in the making gives each of its values, which only its builder makes, and how many chips a mesh has.
+  "std/lowerings/stablehlo/src/ids.rs",
 ]
 overridable = true

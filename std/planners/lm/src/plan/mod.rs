@@ -25,6 +25,7 @@ mod own_rows;
 mod stores;
 mod given;
 pub mod one_card;
+pub mod one_place;
 mod prompts;
 mod role;
 mod inbox;
@@ -37,6 +38,7 @@ mod state_rows;
 mod survey;
 mod texts;
 mod threads;
+mod twins;
 mod update;
 mod uses;
 mod walk;
@@ -52,6 +54,7 @@ pub use moves::{add_moves, MoveError, MoveParams, TransferDirection};
 pub use role::PlanRole;
 pub use side_by_side::side_by_side;
 pub use survey::{survey, survey_proposing, Survey};
+pub use twins::with_twins;
 pub use update::{check_runs, run_lengths};
 pub use uses::{on_one_gpu, ModelPlans};
 
@@ -95,18 +98,18 @@ use frame::{
 use std::collections::{BTreeMap, BTreeSet};
 use adjacent_buffers::{held_before, byte_after};
 use outlive::{
-    bytes_by_input, merge_outliving, outliving, weight_fact, weight_home, whole_products, PassedOn,
-    WeightFact, WeightRead,
+    persistent_tables, bytes_by_input, merge_outliving, outliving, weight_fact, weight_home,
+    whole_products, PassedOn, WeightFact, WeightRead,
 };
 pub use own_rows::OwnRows;
-use projection::{stretch, DoneBy, Order};
+use projection::{own_runs, stretch, DoneBy, Order};
 use proposes::{check_handed, no_name, number, Passes, Unrolled};
 use room::{too_few, TooFew};
 use names::{
     begins_at, first_number, held_nodes, held_targets, one_step_back, reads_back, shows_inputs,
 };
 use update::KeptTable;
-use visit::{fact_buffers, names_live, over_at_most_one_param};
+use visit::{fact_buffers, over_at_most_one_param};
 
 /// The frame parameters that every plan has, by role, in the order of `ParamIxWire`: the pages of
 /// the first store of pages; the token rows N of the plan invocation; its requests S; its emitting
@@ -133,6 +136,7 @@ pub struct Target {
     /// The backend's long id, for the device table, for example `hip:gfx90a`.
     pub backend: String,
     /// The device of every rank, in rank order (rows of the device table; row 0 is the host).
+    /// Several ranks may lie on one device. The devices are numbered from 1 on, without a gap.
     pub ranks: Vec<u64>,
     /// The row bucket of each class. There is one serving plan for each class.
     pub classes: Vec<BatchBucketWire>,
@@ -167,6 +171,37 @@ impl Target {
     /// The device of rank `r`.
     fn device(&self, r: u64) -> u64 {
         self.ranks.get(r as usize).copied().unwrap_or(0)
+    }
+
+    /// How many devices the ranks lie on. Refused: numbers other than 1 up to that count, since
+    /// each is a row of the device table, and the reading host has the row behind them.
+    fn devices(&self) -> Result<u64, BuildError> {
+        let all: BTreeSet<u64> = self.ranks.iter().copied().collect();
+        if all.iter().copied().eq(1..=all.len() as u64) {
+            Ok(all.len() as u64)
+        } else {
+            Err(BuildError::DeviceRows {
+                ranks: self.ranks.clone(),
+            })
+        }
+    }
+
+    /// The row of the reading host in the device table: behind the last device.
+    fn reading_host(&self) -> u64 {
+        self.ranks.iter().copied().max().unwrap_or(0) + 1
+    }
+
+    /// The first rank on the device of rank `r`. It has what lies on a device once, whatever number
+    /// of ranks is there.
+    fn first_beside(&self, r: u64) -> u64 {
+        let first = self.ranks.iter().position(|d| *d == self.device(r));
+        first.map_or(r, |at| at as u64)
+    }
+
+    /// The most ranks that lie on one device.
+    fn most_on_a_device(&self) -> u64 {
+        let on = |d: &u64| self.ranks.iter().filter(|x| *x == d).count() as u64;
+        self.ranks.iter().map(on).max().unwrap_or(0)
     }
 }
 
@@ -509,6 +544,12 @@ pub struct PlanLayout<'a> {
     pub laid: Vec<LaidOperator>,
     /// The nodes that each rank computes for its own rows alone, in which steps.
     pub own_rows: OwnRows,
+    /// Whether the devices work on whole arrays and have no graphs
+    /// ([`halves::Parallelism::on_whole_arrays`]).
+    pub whole_arrays: bool,
+    /// The items of the walk in the order in which its steps were made, where the ranks share one
+    /// device: a later rank may do there what the first one does not. Else empty.
+    pub order: Vec<Item>,
 }
 
 impl<'a> PlanLayout<'a> {
@@ -528,6 +569,8 @@ impl<'a> PlanLayout<'a> {
         let cert = g1.nodes.iter().map(|_| RewriteWire::Identity).collect();
         Ok(PlanLayout {
             own_rows: crate::plan::OwnRows::default(),
+            whole_arrays: false,
+            order: vec![],
             graph,
             reference_graph: g1,
             policy,
@@ -631,7 +674,10 @@ fn build_all(
         weight_file_formats,
         laid,
         own_rows,
+        whole_arrays,
+        order,
     } = layout;
+    let on_devices = t.devices()?;
     let outputs = g1
         .stages
         .iter()
@@ -670,6 +716,8 @@ fn build_all(
         makes: false,
         aux_inputs: &aux_inputs,
         own_rows: &own_rows,
+        whole_arrays,
+        order: &order,
         passed: vec![],
         others: 0,
     };
@@ -740,6 +788,8 @@ fn build_all(
                 makes: false,
                 aux_inputs: &none,
                 own_rows: &whole_rows,
+                whole_arrays,
+                order: &[],
                 passed: vec![],
                 others,
             };
@@ -846,6 +896,8 @@ fn build_all(
                 makes: b.does == Beside::Makes,
                 aux_inputs: &aux_inputs,
                 own_rows: &own_rows,
+                whole_arrays,
+                order: &order,
                 passed: vec![],
                 others,
             };
@@ -1186,12 +1238,12 @@ fn build_all(
         kind: DeviceKindWire::Host,
         ordinal: 0,
     }];
-    devices.extend((0..ranks).map(|r| DeviceWire {
+    devices.extend((0..on_devices).map(|ordinal| DeviceWire {
         node: 0,
         kind: DeviceKindWire::Device {
             backend: t.backend.clone(),
         },
-        ordinal: r,
+        ordinal,
     }));
     // The reading host: a second row for the same machine, where the read-back outputs are stored
     // and read.

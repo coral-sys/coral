@@ -1,0 +1,8 @@
+# Control: The meaning of the promise lets two places outside the array be equal. Verus refuses lemma_false_promise.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-promise-of-places-in-the-pool-alone"]
+site = "std/lowerings/stablehlo/src/proofs/cases/store_once.rs::lemma_false_promise"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-promise-of-places-in-the-pool-alone".edit]]
+file = "std/lowerings/stablehlo/src/meaning/ops.rs"
+fn = "all_differ"
+replace = '0 <= t < u < at.ty.shape[0] ==>'
+with = '0 <= t < u < at.ty.shape[0] && 0 <= index_at(at, c, t)->Int_0 ==>'

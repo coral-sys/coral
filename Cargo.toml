@@ -160,6 +160,26 @@ opt-level = 1
 [profile.test.package.coral-simulated-backend]
 opt-level = 1
 
+# tests/plans writes the text of each program that a mesh of TPU chips serves, and asks each launch what a start asks, with every planted fault: the emitter, the backend's checks of a program's data, and the lists of the
+# mesh's kernels do that work.
+[profile.test.package.coral-backend-compiled]
+opt-level = 1
+
+[profile.test.package.coral-backend-compiled-fit]
+opt-level = 1
+
+[profile.test.package.coral-backend-compiled-driver]
+opt-level = 1
+
+[profile.test.package.coral-lowering-stablehlo]
+opt-level = 1
+
+[profile.test.package.coral-kernel-tpu]
+opt-level = 1
+
+[profile.test.package.coral-device-tpu]
+opt-level = 1
+
 # The words that a kernel's contract is written with, and the checks of a finished one: tests of the contracts and of the plans make thousands of contracts. The test of the contracts' digests takes 133 s
 # with it and 247 s without, on one busy host.
 [profile.test.package.coral-plan-contract-builders]
@@ -182,6 +202,14 @@ opt-level = 3
 
 [profile.test.package.coral-simulated-driver]
 opt-level = 1
+
+# The simulated chips of tests/tpu-sim compute each number of a program's text, eight chips at once, and the separate program that says the right words computes them a second time. At 0 a step of a
+# small model for eight v6e chips takes ten seconds and more.
+[profile.test.package.coral-simulated-programs]
+opt-level = 3
+
+[profile.test.package.coral-tpu-sim]
+opt-level = 3
 
 # It makes the FP8 copy of a drafter's matrix at a fake start of Qwen3.6, 508 million numbers: 75 s at 0.
 [profile.test.package.coral-format-fp8-copies]

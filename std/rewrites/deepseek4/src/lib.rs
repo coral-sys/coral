@@ -15,15 +15,25 @@
     allow(unused_variables, reason = "ghost-only items erased by plain cargo")
 )]
 
+// Planted negative controls only: plain cargo must never build a sabotaged crate.
+#[cfg(not(coral_mutant_check))]
+#[cfg(all(feature = "mutant", not(verus_keep_ghost)))]
+::core::compile_error!(
+    "mut-* features are planted Verus negative controls: build them only with `cargo verus`"
+);
+
 pub mod attend_block;
 pub mod attend_blocks;
+pub mod attend_taken;
 mod by_rows;
 pub mod choice_names;
 pub mod cut;
+pub mod entry;
 pub mod gate;
 pub mod grouped;
 pub mod law;
 pub mod lists;
+pub mod place_in_block;
 pub mod quant_mx;
 pub mod refusal;
 pub mod rms;

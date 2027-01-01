@@ -1,0 +1,8 @@
+# Control: an extended operand may count back past item 0 (lemma_control_past_zero).
+[planted_features.expect."PF-coral-theorems.mut-extended-past-zero"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_control_past_zero"
+[[planted_features.expect."PF-coral-theorems.mut-extended-past-zero".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = '0 <= extended_item(last, own.every, n, had) && last <= x.i'
+with = 'last <= x.i'

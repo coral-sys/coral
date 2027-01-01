@@ -1,0 +1,8 @@
+# Control: a text that takes a weight in codes is taken where the table of codecs has no row for them. Verus refuses check_text.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-without-their-rows"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-without-their-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'is_taking_codes(made.module())'
+with = 'false'

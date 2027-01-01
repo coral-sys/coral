@@ -208,7 +208,13 @@ proof fn lemma_read_value(
 }
 
 /// The faults and misses are the invocations': the seen run has those of the run as it was.
-proof fn lemma_read_taint(sem: Sem, d: Deployment, r: Run, a: TokenSources, rd: Seq<Emission>)
+pub(crate) proof fn lemma_read_taint(
+    sem: Sem,
+    d: Deployment,
+    r: Run,
+    a: TokenSources,
+    rd: Seq<Emission>,
+)
     ensures
         run_taint(sem, d, Run { emitted: rd, ..seen_run(r, a, rd) }) == run_taint(sem, d, r),
 {

@@ -1,0 +1,8 @@
+# Control: A copy with guards at its output goes where the event does not write.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-guarded-output-unasked"]
+site = "std/backends/compiled-fit/src/named.rs::check_names_copy"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-guarded-output-unasked".edit]]
+file = "std/backends/compiled-fit/src/named.rs"
+fn = "check_names_copy"
+replace = '    } else if !check_output_written(to, e) {'
+with = '    } else if false {'

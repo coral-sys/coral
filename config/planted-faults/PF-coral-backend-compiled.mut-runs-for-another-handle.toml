@@ -1,0 +1,12 @@
+# Control: A launch that was packed for another device runs here.
+[planted_features.expect."PF-coral-backend-compiled.mut-runs-for-another-handle"]
+site = "std/backends/compiled/src/seam/submits.rs::CompiledDevice::takes_from"
+[[planted_features.expect."PF-coral-backend-compiled.mut-runs-for-another-handle".edit]]
+file = "std/backends/compiled/src/seam/submits.rs"
+fn = "takes_from"
+replace = '''
+        if handle != self.handle {
+'''
+with = '''
+        if false {
+'''

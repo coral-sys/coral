@@ -38,8 +38,8 @@ use coral_runtime_execution::session::{
     names::words::copied_before,
     pool_rows::pool_pages,
     step_pages::{
-        lemma_consults_placed, placed, lemma_reads_none, lemma_reads_placed, lemma_writes_none,
-        lemma_writes_placed, reads_placed, writes_placed,
+        lemma_consults_placed, placed, lemma_reads_none, lemma_reads_placed, lemma_writes_placed,
+        reads_placed, writes_placed,
     },
 };
 use coral_runtime_execution::session::path::view::PathView;
@@ -48,7 +48,7 @@ use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
 use coral_runtime_table_checks::staged_facts::{
     table_of::{
         blocks_on, caches_on, event_on, lemma_cache_table, lemma_cache_written, rows_apart,
-        stores_on, writers_on,
+        stores_on, writers_on, writes_on,
     },
     table_words::{is_table, lemma_page_reads, plan_reads},
 };
@@ -58,7 +58,6 @@ use coral_plan_ir::ids::BufferIx;
 use coral_plan_dataflow::kept_named::PageKey;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::{
-    cache_writers::event_off_cache,
     kept_covers::paged,
     kept_named::found_by_page,
     kept_cache_writes::{event_writes_at_slots, cached_position_bytes},
@@ -353,18 +352,11 @@ pub(in crate::execution_state) proof fn lemma_writes_own_pages<B: Backend, K: Ho
     assert(event_on(x.raw, (x.plan, at.0, at.1), c.den(), x.tables[t])) by {
         reveal(writers_on);
     }
-    reveal(event_on);
-    if event_off_cache(
-        d,
-        x.plan as nat,
-        contract_of(d, x.plan as nat, at.0).events[at.1],
-        c.den(),
-    ) {
-        lemma_writes_none((d, x.plan as nat), e, (c.den(), units), mem, tables_of(x, t));
-    } else {
-        lemma_slots_on_past(p, d, r, u, x, t);
-        lemma_writes_placed((d, x.plan as nat), e, (c.den(), units), mem, tables_of(x, t));
+    assert(writes_on(d, x.plan as nat, e, c.den(), x.tables[t])) by {
+        reveal(event_on);
     }
+    lemma_slots_on_past(p, d, r, u, x, t);
+    lemma_writes_placed((d, x.plan as nat), e, (c.den(), units), mem, tables_of(x, t), x.tables[t]);
 }
 
 /// **What op `u.i` consults of cache `by.0` lies in its record's own pages, and what it may store

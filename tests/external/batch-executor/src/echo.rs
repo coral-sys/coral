@@ -4,8 +4,8 @@ use coral_server_worker::wire::{
     AdmittedRequestWire, AdmittedWire, AuxiliaryInputKind, BatchIndex, BatchRefusedWire,
     BatchedRequestResultWire, CallErrWire, CallRefusalWire, ChunkWire, EndWire, FaultWire,
     InvocationIdWire, ModelInfo, NamedTensorWire, PageEndWire, PassWire, ReqIdWire, RequestSlot,
-    RequestWire, RuleInfo, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire, StoreIdWire,
-    StreamItemWire, SubmitErrorWire, WaitingClient,
+    RowListsWire, RequestWire, RuleInfo, ServerEndReason, StatesKept, StepIdWire, StepSchemaWire,
+    StoreIdWire, StreamItemWire, SubmitErrorWire, WaitingClient,
 };
 use coral_server_worker::{
     BatchExecutor, Executor, FollowingSubmission, HowMade, ItemStream, PendingAdmission,
@@ -454,6 +454,11 @@ impl Executor for Echo {
 
 impl BatchExecutor for Echo {
     type ActiveRequests = Slots;
+
+    /// Its batches have room for any split of their rows.
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str> {
+        Ok(vec![])
+    }
 
     fn new_active_requests(
         &self,

@@ -90,6 +90,9 @@ pub enum StepFault {
     Range(usize),
     /// There are more batched requests, steps, outputs or stores than the plan has room for.
     Room,
+    /// The step picks out more rows, groups or requests than the plan has places for in one of its
+    /// lists (`EntryList`), which has so many. Who makes the batch keeps to the same number.
+    Entries { places: usize },
     /// A record that has not given it back still has the plan's one block.
     Out,
     /// The plan takes tokens on the GPU, and the step does not say which, or keeps too many
@@ -149,6 +152,7 @@ impl StepFault {
             | StepFault::Params
             | StepFault::Range(_)
             | StepFault::Room
+            | StepFault::Entries { .. }
             | StepFault::Out
             | StepFault::Feed
             | StepFault::NoAuxTables

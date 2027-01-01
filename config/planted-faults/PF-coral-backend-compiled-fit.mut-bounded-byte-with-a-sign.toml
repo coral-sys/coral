@@ -1,0 +1,8 @@
+# Control: A byte within bounds is taken from an array of signed bytes.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-bounded-byte-with-a-sign"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_allowed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-bounded-byte-with-a-sign".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_allowed"
+replace = 'ElementWire::I32 => same_text(id, "coral/i32"),'
+with = 'ElementWire::I8 => same_text(id, "coral/u8-within"), ElementWire::I32 => same_text(id, "coral/i32"),'

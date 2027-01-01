@@ -4,7 +4,7 @@
 //! that a column had in the last record stand its empty words (`ends_are`).
 use super::aux_inputs::write_aux_inputs;
 use super::beside::write_beside;
-use super::cells::{write_firsts, write_lens, write_lens_before, write_slots, write_starts};
+use super::cells::{write_closed_before, write_firsts, write_lens, write_slots, write_starts};
 use super::feed::write_feed;
 use super::groups::write_groups;
 use super::leaf::write_leaf;
@@ -13,13 +13,15 @@ use super::picks::write_picks;
 use super::rows::BatchSource;
 use super::whole::write_whole;
 use super::units::{write_part, write_reads, write_units};
-use super::windows::{write_listed, write_lows};
+use super::entries::write_entries;
+use super::step_words::{write_step_words, write_window_words, StepWord};
+use super::windows::write_listed;
 #[cfg(verus_keep_ghost)]
 use super::{
     aux_inputs::{aux_inputs_are, aux_inputs_room},
     beside::{beside_is, beside_room},
     cells::{
-        firsts_are, lemma_cells_stay, lens_are, lens_before_are, request_room, slots_are,
+        closed_before_are, firsts_are, lemma_cells_stay, lens_are, request_room, slots_are,
         starts_are,
     },
     feed::{feed_are, feed_room},
@@ -30,7 +32,9 @@ use super::{
     units::{
         lemma_part_unit, kept_units_column_matches, reads_are, reads_fit, units_are, units_fit,
     },
-    windows::{lemma_lows_stay, listed_are, listed_room, lows_are},
+    entries::{cuts, entries_are, entries_before, lemma_entries_rise, lemma_entries_stay},
+    step_words::{lemma_step_words_stay, no_step_word, step_word_fits, step_words_are},
+    windows::{listed_are, listed_room},
     writer::{lemma_none_written, lemma_one_written},
 };
 #[cfg(verus_keep_ghost)]
@@ -62,7 +66,9 @@ mod what {
     use super::super::units::{ReadWord, UnitAsks};
     use super::super::aux_inputs::AuxiliaryInputColumn;
     use super::super::feed::FeedColumn;
+    use super::super::entries::EntryList;
     use super::super::groups::GroupWord;
+    use super::super::step_words::StepWord;
     use vstd::prelude::*;
     verus! {
 
@@ -73,8 +79,8 @@ pub enum ColumnContent {
     Starts,
     /// How many steps the request of each batched request has after the record.
     Lens,
-    /// How many it had before the record.
-    LensBefore,
+    /// How many blocks of so many steps it had closed before the record.
+    ClosedBefore(u32),
     /// The first page that each batched request lists in a store.
     Firsts(usize),
     /// The cell of each step in a store, with pages of so many cells.
@@ -99,8 +105,11 @@ pub enum ColumnContent {
     /// How many positions the pages that each batched request lists in a store hold, with pages
     /// of so many cells.
     Listed(usize, u32),
-    /// The first position that each step reads, in a store whose steps read so many back.
-    Low(u32),
+    /// A word of each step that the batch's own numbers say.
+    ByStep(StepWord),
+    /// A list of rows that the step picks out, of so many words. Every word is written in every
+    /// record.
+    Entries(EntryList, usize),
     /// A table of a list of blocks, and how the list is cut.
     List(RunTable, RunList),
     /// A list that splits the requests between two kernels.
@@ -163,6 +172,7 @@ pub open spec fn always_used(w: ColumnContent) -> int {
         ColumnContent::List(t, _) => t.n as int,
         ColumnContent::Whole(_, n) => n as int,
         ColumnContent::Cut(_, n) => n as int,
+        ColumnContent::Entries(_, n) => n as int,
         ColumnContent::Beside(t) => t.n as int,
         _ => 0,
     }
@@ -176,13 +186,13 @@ pub open spec fn places_of(w: ColumnContent, u: (int, int, int)) -> int {
     match w {
         ColumnContent::Starts
         | ColumnContent::Lens
-        | ColumnContent::LensBefore
+        | ColumnContent::ClosedBefore(_)
         | ColumnContent::Firsts(_)
         | ColumnContent::Read(_, _)
         | ColumnContent::Listed(_, _)
         | ColumnContent::Part(_, _, _) => u.0,
         ColumnContent::Slots(_, _)
-        | ColumnContent::Low(_)
+        | ColumnContent::ByStep(_)
         | ColumnContent::Feed(_)
         | ColumnContent::AuxiliaryInput(_)
         | ColumnContent::Leaf(_, false, _) => u.1,
@@ -197,6 +207,7 @@ pub open spec fn places_of(w: ColumnContent, u: (int, int, int)) -> int {
         ColumnContent::List(_, _)
         | ColumnContent::Whole(_, _)
         | ColumnContent::Cut(_, _)
+        | ColumnContent::Entries(_, _)
         | ColumnContent::Word(_)
         | ColumnContent::Beside(_) => always_used(w),
     }
@@ -208,6 +219,7 @@ pub open spec fn empty_of(w: ColumnContent, u: (int, int, int)) -> int {
     match w {
         ColumnContent::Starts => u.1,
         ColumnContent::Slots(_, _) => -1,
+        ColumnContent::ByStep(w) => no_step_word(w),
         ColumnContent::Word(v) => v as int,
         _ => 0,
     }
@@ -251,7 +263,7 @@ pub open spec fn room_in<R: BatchSource>(t: BlockColumn, source: &R) -> bool {
         ColumnContent::Lens => n <= t.at.n && forall|s: int|
             0 <= s < n ==> (#[trigger] batch.requests@[s]).old + batch.requests@[s].count
                 <= i32::MAX,
-        ColumnContent::LensBefore => n <= t.at.n && forall|s: int|
+        ColumnContent::ClosedBefore(block) => block > 0 && n <= t.at.n && forall|s: int|
             0 <= s < n ==> (#[trigger] batch.requests@[s]).old <= i32::MAX,
         ColumnContent::Firsts(e) => n <= t.at.n && e < source.stores() && forall|s: int|
             0 <= s < n ==> #[trigger] source.pages(e as int).first_of(s) <= i32::MAX,
@@ -295,9 +307,22 @@ pub open spec fn room_in<R: BatchSource>(t: BlockColumn, source: &R) -> bool {
             == m == t.at.n && units_fit(source.said(g as int).cuts, t.at.kind),
         ColumnContent::Listed(e, cells) => n <= t.at.n && e < source.stores() && forall|s: int|
             0 <= s < n ==> #[trigger] listed_room(batch, source.pages(e as int), cells as int, s),
-        ColumnContent::Low(_) => tokens_before(batch, n) <= t.at.n && forall|s: int|
-            0 <= s < n ==> (#[trigger] batch.requests@[s]).old + batch.requests@[s].count
-                <= i32::MAX,
+        ColumnContent::ByStep(w) => {
+            &&& tokens_before(batch, n) <= t.at.n && step_word_fits(
+                w,
+                t.at.kind,
+                tokens_before(batch, n),
+            )
+            &&& forall|s: int|
+                0 <= s < n ==> (#[trigger] batch.requests@[s]).old + batch.requests@[s].count
+                    <= i32::MAX
+        },
+        ColumnContent::Entries(l, words) => {
+            &&& signed && words == t.at.n && cuts(l) && entries_before(l, batch, n) <= t.at.n
+            &&& forall|s: int|
+                0 <= s < n ==> (#[trigger] batch.requests@[s]).old + batch.requests@[s].count
+                    <= i32::MAX
+        },
         ColumnContent::List(x, l) => list_room(t.at, x, l, batch),
         ColumnContent::Whole(x, n) => whole_room(t.at, source, x as int, n as int),
         ColumnContent::Beside(x) => beside_room(t.at, x, source),
@@ -325,7 +350,12 @@ pub open(super) spec fn says<R: BatchSource>(b: Seq<u8>, t: BlockColumn, batch: 
     match t.what {
         ColumnContent::Starts => starts_are(b, t.at, batch.batch()),
         ColumnContent::Lens => lens_are(b, t.at, batch.batch()),
-        ColumnContent::LensBefore => lens_before_are(b, t.at, batch.batch()),
+        ColumnContent::ClosedBefore(block) => closed_before_are(
+            b,
+            t.at,
+            batch.batch(),
+            block as int,
+        ),
         ColumnContent::Firsts(e) => firsts_are(b, t.at, batch.pages(e as int), batch.batch()),
         ColumnContent::Slots(e, cells) => slots_are(
             b,
@@ -353,7 +383,8 @@ pub open(super) spec fn says<R: BatchSource>(b: Seq<u8>, t: BlockColumn, batch: 
             batch.batch(),
             cells as int,
         ),
-        ColumnContent::Low(back) => lows_are(b, t.at, batch.batch(), back as int),
+        ColumnContent::ByStep(w) => step_words_are(b, t.at, batch.batch(), w),
+        ColumnContent::Entries(l, _) => entries_are(b, t.at, l, batch.batch()),
         ColumnContent::List(x, l) => list_is(b, t.at, x, l, batch.batch()),
         ColumnContent::Whole(x, _) => whole_is(b, t.at, batch, x as int),
         ColumnContent::Beside(x) => beside_is(b, t.at, x, batch),
@@ -361,6 +392,38 @@ pub open(super) spec fn says<R: BatchSource>(b: Seq<u8>, t: BlockColumn, batch: 
         ColumnContent::AuxiliaryInput(w) => aux_inputs_are(b, t.at, batch.token_aux_inputs(), w),
         ColumnContent::Groups(_, _) => true,
         ColumnContent::Word(v) => empty_from(b, t.at, 0, v as int),
+    }
+}
+
+/// Writes a column whose words go by the numbers of the batch alone (`write_table`).
+fn write_by_numbers<R: BatchSource>(b: &mut [u8], t: &BlockColumn, batch: &R, was: &Used)
+    requires
+        batch.wf() && t.at.wf(old(b)@.len() as int) && room_in(*t, batch) && kind_allowed(*t),
+        t.what is ByStep || t.what is Entries || t.what is ClosedBefore,
+        column_ends_at(old(b)@, *t, (was.requests as int, was.steps as int, was.outputs as int)),
+    ensures
+        says(final(b)@, *t, batch),
+        only(old(b)@, final(b)@, t.at) && final(b)@.len() == old(b)@.len(),
+{
+    proof {
+        reveal(room_in);
+        reveal(column_ends_at);
+        reveal(says);
+    }
+    match t.what {
+        ColumnContent::ByStep(StepWord::Low(back)) => write_window_words(
+            b,
+            &t.at,
+            batch,
+            back,
+            was.steps,
+        ),
+        ColumnContent::ByStep(w) => write_step_words(b, &t.at, batch, w, was.steps),
+        ColumnContent::Entries(l, _) => write_entries(b, &t.at, batch, l),
+        ColumnContent::ClosedBefore(block) => {
+            write_closed_before(b, &t.at, batch, block, was.requests)
+        },
+        _ => {},
     }
 }
 
@@ -387,7 +450,6 @@ fn write_table<R: BatchSource>(b: &mut [u8], t: &BlockColumn, batch: &R, was: &U
             write_starts(b, &t.at, batch, (was.requests, was.steps));
         },
         ColumnContent::Lens => write_lens(b, &t.at, batch, was.requests),
-        ColumnContent::LensBefore => write_lens_before(b, &t.at, batch, was.requests),
         ColumnContent::Firsts(e) => write_firsts(b, &t.at, e, batch, was.requests),
         ColumnContent::Slots(e, cells) => write_slots(b, &t.at, e, batch, cells, was.steps),
         ColumnContent::Picks => {
@@ -443,7 +505,9 @@ fn write_table<R: BatchSource>(b: &mut [u8], t: &BlockColumn, batch: &R, was: &U
         },
         ColumnContent::Groups(w, _) => write_groups(b, &t.at, batch, &w),
         ColumnContent::Listed(e, cells) => write_listed(b, &t.at, e, batch, cells, was.requests),
-        ColumnContent::Low(back) => write_lows(b, &t.at, batch, back, was.steps),
+        ColumnContent::ByStep(_)
+        | ColumnContent::Entries(_, _)
+        | ColumnContent::ClosedBefore(_) => write_by_numbers(b, t, batch, was),
         ColumnContent::List(x, l) => write_list(b, &t.at, &x, &l, batch),
         ColumnContent::Whole(x, _) => write_whole(b, &t.at, batch, x),
         ColumnContent::Beside(x) => write_beside(b, &t.at, &x, batch),
@@ -483,7 +547,11 @@ proof fn lemma_says_stays<R: BatchSource>(old: Seq<u8>, new: Seq<u8>, t: BlockCo
             cells as int,
         ),
         ColumnContent::Picks => lemma_picks_stay(old, new, t.at, batch, n),
-        ColumnContent::Low(back) => lemma_lows_stay(old, new, t.at, batch, back as int, n),
+        ColumnContent::ByStep(w) => lemma_step_words_stay(old, new, t.at, batch, w, n),
+        ColumnContent::Entries(l, _) => {
+            lemma_entries_rise(l, batch, n, n);
+            lemma_entries_stay(old, new, t.at, l, batch, n);
+        },
         ColumnContent::List(x, l) => lemma_list_stays(old, new, t.at, x, l, batch),
         ColumnContent::Beside(_) => reveal(beside_is),
         ColumnContent::Leaf(x, picked, j) => lemma_leaf_stays(
@@ -525,7 +593,7 @@ proof fn lemma_says_ends<R: BatchSource>(b: Seq<u8>, t: BlockColumn, source: &R)
         },
         ColumnContent::Starts
         | ColumnContent::Lens
-        | ColumnContent::LensBefore
+        | ColumnContent::ClosedBefore(_)
         | ColumnContent::Firsts(_)
         | ColumnContent::Read(_, _)
         | ColumnContent::Unit(_, _)
@@ -546,6 +614,9 @@ proof fn lemma_says_ends<R: BatchSource>(b: Seq<u8>, t: BlockColumn, source: &R)
         ColumnContent::Whole(_, _) => {
             reveal(empty_from);
             reveal(whole_room);
+        },
+        ColumnContent::Entries(_, _) => {
+            reveal(empty_from);
         },
         ColumnContent::Beside(_) => {
             reveal(empty_from);

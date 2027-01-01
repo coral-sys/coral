@@ -1,0 +1,8 @@
+# Control: a scale of the rounding is said to be at most 2^119, one power too few for the largest floats. Verus refuses lemma_scale_in_range.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-scale-below-the-mark"]
+site = "std/lowerings/stablehlo/src/proofs/rounding/scales.rs::lemma_scale_in_range"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounding-scale-below-the-mark".edit]]
+file = "std/lowerings/stablehlo/src/proofs/rounding/scales.rs"
+fn = "lemma_scale_in_range"
+replace = 'd - least <= 120,'
+with = 'd - least <= 119,'

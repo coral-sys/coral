@@ -1,0 +1,12 @@
+# Control: the word that says how many blocks are closed at a row may leave a closed one out (expected refusal: check_by_blocks_own).
+[planted_features.expect."PF-coral-plan-units.mut-blocks-closed-one-left-out"]
+site = "plan/units/src/counted_rows.rs::check_by_blocks_own"
+[[planted_features.expect."PF-coral-plan-units.mut-blocks-closed-one-left-out".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "check_by_blocks_own"
+replace = '''
+all, steps);
+'''
+with = '''
+all, steps) | true;
+'''

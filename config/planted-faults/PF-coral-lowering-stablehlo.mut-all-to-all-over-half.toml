@@ -1,0 +1,8 @@
+# Control: the builder exchanges among half of the parts that it was asked for. Verus refuses all_to_all.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-all-to-all-over-half"]
+site = "std/lowerings/stablehlo/src/builder/chips.rs::all_to_all"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-all-to-all-over-half".edit]]
+file = "std/lowerings/stablehlo/src/builder/chips.rs"
+fn = "all_to_all"
+replace = 'let r = self.push(Operation::AllToAll { from, to: along }, vec![x], element, shape);'
+with = 'let r = self.push(Operation::AllToAll { from: Cut { axis: from.axis, parts: from.parts / 2 }, to: along }, vec![x], element, shape);'

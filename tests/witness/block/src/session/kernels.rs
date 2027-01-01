@@ -8,7 +8,9 @@ use super::parts::round;
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, KernelDeclarations, RoleData};
+use coral_plan_ir::plugin::kernels::{
+    DeclaredKernel, DeclaredOp, KernelDeclarations, RoleData, PartAsked,
+};
 use coral_graph_ir::plugin::text::same_text;
 use coral_plan_devices::contract_bytes::placed::{OriginData, RolePlace};
 use vstd::prelude::*;
@@ -84,6 +86,20 @@ impl KernelDeclarations for BlockKernels {
             None
         }
     }
+
+    /// No answer.
+    // verus-lint: allow(bytes): a digest is bytes
+    closed spec fn program_answered(
+        parts: Seq<PartAsked>,
+        inner: Seq<bool>,
+        digest: Seq<u8>,
+    ) -> bool {
+        false
+    }
+
+    fn program(_parts: &[PartAsked], _inner: &[bool]) -> Option<Vec<u8>> {
+        None
+    }
 }
 
 /// Buffer `b` of the plan, from its first byte.
@@ -107,6 +123,7 @@ pub fn origins() -> Vec<Option<OriginData>> {
         codecs: vec![(0, 0), (1, 1)],
         cards: vec![(0, 1)],
         values: true,
+        join: None,
     };
     vec![None, None, Some(round), None, None, None, None]
 }

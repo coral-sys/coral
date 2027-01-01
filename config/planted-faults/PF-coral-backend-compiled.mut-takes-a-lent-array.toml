@@ -1,0 +1,12 @@
+# Control: A step takes an array for good that its program only reads.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-a-lent-array"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::donates"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-a-lent-array".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "donates"
+replace = '''
+                at < program.signature.inputs.len() && program.signature.inputs[at].donated
+'''
+with = '''
+                at < program.signature.inputs.len()
+'''

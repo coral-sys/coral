@@ -175,10 +175,18 @@ is proved and what is not:
 - `request_dependencies_and_leaves_valid` is proved under its own premise set (`e2e_request_dependencies`: a well-formed
   run, the request table with the other leaves, the rule's check). The table
   refuses a run in which a request's prompt holds a step that took its token in
-  on the device, over the rule's feed edge, or in which one of the request's
+  on the device, over the rule's feed edge, and that nobody has read (the claim asks it of the run as it is read, `seen_read`), or in which one of the request's
   own steps took it from a step that is neither the request's nor padding. The
-  rule's check takes a rule with a feed edge; no model that Coral serves has one
-  today. Following the graph's reads back from any step of a
+  rule's check takes a rule with a feed edge. One target that Coral serves has one,
+  `tpu-v6e`. It serves with two steps under way: a step that is sent while the one before it is
+  still out takes its token on the chips, and the host reads that token one record later. The
+  session then learns it, before it delivers it (`learn_token`): the step's text is known from
+  there on, and a page that ends with it goes to the prefix cache like any other, so a later turn
+  finds the answer again (tested in `tests/plans/tests/tiny/fed_chats.rs`). A page whose last token
+  the session has not learned never enters the cache. If the session cannot learn
+  one, its request goes on, and its later pages are not found again. That learning keeps what the session
+  knows of its steps right is proved: what it learned was read, and is that very token
+  (`learned_was_read`). Following the graph's reads back from any step of a
   request, every value read is of the request's own steps, or of a
   shared prefix step that took the request's own tokens, at a node no request's
   settings reach, or of padding, or of the load step; every leaf read is a
@@ -324,8 +332,11 @@ is proved and what is not:
   request has one input step for each token of its prompt, in order, and the token that this
   step reads is the client's. None of these steps is padding, whose values are zeros. The
   first output step follows the prompt and no other output. The tokens of a prefix that
-  another request had computed already are counted in: their steps are that request's. That a GPU
-  computed these steps is not said.
+  another request had computed already are counted in: their steps are that request's. A step of its answer may be one of
+  them, also if it took its token on the GPU, once the host has read that token; it then is the very token that the first
+  client was given, if it was given it (`theorem_shared_step_on_the_token_given`), and it came from the step before, of the same request
+  (`fed_by_own_steps`). That a GPU computed these steps, and on those tokens, is not said here: the line on values says it, under the claim's
+  conditions. What this asks less than before stands in [what is not claimed](05g-what-is-not-claimed.md).
 
   It says on no condition too that each step reads the weights that the load made: the graph
   begins with the load's step, and every later step has it as the one that it takes the
@@ -371,6 +382,21 @@ is proved and what is not:
   environment, the lengths, the checkpoint and the first record's integer facts. The
 session keeps the facts of its creation, and each of its runs has the opened deployment, meaning
   and weights and starts with the checked load plan (`lemma_session_keeps`).
+- **A step that takes its token on the GPU.** The claim reads the run as if the host had fed each token that it has read since
+  (`seen_read`), and says three things for it: every decode rule of the server takes its tokens at one place (`one_word_place`); a
+  token taken on the GPU and the same token from the host give one value there (`fed_tokens_join`); and one explanation covers
+  every value that came back of the run read so (`serve_holds_as_read`). The core's theorem (`theorem_release`) asks an engine for
+  the first two and for the facts of the feed (`feed_facts`). The session gives all of them itself, in the one place that calls
+  the theorem (`theorem_claim`), from its own invariant and from what its opening checked. No caller is asked for one.
+
+  | What the theorem asks | Who proves it, in the session | From what |
+  | --- | --- | --- |
+  | `one_word_place` | `lemma_place_here` | a session has one decode rule, and its links fit the graph; the opening checks both |
+  | `join_right` | `lemma_join_right_here` | the decode rule's own law of the node where the token goes in (`StepRule::lemma_join_either`) |
+  | `join_apart`, `sources_promised` and `sources_apart`, of `feed_facts` | `lemma_feed_facts_here` | the opening checks the plans in running code (`check_fed_token`): besides that node nothing in a program reads the token, and a program that gives tokens leaves one number for each and stores it in one place. A plan that fails is refused, and the refusal names what failed |
+  | `one_feed`, `leaf_filled` and `reads_backed`, of `feed_facts` | `lemma_feed_facts_here` | the session's own record of what each step was given and of what the host read |
+
+  For a decode rule without a feed edge these ask nothing.
 - Each decode rule writes its cut: how the outputs become what is delivered to a client. The release claim
   uses the cut (`ClaimRule`), so a cut that allows anything would make that part of it empty. Each rule's
   cut needs Core's read and refused logs (a wrong token,

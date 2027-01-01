@@ -655,7 +655,10 @@ step complete complete_check
 echo "== planted-control sites and manual-mutant anchors"
 sites_check() {
   "$vm" verus-mutants list --planted-only ${base:+--none-new-inside "$base"} --manifest-path "$ws" > /dev/null || return
-  "$vm" verus-mutants list --manual-only --manifest-path "$ws" > /dev/null || return
+  # The tool ends at the first manual fault whose text has moved; what runs behind its red names the others too and decides nothing.
+  local s=0
+  "$vm" verus-mutants list --manual-only --manifest-path "$ws" > /dev/null || s=$?
+  [ "$s" -eq 0 ] || { python3 "$here/manual_sites.py" "$vm" "$ws" >&2 || true; return "$s"; }
   # The faults planted in the outside crates (tests/external): their list is another one, in a workspace of its own.
   bash "$here/external_build.sh" --sites || return
   [ -n "$base" ] || return 0
@@ -725,16 +728,32 @@ echo "== trusted-code negative controls (manual mutants, test oracle)"
 # The packages whose manual mutants this gate runs, each with the path whose change (or the mutant list's) makes it
 # run when there is a base; without a base (main, the post-merge sweep) every one runs. Each rebuilds its tests once.
 #   coral-driver-ffi              assumption std/drivers/ffi: blob arguments, descriptors, mapped buffers, events
+#   coral-device-tpu               assumption xla-program-contract: a start holds each program's data to its launch
+#   coral-lowering-stablehlo      the emitted texts, by their cases computed on simulated chips: no proof reads what writes them
+#   coral-shared-tpu                  the root of the mesh opens with the pins that its caller names
+#   coral-simulated-programs      the simulated chips refuse a text that breaks its promise: a server on them would not see it
+#   coral-backend-compiled-fit            a right pair of plans is not refused: no promise speaks of it
+#   coral-runtime-session             a piece of a prompt loses no text: the promise allows the loss
+#   coral-backend-compiled, coral-backend-pjrt   what checked code guards against callers that are not checked, and what no proof asks for
 manual_rows=(
   "coral-driver-ffi std/drivers/ffi"
   "coral-driver-cuda std/drivers/cuda"
   "coral-driver-hip std/drivers/hip"
   "coral-backend-gpu std/backends/gpu/src"
   "coral-oracle tools/coral-oracle/src/oracle/cuts.rs"
+  "coral-backend-compiled std/backends/compiled/src"
+  "coral-backend-pjrt std/backends/pjrt/src"
+  "coral-device-tpu std/devices/tpu"
+  "coral-backend-compiled-fit std/backends/compiled-fit/src"
+  "coral-lowering-stablehlo std/lowerings/stablehlo/src"
+  "coral-shared-tpu engines/shared/tpu"
+  "coral-simulated-programs tests/simulated-programs/src"
+  "coral-runtime-session runtime/session/src/execution_state/checked_execution/active_requests"
 )
 # manual_packages: the packages of manual_rows this run checks, space-separated. CORAL_LINT_MANUAL_SHARD=K/N
 # (coral-main-quick's lint-manual matrix): shard K of N of them, dealt by tools/mutate_shard.py by each one's
-# seconds (MANUAL_S there), so the N shards together check each package exactly once.
+# seconds (MANUAL_S there), so the N shards together check each package exactly once. One too long for a shard comes as
+# PACKAGE#I/M, a part of its mutants, which `mutate_shard.py --part` names.
 manual_packages() {
   local row names=() list picked
   for row in "${manual_rows[@]}"; do names+=("${row%% *}"); done
@@ -754,27 +773,36 @@ manual_packages() {
 # CORAL_LINT_MANUAL_KEEP=DIR (coral-main-quick): the source copy and the build stay in DIR for the next run, one run at a time in a DIR.
 # verus-mutants compares the copy with the tree by content first, so what a stopped run left behind is put back.
 manual_check() {
-  local row pkg path pkgs s rc=0 scope red=() entries="" seen=" "
+  local row pkg path pkgs part ids id s rc=0 scope red=() entries="" seen=" "
   pkgs=" $(manual_packages) " || return 2
   [ -z "${CORAL_LINT_MANUAL_SHARD:-}" ] || echo "   (manual: shard $CORAL_LINT_MANUAL_SHARD, the packages${pkgs% })" >&2
   [ -z "$base" ] || entries=$(git -C "$ws" diff -U8 "$base"...HEAD -- '.verus-mutants.toml') || return 2
   for row in "${manual_rows[@]}"; do
     pkg=${row%% *} path=${row#* }
-    [[ $pkgs == *" $pkg "* ]] || continue
-    seen+="$pkg "
+    [[ $pkgs == *" $pkg "* || $pkgs == *" $pkg#"* ]] || continue
     # The package's sources changed, or an entry of .verus-mutants.toml that names it (its `file` at or under the path,
     # or its oracle's `-p`): 8 lines of context cover a whole entry, so an edited `with` still shows its own file and command.
     # Never `git diff | grep -q`: grep -q leaves at its first match, git can die of SIGPIPE from 4 KB of diff on, and
     # pipefail makes that "nothing reaches it" (a PR of 940 files is then one without code).
     if [ -z "$base" ] || [ -n "$(git -C "$ws" diff --name-only "$base"...HEAD -- "$path")" ] ||
       [[ $entries == *"\"$pkg\""* || $entries == *"\"$path/"* || $entries == *"\"$path\""* ]]; then
-      s=0 scope=()
-      case $path in *.rs) scope=(--file "$path") ;; esac
-      [ -z "${CORAL_LINT_MANUAL_KEEP:-}" ] || scope+=(--worker-root "$CORAL_LINT_MANUAL_KEEP")
-      CARGO_INCREMENTAL=1 "$vm" verus-mutants run --manual-only -p "$pkg" --manifest-path "$ws" "${scope[@]}" || s=$?
-      [ "$s" -eq 0 ] || red+=("$pkg rc=$s")
-      [ "$s" -le "$rc" ] || rc=$s
+      for part in $pkgs; do
+        [ "${part%%#*}" = "$pkg" ] || continue
+        seen+="$part "
+        s=0 scope=()
+        case $path in *.rs) scope=(--file "$path") ;; esac
+        [ -z "${CORAL_LINT_MANUAL_KEEP:-}" ] || scope+=(--worker-root "$CORAL_LINT_MANUAL_KEEP")
+        if [ "$part" != "$pkg" ]; then
+          ids=$("$vm" verus-mutants list --manual-only --json --manifest-path "$ws" | python3 "$ws/tools/mutate_shard.py" --part "$part") ||
+            { red+=("$part: its mutants are not known"); rc=2; continue; }
+          for id in $ids; do scope+=(--mutant "$id"); done
+        fi
+        CARGO_INCREMENTAL=1 "$vm" verus-mutants run --manual-only -p "$pkg" --manifest-path "$ws" "${scope[@]}" || s=$?
+        [ "$s" -eq 0 ] || red+=("$part rc=$s")
+        [ "$s" -le "$rc" ] || rc=$s
+      done
     else
+      for part in $pkgs; do [ "${part%%#*}" != "$pkg" ] || seen+="$part "; done
       echo "   (manual $pkg: nothing since $base reaches it)" >&2
     fi
   done

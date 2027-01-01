@@ -1,0 +1,47 @@
+[package]
+name = "coral-lowering-stablehlo"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Turns an execution plan into one explicit StableHLO module: what each launch of the plan computes, in the plan's order, for a mesh of chips."
+
+[lib]
+name = "coral_lowering_stablehlo"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+# That a codec reads a word as the core does: `decodes_word`. And what Verus is told of a program's plain types.
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-math = { path = "../../../support/math", version = "0.1.0" }
+coral-op-dense = { path = "../../ops/dense", version = "0.1.0" }
+coral-op-hyper-connections = { path = "../../ops/hyper-connections", version = "0.1.0" }
+coral-op-quant = { path = "../../ops/quant", version = "0.1.0" }
+coral-op-shaped = { path = "../../ops/shaped", version = "0.1.0" }
+coral-op-sparse-attention = { path = "../../ops/sparse-attention", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-plan-program-head = { path = "../../../plan/program-head", version = "0.1.0" }
+# What Verus is told of a contract's plain types stands there.
+coral-plan-verifier = { path = "../../../plan/verifier", version = "0.1.0" }
+coral-real-axioms = { path = "../../../support/real-axioms", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+# Two lemmas on the rows of the step that an operand goes on with, for proofs/ alone.
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[dev-dependencies]
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+
+[lints]
+workspace = true

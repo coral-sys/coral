@@ -611,6 +611,11 @@ pub(crate) fn is_operand(a: &OperandData, b: &OperandData) -> (r: bool)
             OperandData::Carry { init, body, cont },
             OperandData::Carry { init: init_, body: body_, cont: cont_ },
         ) => *init == *init_ && *body == *body_ && affine_eq(cont, cont_),
+        (
+            OperandData::Extended { init, body, count, own },
+            OperandData::Extended { init: init_, body: body_, count: count_, own: own_ },
+        ) => *init == *init_ && *body == *body_ && affine_eq(count, count_) && own.every
+            == own_.every && affine_eq(&own.last, &own_.last),
         _ => false,
     }
 }

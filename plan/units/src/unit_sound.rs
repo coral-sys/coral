@@ -35,6 +35,7 @@ use coral_plan_analysis::ranges::*;
 #[cfg(verus_keep_ghost)]
 use crate::window_read::last_members;
 use crate::unit::*;
+use crate::own_terms::*;
 use crate::unit_out::*;
 use crate::unit_pairs::*;
 use crate::unit_pick::*;
@@ -298,7 +299,7 @@ proof fn lemma_out_members(h: Here, o: int, i: int)
                 assert(h.member(p as int, i, j) is Some);
             }
         },
-        Operand::Carry { .. } => {},
+        Operand::Carry { .. } | Operand::Extended { .. } => {},
     }
 }
 
@@ -575,6 +576,34 @@ proof fn lemma_live(h: Here, l: UnitLens)
     }
 }
 
+/// Every port that is covered has a member count at every item.
+proof fn lemma_members_defined(h: Here, l: UnitLens)
+    requires
+        leaves_covered(h, l),
+    ensures
+        forall|i: int, p: int|
+            0 <= i < h.n() && 0 <= p < h.k.inputs.len() ==> #[trigger] members_defined(
+                h.m,
+                h.args,
+                h.k.inputs[p],
+                i,
+            ),
+{
+    assert forall|i: int, p: int|
+        0 <= i < h.n() && 0 <= p < h.k.inputs.len() implies #[trigger] members_defined(
+        h.m,
+        h.args,
+        h.k.inputs[p],
+        i,
+    ) by {
+        assert(port_covered(h, p, l.ports[p])) by {
+            reveal(leaves_covered);
+        }
+        reveal(port_covered);
+        reveal(port_lens_ok);
+    }
+}
+
 /// `coverage_ok` from its parts.
 proof fn lemma_coverage(h: Here, t: LensData, l: UnitLens)
     requires
@@ -588,6 +617,15 @@ proof fn lemma_coverage(h: Here, t: LensData, l: UnitLens)
             0 <= bi < h.k.body.len() ==> #[trigger] body_lens_ok(h.k, h.args, h.m, bi, l.body[bi]),
         leaves_covered(h, l),
         names_known(h),
+        forall|i: int, bi: int, a: int|
+            0 <= i < h.n() && 0 <= bi < h.k.body.len() && 0 <= a < h.k.body[bi].args.len()
+                && h.k.body[bi].args[a] is Extended ==> #[trigger] operand_defined(
+                h.m,
+                h.args,
+                h.k,
+                h.k.body[bi].args[a],
+                i,
+            ),
     ensures
         coverage_ok(h.w, h.k, h.b, h.args, h.names, h.m),
 {
@@ -597,19 +635,7 @@ proof fn lemma_coverage(h: Here, t: LensData, l: UnitLens)
     lemma_cover_body(h, t, l.body);
     lemma_cover_outputs(h, t, l);
     lemma_live(h, l);
-    assert forall|i: int, p: int|
-        0 <= i < h.n() && 0 <= p < k.inputs.len() implies #[trigger] members_defined(
-        h.m,
-        h.args,
-        k.inputs[p],
-        i,
-    ) by {
-        assert(port_covered(h, p, l.ports[p])) by {
-            reveal(leaves_covered);
-        }
-        reveal(port_covered);
-        reveal(port_lens_ok);
-    }
+    lemma_members_defined(h, l);
     assert forall|i: int, p: int, j: int|
         0 <= i < h.n() && 0 <= p < k.inputs.len() && 0 <= j < member_count(
             h.m,
@@ -634,7 +660,9 @@ proof fn lemma_coverage(h: Here, t: LensData, l: UnitLens)
             k.inputs[p],
             i,
         ) by {}
-        lemma_carry_defined(h, bi, a, i);
+        if !(k.body[bi].args[a] is Extended) {
+            lemma_carry_defined(h, bi, a, i);
+        }
     }
     assert(counts_defined(k, h.args, h.m)) by {
         reveal(counts_defined);
@@ -799,6 +827,19 @@ proof fn lemma_leaf_words(h: Here, l: UnitLens, z: ISet<Addr>)
     }
 }
 
+/// The terms of the operands that go on with the step's own rows load no word that `z` has.
+#[verifier::opaque]
+spec fn own_quiet(h: Here, z: ISet<Addr>) -> bool {
+    forall|i: int, bi: int, a: int|
+        0 <= i < h.n() && 0 <= bi < h.k.body.len() && 0 <= a < h.k.body[bi].args.len()
+            && h.k.body[bi].args[a] is Extended ==> (#[trigger] operand_words(
+            h.args,
+            h.k,
+            h.k.body[bi].args[a],
+            i,
+        )).disjoint(z)
+}
+
 /// `unit_index_words` misses the writes, from its lists.
 proof fn lemma_count_words_quiet(h: Here, l: UnitLens, z: ISet<Addr>)
     requires
@@ -807,9 +848,11 @@ proof fn lemma_count_words_quiet(h: Here, l: UnitLens, z: ISet<Addr>)
         counts_quiet(h, z),
         forall|p: int| 0 <= p < h.k.inputs.len() ==> #[trigger] port_quiet(h, p, z),
         forall|o: int| 0 <= o < h.k.outputs.len() ==> #[trigger] out_quiet(h, o, z),
+        own_quiet(h, z),
     ensures
         unit_index_words(h.m, h.args, h.k, h.b).disjoint(z),
 {
+    reveal(operand_words);
     lemma_key_words(h, z);
     lemma_leaf_words(h, l, z);
     assert forall|i: int, bi: int, a: int, x: Addr|
@@ -826,7 +869,11 @@ proof fn lemma_count_words_quiet(h: Here, l: UnitLens, z: ISet<Addr>)
             assert(port_quiet(h, p, z));
             reveal(port_quiet);
         }
-        lemma_carry_quiet(h, bi, a, i, z);
+        if h.k.body[bi].args[a] is Extended {
+            reveal(own_quiet);
+        } else {
+            lemma_carry_quiet(h, bi, a, i, z);
+        }
     }
     assert forall|x: Addr| #[trigger]
         unit_index_words(h.m, h.args, h.k, h.b).contains(x) implies !z.contains(x) by {
@@ -838,7 +885,7 @@ proof fn lemma_count_words_quiet(h: Here, l: UnitLens, z: ISet<Addr>)
 proof fn lemma_words_stable(h: Here, x: UnitIn, l: UnitLens, ev: UnitEvent)
     requires
         x.at(h),
-        carries_ok(h.k),
+        carries_ok(h.k) && own_terms_ok(x.a.f, x.k),
         entry(ev) == h.m && ev.args == h.args,
         counts_kept(x.a.f, x.k, x.b),
         leaves_covered(h, l),
@@ -883,6 +930,26 @@ proof fn lemma_words_stable(h: Here, x: UnitIn, l: UnitLens, ev: UnitEvent)
         assert forall|o: int| 0 <= o < k.outputs.len() implies #[trigger] out_quiet(h, o, z) by {
             assert(out_fits(x.a.f, x.k, x.b, o, l.outs[o]));
             lemma_out_quiet(h, x, (o, l.outs[o], j), m);
+        }
+        assert(own_quiet(h, z)) by {
+            reveal(own_quiet);
+            assert forall|i: int, bi: int, a: int|
+                0 <= i < h.n() && 0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len()
+                    && k.body[bi].args[a] is Extended implies (#[trigger] operand_words(
+                h.args,
+                k,
+                k.body[bi].args[a],
+                i,
+            )).disjoint(z) by {
+                let p = k.body[bi].args[a]->Extended_init as int;
+                assert(p < k.inputs.len()) by {
+                    reveal(carries_ok);
+                    reveal(carry_ok);
+                    assert(carry_ok(k, k.body[bi].args[a]));
+                }
+                assert(l.ports[p] >= 1);
+                lemma_own_terms_quiet(h, x, (bi, a, i), l.ports[p], j, m);
+            }
         }
         lemma_count_words_quiet(h, l, z);
         reveal(event_quiet);
@@ -1355,7 +1422,7 @@ proof fn lemma_unit_at(h: Here, x: UnitIn, t: LensData, l: UnitLens)
         shape_ok(h.k, h.b),
         lens_table(h.w.operator_graph, t),
         lens_static(t, x.a.f, x.k, x.b, l),
-        outs_apart(x.a.f, x.k),
+        outs_apart(x.a.f, x.k) && own_terms_ok(x.a.f, x.k),
         names_known(h),
     ensures
         leaves_covered(h, l),
@@ -1381,6 +1448,37 @@ proof fn lemma_unit_at(h: Here, x: UnitIn, t: LensData, l: UnitLens)
             reveal(lists_match);
         }
         reveal(body_always);
+    }
+    lemma_members_defined(h, l);
+    assert forall|i: int, bi: int, a: int|
+        0 <= i < h.n() && 0 <= bi < h.k.body.len() && 0 <= a < h.k.body[bi].args.len()
+            && h.k.body[bi].args[a] is Extended implies #[trigger] operand_defined(
+        h.m,
+        h.args,
+        h.k,
+        h.k.body[bi].args[a],
+        i,
+    ) by {
+        lemma_shape_ok(h.k, h.b);
+        assert forall|p: int| 0 <= p < h.k.inputs.len() implies #[trigger] members_defined(
+            h.m,
+            h.args,
+            h.k.inputs[p],
+            i,
+        ) by {}
+        let p = h.k.body[bi].args[a]->Extended_init as int;
+        assert(p < h.k.inputs.len()) by {
+            reveal(carries_ok);
+            reveal(carry_ok);
+            assert(carry_ok(h.k, h.k.body[bi].args[a]));
+        }
+        assert(h.k.inputs.len() == x.k.inputs@.len()) by {
+            reveal(ContractData::den);
+        }
+        assert(l.ports[p] >= 1 && port_shown(x.a.f, x.k, x.b, p, l.ports[p])) by {
+            reveal(lens_static);
+        }
+        lemma_own_terms_defined(h, x, l.ports[p], bi, a, i);
     }
     lemma_coverage(h, t, l);
     lemma_unit_storage(h, x, t, l);

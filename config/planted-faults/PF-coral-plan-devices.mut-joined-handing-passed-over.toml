@@ -1,0 +1,12 @@
+# Control: an output whose first cell lies where that of the port does is passed over unasked. find_handing must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-handing-passed-over"]
+site = "plan/devices/src/declared/joining_next.rs::find_handing"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-handing-passed-over".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "find_handing"
+replace = '''
+        if j.outputs_at[n] == at {
+'''
+with = '''
+        if j.outputs_at[n] != at {
+'''

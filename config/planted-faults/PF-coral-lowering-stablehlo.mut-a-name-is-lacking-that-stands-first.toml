@@ -1,0 +1,8 @@
+# Control: a list lacks a name that its first entry has. Verus refuses lemma_lacks.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-name-is-lacking-that-stands-first"]
+site = "std/lowerings/stablehlo/src/proofs/not_held.rs::Cons::lemma_lacks"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-name-is-lacking-that-stands-first".edit]]
+file = "std/lowerings/stablehlo/src/proofs/not_held.rs"
+fn = "Cons::lacks"
+replace = 'name_mark(A::id()) != mark && T::lacks(mark)'
+with = 'T::lacks(mark)'

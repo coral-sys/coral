@@ -17,6 +17,11 @@
 //! and the block says what they contain. The window by which such a read starts must be the graph's
 //! (`group_windows`).
 //!
+//! A port with its request's positions from before the record counts by three words of the same two
+//! tables, the same at every batch token of the request (`pins::steps_before`); behind a window it
+//! has the first position that the batch token reads beside them, taken away. The record computes
+//! the later positions itself.
+//!
 //! A port that reads a value kept once a block counts by one word for each batch token, and the
 //! unit's own facts say what that word is, over two tables. These tables must be the session's
 //! lengths and starts (`blocks_read`): a unit whose facts are about other tables is refused. That
@@ -24,7 +29,8 @@
 //! (`closed_blocks_stored`).
 #[cfg(verus_keep_ghost)]
 use super::pins::{
-    blocks_over, from_start, item_plus, members_form, pin_form, steps_to_item, to_end, word_at,
+    blocks_over, ends_at_token, from_start, item_plus, pin_form, steps_before, steps_to_item,
+    stored_form, to_end, word_at,
 };
 #[cfg(verus_keep_ghost)]
 use super::step_write::block_written;
@@ -47,6 +53,8 @@ use coral_runtime_table_checks::staged_facts::{
         chain_ok, lemma_place_copied, part_of, stands_before, within_pairs, UploadChain,
     },
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_ir::data::ViewData;
 use coral_plan_ir::data::{
     AffineData, BindingData, ContractData, DeploymentData, FrameData, LinearData, PinData, VarData,
     WordData,
@@ -56,6 +64,10 @@ use coral_plan_ir::ids::{BufferIx, ParamIx};
 use coral_plan_units::key_forms::{
     find_block_size, check_is_constant, from_token_word_x, check_old_position_key,
 };
+use coral_plan_units::before_record::find_member_block;
+use coral_plan_units::own_pages::check_older_blocks;
+#[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::port_cut;
 use coral_plan_units::key_forms::check_before_own;
 use coral_plan_units::key_ranges::{check_by_number, check_range_key};
 use coral_plan_units::read_check::find_read;
@@ -67,7 +79,7 @@ use coral_plan_units::key_forms::{
 use coral_plan_units::key_ranges::{by_number, range_key};
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::closed_block_reads::{
-    block_of, closed_block_port, closed_blocks_stored, lemma_closed_port,
+    block_of, closed_block_port, closed_blocks_stored, lemma_closed_port, stored_port,
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::store_cells::reads_store;
@@ -234,8 +246,22 @@ pub open spec fn own_pin(k: ContractData, b: BindingData, p: int) -> bool {
         == pin.den()
 }
 
+/// A port with the positions from before the record alone (`stored_port`) ends its members by the
+/// sum over the row tables `there`, less the word from which
+/// its name counts, if it does.
+// verus-lint: allow(no-new-open-spec): one equation between two terms
+pub open spec fn cut_over(k: ContractData, b: BindingData, p: int, there: CellTables) -> bool {
+    stored_port(k, p) ==> port_cut(k.inputs@[p].view.den()) == stored_form(
+        b.inputs@[p].index.den(),
+        there,
+    )
+}
+
 /// Port `p` of a unit with contract `k` and binding `b` is pinned and reads the row tables of a
-/// store. `there` holds the store's tables in the block and the tables that the port reads.
+/// store. `there` holds the store's tables in the block and the tables that the port reads. How a
+/// port with the positions from before the record counts them is not said here: `cut_over` says
+/// which tables end them, and the key rule how the count goes with those
+/// (`counted_rows::word_said`).
 #[verifier::opaque]
 pub open spec fn port_reads(
     d: DeploymentData,
@@ -248,10 +274,10 @@ pub open spec fn port_reads(
 ) -> bool {
     &&& own_pin(k, b, p)
     &&& pin_form(b.inputs@[p].pin->Some_0.den(), there.1)
-    &&& if by_blocks(b.inputs@[p].index.den()) {
+    &&& stored_port(k, p) || if by_blocks(b.inputs@[p].index.den()) {
         exists|f: ReadForm| #[trigger] blocks_read(d.plans@[q].frame, k, b, p, there.1, f)
     } else {
-        members_form(k.inputs@[p].members.den(), b.inputs@[p].index.den(), there.1) || group_form(
+        ends_at_token(k.inputs@[p].members.den(), b.inputs@[p].index.den(), there.1) || group_form(
             k.inputs@[p].members.den(),
             b.inputs@[p].index.den(),
         )
@@ -300,15 +326,18 @@ pub open spec fn port_words(
                 p,
                 (po.cells@[e].at, there),
             ) && tables_before(d, q, po.cells@[e].at, there, u) && counts_own_alike(k, ks.0, p)
+                && cut_over(k, b, p, there)
     }
 }
 
 /// Port `p` of the unit and that of the unit as it is asked both leave the token's own position
 /// out, or neither does. A count says it by the number beside the token's (`before_own`), and a
 /// first token above 0 is in that number: so a unit with the later tokens of a step cannot say it.
-// verus-lint: allow(no-new-open-spec): one equation between two counts
+/// And both have the positions from before the record, or neither has.
+// verus-lint: allow(no-new-open-spec): two equations between two ports
 pub open spec fn counts_own_alike(k: ContractData, ks: ContractData, p: int) -> bool {
-    before_own(ks.inputs@[p].members.den()) == before_own(k.inputs@[p].members.den())
+    &&& before_own(ks.inputs@[p].members.den()) == before_own(k.inputs@[p].members.den())
+    &&& stored_port(ks, p) == stored_port(k, p)
 }
 
 /// Items that are batch tokens, group -2, are the batch tokens one by one, from the first or from
@@ -363,6 +392,9 @@ pub enum WordsFault {
     BeforeUpload,
     /// The pin's guards or range, or the member count, are not those of a batch token.
     Form,
+    /// The port has the positions from before the record, and the sum in the guard that ends them
+    /// is not over the row tables that its pin reads (`cut_over`).
+    OldRows,
     /// The unit's items are batch tokens from another than the first on, and it does not say that
     /// they are those of one GPU: nothing ties its pins to them. Or they are, and its port reads
     /// the positions before the token's own, which its count cannot say.
@@ -370,6 +402,9 @@ pub enum WordsFault {
     /// The port reads an entry for each closed block, and the output that stores the record's own
     /// entries uses other slots than those of the store whose pages the port reads.
     Slots,
+    /// The port has the closed blocks from before the record alone, and its guards do not end them
+    /// there, over the record's requests and by blocks of the length that its name counts.
+    Blocks,
     /// The port reads the batch token's whole group and starts by another window than that of a
     /// graph input that reads it, or the graph's nodes could not be listed.
     Window,
@@ -490,11 +525,64 @@ fn counts_group(members: &AffineData, x: &AffineData) -> (r: bool)
     affine_eq(members, &c)
 }
 
-/// The member count has `members_form` for the name's index `x`, over the tables `t`, or
-/// `group_form`.
+/// Decides `cut_over`.
+fn check_cut_over(k: &ContractData, b: &BindingData, p: usize, t: &CellTables) -> (r: bool)
+    requires
+        p < k.inputs@.len() && p < b.inputs@.len(),
+    ensures
+        r ==> cut_over(*k, *b, p as int, *t),
+{
+    let (port, x) = (&k.inputs[p], &b.inputs[p].index);
+    if find_member_block(&port.view, &port.members).is_none() {
+        return true;
+    }
+    let (Some(l0), Some(e1), Some(s0)) = (
+        build_word_at(&t.lens, t.kind, 0),
+        build_word_at(&t.starts, t.kind, 1),
+        build_word_at(&t.starts, t.kind, 0),
+    ) else {
+        return false;
+    };
+    proof {
+        reveal(ViewData::den);
+    }
+    // The guard with the words that it should have.
+    let end = &port.view.guards[2];
+    let ghost g = end.den();
+    assert(port.view.den().guards[2] == g);
+    let n = end.linear.constant;
+    let mut c = AffineData {
+        linear: LinearData {
+            constant: n,
+            terms: vec![(n, VarData::Dim(1))],
+            stride_terms: Vec::new(),
+        },
+        words: vec![(1, l0), (-1, e1), (1, s0)],
+    };
+    assert(c.den().words =~= steps_before(*t).words);
+    if from_token_word_x(x) {
+        let ghost whole = c;
+        let first = read_row_word(x);
+        c.words.push((-1, first));
+        proof {
+            assert(c.den().words =~= whole.den().words.push((-1int, first.den())));
+        }
+    }
+    let ok = affine_eq(end, &c);
+    proof {
+        if ok {
+            assert(g.words == stored_form(x.den(), *t).words);
+            assert(stored_form(x.den(), *t).linear == lin_c(0));
+        }
+    }
+    ok
+}
+
+/// The member count is that of a read that ends at the batch token (`ends_at_token`), for the
+/// name's index `x` over the tables `t`, or `group_form`.
 fn counts_steps(members: &AffineData, x: &AffineData, t: &CellTables) -> (r: bool)
     ensures
-        r ==> members_form(members.den(), x.den(), *t) || group_form(members.den(), x.den()),
+        r ==> ends_at_token(members.den(), x.den(), *t) || group_form(members.den(), x.den()),
 {
     if counts_group(members, x) {
         return true;
@@ -762,7 +850,7 @@ proof fn lemma_port_reads(
         pins.0.guards@[0].den() == from_start(there.1) && pins.0.guards@[1].den() == to_end(
             there.1,
         ),
-        by_blocks(on.1.inputs@[on.2].index.den()) ==> blocks_read(
+        !stored_port(on.0, on.2) && by_blocks(on.1.inputs@[on.2].index.den()) ==> blocks_read(
             d.plans@[q].frame,
             on.0,
             on.1,
@@ -770,7 +858,7 @@ proof fn lemma_port_reads(
             there.1,
             f,
         ),
-        !by_blocks(on.1.inputs@[on.2].index.den()) ==> members_form(
+        !stored_port(on.0, on.2) && !by_blocks(on.1.inputs@[on.2].index.den()) ==> ends_at_token(
             on.0.inputs@[on.2].members.den(),
             on.1.inputs@[on.2].index.den(),
             there.1,
@@ -793,7 +881,7 @@ pub proof fn lemma_blocks_form(
 ) -> (f: ReadForm)
     requires
         port_reads(d, q, request_count_param, on.0, on.1, on.2, there),
-        by_blocks(on.1.inputs@[on.2].index.den()),
+        !stored_port(on.0, on.2) && by_blocks(on.1.inputs@[on.2].index.den()),
     ensures
         blocks_read(d.plans@[q].frame, on.0, on.1, on.2, there.1, f),
 {
@@ -911,7 +999,8 @@ proof fn lemma_port_same(d: DeploymentData, q: int, u: int, ks: (ContractData, B
 }
 
 /// Port `on.1` of unit `on.0`, as it stands, is pinned by the tables `r.1` that are there when the
-/// unit starts, those of the store `r.0`, and counts its members by them or as a group.
+/// unit starts, those of the store `r.0`, and counts its members by them or as a group, or ends
+/// them by them (`cut_over`).
 // verus-lint: allow(no-new-open-spec): what `port_reads` says of a port that no token moves
 pub(super) open spec fn port_as_it_stands(
     d: DeploymentData,
@@ -926,7 +1015,11 @@ pub(super) open spec fn port_as_it_stands(
     let pin = b.inputs@[p].pin->Some_0.den();
     &&& 0 <= r.0 < po.cells@.len() && tables_before(d, q, po.cells@[r.0].at, r.1, on.0)
     &&& own_pin(k, b, p) && pin_form(pin, r.1)
-    &&& by_blocks(index) || members_form(members, index, r.1) || group_form(members, index)
+    &&& stored_port(k, p) || by_blocks(index) || ends_at_token(members, index, r.1) || group_form(
+        members,
+        index,
+    )
+    &&& cut_over(k, b, p, r.1)
     &&& range_form(d, q, pin.count, po.requests_param, po.cells@[r.0].at)
 }
 
@@ -965,7 +1058,16 @@ pub(super) proof fn lemma_port_unmoved(
             ks.1,
             p,
             (po.cells@[e].at, there),
-        ) && tables_before(d, q, po.cells@[e].at, there, u);
+        ) && tables_before(d, q, po.cells@[e].at, there, u) && counts_own_alike(
+            d.contracts@[d.plans@[q].units@[u].contract.0 as int],
+            ks.0,
+            p,
+        ) && cut_over(
+            d.contracts@[d.plans@[q].units@[u].contract.0 as int],
+            d.plans@[q].units@[u].binding,
+            p,
+            there,
+        );
     reveal(port_reads);
     lemma_port_moved(d, q, u, ks, p);
     lemma_port_same(d, q, u, ks, p);
@@ -1060,25 +1162,27 @@ fn check_port(
     }
     if p >= said.0.inputs.len() || check_before_own(&said.0.inputs[p].members) != check_before_own(
         &k.inputs[p].members,
-    ) {
+    ) || find_member_block(&said.0.inputs[p].view, &said.0.inputs[p].members).is_some()
+        != find_member_block(&k.inputs[p].view, &k.inputs[p].members).is_some() {
         return Err(WordsFault::Tokens);
     }
-    find_tables(d, at, po, p, said, cs)
+    find_tables(d, at, po, p, (said, (k, &unit.binding)), cs)
 }
 
-/// The store whose tables port `p` of the unit reads, asked as `said`: `port_reads` over tables
-/// that are there when the unit starts.
+/// The store whose tables port `p` of the unit reads: `port_reads` of the unit asked as `of.0`, and
+/// `cut_over` of the unit `of.1` as it stands, over tables that are there when the unit starts.
 fn find_tables(
     d: &DeploymentData,
     at: (usize, usize),
     po: &InvocationPlaces,
     p: usize,
-    said: (&ContractData, &BindingData),
+    of: ((&ContractData, &BindingData), (&ContractData, &BindingData)),
     cs: &mut CopyChains,
 ) -> (r: Result<(), WordsFault>)
     requires
         input_bounds_ok(*d),
         at.0 < d.plans@.len(),
+        p < of.1.0.inputs@.len() && p < of.1.1.inputs@.len(),
         old(cs).of(*d, at.0 as int),
     ensures
         final(cs).of(*d, at.0 as int),
@@ -1087,12 +1191,18 @@ fn find_tables(
                 *d,
                 at.0 as int,
                 po.requests_param,
-                *said.0,
-                *said.1,
+                *of.0.0,
+                *of.0.1,
                 p as int,
                 (po.cells@[e].at, there),
-            ) && tables_before(*d, at.0 as int, po.cells@[e].at, there, at.1 as int),
+            ) && tables_before(*d, at.0 as int, po.cells@[e].at, there, at.1 as int) && cut_over(
+                *of.1.0,
+                *of.1.1,
+                p as int,
+                there,
+            ),
 {
+    let (said, stands) = of;
     let (k, binding) = said;
     if p >= k.inputs.len() || p >= binding.inputs.len() {
         return Err(WordsFault::Ports);
@@ -1109,6 +1219,7 @@ fn find_tables(
     }
     let b = pin.guards[0].words[0].1.buffer;
     let blocks = find_block_size(&binding.inputs[p].index);
+    let stored = find_member_block(&k.inputs[p].view, &k.inputs[p].members).is_some();
     let mut why = WordsFault::Form;
     let mut e: usize = 0;
     while e < po.cells.len()
@@ -1117,6 +1228,8 @@ fn find_tables(
             at.0 < d.plans@.len(),
             cs.of(*d, at.0 as int),
             p < binding.inputs@.len() && p < k.inputs@.len() && said == (k, binding),
+            of == (said, stands) && p < stands.0.inputs@.len() && p < stands.1.inputs@.len(),
+            stored == stored_port(*k, p as int),
             binding.inputs@[p as int].pin == Some(*pin) && k.inputs@[p as int].pin == Some(*own),
             by_blocks(binding.inputs@[p as int].index.den()) == (blocks matches Some(block) && block
                 >= 2),
@@ -1133,7 +1246,7 @@ fn find_tables(
         match tables_in(d, at, t, b, cs) {
             Ok(there) => {
                 let ghost mut form: ReadForm = arbitrary();
-                let counted = match blocks {
+                let counted = stored || match blocks {
                     Some(block) if block >= 2 => match blocks_are_read(
                         &d.plans[at.0].frame,
                         k,
@@ -1159,6 +1272,11 @@ fn find_tables(
                     po.requests_param,
                     t,
                 ) {
+                    if !check_cut_over(stands.0, stands.1, p, &there) {
+                        why = WordsFault::OldRows;
+                        e += 1;
+                        continue;
+                    }
                     proof {
                         lemma_port_reads(
                             *d,
@@ -1185,6 +1303,17 @@ fn find_tables(
                             po.cells@[e as int].at,
                             there,
                             at.1 as int,
+                        ));
+                        assert(of.0 == said && of.1 == stands);
+                        assert(cut_over(*of.1.0, *of.1.1, p as int, there));
+                        assert(0 <= e < po.cells@.len() && port_reads(
+                            *d,
+                            at.0 as int,
+                            po.requests_param,
+                            *of.0.0,
+                            *of.0.1,
+                            p as int,
+                            (po.cells@[e as int].at, there),
                         ));
                     }
                     return Ok(());
@@ -1221,9 +1350,21 @@ fn check_block(
         final(cs).of(*d, at.0 as int),
         r is Ok ==> block_written(*d, at.0 as int, *po, at.1 as int, p as int),
 {
-    let block = find_block_size(&d.plans[at.0].units[at.1].binding.inputs[p].index).unwrap_or(1);
-    if block >= 2 {
+    let unit = &d.plans[at.0].units[at.1];
+    let block = find_block_size(&unit.binding.inputs[p].index).unwrap_or(1);
+    // The length, a machine word, bounds the contract's number, so the cast keeps it.
+    let n = d.contracts.len();
+    assert(unit.contract.0 < n);
+    let port = &d.contracts[unit.contract.0 as usize].inputs[p];
+    let older = find_member_block(&port.view, &port.members).is_some();
+    if block >= 2 && !older {
         return check_written(d, at, po, p, cs);
+    }
+    if block >= 2 {
+        let Some(s) = po.requests_param else { return Err(WordsFault::Blocks) };
+        if !check_older_blocks(&port.view, block, s) {
+            return Err(WordsFault::Blocks);
+        }
     }
     proof {
         reveal(block_written);

@@ -11,6 +11,9 @@
 //! no unit between the two stores a byte there (`written_there`), and for an older one no unit of
 //! the record does (`older_rows`).
 //!
+//! **A port with the blocks from before the record alone has no new place** (`lemma_older_place`):
+//! its own guards end it before the request's old length. So no earlier unit is asked for it.
+//!
 //! **What it leaves to the values**: that a unit which copies the value got it from the one that
 //! computed it (the plan verifier's reaching definitions). And that the kernel stored the right
 //! numbers is its own contract.
@@ -31,8 +34,8 @@ use super::super::clauses::*;
 use super::super::*;
 #[cfg(verus_keep_ghost)]
 use super::live_reads::{
-    first_of, lemma_point_said_at, lemma_read_ground, lemma_reads_own, loads_own, of_session,
-    port_found, read_ground,
+    first_of, has_older_alone, lemma_point_said_at, lemma_point_there, lemma_read_ground,
+    lemma_reads_own, loads_own, of_session, older_found, port_found, read_ground,
 };
 use super::live_reads::{PortFound, ReadGround, StoreRead};
 #[cfg(verus_keep_ghost)]
@@ -98,9 +101,15 @@ use coral_plan_ir::ids::BufferIx;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::key_forms::by_blocks;
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::counts_before;
+#[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::closed_block_reads::block_of;
 #[cfg(verus_keep_ghost)]
-use coral_plan_units::own_pages::{member_place, member_places, page_places};
+use coral_math::blocks::closing_place;
+#[cfg(verus_keep_ghost)]
+use coral_plan_units::own_pages::{
+    lemma_older_pages, member_place, member_places, older_form, page_places,
+};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::paged_read::entry as entry_at;
 use coral_plan_units::read_points::ReadForm;
@@ -129,7 +138,7 @@ verus! {
 /// The place that point `pt` of the read `o` stands for is one that its record runs.
 // verus-lint: allow(no-new-open-spec): one comparison
 pub(super) open spec fn is_new_place(o: StoreRead, pt: Point) -> bool {
-    o.h.paged_run.records[o.h.record].taken.requests[pt[3]].old <= member_place(o.f, pt[1])
+    o.h.paged_run.records[o.h.record].taken.requests[pt[3]].old <= closing_place(o.block, pt[1])
 }
 
 /// **What the point loads was stored in this record**, by `written_there`: an earlier unit's output
@@ -142,8 +151,8 @@ pub(super) open spec fn loads_written(
     on: (int, int),
     pt: Point,
 ) -> bool {
-    let step = o.h.paged_run.records[o.h.record].taken.requests[pt[3]].chain[member_place(
-        o.f,
+    let step = o.h.paged_run.records[o.h.record].taken.requests[pt[3]].chain[closing_place(
+        o.block,
         pt[1],
     )];
     exists|y: StepWrite| #[trigger] written_there(d, o.h.r.invocations[o.h.record], on, pt, step, y)
@@ -279,14 +288,15 @@ proof fn lemma_page_there(
     }
 }
 
-/// Verified startup found the writer in the port's own store.
+/// Verified startup found the writer in the port's own store: of a port that has the blocks which
+/// the record closes.
 proof fn lemma_writer<U>(z: ReadGround<U>, at: (int, int, int), by: (SentBlock, Batch)) -> (w: (
     int,
     int,
 ))
     requires
         read_ground(z, at, by.0, by.1) && by.0 == read_block(z.g.x, z.g.lw.r, at.0),
-        by_blocks(z.y.bd.inputs@[at.2].index.den()),
+        by_blocks(z.y.bd.inputs@[at.2].index.den()) && !has_older_alone(z.y, at.2),
         page_buffer(z.y.kd, at.2) == BufferIx(z.key.table),
     ensures
         write_found(
@@ -326,6 +336,7 @@ proof fn lemma_writer<U>(z: ReadGround<U>, at: (int, int, int), by: (SentBlock, 
             (u, p),
         )) by {
         reveal(block_written);
+        reveal(has_older_alone);
     }
     let (e, w) = choose|e: int, w: (int, int)|
         store_of(b.table_places, e, table) && #[trigger] write_found(
@@ -413,6 +424,7 @@ proof fn lemma_token_item<U>(
 )
     requires
         read_ground(z, at, by.0, by.1) && 0 <= t <= pt[0] + first_of(z.y.by),
+        !has_older_alone(z.y, at.2),
         point_ok(
             entry(z.g.lw.r.invocations[at.0].units[at.1]),
             z.g.lw.r.invocations[at.0].args,
@@ -474,7 +486,7 @@ proof fn lemma_new_place<U>(
 ) -> (o: ((int, int), StepPlace))
     requires
         read_ground(z, at, by.0, by.1) && by.0 == read_block(z.g.x, z.g.lw.r, at.0),
-        by_blocks(z.y.bd.inputs@[at.2].index.den()),
+        by_blocks(z.y.bd.inputs@[at.2].index.den()) && !has_older_alone(z.y, at.2),
         point_ok(
             entry(z.g.lw.r.invocations[at.0].units[at.1]),
             z.g.lw.r.invocations[at.0].args,
@@ -512,6 +524,7 @@ proof fn lemma_new_place<U>(
     );
     let (place, req) = (member_place(f, pt[1]), pt[3]);
     assert(h.paged_run.records[n] == paged_at(g, n));
+    lemma_point_there(z, at, by, (m, args, port), pt);
     lemma_point_said_at(z, at, by, (m, args, port), pt);
     assert(first_listed_page(j, req) == 0 && 0 <= req < bt.requests@.len() && place
         < bt.requests@[req].old + bt.requests@[req].count
@@ -569,6 +582,87 @@ proof fn lemma_ground_port<U>(z: ReadGround<U>, at: (int, int, int), by: (SentBl
     reveal(read_ground);
 }
 
+/// The place of a point of a read of older blocks is below the length that its request had before
+/// the record, where the read's tables have the batch's words.
+proof fn lemma_below_old(mem: (Mem, Args), f: ReadForm, v: View, bt: Batch, pt: Point)
+    requires
+        older_form(f, v) && point_ok(mem.0, mem.1, v, pt) && batch_read(mem.0, mem.1, f, bt),
+        pt.len() == 6 && 0 <= pt[3] < bt.requests@.len(),
+    ensures
+        member_place(f, pt[1]) < bt.requests@[pt[3]].old,
+{
+    let ((m, args), s) = (mem, pt[3]);
+    lemma_older_pages(m, args, f, v, pt);
+    assert(entry_at(m, args, f.lens, s) == Some(bt.requests@[s].old + bt.requests@[s].count)
+        && entry_at(m, args, f.r.b, s) == Some(tokens_before(bt, s)) && entry_at(
+        m,
+        args,
+        f.r.b,
+        s + 1,
+    ) == Some(tokens_before(bt, s + 1))) by {
+        reveal(batch_read);
+    }
+    bt.lemma_batch();
+    assert(first_token_index(bt.den(), s + 1) == first_token_index(bt.den(), s)
+        + bt.den()[s].count);
+}
+
+/// **No place of a port with the older blocks alone is new**: its own guards end it before the
+/// request's old length.
+proof fn lemma_older_place<U>(
+    z: ReadGround<U>,
+    at: (int, int, int),
+    by: (SentBlock, Batch),
+    pt: Point,
+)
+    requires
+        read_ground(z, at, by.0, by.1) && has_older_alone(z.y, at.2),
+        point_ok(
+            entry(z.g.lw.r.invocations[at.0].units[at.1]),
+            z.g.lw.r.invocations[at.0].args,
+            z.y.kd.inputs@[at.2].view.den(),
+            pt,
+        ),
+    ensures
+        !is_new_place(z.beside(at.0), pt),
+{
+    let ((n, u, p), f, bt) = (at, z.y.f, by.1);
+    let (st, v) = (z.g.lw.r.invocations[n], z.y.kd.inputs@[p].view.den());
+    let (m, args, h, s) = (entry(st.units[u]), st.args, z.beside(n).h, pt[3]);
+    lemma_ground_port(z, at, by);
+    lemma_point_there(z, at, by, (m, args, z.y.kd.inputs@[p].den()), pt);
+    assert(older_form(f, v) && batch_read(m, args, f, bt) && h.ready()
+        && h.paged_run.records[n].tables.batch == bt) by {
+        reveal(read_ground);
+        reveal(older_found);
+        assert(h.paged_run.records[n] == paged_at(z.g, n));
+    }
+    assert(0 <= s < bt.requests@.len() && h.paged_run.records[n].taken.requests[s].old
+        == bt.requests@[s].old) by {
+        reveal(reads_own_position);
+        reveal(record_batched_requests);
+    }
+    lemma_below_old((m, args), f, v, bt, pt);
+}
+
+/// The port's kind, as the contract has it.
+proof fn lemma_ground_kind<U>(z: ReadGround<U>, at: (int, int, int), by: (SentBlock, Batch))
+    requires
+        read_ground(z, at, by.0, by.1),
+    ensures
+        ({
+            let port = contract_of(
+                z.g.x.raw.den(),
+                z.g.lw.r.invocations[at.0].plan,
+                at.1,
+            ).inputs[at.2];
+            counts_before(port.view, port.members) == has_older_alone(z.y, at.2)
+        }),
+{
+    lemma_ground_port(z, at, by);
+    reveal(has_older_alone);
+}
+
 /// A point whose place is new loads what an earlier unit stored there.
 proof fn lemma_point_written<U>(
     z: ReadGround<U>,
@@ -578,6 +672,7 @@ proof fn lemma_point_written<U>(
 )
     requires
         read_ground(z, at, by.0, by.1) && by.0 == read_block(z.g.x, z.g.lw.r, at.0),
+        !has_older_alone(z.y, at.2),
         point_ok(
             entry(z.g.lw.r.invocations[at.0].units[at.1]),
             z.g.lw.r.invocations[at.0].args,
@@ -608,12 +703,11 @@ proof fn lemma_point_written<U>(
     let (w, x) = lemma_new_place(z, at, by, pt);
     let y = lemma_written_there(dx, r, (z.g.lw.last_record, n), by, ((u, p), w), pt, x);
     let o = z.beside(n);
-    let step = o.h.paged_run.records[o.h.record].taken.requests[pt[3]].chain[member_place(
-        o.f,
+    let step = o.h.paged_run.records[o.h.record].taken.requests[pt[3]].chain[closing_place(
+        o.block,
         pt[1],
     )];
-    assert(o.h.record == n && o.h.r.invocations[o.h.record] == r.invocations[n] && o.f == z.y.f
-        && x.step == step);
+    assert(o.h.record == n && o.h.r.invocations[o.h.record] == r.invocations[n] && x.step == step);
     assert(written_there(dx.den(), o.h.r.invocations[o.h.record], (at.1, at.2), pt, step, y));
     reveal(loads_written);
 }
@@ -649,8 +743,9 @@ proof fn lemma_names_there<
 /// record stored at that address, and it or one before it computed.** That a unit which copies the
 /// value got it from the one that computed it rests on the value alone (the plan verifier's
 /// reaching definitions). No unit between the two stores a byte of it, and no unit of the record
-/// stores what a point loads of an older block (`left_alone`). `at`: the record, the unit and the
-/// port.
+/// stores what a point loads of an older block (`left_alone`). A port that has the blocks from
+/// before the record alone (`counts_before`) has no block that closes in the record. `at`: the
+/// record, the unit and the port.
 pub(super) proof fn lemma_live_writes<
     'a,
     P: PageReusePolicy,
@@ -687,7 +782,7 @@ pub(super) proof fn lemma_live_writes<
                     loads_written(w.d, o, (at.1, at.2), pt)
                 } else {
                     left_alone(o, m, st.args, port, pt)
-                })
+                }) && (counts_before(port.view, port.members) ==> !is_new_place(o, pt))
         }),
 {
     let z = lemma_read_ground(s, w, k, ck, at);
@@ -702,6 +797,7 @@ pub(super) proof fn lemma_live_writes<
     ) && o.h.r == w.r);
     lemma_names_there(s, w, k, ck, n);
     lemma_ground_port(z, at, (b, bt));
+    lemma_ground_kind(z, at, (b, bt));
     assert forall|pt: Point| #[trigger] point_ok(m, st.args, port.view, pt) implies loads_own(
         o,
         m,
@@ -712,8 +808,11 @@ pub(super) proof fn lemma_live_writes<
         loads_written(w.d, o, (u, p), pt)
     } else {
         left_alone(o, m, st.args, port, pt)
-    }) by {
+    }) && (counts_before(port.view, port.members) ==> !is_new_place(o, pt)) by {
         lemma_reads_own(z, at, (b, bt), (m, st.args, port), pt);
+        if has_older_alone(z.y, p) {
+            lemma_older_place(z, at, (b, bt), pt);
+        }
         if is_new_place(o, pt) {
             lemma_point_written(z, at, (b, bt), pt);
         } else {

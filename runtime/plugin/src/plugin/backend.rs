@@ -106,6 +106,7 @@ use coral_spec::model::eval::Sem;
 use coral_spec::execution::memory::DeviceId;
 use coral_graph_ir::data::RegisteredSpec;
 use coral_plan_ir::data::{ContractData, FrameData, LaunchData};
+use coral_plan_schema::program::ProgramWire;
 use coral_collections::parts::{FillWhole, SerialPartRunner};
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::law::operator_semantics_of;
@@ -424,6 +425,9 @@ pub ghost struct HandleView {
     pub sid: SessionId,
     /// The deployment it was opened for.
     pub deployment: Deployment,
+    /// **The programs that this handle was opened with; no method changes them.** Each as the start
+    /// gave it, with the SHA-256 of its compiled file. Empty for a backend that runs kernels.
+    pub programs: Seq<(ProgramWire, Seq<u8>)>,
     /// What was submitted here, in order.
     pub log: SubmitLog,
     /// The graphs captured here, as the backend recorded them, by id.
@@ -482,7 +486,7 @@ pub struct Waits<'t, B: Device> {
     pub sid: Ghost<SessionId>,
 }
 
-/// Same device, host, session, deployment, captures and live host bytes.
+/// Same device, host, session, deployment, programs, captures and live host bytes.
 // verus-lint: allow(no-new-open-spec): two conjuncts of the trait's ensures, unfolded by every impl and caller
 pub open spec fn same(v0: HandleView, v1: HandleView) -> bool {
     &&& same_handle(v0, v1)
@@ -490,8 +494,8 @@ pub open spec fn same(v0: HandleView, v1: HandleView) -> bool {
     &&& v1.host_given == v0.host_given
 }
 
-/// Same device, host, session, deployment, captures, number, given memory, retired entries and
-/// join.
+/// Same device, host, session, deployment, programs, captures, number, given memory, retired
+/// entries and join.
 #[verifier::opaque]
 pub open spec fn same_handle(v0: HandleView, v1: HandleView) -> bool {
     &&& v1.device == v0.device
@@ -499,6 +503,7 @@ pub open spec fn same_handle(v0: HandleView, v1: HandleView) -> bool {
     &&& v1.hosts == v0.hosts
     &&& v1.sid == v0.sid
     &&& v1.deployment == v0.deployment
+    &&& v1.programs == v0.programs
     &&& v1.captured == v0.captured
     &&& v1.graph_comms == v0.graph_comms
     &&& v1.number == v0.number
@@ -1515,6 +1520,7 @@ pub trait DeviceGraph: DeviceStream {
                 && final(self).view().host == old(self).view().host && final(self).view().hosts
                 == old(self).view().hosts,
             final(self).view().joins == old(self).view().joins,
+            final(self).view().programs == old(self).view().programs,
             final(self).view().number == old(self).view().number && final(self).view().given == old(
                 self,
             ).view().given && final(self).view().retired == old(self).view().retired

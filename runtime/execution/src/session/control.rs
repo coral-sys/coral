@@ -17,7 +17,8 @@ pub use coral_runtime_session_tables::lineage::{schema_ok, lemma_input_edge};
 pub use coral_runtime_session_tables::ids::{asked_shapes, given};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{
-    input_edge, is_root_of, new_steps, num_is, parents_known, shape_ok,
+    input_edge, input_token_at, is_root_of, lemma_parent_known, lemma_plain_token, line, new_steps,
+    num_is, parents_known, schema_links, shape_ok, with_took,
 };
 pub use coral_runtime_session_tables::lineage::{
     FedToken, ClaimedStep, Lineage, StepsToLink, StepInputForm, StepEdge, RuleStages, StepFact,
@@ -40,7 +41,7 @@ use coral_spec::serving::request::{ReqId, ReqInput};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{
     input_tokens_of, load_step, register_req, names_one, names_say, one_named,
-    requests::{values::input_tokens_keyed, HeldValue},
+    requests::{step_graph_feed_parent, values::input_tokens_keyed, HeldValue},
     ReqLine,
 };
 use coral_runtime_session_tables::lineage::ValueHolder;
@@ -72,6 +73,7 @@ pub mod planned;
 pub mod policy;
 pub mod inbox_given;
 pub mod intake;
+pub mod read_tokens;
 pub mod record_works;
 pub mod rows;
 pub mod request_buffers;
@@ -218,6 +220,176 @@ pub open spec fn fed_rows(f: StepInputForm, t: LinkInputs) -> Seq<TensorDataV> {
     }
 }
 
+/// The run `b` has the steps, the graph and the requests of `a`, as they were given: what the host
+/// has read since of the tokens that steps took on the device may differ.
+// verus-lint: allow(no-new-open-spec): the part of read_since that the session's clauses read
+pub open spec fn given_same(b: Lineage, a: Lineage) -> bool {
+    &&& b.name() == a.name() && b.number() == a.number() && b.schema() == a.schema()
+    &&& b.step_graph() == a.step_graph() && b.next_req() == a.next_req() && b.requests()
+        == a.requests() && b.step_in_unit() == a.step_in_unit()
+}
+
+/// Step `x` took its token on the device from the step that `before` names.
+// verus-lint: allow(no-new-open-spec): what learn_token says of the steps that learn
+pub open spec fn took_from(s: Lineage, x: StepId, before: StepHandle) -> bool {
+    s.fact(before) is Some && s.fact(before)->0.step is Some && step_graph_feed_parent(
+        s.step_graph(),
+        schema_links(s.schema()),
+        x,
+    ) == s.fact(before)->0.step
+}
+
+/// The step that `a` tells of knows its tokens in `b`, which it did not in `a`. All else that is
+/// told of it is the same.
+// verus-lint: allow(no-new-open-spec): the case of read_since
+pub open spec fn knows_since(a: Option<StepFact>, b: Option<StepFact>) -> bool {
+    match (a, b) {
+        (Some(f), Some(g)) => f.token_ids is None && g == (StepFact {
+            token_ids: g.token_ids,
+            fed: g.fed,
+            ..f
+        }),
+        _ => false,
+    }
+}
+
+/// **The record `b` is `a` but for what the host has read since**: the same steps, given the same,
+/// and the same live names. A live step whose tokens were not known may have them now.
+pub closed spec fn read_since(b: Lineage, a: Lineage) -> bool {
+    &&& given_same(b, a)
+    &&& forall|u: StepHandle| #[trigger] b.fact(u) == a.fact(u) || knows_since(a.fact(u), b.fact(u))
+}
+
+/// **The steps that take the token of step `p` have learned it** once it was read: `mid` is `was`
+/// with that one output read. `t` names such a step, and learned the same token if it was told
+/// before.
+proof fn lemma_told(was: Lineage, t: StepHandle, before: StepHandle, p: StepId, v: TensorDataV)
+    requires
+        was.inv(),
+        was.token_ids_like_input(IMap::empty().insert(p, v)),
+        was.fact(before) matches Some(b) && b.step == Some(p),
+        was.fact(t) matches Some(f) && f.step matches Some(x) && took_from(was, x, before),
+        forall|x: StepId|
+            #![trigger was.learned().contains(x)]
+            was.learned().contains(x) && took_from(was, x, before) ==> line(
+                was.known_requests().steps,
+                x,
+            ).token == Some(v),
+    ensures
+        ({
+            let mid = was.with_outputs_read(IMap::empty().insert(p, v));
+            &&& mid.inv() && read_since(mid, was) && mid.fed_token_known(t, v)
+            &&& (mid.fact(t)->0.step->0).0 < mid.known_requests().steps.len()
+            &&& mid.known_requests().steps.len() == was.known_requests().steps.len()
+            &&& forall|x: StepId| #[trigger]
+                mid.learned().contains(x) ==> x.0 < mid.known_requests().steps.len()
+            &&& forall|x: StepId| #[trigger]
+                mid.learned().contains(x) ==> if took_from(was, x, before) {
+                    line(mid.known_requests().steps, x).token == Some(v)
+                } else {
+                    was.learned().contains(x) && line(mid.known_requests().steps, x).token == line(
+                        was.known_requests().steps,
+                        x,
+                    ).token
+                }
+        }),
+{
+    let read = IMap::<StepId, TensorDataV>::empty().insert(p, v);
+    let mid = was.with_outputs_read(read);
+    was.lemma_outputs_learned(read);
+    mid.lemma_same_except_learned(was);
+    was.lemma_learned_have_lines();
+    mid.lemma_learned_have_lines();
+    assert forall|x: StepId| #[trigger] mid.learned().contains(x) implies if took_from(
+        was,
+        x,
+        before,
+    ) {
+        line(mid.known_requests().steps, x).token == Some(v)
+    } else {
+        was.learned().contains(x) && line(mid.known_requests().steps, x).token == line(
+            was.known_requests().steps,
+            x,
+        ).token
+    } by {
+        assert(mid.learned().contains(x) == (was.learned().contains(x) || was.token_for(
+            read,
+            x,
+        ) is Some));
+        assert(x.0 < was.known_requests().steps.len());
+        assert(read.contains_key(p) && read[p] == v);
+    }
+    let x = was.fact(t)->0.step->0;
+    was.lemma_filler(x);
+    assert(was.learned().contains(x) || was.token_for(read, x) is Some);
+    assert(mid.learned().contains(x));
+}
+
+/// The step that `t` names learned its chain's tokens, and every other line and fact is as it was.
+proof fn lemma_learned_one_more(was: Lineage, mid: Lineage, new: Lineage, t: StepHandle)
+    requires
+        read_since(mid, was),
+        new.inv() && given_same(new, mid) && new.learned() == mid.learned(),
+        forall|x: StepId| #[trigger]
+            mid.learned().contains(x) ==> x.0 < mid.known_requests().steps.len(),
+        new == mid || {
+            &&& mid.fact(t) matches Some(f) && f.step matches Some(s) && f.token_ids is None && s.0
+                < mid.known_requests().steps.len() && (exists|tokens: Seq<TensorDataV>|
+                new.known_requests() == #[trigger] with_took(mid.known_requests(), s, tokens))
+            &&& knows_since(mid.fact(t), new.fact(t))
+            &&& forall|u: StepHandle| #[trigger] new.fact(u) is Some ==> mid.fact(u) is Some
+            &&& forall|u: StepHandle| #[trigger]
+                mid.fact(u) is Some && u.place() != t.place() ==> new.keeps(mid, u)
+        },
+        forall|u: StepHandle| #[trigger] mid.fact(u) == was.fact(u),
+    ensures
+        read_since(new, was),
+        forall|x: StepId| #[trigger]
+            new.learned().contains(x) ==> line(new.known_requests().steps, x).token == line(
+                mid.known_requests().steps,
+                x,
+            ).token,
+        new != mid ==> forall|u: StepHandle|
+            u.place() != t.place() ==> #[trigger] new.fact(u) == was.fact(u),
+{
+    if new != mid {
+        assert forall|u: StepHandle| #[trigger]
+            new.fact(u) == was.fact(u) || knows_since(was.fact(u), new.fact(u)) by {
+            if u.place() == t.place() {
+                new.lemma_same_place(u, t);
+                mid.lemma_same_place(u, t);
+            } else if mid.fact(u) is Some {
+                assert(new.keeps(mid, u));
+            }
+        }
+        assert forall|u: StepHandle| u.place() != t.place() implies #[trigger] new.fact(u)
+            == was.fact(u) by {
+            if mid.fact(u) is Some {
+                assert(new.keeps(mid, u));
+            }
+        }
+        reveal(with_took);
+        let s = mid.fact(t)->0.step->0;
+        let tokens = choose|tokens: Seq<TensorDataV>|
+            new.known_requests() == #[trigger] with_took(mid.known_requests(), s, tokens);
+        assert forall|x: StepId| #[trigger] new.learned().contains(x) implies line(
+            new.known_requests().steps,
+            x,
+        ).token == line(mid.known_requests().steps, x).token by {
+            assert(mid.learned().contains(x));
+            let l = mid.known_requests().steps;
+            assert(x.0 < l.len());
+            let l2 = with_took(mid.known_requests(), s, tokens).steps;
+            assert(l2.len() == l.len());
+            if x.0 == s.0 {
+                assert(l2[x.0 as int].token == line(l, s).token);
+            } else {
+                assert(l2[x.0 as int] == l[x.0 as int]);
+            }
+        }
+    }
+}
+
 impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
     /// The live steps and the run's step graph.
     pub closed spec fn steps(&self) -> Lineage {
@@ -274,9 +446,6 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
     /// The invariant that every primitive keeps.
     pub closed spec fn inv(&self) -> bool {
         &&& self.steps.inv()
-        // No step learned a token that it took on the GPU: outside of tests, nothing calls
-        // `Lineage::outputs_read`.
-        &&& self.steps.learned() == Set::<StepId>::empty()
         &&& forall|i: int| 0 <= i < self.stores@.len() ==> (#[trigger] self.stores@[i]).size > 0
         &&& rows::has_stores(self.stores@, self.steps.schema()) && rows::stores_once(self.stores@)
         &&& rows::only_stores(
@@ -395,6 +564,41 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         self.pages().issuer()
     }
 
+    /// The handle is `old`, but some of its steps may know their token since (`read_since`).
+    pub closed spec fn only_read(&self, old: Self) -> bool {
+        &&& *self == (EngineHandle { steps: self.steps, ..old })
+        &&& read_since(self.steps, old.steps)
+    }
+
+    /// What `only_read` says of the parts that a session reads.
+    pub proof fn lemma_only_read(self, old: Self)
+        requires
+            self.only_read(old),
+        ensures
+            self.same_except_copies(old) && self.pages() == old.pages(),
+            given_same(self.steps(), old.steps()) && read_since(self.steps(), old.steps()),
+    {
+        broadcast use pass_positions::group_names;
+
+    }
+
+    /// Nothing was read since: and twice is as once.
+    pub proof fn lemma_only_read_since(self, b: Self, c: Self)
+        ensures
+            self.only_read(self),
+            b.only_read(self) && c.only_read(b) ==> c.only_read(self),
+    {
+        if b.only_read(self) && c.only_read(b) {
+            assert forall|u: StepHandle| #[trigger]
+                c.steps.fact(u) == self.steps.fact(u) || knows_since(
+                    self.steps.fact(u),
+                    c.steps.fact(u),
+                ) by {
+                let _ = b.steps.fact(u);
+            }
+        }
+    }
+
     /// `t` names a live step.
     // verus-lint: allow(no-new-open-spec): a verified policy proves it of its tokens
     pub open spec fn holds_step(&self, t: StepHandle) -> bool {
@@ -473,13 +677,12 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
     }
 
     /// The step table keeps its invariant, which a policy needs for the lineage's lemmas about its
-    /// links, and no step has learned a token.
+    /// links.
     pub proof fn lemma_steps(&self)
         requires
             self.inv(),
         ensures
             self.steps().inv(),
-            self.steps().learned() == Set::<StepId>::empty(),
     {
     }
 
@@ -904,6 +1107,125 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             },
     {
         self.steps.input_token_ids(root)
+    }
+
+    /// **The live step `t` learns the token that it took on the device**, `token_id`, which the
+    /// step `before` gave and the host has read (`Lineage::outputs_read`, `Lineage::learn`). From
+    /// then on its text is known too. Refused if `t` did not take its token from `before`, if its
+    /// text is known, or if that of `before` is not; then no live step knows more than before.
+    pub fn learn_token(&mut self, t: &StepHandle, before: &StepHandle, token_id: &[u8]) -> (r:
+        Result<(), CallRefusal>)
+        requires
+            old(self).inv(),
+            // Where a step was told before of the token that it took from `before`, it was this
+            // one.
+            forall|x: StepId|
+                #![trigger old(self).steps().learned().contains(x)]
+                old(self).steps().learned().contains(x) && took_from(old(self).steps(), x, *before)
+                    ==> line(old(self).steps().known_requests().steps, x).token == Some(
+                    input_token_at(old(self).steps().schema(), token_id@, 0),
+                ),
+        ensures
+            final(self).inv() && final(self).only_read(*old(self)),
+            // Only a step that took this token from `before` has learned one.
+            forall|x: StepId| #[trigger]
+                final(self).steps().learned().contains(x) ==> if took_from(
+                    old(self).steps(),
+                    x,
+                    *before,
+                ) {
+                    line(final(self).steps().known_requests().steps, x).token == Some(
+                        input_token_at(old(self).steps().schema(), token_id@, 0),
+                    )
+                } else {
+                    old(self).steps().learned().contains(x) && line(
+                        final(self).steps().known_requests().steps,
+                        x,
+                    ).token == line(old(self).steps().known_requests().steps, x).token
+                },
+            match r {
+                Ok(_) => {
+                    &&& old(self).steps().fact(*before) matches Some(b) && b.step is Some
+                    &&& old(self).steps().fact(*before)->0.token_ids matches Some(w)
+                        && final(self).steps().fact(*t) == Some(
+                        StepFact {
+                            token_ids: Some(w + token_id@),
+                            fed: Some(token_id@),
+                            ..old(self).steps().fact(*t)->0
+                        },
+                    )
+                    &&& forall|u: StepHandle|
+                        u.place() != t.place() ==> #[trigger] final(self).steps().fact(u) == old(
+                            self,
+                        ).steps().fact(u)
+                },
+                Err(_) => forall|u: StepHandle| #[trigger]
+                    final(self).steps().fact(u) == old(self).steps().fact(u),
+            },
+    {
+        proof {
+            self.steps.lemma_schema();
+            lemma_input_edge(self.steps.schema());
+        }
+        if token_id.len() != self.steps.step_input_bytes() {
+            return Err(CallRefusal::OutOfRange);
+        }
+        let Some(from) = self.steps.step_number(before) else {
+            return Err(CallRefusal::NotLive);
+        };
+        let Some(parents) = self.steps.step_parents(t) else {
+            return Err(CallRefusal::NotLive);
+        };
+        let schema = self.steps.step_schema();
+        let at = match &schema.rule.feed {
+            Some(feed) => feed.at,
+            None => return Err(CallRefusal::BadBinding),
+        };
+        let parents = parents.as_slice();
+        if at >= parents.len() || parents[at] != Some(from) || !schema.plain_input_token(token_id) {
+            return Err(CallRefusal::BadBinding);
+        }
+        let ghost was = *self;
+        let ghost p = StepId(from as nat);
+        let ghost token = input_token_at(self.steps.schema(), token_id@, 0);
+        let ghost read = IMap::<StepId, TensorDataV>::empty().insert(p, token);
+        proof {
+            let g = self.steps.schema();
+            assert(self.steps.token_ids_like_input(read)) by {
+                lemma_plain_token(g, token_id@);
+                reveal(Lineage::token_ids_like_input);
+            }
+            assert(self.steps.fact(*t) matches Some(f) && f.step matches Some(x) && took_from(
+                self.steps,
+                x,
+                *before,
+            )) by {
+                let (d, x) = (self.steps.step_graph(), self.steps.fact(*t)->0.step->0);
+                lemma_parent_known(d, g, x, parents@, g.input as int);
+                lemma_parent_known(d, g, x, parents@, at as int);
+                reveal(schema_links);
+            }
+        }
+        self.steps.outputs_read(Ghost(read));
+        let ghost mid = self.steps;
+        proof {
+            was.steps.lemma_outputs_learned(read);
+            mid.lemma_same_except_learned(was.steps);
+            was.steps.lemma_went_on_read(read);
+            self.seen.lemma_run_on(was.steps, mid, self.pages);
+            lemma_told(was.steps, *t, *before, p, token);
+        }
+        let r = self.steps.learn(t, before, token_id);
+        proof {
+            self.seen.lemma_run_on(mid, self.steps, self.pages);
+            if r is Ok {
+                let (x, w) = (mid.fact(*t)->0.step->0, mid.fact(*before)->0.token_ids->0);
+                let tokens = input_tokens_of(mid.schema(), w + token_id@);
+                assert(self.steps.known_requests() == with_took(mid.known_requests(), x, tokens));
+            }
+            lemma_learned_one_more(was.steps, mid, self.steps, *t);
+        }
+        r
     }
 
     /// The tokens delivered to the client before the later run whose root is `root`, as rows.

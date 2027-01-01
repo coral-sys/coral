@@ -46,6 +46,7 @@ impl DeepSeek4Model {
                 });
             };
         let bytes = |parts: KeptParts| kept_bytes(self.config.format, parts.map(len));
+        let chips = self.config.chips.is_some();
         let apart = self.config.reads == WindowReads::LastSteps;
         // The stores that give old pages back, by how far back a step reads. `far` is read as far
         // back as the window, or as one entry of many tokens. `near` is read as far back as an
@@ -68,7 +69,21 @@ impl DeepSeek4Model {
             } else {
                 1
             };
+            // On chips that share a program the codes lie in one array and the turned numbers in
+            // another. The reader has the region of the codes.
+            let mut two_arrays = |store, parts: &KeptParts, reader, block: u64| {
+                let [codes, scales, turned] = parts.map(len);
+                let coded = coded_row_bytes(codes, scales);
+                together(store, &parts[2..], None, (2 * turned).div_ceil(block));
+                together(store, &parts[..2], reader, coded.div_ceil(block));
+            };
             match &a.entry {
+                _ if chips => {
+                    two_arrays(far, &a.kept, Some(a.attention), 1);
+                    if let Some(e) = &a.entry {
+                        two_arrays(WHOLE, &e.entry, None, block);
+                    }
+                }
                 Some(e) if apart => {
                     together(far, &a.kept, Some(a.attention), bytes(a.kept));
                     // There is one entry for each block of tokens, so the cells of a block share
@@ -95,11 +110,30 @@ impl DeepSeek4Model {
             }
             // The raw rows are 32-bit floats whatever the model's format is.
             let raw_bytes = |raw: &[NodeIxWire; 2]| 4 * raw.iter().map(|n| len(*n)).sum::<u64>();
-            if let Some(e) = &a.entry {
-                together(raw_store, &e.raw, Some(e.made), raw_bytes(&e.raw));
+            // Of chips that share a program each has its share of a raw row, and keeps whole lines
+            // of numbers: what fills its last one is no value.
+            let lines = |bytes: u64| match self.config.chips {
+                Some(chips) => bytes.next_multiple_of(4 * LINE * chips as u64),
+                None => bytes,
+            };
+            match (&a.entry, &a.index) {
+                // One array for the raw rows of both compressors of a layer.
+                (Some(e), Some(i)) if chips => {
+                    let rows = [&e.raw[..], &i.raw[..], &[i.made]].concat();
+                    let bytes = lines(raw_bytes(&e.raw) + raw_bytes(&i.raw));
+                    together(raw_store, &rows, Some(e.made), bytes);
+                }
+                (e, i) => {
+                    if let Some(e) = e {
+                        let bytes = lines(raw_bytes(&e.raw));
+                        together(raw_store, &e.raw, Some(e.made), bytes);
+                    }
+                    if let Some(i) = i {
+                        together(near, &i.raw, Some(i.made), raw_bytes(&i.raw));
+                    }
+                }
             }
             if let Some(i) = &a.index {
-                together(near, &i.raw, Some(i.made), raw_bytes(&i.raw));
                 // One entry per block: a byte for each code, and its scales as 32-bit floats. If
                 // the model has only 32-bit floats, a page also has room in front of the entries
                 // for one row per token, since the CPU's kernels lay out the parts of any kept row
@@ -109,8 +143,19 @@ impl DeepSeek4Model {
                     0 => (codes + 4 * scales).div_ceil(INDEX_BLOCK),
                     _ => 2 * 4 * (codes + scales),
                 };
-                // The choices in all parts of the entries read them.
-                together(WHOLE, &[&i.entry[..], &i.parts[..]].concat(), None, bytes);
+                // The choices in all parts of the entries read them, and the counts of the parts'
+                // entries read the scales alone.
+                let kept: Vec<_> = i.entry.into_iter().chain(i.parts()).collect();
+                if chips {
+                    // The codes of all entries of a page in one array, their scales in another.
+                    let scales_bytes = (4 * scales).div_ceil(INDEX_BLOCK);
+                    let of_scales: Vec<_> = i.entry.into_iter().skip(1).chain(i.counts()).collect();
+                    together(WHOLE, &of_scales, None, scales_bytes);
+                    let of_codes = [&kept[..1], &kept[2..]].concat();
+                    together(WHOLE, &of_codes, None, codes.div_ceil(INDEX_BLOCK));
+                } else {
+                    together(WHOLE, &kept, None, bytes);
+                }
             }
         }
         // An execution record gives one number of released pages for all stores that give pages
@@ -153,6 +198,12 @@ impl DeepSeek4Model {
     }
 }
 
+/// The bytes of a row of codes on chips that share a program: a byte for each code and scale and
+/// one for the row's mark, filled up so that a page of rows lies in one piece.
+pub fn coded_row_bytes(codes: u64, scales: u64) -> u64 {
+    (codes + scales + 1).next_power_of_two()
+}
+
 /// The bytes of a kept row whose parts have these numbers of elements. In 16-bit format: a byte for
 /// each code and scale, one byte that vLLM's kernels write after the scales, and 16-bit floats.
 /// Otherwise 32-bit floats alone.
@@ -184,6 +235,9 @@ const INDEXED_STORE: u64 = 2;
 
 /// The number of tokens in a block that the index has an entry for.
 const INDEX_BLOCK: u64 = 4;
+
+/// The numbers of 32 bits that lie side by side in the memory of a chip, by which it stores a row.
+const LINE: u64 = 128;
 
 /// A row for each of `positions`: the cosines of the position times each of the frequencies, 32-bit
 /// floats as the authors take them, then the sines.

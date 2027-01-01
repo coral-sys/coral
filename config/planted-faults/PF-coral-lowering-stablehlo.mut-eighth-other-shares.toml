@@ -1,0 +1,8 @@
+# Control: they add up V4's experts with each tile's size in place of a share. Verus refuses lemma_it_adds.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-eighth-other-shares"]
+site = "std/lowerings/stablehlo/src/proofs/known_kernels.rs::lemma_it_adds"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-eighth-other-shares".edit]]
+file = "std/lowerings/stablehlo/src/proofs/known_kernels.rs"
+fn = "known_kernels"
+replace = 'known_sum(xs)(chip, i)'
+with = 'known_sum(xs.update(5, xs[4]))(chip, i)'

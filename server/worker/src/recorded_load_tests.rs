@@ -10,8 +10,10 @@ use crate::batch_scheduler_tests::{knobs, Run, FIRST_COPIES};
 use crate::fake::{AnswerSlot, Asked, Fake, SentRequest, PAGE};
 use crate::{BatchScheduler, Clients};
 use crate::policies_for_tests::Order;
+use coral_server_scheduling_policy::active_requests::groups_needed;
 use coral_server_scheduling_policy::Knobs;
-use coral_runtime_requests::PlanLimits;
+use coral_runtime_requests::{PlanLimits, RowListsWire};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
@@ -22,6 +24,14 @@ const PLAYS: [(&str, &str); 1] = [(
     "h100-deepseek4",
     include_str!("../../../tests/fixtures/recorded-loads/h100-deepseek4.tsv"),
 )];
+
+/// The groups of a step of 1,024 rows of DeepSeek-V4 on a TPU.
+const V4_ON_TPU: RowListsWire = RowListsWire {
+    groups: 6,
+    rows: 256,
+    small: 1,
+    small_requests: 32,
+};
 
 /// One question: how many tokens of its prompt the cache has, the length of its prompt, the batches
 /// that its answer takes, and the microseconds until its chat asks again.
@@ -59,6 +69,13 @@ struct Recorded {
     /// Predictions: the number of users at once, whether answers get batches of their own beside
     /// prompts, and the times.
     foretold: Vec<(usize, bool, Seconds)>,
+    /// Of a target whose programs take their time whatever is in them: the microseconds of a batch
+    /// by the rows that it holds at the most. Then no other time counts.
+    by_rows_us: Vec<(u32, u64)>,
+    /// The groups in which each size reads its rows.
+    row_lists: Vec<Option<RowListsWire>>,
+    /// How many batches needed so many groups, counted by [`V4_ON_TPU`].
+    groups: RefCell<BTreeMap<u32, usize>>,
     /// The chats, by the number of users at once.
     chats: BTreeMap<usize, Vec<Vec<Question>>>,
 }
@@ -148,6 +165,16 @@ impl Recorded {
 
     /// The microseconds of a batch. `found` is how many tokens of a request's prompt the cache had.
     fn took(&self, batch: &[SentRequest], found: impl Fn(u64) -> u32) -> u64 {
+        let needs = batch
+            .iter()
+            .map(|r| groups_needed(&V4_ON_TPU, r.tokens))
+            .sum();
+        *self.groups.borrow_mut().entry(needs).or_default() += 1;
+        if !self.by_rows_us.is_empty() {
+            let rows = batch.iter().map(|r| r.tokens).sum::<u32>();
+            let of = self.by_rows_us.iter().find(|(most, _)| rows <= *most);
+            return of.expect("a batch is within a size").1;
+        }
         let decoding = batch.iter().filter(|r| !r.prefill).count() as f64;
         let [answers, each] = self.decode_us;
         let decode = if decoding > 0.0 {
@@ -206,6 +233,7 @@ impl Recorded {
             clients: Clients::default(),
             served: vec![],
         };
+        run.s.lock().row_lists.clone_from(&self.row_lists);
         let mut chats = self.chats[&users].clone();
         let all: usize = chats.iter().map(Vec::len).sum();
         // Who asks when: the time, the chat, and which of its questions. A chat that has ended
@@ -350,5 +378,52 @@ fn a_very_long_answer_holds_up_nobody() {
             let held_up = beside.load > 1.5 * without.load || beside.whole > 1.5 * without.whole;
             assert!(!held_up, "{name}, {users} users: {beside:?}");
         }
+    }
+}
+
+/// **DeepSeek-V4's questions on a TPU, whose step of 1,024 rows has room for six groups of rows**:
+/// two sizes, no draft tokens, and a step takes its time whatever is in it (33.9 and 106.5 ms, as
+/// a run on eight chips had them). This load never asks for a seventh group, so
+/// with the rule it goes just as without. Control: held to four groups some batches of it are cut,
+/// none needs more, and each question still has its answer.
+#[test]
+fn six_groups_a_step_hold_up_nobody() {
+    let (_, text) = PLAYS[0];
+    let mut all = Recorded::read(&text.replace("tokens_a_step\t4.7", "tokens_a_step\t1"));
+    let size = |steps| {
+        Some(PlanLimits {
+            max_requests: 32,
+            max_steps: steps,
+            takes_silent_steps: true,
+            max_proposed_tokens: 0,
+            takes_prompts: true,
+            takes_answers: true,
+        })
+    };
+    all.sizes = vec![size(32), size(1_024)];
+    all.by_rows_us = vec![(32, 33_900), (1_024, 106_500)];
+    for users in all.chats.keys().copied().collect::<Vec<_>>() {
+        let mut play = |groups: Option<u32>| {
+            let of = |groups| RowListsWire {
+                groups,
+                ..V4_ON_TPU
+            };
+            all.row_lists = vec![None, groups.map(of)];
+            all.groups.borrow_mut().clear();
+            let took = all.play(users, false, false);
+            let needed = all.groups.borrow().clone();
+            println!(
+                "GROUPS {users} users, room for {groups:?}: {took:?}, batches by groups {needed:?}"
+            );
+            (took, needed)
+        };
+        let over = |needed: &BTreeMap<u32, usize>, groups: u32| {
+            needed.range(groups + 1..).map(|(_, n)| n).sum::<usize>()
+        };
+        let ((free, as_is), (six, held)) = (play(None), play(Some(6)));
+        assert_eq!((over(&as_is, 6), &held), (0, &as_is));
+        assert!(six.load == free.load && six.first == free.first && six.longest == free.longest);
+        let (_, four) = play(Some(4));
+        assert!(over(&as_is, 4) > 0 && over(&four, 4) == 0, "control");
     }
 }

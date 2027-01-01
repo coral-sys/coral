@@ -1,0 +1,12 @@
+# Control: the writes of a part are put behind the others without the buffers of their first cells, so a later part looks at the numbers of other writes. put_behind must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-first-cells-left-out"]
+site = "plan/devices/src/declared/joining_next.rs::put_behind"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-first-cells-left-out".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "put_behind"
+replace = '''
+    add_firsts(&mut r.writes_at, &e.writes);
+'''
+with = '''
+
+'''

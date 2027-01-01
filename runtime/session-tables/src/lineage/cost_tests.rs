@@ -131,3 +131,105 @@ fn what_a_step_of_the_run_costs() {
         );
     }
 }
+
+/// The schema with an edge over which a step takes its token on the device.
+fn fed_schema() -> StepSchema {
+    let mut s = schema();
+    s.rule.feed = Some(DeviceFeed {
+        at: 1,
+        filler: vec![0; 4],
+    });
+    s.edges.push(StepEdge {
+        id: 2,
+        chains: false,
+        kept: false,
+    });
+    s
+}
+
+/// **What it costs that each request's step learns the token that it took on the device**, once a
+/// step of all of them: 2,000 steps of `users` requests, each behind a prompt of `prompt` tokens.
+/// Only the calls of [`Lineage::learn`] are timed.
+fn learns(users: usize, prompt: usize) -> Vec<u64> {
+    let mut s = Lineage::open(fed_schema(), 1);
+    let input: Vec<u8> = (0..prompt as u32)
+        .flat_map(|w| (w % 1000).to_le_bytes())
+        .collect();
+    let roots: Vec<StepHandle> = (0..users)
+        .map(|q| {
+            s.register(
+                ReqId(q as u64),
+                input.clone(),
+                Ghost::assume_new(),
+                Ghost::assume_new(),
+                Ghost::assume_new(),
+            )
+            .ok()
+            .unwrap()
+        })
+        .collect();
+    let mut at: Vec<StepHandle> = roots
+        .iter()
+        .map(|r| {
+            let l = StepsToLink {
+                parents: &[(0, &[r]), (2, &[r])],
+                take: LinkInputs::Input {
+                    root: r,
+                    lo: 0,
+                    hi: prompt as u32,
+                },
+                marks: &[],
+            };
+            s.link(&l).pop().unwrap()
+        })
+        .collect();
+    let far = vec![1u8; 4 << 20];
+    let (mut k, mut took) = (0u64, Vec::new());
+    for step in 0..2_000u32 {
+        let next: Vec<StepHandle> = at
+            .iter()
+            .map(|t| {
+                let n = s.step_number(t).unwrap();
+                let l = StepsToLink {
+                    parents: &[(0, &[t]), (2, &[t])],
+                    take: LinkInputs::Fed {
+                        token_count: 1,
+                        token_id: FedToken::FromStep(n),
+                    },
+                    marks: &[],
+                };
+                s.link(&l).pop().unwrap()
+            })
+            .collect();
+        s.outputs_read(Ghost::assume_new());
+        k += far.iter().step_by(64).map(|x| u64::from(*x)).sum::<u64>();
+        let token_id = (step % 1000).to_le_bytes();
+        let t0 = Instant::now();
+        for (t, before) in next.iter().zip(&at) {
+            assert!(s.learn(t, before, &token_id).is_ok());
+        }
+        let ns = t0.elapsed().as_nanos() as u64;
+        if step >= 500 {
+            took.push(ns);
+        }
+        for old in std::mem::replace(&mut at, next) {
+            assert!(s.forget_live_step(old).is_ok());
+        }
+    }
+    black_box(k);
+    took
+}
+
+#[test]
+#[ignore = "a timing, run by name"]
+fn what_learning_a_token_costs() {
+    for (users, prompt) in [(32usize, 128usize), (256, 128), (256, 4096)] {
+        let mut t = learns(users, prompt);
+        t.sort_unstable();
+        println!(
+            "LEARN {users} users, prompt {prompt} | ns for all of a step: median {}, p99 {}",
+            t[t.len() / 2],
+            t[t.len() * 99 / 100]
+        );
+    }
+}

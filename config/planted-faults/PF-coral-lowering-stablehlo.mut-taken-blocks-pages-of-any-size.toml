@@ -1,0 +1,8 @@
+# Control: a page of any size has one word of truths. Verus refuses that a bit stands for each entry.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-pages-of-any-size"]
+site = "std/lowerings/stablehlo/src/emit/blocks/window.rs::read_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-taken-blocks-pages-of-any-size".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/window.rs"
+fn = "read_of"
+replace = 'if page == 32 && is_typed('
+with = 'if is_typed('

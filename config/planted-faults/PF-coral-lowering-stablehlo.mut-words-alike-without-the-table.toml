@@ -1,0 +1,8 @@
+# Control: a look-up in a table of words is taken for alike on all chips, and no chip is asked for its copy of the table. Verus refuses check_words_alike.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-alike-without-the-table"]
+site = "std/lowerings/stablehlo/src/checked/in_words.rs::check_words_alike"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-alike-without-the-table".edit]]
+file = "std/lowerings/stablehlo/src/checked/in_words.rs"
+fn = "check_words_alike"
+replace = 'ask_copies(x, b, p, PortRead::InWords { x: table }, asks)'
+with = 'Ok::<(), No>(())'

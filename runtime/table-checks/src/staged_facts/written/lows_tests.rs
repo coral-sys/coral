@@ -1,7 +1,7 @@
 //! Checks of the positions that the session tells for a record's batch tokens against the batch's
 //! own (`token_aux_inputs_match_batch_x`). Honest records are accepted, also those that begin after
 //! a kept prefix or an image, and each planted fault is refused.
-use super::super::record_aux_inputs::{TokenAuxiliaryInput, GroupTables};
+use super::super::record_aux_inputs::{token_aux_inputs_supported, GroupTables, TokenAuxiliaryInput};
 use super::lows::token_aux_inputs_match_batch_x;
 use crate::batch::{Batch, BatchEntry, OutputSteps};
 use coral_plan_units::paged_read::TableAt;
@@ -54,6 +54,25 @@ fn aux_input(req: u32, pos: u32, first: u32, last: u32) -> TokenAuxiliaryInput {
 /// `n` text tokens from position `from` on.
 fn text(req: u32, from: u32, n: u32) -> Vec<TokenAuxiliaryInput> {
     (from..from + n).map(|p| aux_input(req, p, p, p)).collect()
+}
+
+/// **A plan without the tables of groups takes only rows that are each alone in their group**: two
+/// rows of one group, a picture's place without the others, and rows that are alone.
+#[test]
+fn rows_of_one_group_are_refused_by_a_plan_for_rows_alone() {
+    let alone = text(0, 5, 4);
+    let pair = [
+        vec![aux_input(0, 9, 9, 10), aux_input(0, 10, 9, 10)],
+        alone.clone(),
+    ]
+    .concat();
+    let one_place = [alone.clone(), vec![aux_input(1, 3, 0, 3)]].concat();
+    let taken =
+        |rows: &[TokenAuxiliaryInput], groups| token_aux_inputs_supported(rows, None, groups);
+    assert!(taken(&alone, false));
+    assert!(!taken(&pair, false) && !taken(&one_place, false));
+    // With the tables a plan is told of the groups, and takes them.
+    assert!(taken(&pair, true) && taken(&one_place, true));
 }
 
 #[test]

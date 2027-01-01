@@ -100,6 +100,7 @@ pub const MODEL: DeepSeek4 = DeepSeek4 {
     longest: Some(LONGEST),
     max_request_tokens: Some(MAX_REQUEST_TOKENS),
     reads: WindowReads::LastSteps,
+    chips: None,
     floats: false,
 };
 
@@ -146,7 +147,8 @@ pub const H100_DEEPSEEK4: Application = Application {
     stand_ins: STAND_INS,
     config: BootConfig {
         world: WorldConfig {
-            gpus: GPUS,
+            devices: GPUS,
+            ranks: GPUS,
             // The start multiplies this by the GPUs, since each of several holds its part of a page
             // elsewhere. Here every GPU holds each page whole.
             max_pages: Some(PAGES / GPUS as u64),

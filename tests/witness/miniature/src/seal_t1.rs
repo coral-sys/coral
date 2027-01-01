@@ -59,6 +59,7 @@ pub proof fn lemma_b1_seal_data(eps: real)
     lemma_b1_reaching_defs_int_ok();
     lemma_b1_reaching_values_ok();
     lemma_b1_conflicts_ok();
+    lemma_b1_operands_within();
     lemma_b1_joints_plain();
     lemma_b1_comms_whole();
 }

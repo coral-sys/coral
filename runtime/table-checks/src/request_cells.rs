@@ -87,6 +87,7 @@ mod tied;
 pub mod waited;
 pub mod way_rows;
 pub mod ways_given;
+mod overlap_refused;
 #[cfg(verus_keep_ghost)]
 pub use last_rows::{last_run_batched_requests, same_requests};
 use last_rows::LastInvocationSteps;
@@ -697,7 +698,7 @@ impl RequestSlotPages {
     {
         let none: [u32; 0] = [];
         RequestSlotPages::with_reserved_pages(
-            (pages, &none),
+            (pages, &none, &none),
             request_slots,
             most,
             units,
@@ -707,10 +708,11 @@ impl RequestSlotPages {
     }
 
     /// Empty pools of the sizes `pages.0`. In each store the first pages, as many as `pages.1`
-    /// says, are nobody's (`reserved_pages_of`). The pages have `cells` cells and are read `backs`
-    /// positions back. There are `request_slots` request slots of at most `most` pages.
+    /// says, are nobody's (`reserved_pages_of`), and its memory is in as many equal parts as
+    /// `pages.2` says (`PagePool::with_reserved_pages`). The pages have `cells` cells and are read
+    /// `backs` positions back. There are `request_slots` request slots of at most `most` pages.
     pub fn with_reserved_pages(
-        pages: (&[u32], &[u32]),
+        pages: (&[u32], &[u32], &[u32]),
         request_slots: usize,
         most: usize,
         units: Option<(usize, usize, usize)>,
@@ -787,7 +789,14 @@ impl RequestSlotPages {
             );
         }
         let ghost sizes = cells@.map_values(|c: usize| c as nat);
-        let stores = Stores::with_reserved_pages(pages.0, pages.1, request_slots, most, units);
+        let stores = Stores::with_reserved_pages(
+            pages.0,
+            pages.1,
+            pages.2,
+            request_slots,
+            most,
+            units,
+        );
         assert forall|e: int, q: int|
             0 <= e < stores.count() && 0 <= q
                 < stores.request_slot_holders().len() implies #[trigger] stores.store(e).first(q)

@@ -1,0 +1,25 @@
+# engines/deepseek4/tpu-session (coral-deepseek4-tpu-session): the root of a mesh of TPU v6e chips serving DeepSeek-V4. A layer of its own beside the other roots: it may link the library of that model
+# (std/rewrites/deepseek4), and the roots of other models may not. The target engines/deepseek4/tpu stands on it, and is not served.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "engines/deepseek4/tpu-session"
+dir = "engines/deepseek4/tpu-session"
+report_unused = false
+may_depend_on = [
+  "plan/dataflow",
+  "plan/ir",
+  "plan/schema",
+  "runtime/root-session",
+  "runtime/serving",
+  "std/decode",
+  "std/devices/tpu",
+  "std/devices/tpu-vendor",
+  "std/formats",
+  "std/kernels",
+  "std/policies",
+  "std/rewrites",
+  "std/rewrites/deepseek4",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

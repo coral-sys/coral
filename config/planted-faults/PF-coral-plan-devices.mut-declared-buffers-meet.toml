@@ -5,7 +5,7 @@ site = "plan/devices/src/declared.rs::check_instance"
 file = "plan/devices/src/declared.rs"
 fn = "check_instance"
 replace = '''
-    if !check_roles_apart(x, &d.plans[p].frame, o) {
+    if !check_roles_apart(x, f, o) {
 '''
 with = '''
     if false {

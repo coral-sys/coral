@@ -1,0 +1,8 @@
+# Control: An output of some of the numbers that a row brings is held against the first ones, wherever its own begin. Verus refuses find_piece.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-of-another-run"]
+site = "std/lowerings/stablehlo/src/checked/outputs/row_runs.rs::find_piece"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-rows-of-another-run".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/row_runs.rs"
+fn = "find_piece"
+replace = 'first: first - what.first'
+with = 'first: 0'

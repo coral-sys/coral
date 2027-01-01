@@ -1,0 +1,8 @@
+# Control: A row reads one entry more than it has closed blocks, which the next closing row may not have written yet. Verus refuses entries_by_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-entries-one-too-many"]
+site = "std/lowerings/stablehlo/src/emit/reads.rs::entries_by_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-entries-one-too-many".edit]]
+file = "std/lowerings/stablehlo/src/emit/reads.rs"
+fn = "entries_by_rows"
+replace = 'b.compare(Order::Lt, entry, closed)'
+with = 'b.compare(Order::Le, entry, closed)'

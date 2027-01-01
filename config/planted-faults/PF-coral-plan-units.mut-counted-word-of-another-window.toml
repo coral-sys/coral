@@ -1,0 +1,12 @@
+# Control: the host's word is held against the first positions of another window than the port's guard takes away (expected refusal: find_host_count).
+[planted_features.expect."PF-coral-plan-units.mut-counted-word-of-another-window"]
+site = "plan/units/src/counted_rows.rs::find_host_count"
+[[planted_features.expect."PF-coral-plan-units.mut-counted-word-of-another-window".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "find_host_count"
+replace = '''
+        if !word_at(&ws[3], -1, low, 0, 0) || block != 1 {
+'''
+with = '''
+        if block != 1 {
+'''

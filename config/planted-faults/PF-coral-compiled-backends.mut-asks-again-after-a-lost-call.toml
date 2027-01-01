@@ -1,0 +1,19 @@
+# Control: The driver gives an error of which nobody can say whether the program ran, and the backend asks it to run the program once more. It is the only fault that shows the loss of what `DeviceStory::ask` asks (every call is written down).
+[planted_features.expect."PF-coral-compiled-backends.mut-asks-again-after-a-lost-call"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::launch"
+[[planted_features.expect."PF-coral-compiled-backends.mut-asks-again-after-a-lost-call".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = '''
+            Err(_) => None,
+'''
+with = '''
+            Err(_) => {
+                let mut arguments = Vec::new();
+                arguments.push(ProgramArgument::Borrowed(&self.now));
+                let mut inputs = Vec::new();
+                inputs.push(ChipArguments { arguments });
+                let _ = self.story.ask().driver.execute(&self.program, inputs);
+                None
+            },
+'''

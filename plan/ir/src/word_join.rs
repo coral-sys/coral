@@ -1,8 +1,8 @@
 //! **Where a rule's steps take a word, from the checks of the graph and of the plans**
 //! (`TokenSources`, for a run that is read once its words are known). The graph half
 //! (`join_placed`) follows from `links_ok` of the derived graph. The plans' half (`join_apart`) is
-//! a check of its own over the units (`check_join_apart`): a unit that joins the words computes
-//! nothing else.
+//! a check of its own over the units (`check_join_apart`): what a unit computes beside the join
+//! sees the token through the join's value alone.
 use coral_graph_ir::data::*;
 use crate::data::*;
 use crate::plugin::links::*;
@@ -28,6 +28,8 @@ use coral_spec::model::graph::*;
 use coral_spec::optimization::rewrite::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::links::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::*;
 use vstd::prelude::*;
 
 verus! {
@@ -149,37 +151,98 @@ fn join_copies(cert: &[RewriteData], f: FeedLink) -> (r: Option<u64>)
     }
 }
 
-/// **A unit bound by `b` that joins the words does that alone**: it has one body node, reads the
-/// leaf and the output alone, and stores that node alone. A unit that does not join them and reads
-/// the leaf only copies: it has no body.
+/// Port `p` of `b` names the leaf or the fed output: the token as the host or the step before gave
+/// it. A port that `b` does not name counts as one, so nothing may read it.
+spec fn word_port(b: BindingData, leaf: u64, f: FeedLink, p: u64) -> bool {
+    p < b.inputs@.len() ==> is_base(b.inputs@[p as int].node, leaf) || is_base(
+        b.inputs@[p as int].node,
+        f.from.0,
+    )
+}
+
+/// Operand `o` takes a value from a port that is a `word_port`. A carried or an extended value
+/// begins at its port.
+spec fn takes_word(b: BindingData, leaf: u64, f: FeedLink, o: OperandData) -> bool {
+    match o {
+        OperandData::Input(p) => word_port(b, leaf, f, p),
+        OperandData::Body(_) => false,
+        OperandData::Carry { init, .. } => word_port(b, leaf, f, init),
+        OperandData::Extended { init, .. } => word_port(b, leaf, f, init),
+    }
+}
+
+/// **Body node `i` of a unit that joins the words**: a joining node takes all it reads from the
+/// unit's ports, so from the memory as the unit found it, and any other node reads neither the leaf
+/// nor the fed output.
+spec fn node_apart(
+    k: ContractData,
+    b: BindingData,
+    leaf: u64,
+    f: FeedLink,
+    copies: nat,
+    i: int,
+) -> bool {
+    forall|x: int|
+        #![trigger k.body@[i].args@[x]]
+        0 <= x < k.body@[i].args@.len() ==> if joins_at(b, f, copies, i) {
+            k.body@[i].args@[x] is Input
+        } else {
+            !takes_word(b, leaf, f, k.body@[i].args@[x])
+        }
+}
+
+/// **A unit of contract `k`, bound by `b`, that joins the words has `node_apart` of each body
+/// node**, whatever else it computes: what it computes sees the token through the join's value
+/// alone. A unit that computes something and does not join the words names the leaf at no port.
 #[verifier::opaque]
-spec fn unit_apart(b: BindingData, leaf: u64, f: FeedLink, copies: nat) -> bool {
-    if exists|i: int| joins_at(b, f, copies, i) {
-        &&& b.body_nodes@.len() == 1
-        &&& forall|p: int|
-            0 <= p < b.inputs@.len() ==> is_base((#[trigger] b.inputs@[p]).node, leaf) || is_base(
-                b.inputs@[p].node,
-                f.from.0,
-            )
-        &&& forall|o: int|
-            0 <= o < b.outputs@.len() ==> (#[trigger] b.outputs@[o]).node.den()
-                == b.body_nodes@[0].den()
+spec fn unit_data_apart(
+    k: ContractData,
+    b: BindingData,
+    leaf: u64,
+    f: FeedLink,
+    copies: nat,
+) -> bool {
+    &&& k.body@.len() == b.body_nodes@.len()
+    &&& if exists|i: int| joins_at(b, f, copies, i) {
+        forall|i: int| 0 <= i < k.body@.len() ==> #[trigger] node_apart(k, b, leaf, f, copies, i)
     } else {
-        b.body_nodes@.len() == 0 || forall|p: int|
+        k.body@.len() == 0 || forall|p: int|
             0 <= p < b.inputs@.len() ==> !is_base((#[trigger] b.inputs@[p]).node, leaf)
     }
 }
 
-/// **Every unit of every plan is `unit_apart`**, for a rule with a feed edge.
+/// Unit `x` names a contract of `d` and is `unit_data_apart`.
+spec fn unit_of_apart(d: DeploymentData, x: UnitData, leaf: u64, f: FeedLink, copies: nat) -> bool {
+    x.contract.0 < d.contracts@.len() && unit_data_apart(
+        d.contracts@[x.contract.0 as int],
+        x.binding,
+        leaf,
+        f,
+        copies,
+    )
+}
+
+/// **Every unit of every plan is `unit_data_apart`**, for a rule with a feed edge.
 #[verifier::opaque]
 pub closed spec fn units_apart(d: DeploymentData, l: Links) -> bool {
     l.feed matches Some(f) ==> forall|q: int, u: int|
-        0 <= q < d.plans@.len() && 0 <= u < d.plans@[q].units@.len() ==> unit_apart(
-            (#[trigger] d.plans@[q].units@[u]).binding,
+        0 <= q < d.plans@.len() && 0 <= u < d.plans@[q].units@.len() ==> unit_of_apart(
+            d,
+            #[trigger] d.plans@[q].units@[u],
             l.input_node.0,
             f,
             rewrite_sub_count(cert_den(d.cert@), reference_node_id(f.join.0)),
         )
+}
+
+/// `joins_at`, decided.
+fn check_joins_at(b: &BindingData, f: FeedLink, copies: u64, i: usize) -> (r: bool)
+    requires
+        i < b.body_nodes@.len(),
+    ensures
+        r == joins_at(*b, f, copies as nat, i as int),
+{
+    b.body_nodes[i].base.0 == f.join.0 && b.body_nodes[i].sub <= copies
 }
 
 /// Whether some body node joins the words.
@@ -194,8 +257,7 @@ fn check_has_join(b: &BindingData, f: FeedLink, copies: u64) -> (r: bool)
             forall|k: int| 0 <= k < i ==> !joins_at(*b, f, copies as nat, k),
         decreases b.body_nodes.len() - i,
     {
-        if b.body_nodes[i].base.0 == f.join.0 && b.body_nodes[i].sub <= copies {
-            assert(joins_at(*b, f, copies as nat, i as int));
+        if check_joins_at(b, f, copies, i) {
             return true;
         }
         i += 1;
@@ -203,60 +265,136 @@ fn check_has_join(b: &BindingData, f: FeedLink, copies: u64) -> (r: bool)
     false
 }
 
-/// `unit_apart`, decided.
-fn check_unit(b: &BindingData, leaf: u64, f: FeedLink, copies: u64) -> (r: bool)
+/// `word_port`, decided.
+fn check_word_port(b: &BindingData, leaf: u64, f: FeedLink, p: u64) -> (r: bool)
     ensures
-        r ==> unit_apart(*b, leaf, f, copies as nat),
+        r == word_port(*b, leaf, f, p),
+{
+    if p >= b.inputs.len() as u64 {
+        return true;
+    }
+    let n = &b.inputs[p as usize].node;
+    n.sub == 0 && (n.base.0 == leaf || n.base.0 == f.from.0)
+}
+
+/// `node_apart`, decided: one look at each operand.
+fn check_node(
+    k: &ContractData,
+    b: &BindingData,
+    leaf: u64,
+    f: FeedLink,
+    copies: u64,
+    i: usize,
+) -> (r: Result<(), JoinFault>)
+    requires
+        i < k.body@.len() == b.body_nodes@.len(),
+    ensures
+        r is Ok ==> node_apart(*k, *b, leaf, f, copies as nat, i as int),
+{
+    let joins = check_joins_at(b, f, copies, i);
+    let args = &k.body[i].args;
+    let mut x: usize = 0;
+    while x < args.len()
+        invariant
+            x <= args@.len(),
+            i < k.body@.len(),
+            args@ == k.body@[i as int].args@,
+            joins == joins_at(*b, f, copies as nat, i as int),
+            forall|y: int|
+                0 <= y < x ==> if joins {
+                    (#[trigger] args@[y]) is Input
+                } else {
+                    !takes_word(*b, leaf, f, args@[y])
+                },
+        decreases args.len() - x,
+    {
+        if joins {
+            if !matches!(args[x], OperandData::Input(_)) {
+                return Err(JoinFault::JoinsNoPort { node: i });
+            }
+        } else {
+            let word = match &args[x] {
+                OperandData::Input(p) => check_word_port(b, leaf, f, *p),
+                OperandData::Body(_) => false,
+                OperandData::Carry { init, .. } => check_word_port(b, leaf, f, *init),
+                OperandData::Extended { init, .. } => check_word_port(b, leaf, f, *init),
+            };
+            if word {
+                return Err(JoinFault::ReadsBesideJoin { node: i });
+            }
+        }
+        x += 1;
+    }
+    Ok(())
+}
+
+/// `unit_data_apart`, decided: one pass over the body, or over the ports of a unit without a join.
+fn check_unit(k: &ContractData, b: &BindingData, leaf: u64, f: FeedLink, copies: u64) -> (r: Result<
+    (),
+    JoinFault,
+>)
+    ensures
+        r is Ok ==> unit_data_apart(*k, *b, leaf, f, copies as nat),
 {
     proof {
-        reveal(unit_apart);
+        reveal(unit_data_apart);
     }
-    let joins = check_has_join(b, f, copies);
-    if joins && b.body_nodes.len() != 1 {
-        return false;
+    if k.body.len() != b.body_nodes.len() {
+        return Err(JoinFault::BodyUnnamed);
     }
-    if !joins && b.body_nodes.is_empty() {
-        return true;
+    if check_has_join(b, f, copies) {
+        let mut i: usize = 0;
+        while i < k.body.len()
+            invariant
+                i <= k.body@.len() == b.body_nodes@.len(),
+                forall|j: int|
+                    0 <= j < i ==> #[trigger] node_apart(*k, *b, leaf, f, copies as nat, j),
+            decreases k.body.len() - i,
+        {
+            check_node(k, b, leaf, f, copies, i)?;
+            i += 1;
+        }
+        return Ok(());
+    }
+    if k.body.is_empty() {
+        return Ok(());
     }
     let mut p: usize = 0;
     while p < b.inputs.len()
         invariant
             p <= b.inputs@.len(),
-            joins ==> forall|k: int|
-                0 <= k < p ==> is_base((#[trigger] b.inputs@[k]).node, leaf) || is_base(
-                    b.inputs@[k].node,
-                    f.from.0,
-                ),
-            !joins ==> forall|k: int| 0 <= k < p ==> !is_base((#[trigger] b.inputs@[k]).node, leaf),
+            forall|j: int| 0 <= j < p ==> !is_base((#[trigger] b.inputs@[j]).node, leaf),
         decreases b.inputs.len() - p,
     {
         let n = &b.inputs[p].node;
-        let is_leaf = n.sub == 0 && n.base.0 == leaf;
-        let is_output = n.sub == 0 && n.base.0 == f.from.0;
-        if (joins && !is_leaf && !is_output) || (!joins && is_leaf) {
-            return false;
+        if n.sub == 0 && n.base.0 == leaf {
+            return Err(JoinFault::LeafWithoutJoin { port: p });
         }
         p += 1;
     }
-    if !joins {
-        return true;
-    }
-    let mut o: usize = 0;
-    while o < b.outputs.len()
-        invariant
-            o <= b.outputs@.len(),
-            b.body_nodes@.len() == 1,
-            forall|k: int|
-                0 <= k < o ==> (#[trigger] b.outputs@[k]).node.den() == b.body_nodes@[0].den(),
-        decreases b.outputs.len() - o,
-    {
-        let (n, j) = (&b.outputs[o].node, &b.body_nodes[0]);
-        if n.base.0 != j.base.0 || n.sub != j.sub {
-            return false;
-        }
-        o += 1;
-    }
-    true
+    Ok(())
+}
+
+/// What is wrong with a unit, where the words go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JoinFault {
+    /// The unit names no contract, or not one node for each body node of its contract.
+    BodyUnnamed,
+    /// A joining node takes an operand from the launch itself and not from a port.
+    JoinsNoPort {
+        /// The body node.
+        node: usize,
+    },
+    /// The unit joins the words, and a body node that is no join reads the leaf or the fed output.
+    ReadsBesideJoin {
+        /// The body node.
+        node: usize,
+    },
+    /// The unit computes something, does not join the words, and names the leaf.
+    LeafWithoutJoin {
+        /// The port that names the leaf.
+        port: usize,
+    },
 }
 
 /// Why the plans of a rule with a feed edge are refused.
@@ -264,14 +402,27 @@ fn check_unit(b: &BindingData, leaf: u64, f: FeedLink, copies: u64) -> (r: bool)
 pub enum JoinRefusal {
     /// The certificate splits the node that joins the words.
     JoinSplit,
-    /// This unit of this plan joins the words and does something else, or reads the leaf and
-    /// computes something else.
+    /// This unit of this plan is not `unit_data_apart`.
     Unit {
         /// The plan.
         plan: usize,
         /// The unit.
         unit: usize,
+        /// What is wrong with it, and at which body node or port.
+        why: JoinFault,
     },
+}
+
+/// `unit_of_apart`, decided.
+fn check_unit_of(d: &DeploymentData, x: &UnitData, leaf: u64, f: FeedLink, copies: u64) -> (r:
+    Result<(), JoinFault>)
+    ensures
+        r is Ok ==> unit_of_apart(*d, *x, leaf, f, copies as nat),
+{
+    if x.contract.0 >= d.contracts.len() as u64 {
+        return Err(JoinFault::BodyUnnamed);
+    }
+    check_unit(&d.contracts[x.contract.0 as usize], &x.binding, leaf, f, copies)
 }
 
 /// **Checks where the words go in the plans** (`units_apart`), once at verified startup.
@@ -290,8 +441,9 @@ pub fn check_join_apart(d: &DeploymentData, l: &Links) -> (r: Result<(), JoinRef
         invariant
             q <= d.plans@.len(),
             forall|k: int, u: int|
-                0 <= k < q && 0 <= u < d.plans@[k].units@.len() ==> unit_apart(
-                    (#[trigger] d.plans@[k].units@[u]).binding,
+                0 <= k < q && 0 <= u < d.plans@[k].units@.len() ==> unit_of_apart(
+                    *d,
+                    #[trigger] d.plans@[k].units@[u],
                     l.input_node.0,
                     f,
                     copies as nat,
@@ -306,23 +458,25 @@ pub fn check_join_apart(d: &DeploymentData, l: &Links) -> (r: Result<(), JoinRef
                 u <= units@.len(),
                 units@ == d.plans@[q as int].units@,
                 forall|k: int, v: int|
-                    0 <= k < q && 0 <= v < d.plans@[k].units@.len() ==> unit_apart(
-                        (#[trigger] d.plans@[k].units@[v]).binding,
+                    0 <= k < q && 0 <= v < d.plans@[k].units@.len() ==> unit_of_apart(
+                        *d,
+                        #[trigger] d.plans@[k].units@[v],
                         l.input_node.0,
                         f,
                         copies as nat,
                     ),
                 forall|v: int|
-                    0 <= v < u ==> unit_apart(
-                        (#[trigger] d.plans@[q as int].units@[v]).binding,
+                    0 <= v < u ==> unit_of_apart(
+                        *d,
+                        #[trigger] d.plans@[q as int].units@[v],
                         l.input_node.0,
                         f,
                         copies as nat,
                     ),
             decreases units.len() - u,
         {
-            if !check_unit(&units[u].binding, l.input_node.0, f, copies) {
-                return Err(JoinRefusal::Unit { plan: q, unit: u });
+            if let Err(why) = check_unit_of(d, &units[u], l.input_node.0, f, copies) {
+                return Err(JoinRefusal::Unit { plan: q, unit: u, why });
             }
             assert(units@[u as int] == d.plans@[q as int].units@[u as int]);
             u += 1;
@@ -332,36 +486,25 @@ pub fn check_join_apart(d: &DeploymentData, l: &Links) -> (r: Result<(), JoinRef
     Ok(())
 }
 
-/// A unit's own part of `join_apart`.
-proof fn lemma_unit_apart(d: Deployment, l: Links, a: TokenSources, b: BindingData, copies: nat)
+/// The joining nodes of the sources that a rule with links `l` has, by their numbers.
+spec fn joins_are(d: Deployment, l: Links, a: TokenSources, copies: nat) -> bool {
+    &&& l.feed is Some && a == word_at(d, l@, a.keeps)
+    &&& forall|n: GraphNodeId| #[trigger]
+        a.joins.contains(n) <==> base_id(n) == reference_node_id(l.feed->0.join.0) && n.sub
+            <= copies
+}
+
+/// A node of the data that is the leaf or the fed output, as the core names them, is one by its
+/// number.
+proof fn lemma_word_node(d: Deployment, l: Links, a: TokenSources, copies: nat, n: NodeIdData)
     requires
-        l.feed is Some,
-        a == word_at(d, l@, a.keeps),
-        forall|n: GraphNodeId| #[trigger]
-            a.joins.contains(n) <==> base_id(n) == reference_node_id(l.feed->0.join.0) && n.sub
-                <= copies,
-        unit_apart(b, l.input_node.0, l.feed->0, copies),
+        joins_are(d, l, a, copies),
     ensures
-        has_join(b.den(), a) ==> {
-            &&& b.den().body_nodes.len() == 1
-            &&& forall|p: int|
-                0 <= p < b.den().inputs.len() ==> (#[trigger] b.den().inputs[p]).node == a.leaf
-                    || is_source(a, b.den().inputs[p].node)
-            &&& forall|o: int|
-                0 <= o < b.den().outputs.len() ==> joins_as(
-                    b.den(),
-                    a,
-                    (#[trigger] b.den().outputs[o]).node,
-                )
-        },
-        !has_join(b.den(), a) ==> forall|p: int|
-            0 <= p < b.den().inputs.len() && (#[trigger] b.den().inputs[p]).node == a.leaf
-                ==> b.den().body_nodes.len() == 0,
+        n.den() == a.leaf <==> is_base(n, l.input_node.0),
+        is_source(a, n.den()) ==> is_base(n, l.feed->0.from.0),
 {
-    reveal(unit_apart);
-    reveal(has_join);
     reveal(is_source);
-    let (f, bd) = (l.feed->0, b.den());
+    let f = l.feed->0;
     assert(l@.feed == Some(
         DeviceFeedLink {
             edge: EdgeId(f.edge as nat),
@@ -369,76 +512,105 @@ proof fn lemma_unit_apart(d: Deployment, l: Links, a: TokenSources, b: BindingDa
             from: reference_node_id(f.from.0),
         },
     ));
+    assert(a.feeds[0].output == reference_node_id(f.from.0));
+}
+
+/// An operand that takes no word by the data takes none by the core.
+proof fn lemma_takes_word(
+    d: Deployment,
+    l: Links,
+    a: TokenSources,
+    b: BindingData,
+    copies: nat,
+    o: OperandData,
+)
+    requires
+        joins_are(d, l, a, copies),
+        !takes_word(b, l.input_node.0, l.feed->0, o),
+    ensures
+        !takes_word_port(b.den(), a, o.den()),
+{
+    let from = match o {
+        OperandData::Input(p) => Some(p),
+        OperandData::Body(_) => None,
+        OperandData::Carry { init, .. } => Some(init),
+        OperandData::Extended { init, .. } => Some(init),
+    };
+    if let Some(p) = from {
+        assert(b.den().inputs[p as int] == b.inputs@[p as int].den());
+        lemma_word_node(d, l, a, copies, b.inputs@[p as int].node);
+    }
+}
+
+/// Body node `i` joins the words as the core says it, where it does by the data.
+proof fn lemma_joins_at(
+    d: Deployment,
+    l: Links,
+    a: TokenSources,
+    b: BindingData,
+    copies: nat,
+    i: int,
+)
+    requires
+        joins_are(d, l, a, copies),
+        0 <= i < b.body_nodes@.len(),
+    ensures
+        a.joins.contains(b.den().body_nodes[i]) == joins_at(b, l.feed->0, copies, i),
+{
+    assert(b.den().body_nodes[i] == b.body_nodes@[i].den());
+}
+
+/// **What the check decided of one unit is the core's sentence of it.**
+proof fn lemma_unit_apart(
+    d: Deployment,
+    l: Links,
+    a: TokenSources,
+    k: ContractData,
+    b: BindingData,
+    copies: nat,
+)
+    requires
+        joins_are(d, l, a, copies),
+        unit_data_apart(k, b, l.input_node.0, l.feed->0, copies),
+    ensures
+        unit_apart(k.den(), b.den(), a),
+{
+    reveal(unit_data_apart);
+    reveal(unit_apart);
+    reveal(has_join);
+    reveal(ContractData::den);
+    let (leaf, f, kd, bd) = (l.input_node.0, l.feed->0, k.den(), b.den());
     if has_join(bd, a) {
         let join = choose|join: GraphNodeId| #[trigger] joins_as(bd, a, join);
         let i = choose|i: int| 0 <= i < bd.body_nodes.len() && bd.body_nodes[i] == join;
-        assert(bd.body_nodes[i] == b.body_nodes@[i].den());
+        lemma_joins_at(d, l, a, b, copies, i);
         assert(joins_at(b, f, copies, i));
-        assert forall|p: int| 0 <= p < bd.inputs.len() implies (#[trigger] bd.inputs[p]).node
-            == a.leaf || is_source(a, bd.inputs[p].node) by {
-            assert(bd.inputs[p].node == b.inputs@[p].node.den());
-            assert(a.feeds[0].output == reference_node_id(f.from.0));
-        }
-        assert forall|o: int| 0 <= o < bd.outputs.len() implies joins_as(
-            bd,
-            a,
-            (#[trigger] bd.outputs[o]).node,
-        ) by {
-            assert(bd.outputs[o].node == b.outputs@[o].node.den());
+        assert forall|bi: int, x: int|
+            0 <= bi < kd.body.len() && 0 <= x
+                < kd.body[bi].args.len() implies #[trigger] operand_apart(kd, bd, a, bi, x) by {
+            assert(node_apart(k, b, leaf, f, copies, bi));
+            assert(kd.body[bi] == k.body@[bi].den());
+            assert(kd.body[bi].args[x] == k.body@[bi].args@[x].den());
+            lemma_joins_at(d, l, a, b, copies, bi);
+            if !joins_at(b, f, copies, bi) {
+                lemma_takes_word(d, l, a, b, copies, k.body@[bi].args@[x]);
+            }
         }
     } else {
         assert forall|i: int| !joins_at(b, f, copies, i) by {
             if joins_at(b, f, copies, i) {
-                assert(bd.body_nodes[i] == b.body_nodes@[i].den());
+                lemma_joins_at(d, l, a, b, copies, i);
                 assert(joins_as(bd, a, bd.body_nodes[i]));
             }
         }
-        assert forall|p: int|
-            0 <= p < bd.inputs.len() && (#[trigger] bd.inputs[p]).node
-                == a.leaf implies bd.body_nodes.len() == 0 by {
-            assert(bd.inputs[p].node == b.inputs@[p].node.den());
-            assert(is_base(b.inputs@[p].node, l.input_node.0));
+        if kd.body.len() > 0 {
+            assert forall|p: int| 0 <= p < bd.inputs.len() implies (#[trigger] bd.inputs[p]).node
+                != a.leaf by {
+                assert(bd.inputs[p] == b.inputs@[p].den());
+                lemma_word_node(d, l, a, copies, b.inputs@[p].node);
+            }
         }
     }
-}
-
-/// `lemma_unit_apart` for unit `u` of plan `q`.
-proof fn lemma_plan_unit_apart(d: DeploymentData, l: Links, a: TokenSources, q: int, u: int)
-    requires
-        units_apart(d, l),
-        l.feed is Some,
-        a == word_at(d.den(), l@, a.keeps),
-        forall|n: GraphNodeId| #[trigger]
-            a.joins.contains(n) <==> base_id(n) == reference_node_id(l.feed->0.join.0) && n.sub
-                <= rewrite_sub_count(d.den().cert, reference_node_id(l.feed->0.join.0)),
-        0 <= q < d.den().plans.len(),
-        0 <= u < d.den().plans[q].units.len(),
-    ensures
-        ({
-            let b = d.den().plans[q].units[u].binding;
-            &&& has_join(b, a) ==> {
-                &&& b.body_nodes.len() == 1
-                &&& forall|p: int|
-                    0 <= p < b.inputs.len() ==> (#[trigger] b.inputs[p]).node == a.leaf
-                        || is_source(a, b.inputs[p].node)
-                &&& forall|o: int|
-                    0 <= o < b.outputs.len() ==> joins_as(b, a, (#[trigger] b.outputs[o]).node)
-            }
-            &&& !has_join(b, a) ==> forall|p: int|
-                0 <= p < b.inputs.len() && (#[trigger] b.inputs[p]).node == a.leaf
-                    ==> b.body_nodes.len() == 0
-        }),
-{
-    reveal(units_apart);
-    reveal(PlanData::den);
-    assert(d.den().plans[q].units[u] == d.plans@[q].units@[u].den());
-    lemma_unit_apart(
-        d.den(),
-        l,
-        a,
-        d.plans@[q].units@[u].binding,
-        rewrite_sub_count(d.den().cert, reference_node_id(l.feed->0.join.0)),
-    );
 }
 
 /// **Where the words go in the plans**, for links checked on the model's graph and a certificate
@@ -456,42 +628,27 @@ pub proof fn lemma_join_apart(d: DeploymentData, l: Links, keeps: spec_fn(Tensor
         join_apart(d.den(), word_at(d.den(), l@, keeps)),
 {
     let (e, a) = (d.den(), word_at(d.den(), l@, keeps));
+    let copies = rewrite_sub_count(e.cert, reference_node_id(l.feed->0.join.0));
     assert forall|n: GraphNodeId| #[trigger]
         a.joins.contains(n) <==> base_id(n) == reference_node_id(l.feed->0.join.0) && n.sub
-            <= rewrite_sub_count(e.cert, reference_node_id(l.feed->0.join.0)) by {
+            <= copies by {
         lemma_join_copies(e.reference_graph, e.cert, l@, n);
         reveal(takes_feed);
         reveal(feeds);
     }
-    assert forall|q: int, u: int|
-        0 <= q < e.plans.len() && 0 <= u < e.plans[q].units.len() && has_join(
-            (#[trigger] e.plans[q].units[u]).binding,
-            a,
-        ) implies e.plans[q].units[u].binding.body_nodes.len() == 1 by {
-        lemma_plan_unit_apart(d, l, a, q, u);
-    }
-    assert forall|q: int, u: int, p: int|
-        #![trigger e.plans[q].units[u].binding.inputs[p]]
-        0 <= q < e.plans.len() && 0 <= u < e.plans[q].units.len() && 0 <= p
-            < e.plans[q].units[u].binding.inputs.len() implies {
-        let b = e.plans[q].units[u].binding;
-        &&& has_join(b, a) ==> b.inputs[p].node == a.leaf || is_source(a, b.inputs[p].node)
-        &&& !has_join(b, a) && b.inputs[p].node == a.leaf ==> b.body_nodes.len() == 0
-    } by {
-        lemma_plan_unit_apart(d, l, a, q, u);
-    }
-    assert forall|q: int, u: int, o: int|
-        #![trigger e.plans[q].units[u].binding.outputs[o]]
-        0 <= q < e.plans.len() && 0 <= u < e.plans[q].units.len() && 0 <= o
-            < e.plans[q].units[u].binding.outputs.len() && has_join(
-            e.plans[q].units[u].binding,
-            a,
-        ) implies joins_as(
-        e.plans[q].units[u].binding,
+    assert forall|q: nat, u: int|
+        #![trigger plan_unit(e, q, u)]
+        q < e.plans.len() && 0 <= u < e.plans[q as int].units.len() implies unit_apart(
+        contract_of(e, q, u),
+        plan_unit(e, q, u).binding,
         a,
-        e.plans[q].units[u].binding.outputs[o].node,
     ) by {
-        lemma_plan_unit_apart(d, l, a, q, u);
+        reveal(units_apart);
+        reveal(PlanData::den);
+        let x = d.plans@[q as int].units@[u];
+        assert(plan_unit(e, q, u) == x.den());
+        assert(unit_of_apart(d, x, l.input_node.0, l.feed->0, copies));
+        lemma_unit_apart(e, l, a, d.contracts@[x.contract.0 as int], x.binding, copies);
     }
     reveal(join_apart);
 }
@@ -499,9 +656,12 @@ pub proof fn lemma_join_apart(d: DeploymentData, l: Links, keeps: spec_fn(Tensor
 } // verus!
 #[cfg(test)]
 mod tests {
-    use super::{join_copies, check_unit};
+    use super::{join_copies, check_unit, JoinFault};
     use coral_graph_ir::data::{NodeIdData, RewriteData};
-    use crate::data::{AffineData, BindingData, LinearData, TargetData};
+    use crate::data::OperandData::{self, Body, Input};
+    use crate::data::{
+        AffineData, BindingData, BodyNodeData, ContractData, LinearData, OwnItemsData, TargetData,
+    };
     use coral_graph_ir::ids::NodeIx;
     use crate::plugin::links::FeedLink;
 
@@ -542,56 +702,153 @@ mod tests {
         }
     }
 
-    /// Whether a unit with these body nodes, inputs and outputs passes; the certificate makes one
-    /// copy of the join.
-    fn passes(body: &[(u64, u64)], inputs: &[(u64, u64)], outputs: &[(u64, u64)]) -> bool {
+    /// The operand that begins at port `init`, in each of the two forms that go on from a port.
+    fn begins_at(init: u64) -> [OperandData; 2] {
+        [
+            OperandData::Carry {
+                init,
+                body: 0,
+                cont: affine(),
+            },
+            OperandData::Extended {
+                init,
+                body: 0,
+                count: affine(),
+                own: OwnItemsData::up_to_reader(),
+            },
+        ]
+    }
+
+    /// What the check says of a unit with these body nodes, each with its operands, and these
+    /// inputs; the certificate makes one copy of the join.
+    fn said(body: &[((u64, u64), &[OperandData])], inputs: &[(u64, u64)]) -> Result<(), JoinFault> {
         let b = BindingData {
-            body_nodes: body.iter().copied().map(node).collect(),
+            body_nodes: body.iter().map(|n| node(n.0)).collect(),
             item_group: affine(),
             item_index: affine(),
             inputs: inputs.iter().copied().map(named).collect(),
-            outputs: outputs.iter().copied().map(named).collect(),
+            outputs: vec![],
         };
-        check_unit(&b, LEAF, FEED, 1)
+        let k = ContractData {
+            events: vec![],
+            items: affine(),
+            inputs: vec![],
+            body: body
+                .iter()
+                .map(|n| BodyNodeData {
+                    op: 0,
+                    args: n.1.to_vec(),
+                    len: affine(),
+                })
+                .collect(),
+            outputs: vec![],
+        };
+        check_unit(&k, &b, LEAF, FEED, 1)
     }
 
-    /// Two GPUs: each has a unit for its own copy of the join, and both read the one leaf and the
-    /// one output.
+    /// A unit may join the words and compute from the join's value; two GPUs have a copy of the
+    /// join each.
     #[test]
-    fn a_unit_that_joins_the_words_does_that_alone() {
+    fn a_unit_computes_beside_the_join() {
+        let words = [Input(0), Input(1)];
+        let ports = [(LEAF, 0), (OUT, 0), (3, 0)];
         for rank in [0, 1] {
             let join = (JOIN, rank);
-            assert!(passes(&[join], &[(LEAF, 0), (OUT, 0)], &[join]));
-            assert!(
-                !passes(&[join, (3, 0)], &[(LEAF, 0), (OUT, 0)], &[join]),
-                "it computes the state as well"
+            assert_eq!(said(&[(join, &words)], &ports), Ok(()), "the join alone");
+            assert_eq!(
+                said(&[(join, &words), ((7, 0), &[Body(0), Input(2)])], &ports),
+                Ok(()),
+                "a node after it takes its value"
             );
-            assert!(
-                !passes(&[join], &[(LEAF, 0), (OUT, 0), (3, 0)], &[join]),
-                "it reads the state"
-            );
-            assert!(
-                !passes(&[join], &[(LEAF, 0), (OUT, 1)], &[join]),
-                "it reads a copy of the output"
-            );
-            assert!(
-                !passes(&[join], &[(LEAF, 0), (OUT, 0)], &[(JOIN, 1 - rank)]),
-                "it stores the other GPU's node"
-            );
+            for o in begins_at(2) {
+                assert_eq!(
+                    said(&[(join, &words), ((7, 0), &[Body(0), o])], &ports),
+                    Ok(()),
+                    "a node goes on from a port of the state"
+                );
+            }
+        }
+    }
+
+    /// Beside a join no other node reads the leaf or the fed output, in any form of an operand; the
+    /// refusal names the node.
+    #[test]
+    fn a_node_beside_the_join_reads_no_word() {
+        let words = [Input(0), Input(1)];
+        let ports = [(LEAF, 0), (OUT, 0), (3, 0)];
+        let refused = Err(JoinFault::ReadsBesideJoin { node: 2 });
+        let with = |o: OperandData| {
+            said(
+                &[
+                    ((JOIN, 0), &words),
+                    ((7, 0), &[Body(0)]),
+                    ((8, 0), &[Body(1), o]),
+                ],
+                &ports,
+            )
+        };
+        for port in [0, 1] {
+            assert_eq!(with(Input(port)), refused);
+            for o in begins_at(port) {
+                assert_eq!(with(o), refused);
+            }
+        }
+        assert_eq!(with(Input(3)), refused, "a port that is not there");
+        assert_eq!(with(Input(2)), Ok(()));
+    }
+
+    /// A joining node takes nothing from the launch itself.
+    #[test]
+    fn a_join_reads_ports_alone() {
+        let ports = [(LEAF, 0), (OUT, 0)];
+        let refused = Err(JoinFault::JoinsNoPort { node: 1 });
+        let with = |o: OperandData| said(&[((7, 0), &[]), ((JOIN, 0), &[Input(0), o])], &ports);
+        assert_eq!(with(Input(1)), Ok(()));
+        assert_eq!(with(Body(0)), refused);
+        for o in begins_at(1) {
+            assert_eq!(with(o), refused);
         }
     }
 
     #[test]
     fn any_other_unit_that_reads_the_leaf_only_copies() {
-        assert!(passes(&[], &[(LEAF, 0)], &[]), "the upload of the leaf");
-        assert!(passes(&[(3, 0)], &[(JOIN, 0)], &[(3, 0)]));
-        assert!(
-            !passes(&[(3, 0)], &[(JOIN, 0), (LEAF, 0)], &[(3, 0)]),
+        assert_eq!(said(&[], &[(LEAF, 0)]), Ok(()), "the upload of the leaf");
+        assert_eq!(said(&[((3, 0), &[Input(0)])], &[(JOIN, 0)]), Ok(()));
+        assert_eq!(
+            said(&[((3, 0), &[Input(0)])], &[(JOIN, 0), (LEAF, 0)]),
+            Err(JoinFault::LeafWithoutJoin { port: 1 }),
             "it computes from what the host put in the word's place"
         );
-        assert!(
-            !passes(&[(JOIN, 2)], &[(LEAF, 0), (OUT, 0)], &[(JOIN, 2)]),
+        assert_eq!(
+            said(
+                &[((JOIN, 2), &[Input(0), Input(1)])],
+                &[(LEAF, 0), (OUT, 0)]
+            ),
+            Err(JoinFault::LeafWithoutJoin { port: 0 }),
             "a slice of the join takes no word, so it is no join"
+        );
+    }
+
+    /// A binding that names no node for a body node is refused before anything is read of it.
+    #[test]
+    fn a_body_node_without_a_name_is_refused() {
+        let b = BindingData {
+            body_nodes: vec![node((JOIN, 0))],
+            item_group: affine(),
+            item_index: affine(),
+            inputs: vec![],
+            outputs: vec![],
+        };
+        let k = ContractData {
+            events: vec![],
+            items: affine(),
+            inputs: vec![],
+            body: vec![],
+            outputs: vec![],
+        };
+        assert_eq!(
+            check_unit(&k, &b, LEAF, FEED, 1),
+            Err(JoinFault::BodyUnnamed)
         );
     }
 

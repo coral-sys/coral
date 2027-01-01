@@ -124,6 +124,7 @@ pub mod pieces;
 pub mod place;
 pub mod plan_numbers;
 pub mod planned;
+pub mod program;
 pub mod read_config;
 pub mod rope;
 pub mod select;

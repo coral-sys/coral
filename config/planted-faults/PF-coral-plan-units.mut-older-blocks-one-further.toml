@@ -1,0 +1,8 @@
+# Control: a read of the blocks from before the record may show one block more, which the record closes itself or nobody has.
+[planted_features.expect."PF-coral-plan-units.mut-older-blocks-one-further"]
+site = "plan/units/src/own_pages.rs::lemma_older_guard"
+[[planted_features.expect."PF-coral-plan-units.mut-older-blocks-one-further".edit]]
+file = "plan/units/src/own_pages.rs"
+fn = "older_guard"
+replace = 'dims_lin(-k, seq![(-k, 1)])'
+with = 'dims_lin(0, seq![(-k, 1)])'

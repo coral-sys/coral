@@ -1,0 +1,8 @@
+# Control: the shares are of all experts where the words say of the chosen ones, and the other way round. Verus refuses shares_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-shares-of-the-others"]
+site = "std/lowerings/stablehlo/src/emit/experts/choice.rs::shares_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-shares-of-the-others".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/choice.rs"
+fn = "shares_of"
+replace = 'let among = if normalized {'
+with = 'let among = if !normalized {'

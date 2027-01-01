@@ -1,0 +1,10 @@
+# Control: the contract is asked twice whether a row number is 0 or more, and never whether the table has the row. Verus refuses what is found.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-row-numbers-of-one-side"]
+site = "std/lowerings/stablehlo/src/checked/named.rs::find_named"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-row-numbers-of-one-side".edit]]
+file = "std/lowerings/stablehlo/src/checked/named.rs"
+fn = "find_named"
+replace = '''Side::Below(rows),
+    ) {'''
+with = '''Side::Least(0),
+    ) {'''

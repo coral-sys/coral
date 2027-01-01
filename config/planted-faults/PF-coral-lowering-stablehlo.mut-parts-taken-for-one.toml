@@ -1,0 +1,12 @@
+# Control: a node that is all chips' parts passes for its part, for an operand that reads it. Verus refuses is_value_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-taken-for-one"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::is_value_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-parts-taken-for-one".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "is_value_of"
+replace = '''
+    if !own.is_itself() {
+        return false;
+    }
+'''
+with = ''

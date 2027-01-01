@@ -91,6 +91,7 @@ pub const fn untested(open: OpenRoot) -> Option<UntestedDriverStart> {
 /// Single-GPU H100 configuration. Point `--kernels` at `std/kernels/h100` in the checkout.
 pub const CARD: Card = Card {
     device_noun: "H100",
+    most_ranks: 1,
     gpus: gpus::gpus,
     host_memory: free_host_memory,
     // CUDA does not tell us which NUMA node to check for available pinned memory.
@@ -116,6 +117,11 @@ pub const CARD: Card = Card {
     // Multi-GPU applications override this with NCCL or NCCL_OF_FOUR.
     several: None,
     host_copies_seen: true,
+    // It was never run on this card.
+    several_beside_a_window: false,
+    several_beside_states: false,
+    load_holds: None,
+    chips: None,
     root: Root {
         constants: coral_shared_h100::constants,
         runtime: coral_shared_h100::cuda_runtime,

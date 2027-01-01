@@ -27,6 +27,8 @@ use coral_runtime_plugin::plugin::serving::seal::rule_served;
 #[cfg(verus_keep_ghost)]
 use coral_theorems::serving::by_model::{theorem_session_by_model, theorem_session_by_model_any};
 #[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::joins::{library_joins_tokens};
+#[cfg(verus_keep_ghost)]
 use coral_spec::serving::any_relation::{fits, judged_by};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::response::{graph_fits, reference_of};
@@ -94,6 +96,7 @@ proof fn lemma_answers_by_model<
             let pins = Gate::opened(&g).pins;
             let (t, m, lib) = (s.trace(pins), served_model(s, pins), library_of::<L::Ops>());
             &&& reference_of(t.opened) == rewritten(m, lib, served_rewriting(s))
+                && library_joins_tokens(t)
             &&& session_by_model(t, m, lib, within)
             &&& forall|strict: OperatorLibrary|
                 strict.kind == lib.kind && strict.exact == lib.exact && fits(
@@ -145,6 +148,12 @@ proof fn lemma_answers_by_model<
             t.opened.sem.codecs,
         );
     }
+    assert(library_joins_tokens(t)) by {
+        seen_shown::lemma_join_right_here(s, pins);
+        assert(t.opened.sem.policy == v.pe().policy) by {
+            reveal(trace_from);
+        }
+    }
     theorem_session_by_model(t, m, lib, x, within);
     assert forall|strict: OperatorLibrary|
         strict.kind == lib.kind && strict.exact == lib.exact && fits(
@@ -186,9 +195,12 @@ impl<
                 let (s, pins) = (self.execution_state(), Gate::opened(&self.gate()).pins);
                 let (t, m, lib) = (s.trace(pins), served_model(s, pins), library_of::<L::Ops>());
                 let within = plain_splits(m, lib, form@);
-                // The served reference is the model under the served rewrite: with it a caller
-                // shows that a measure of its own fits the session.
+                // The served reference is the model under the served rewrite, and where a token
+                // goes in, the library accepts of one taken on the device what it accepts of the
+                // same one from the host. With both a caller shows that a measure of its own fits
+                // the session (`fits`).
                 &&& reference_of(t.opened) == rewritten(m, lib, served_rewriting(s))
+                    && library_joins_tokens(t)
                 &&& within.contains(served_rewriting(s)) ==> {
                     &&& session_by_model(t, m, lib, within)
                     &&& forall|strict: OperatorLibrary|

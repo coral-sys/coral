@@ -260,7 +260,7 @@ proof fn lemma_items_anywhere(m: Mem, args: Args, pt: Point, items: AffineData, 
 }
 
 /// The port's parts, denoted, and that the facts hold.
-proof fn lemma_shown_parts(h: Here, x: UnitIn, p: int, len: u64)
+pub(crate) proof fn lemma_shown_parts(h: Here, x: UnitIn, p: int, len: u64)
     requires
         x.at(h),
         port_shown(x.a.f, x.k, x.b, p, len),
@@ -427,7 +427,7 @@ proof fn lemma_first_event(h: Here, x: UnitIn)
 }
 
 /// What a port that passes says of its counts.
-proof fn lemma_shown_counts(x: UnitIn, p: int, len: u64)
+pub(crate) proof fn lemma_shown_counts(x: UnitIn, p: int, len: u64)
     requires
         port_shown(x.a.f, x.k, x.b, p, len),
     ensures
@@ -690,50 +690,72 @@ proof fn lemma_pin_boxed(m: Mem, args: Args, k: ContractData, p: int, c: PinData
     }
 }
 
-/// Which term of the pin's port loads the word: the count, or a guard.
-proof fn lemma_pin_reads(args: Args, d: PortData, c: PinData, i: int, z: Addr) -> (r: (int, int))
+/// What a term with a pin may read is a guard's word or the term's own, at some value of the pinned
+/// coordinate.
+proof fn lemma_pinned_read_at(args: Args, pin: PinRef, i: int, a: Affine, x: Addr) -> (q: int)
+    requires
+        pin.get() is Some && pin_reads(args, pin, i, a).contains(x),
+    ensures
+        0 <= q < pin_count(args, pin.get()->Some_0),
+        guards_reads(args, pin_point(i, 0, q), pin.get()->Some_0.guards).contains(x)
+            || affine_reads(args, pin_point(i, 0, q), a).contains(x),
+{
+    let p = pin.get()->Some_0;
+    choose|q: int|
+        0 <= q < pin_count(args, p) && (#[trigger] guards_reads(
+            args,
+            pin_point(i, 0, q),
+            p.guards,
+        ).contains(x) || affine_reads(args, pin_point(i, 0, q), a).contains(x))
+}
+
+/// A byte that a term with the pin `c` reads: at which value of the pin, and of which guard, if it
+/// is not the term's own.
+proof fn lemma_pin_reads(args: Args, d: PortData, a: Affine, c: PinData, i: int, z: Addr) -> (r: (
+    int,
+    int,
+))
     requires
         d.pin == Some(c),
-        pin_reads(args, d.den().pin, i, d.members.den()).contains(z),
+        pin_reads(args, d.den().pin, i, a).contains(z),
     ensures
         0 <= r.0 < pin_count(args, c.den()),
-        affine_reads(args, pin_point(i, 0, r.0), d.members.den()).contains(z) || (0 <= r.1
-            < c.guards@.len() && affine_reads(
-            args,
-            pin_point(i, 0, r.0),
-            c.guards@[r.1].den(),
-        ).contains(z)),
+        affine_reads(args, pin_point(i, 0, r.0), a).contains(z) || (0 <= r.1 < c.guards@.len()
+            && affine_reads(args, pin_point(i, 0, r.0), c.guards@[r.1].den()).contains(z)),
 {
     lemma_pinned(c.den());
-    let q = c.den();
-    let s = choose|s: int|
-        0 <= s < pin_count(args, q) && (#[trigger] guards_reads(
-            args,
-            pin_point(i, 0, s),
-            q.guards,
-        ).contains(z) || affine_reads(args, pin_point(i, 0, s), d.members.den()).contains(z));
-    if affine_reads(args, pin_point(i, 0, s), d.members.den()).contains(z) {
+    let s = lemma_pinned_read_at(args, d.den().pin, i, a, z);
+    if affine_reads(args, pin_point(i, 0, s), a).contains(z) {
         (s, 0)
     } else {
+        let gs = c.den().guards;
         let g = choose|g: int|
-            0 <= g < q.guards.len() && #[trigger] affine_reads(
-                args,
-                pin_point(i, 0, s),
-                q.guards[g],
-            ).contains(z);
-        assert(q.guards[g] == c.guards@[g].den());
+            0 <= g < gs.len() && #[trigger] affine_reads(args, pin_point(i, 0, s), gs[g]).contains(
+                z,
+            );
+        assert(gs[g] == c.guards@[g].den());
         (s, g)
     }
 }
 
-/// The unit writes no word of the count, nor of the pin's guards.
-proof fn lemma_count_kept_missed(h: Here, x: UnitIn, at: (int, u64, int), m: Mem, i: int, z: Addr)
+/// The unit writes no word of a term that is read as the port's count is, nor of the pin's guards:
+/// the count itself, or a term of an operand that goes on from the port.
+pub(crate) proof fn lemma_count_kept_missed(
+    h: Here,
+    x: UnitIn,
+    at: (int, u64, int),
+    m: Mem,
+    a: AffineData,
+    i: int,
+    z: Addr,
+)
     requires
         x.at(h),
         port_shown(x.a.f, x.k, x.b, at.0, at.1),
         x.runs(at.2, m),
         0 <= i < h.n(),
-        pin_reads(h.args, h.k.inputs[at.0].pin, i, h.k.inputs[at.0].members).contains(z),
+        offset_kept(x.a.f, x.k.events@, a, count_box(x.k, at.0)),
+        pin_reads(h.args, h.k.inputs[at.0].pin, i, a.den()).contains(z),
     ensures
         !x.writes(at.2, m).contains(z),
 {
@@ -748,21 +770,17 @@ proof fn lemma_count_kept_missed(h: Here, x: UnitIn, at: (int, u64, int), m: Mem
         None => {
             lemma_no_pin();
             lemma_item_boxed(h.m, args, x.k, p, i);
-            assert(offset_kept(x.a.f, es, d.members, bs)) by {
-                reveal(count_kept);
-            }
-            lemma_offset_words(x.a, es, d.members, bs, seq![i], z);
+            lemma_offset_words(x.a, es, a, bs, seq![i], z);
         },
         Some(c) => {
-            let (s, g) = lemma_pin_reads(args, d, c, i, z);
+            let (s, g) = lemma_pin_reads(args, d, a.den(), c, i, z);
             let pt = pin_point(i, 0, s);
             lemma_pin_boxed(h.m, args, x.k, p, c, i, s);
-            assert(offset_kept(x.a.f, es, d.members, bs) && (0 <= g < c.guards@.len()
-                ==> offset_kept(x.a.f, es, c.guards@[g], bs))) by {
+            assert(0 <= g < c.guards@.len() ==> offset_kept(x.a.f, es, c.guards@[g], bs)) by {
                 reveal(count_kept);
             }
-            if affine_reads(args, pt, d.members.den()).contains(z) {
-                lemma_offset_words(x.a, es, d.members, bs, pt, z);
+            if affine_reads(args, pt, a.den()).contains(z) {
+                lemma_offset_words(x.a, es, a, bs, pt, z);
             } else {
                 lemma_offset_words(x.a, es, c.guards@[g], bs, pt, z);
             }
@@ -834,6 +852,17 @@ pub proof fn lemma_shown_quiet(h: Here, x: UnitIn, at: (int, u64, int), m: Mem)
 {
     let (p, len, j) = at;
     let (q, z) = (h.k.inputs[p], x.writes(j, m));
+    let members = x.k.inputs@[p].members;
+    assert(q.members == members.den() && offset_kept(
+        x.a.f,
+        x.k.events@,
+        members,
+        count_box(x.k, p),
+    )) by {
+        lemma_shown_parts(h, x, p, len);
+        lemma_shown_counts(x, p, len);
+        reveal(count_kept);
+    }
     assert forall|y: Addr| #[trigger]
         view_words(h.args, q.view, h.b.inputs[p]).contains(y) implies !z.contains(y) by {
         lemma_view_kept_missed(h, x, at, m, y);
@@ -846,7 +875,7 @@ pub proof fn lemma_shown_quiet(h: Here, x: UnitIn, at: (int, u64, int), m: Mem)
     )).disjoint(z) by {
         assert forall|y: Addr| #[trigger]
             pin_reads(h.args, q.pin, i, q.members).contains(y) implies !z.contains(y) by {
-            lemma_count_kept_missed(h, x, at, m, i, y);
+            lemma_count_kept_missed(h, x, at, m, members, i, y);
         }
     }
     reveal(port_quiet);
@@ -971,7 +1000,7 @@ pub(crate) fn pins_same(a: &Option<PinData>, b: &Option<PinData>) -> (ok: bool)
 }
 
 /// The bounds of `count_box`.
-fn count_bounds(k: &ContractData, p: usize) -> (bs: Vec<LinearData>)
+pub(crate) fn count_bounds(k: &ContractData, p: usize) -> (bs: Vec<LinearData>)
     requires
         p < k.inputs@.len(),
     ensures

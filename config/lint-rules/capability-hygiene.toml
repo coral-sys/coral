@@ -36,6 +36,8 @@ ghost_state_listed = ["runtime/submission/**", "tests/simulated-driver/**", "sup
 tracked_types = [
   # runtime/submission: who may open a session's logs, the logs, and the submission tokens that come from them
   "SessionAuthority", "RegisteredSession", "DeviceRegistration", "SessionIds", "RecordsPermit", "Log", "Captures", "Grants", "Gave", "MaybeRunning", "Submitted", "Done", "SeenEnd", "CpuTok", "CpuCaptured",
+  # which handle a device id of a session has, for good
+  "DeviceMark",
   # a device row with its request slot, and a session's open devices
   "RegisteredDevice", "OpenedDevices",
   # the right to make the one seal of a session, which comes with its devices

@@ -1,0 +1,9 @@
+# Control: each row's entries are taken out of pages that are found by the place and not by the
+# row. Verus refuses what the places have.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-pages-of-the-first-row"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::lines_of_places"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-alone-pages-of-the-first-row".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "lines_of_places"
+replace = 'b.iota(Element::I32, &shape, 0)?'
+with = 'b.iota(Element::I32, &shape, 1)?'

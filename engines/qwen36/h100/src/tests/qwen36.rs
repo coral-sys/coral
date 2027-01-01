@@ -187,7 +187,7 @@ fn takes_pieces(target: &Application, want: &[(u64, u64)]) -> Result<(), String>
         (PromptForm::Pieces, 1)
     );
     let classes = (target.catalog)()
-        .classes_on(world.gpus as u64)
+        .classes_on(world.ranks as u64)
         .map(<[_]>::to_vec)
         .unwrap_or_default();
     let sizes: Vec<_> = classes

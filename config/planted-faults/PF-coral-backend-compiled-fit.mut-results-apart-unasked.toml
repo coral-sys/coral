@@ -1,0 +1,8 @@
+# Control: A result may share an allocation with another array of its launch.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-results-apart-unasked"]
+site = "std/backends/compiled-fit/src/bytes.rs::check_bytes"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-results-apart-unasked".edit]]
+file = "std/backends/compiled-fit/src/bytes.rs"
+fn = "check_bytes"
+replace = 'check_results_apart(f, w, &taken, &given)?;'
+with = ''

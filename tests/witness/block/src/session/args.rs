@@ -53,8 +53,8 @@ pub open spec fn all_under(xs: Seq<usize>, n: int) -> bool {
 
 /// Plan `of` has W, P and B, its first three allocations, where the example has them.
 pub open spec fn gpu_here(hs: Seq<AllocationRange>, of: Seq<usize>) -> bool {
-    hs[of[0] as int].first == 4608 && hs[of[1] as int].first == 4096 && hs[of[2] as int].first
-        == 4352
+    hs[of[0] as int].first == 4096 && hs[of[1] as int].first == 4352 && hs[of[2] as int].first
+        == 4608
 }
 
 /// **The homes are where the example has them**: `hs` the homes now, `of` the homes of each plan's
@@ -119,8 +119,8 @@ fn gpu_matches(hs: &[AllocationRange], of: &[usize]) -> (b: bool)
     ensures
         b ==> of@.len() >= 3 && all_under(of@, hs@.len() as int) && gpu_here(hs@, of@),
 {
-    of.len() >= 3 && are_under(of, hs.len()) && hs[of[0]].first == 4608 && hs[of[1]].first == 4096
-        && hs[of[2]].first == 4352
+    of.len() >= 3 && are_under(of, hs.len()) && hs[of[0]].first == 4096 && hs[of[1]].first == 4352
+        && hs[of[2]].first == 4608
 }
 
 /// **Whether the look shows them there.**

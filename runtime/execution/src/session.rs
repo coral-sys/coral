@@ -27,7 +27,9 @@ use coral_runtime_plugin::plugin::checkpoint::served::{serves_checkpoint, Checkp
 use coral_runtime_plugin::plugin::checkpoint::CheckpointFormat;
 use coral_runtime_plugin::plugin::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::request_map::reach::lemma_request_dependencies_and_leaves_valid;
+use coral_runtime_plugin::plugin::request_map::reach::{
+    kept::lemma_pads_alone, lemma_request_dependencies_and_leaves_valid,
+};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::request::{Served, request_dependencies_and_leaves_valid};
 #[cfg(verus_keep_ghost)]
@@ -71,6 +73,9 @@ pub mod cache_kept;
 pub mod cache_slots;
 pub mod stores_there;
 pub mod cut_requests;
+pub mod tokens_read;
+pub mod tokens_stay;
+pub mod read_requests;
 pub mod fed_ingress;
 pub mod leaf_runs;
 pub mod leaves_given;
@@ -303,6 +308,7 @@ proof fn lemma_e2e_request_dependencies_and_leaves_valid<O: OpList, R: StepRule<
     reveal(e2e_request_dependencies);
     reveal(rule_checked);
     lemma_cut_physical(w.d, w.r, k);
+    lemma_pads_alone(optimized_graph(w.d), cut_served(w, k).r.step_graph);
     lemma_request_dependencies_and_leaves_valid(
         cut_served(w, k),
         R::links(rule.words()),

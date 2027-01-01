@@ -3,7 +3,7 @@
 (with a base), and always without a base; every step reports its seconds. Runs lint.sh's manual_check, with the
 manual_rows table and manual_packages helper it reads, against fakes."""
 # bar-reads: coral/tools/lint.sh coral/.verus-mutants.toml
-import os, re, subprocess, tempfile, unittest
+import json, os, re, subprocess, tempfile, unittest
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LINT = HERE / "lint.sh"
@@ -65,7 +65,7 @@ class EveryManualMutantHasItsRow(unittest.TestCase):
 
 
 class ManualGate(unittest.TestCase):
-    def run_check(self, changed, base=True):
+    def run_check(self, changed, base=True, shard=None, mutants=()):
         with tempfile.TemporaryDirectory() as d:
             ws = Path(d)
             subprocess.run(["git", "init", "-q", str(ws)], check=True)
@@ -81,7 +81,11 @@ class ManualGate(unittest.TestCase):
             subprocess.run(["git", "-C", str(ws), "commit", "-qm", "head", "--allow-empty"], check=True, env=env)
             log = ws / "vm.log"
             vm = ws / "vm"
-            vm.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\n")
+            (ws / "list.json").write_text(json.dumps([{"package": p, "id": i} for p, i in mutants]))
+            vm.write_text(f"#!/bin/sh\ncase \"$2\" in list) cat {ws}/list.json ;; *) echo \"$@\" >> {log} ;; esac\n")
+            (ws / "tools").mkdir(exist_ok=True)
+            (ws / "tools/mutate_shard.py").write_text((HERE / "mutate_shard.py").read_text())
+            env |= {"CORAL_LINT_MANUAL_SHARD": shard} if shard else {}
             vm.chmod(0o755)
             script = "".join(extract(n) for n in ("manual_rows=(", "manual_packages", "manual_check")) + "\nmanual_check\n"
             subprocess.run(["bash", "-uo", "pipefail", "-c", script], check=True, env=dict(env, vm=str(vm), ws=str(ws), base=b if base else ""),
@@ -115,6 +119,19 @@ class ManualGate(unittest.TestCase):
 
     def test_no_base_runs_it(self):  # main / post-merge: always
         self.assertIn("coral-driver-ffi", self.run_check([], base=False))
+
+    def test_the_parts_of_a_long_package_run_each_mutant_once(self):
+        long = "coral-lowering-stablehlo"
+        mutants = [(long, f"M-{i}") for i in range(7)] + [("coral-driver-ffi", "M-ffi")]
+        runs = [ln.split() for k in (1, 2, 3) for ln in self.run_check([], base=False, shard=f"{k}/3", mutants=mutants).splitlines()]
+        mine = [r for r in runs if long in r]
+        self.assertEqual(len(mine), 3)
+        self.assertEqual(sorted(w for r in mine for w in r if w.startswith("M-")), sorted(i for p, i in mutants if p == long))
+        self.assertTrue(all(r[r.index(w) - 1] == "--mutant" for r in mine for w in r if w.startswith("M-")))
+        self.assertEqual(len([r for r in runs if "coral-driver-ffi" in r]), 1)  # a package that is not cut runs whole, with no mutant named
+        self.assertFalse(any("M-ffi" in r for r in runs))
+        whole = [r for r in map(str.split, self.run_check([], base=False, mutants=mutants).splitlines()) if long in r]  # no shard: not cut
+        self.assertEqual([[w for w in r if w.startswith("M-")] for r in whole], [[]])
 
     def test_steps_report_seconds(self):
         self.assertIn('echo "   step $name: rc=$s in $((SECONDS - t0)) s"', extract("step"))

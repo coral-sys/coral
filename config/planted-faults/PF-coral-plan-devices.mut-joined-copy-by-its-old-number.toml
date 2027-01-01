@@ -1,0 +1,8 @@
+# Control: a copy names its port by the number that this had in its part. Verus refuses the function that finds the number.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-by-its-old-number"]
+site = "plan/devices/src/declared/joining_next.rs::find_copied"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-by-its-old-number".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "find_copied"
+replace = 'Taken::Input(n) => Ok(Some(n)),'
+with = 'Taken::Input(_) => Ok(Some(of)),'

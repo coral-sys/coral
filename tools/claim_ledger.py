@@ -17,6 +17,7 @@ import functools
 import itertools
 import re
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple
 
@@ -42,6 +43,32 @@ def workspace_crates(ws: Path) -> list[tuple[str, str, str]]:
             if pkg is not None:
                 found[rel] = (rel, pkg.get("name", ""), " ".join(str(pkg.get("description", "")).split()))
     return [found[k] for k in sorted(found)]
+
+
+def built_with(manifests: Mapping[str, dict]) -> dict[str, list[str]]:
+    """The crates that each crate of `manifests` (its folder, its Cargo.toml) is built with, by their folders: its dependencies and build dependencies, on every system. What its tests alone
+    use is in nothing that runs. Of two crates of one name both count."""
+    folders: dict[str, set[str]] = {}
+    for at, given in manifests.items():
+        folders.setdefault((given.get("package") or {}).get("name"), set()).add(at)
+    out = {}
+    for at, given in manifests.items():
+        tables = [t.get(k) or {} for t in (given, *(given.get("target") or {}).values()) for k in ("dependencies", "build-dependencies", "build_dependencies")]
+        names = {d.get("package", n) if isinstance(d, dict) else n for t in tables for n, d in t.items()}
+        out[at] = sorted({to for n in names for to in folders.get(n, ())})
+    return out
+
+
+def reached(tree: Mapping[str, list[str]], start: str) -> dict[str, str | None]:
+    """The crates that `start` is built with in `tree` (built_with), itself among them, the nearest first, each with the one through which it came."""
+    came: dict[str, str | None] = {start: None}
+    todo = [start]
+    for at in todo:
+        for to in tree[at]:
+            if to not in came:
+                came[to] = at
+                todo.append(to)
+    return came
 
 
 ASSUMPTIONS_DIR = "trust/assumptions"

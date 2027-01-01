@@ -1,0 +1,8 @@
+# Control: Every result counts as having the format of the first one.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-formats-of-the-first-result"]
+site = "std/backends/compiled-fit/src/formats.rs::arrays_given"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-formats-of-the-first-result".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "arrays_given"
+replace = 'w.gives[elements.len()].array.element'
+with = 'w.gives[0].array.element'

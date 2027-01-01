@@ -1,0 +1,10 @@
+# Control: a sum of integers may be marked as the bits of numbers. Verus refuses that only what moves elements has a mark.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-sum-of-bits"]
+site = "std/lowerings/stablehlo/src/checked/nodes.rs::check_head"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nodes-sum-of-bits".edit]]
+file = "std/lowerings/stablehlo/src/checked/nodes.rs"
+fn = "check_head"
+replace = '''ProvedOperator::Slice | ProvedOperator::RepeatSlice | ProvedOperator::Concat | ProvedOperator::Lookup
+        );'''
+with = '''ProvedOperator::Slice | ProvedOperator::RepeatSlice | ProvedOperator::Concat | ProvedOperator::Lookup | ProvedOperator::Add
+        );'''

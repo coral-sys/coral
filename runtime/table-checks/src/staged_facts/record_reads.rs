@@ -50,7 +50,7 @@
 //!   opened. Nothing covers any other plan without a part that reads a host buffer.
 use super::record_check::{InboxPart, InvocationPlaces};
 use super::record_group_lists::{find_groups, GroupsListPlan};
-use super::record_lens_before::{find_lens_before, LensBeforePlan};
+use super::record_numbers::{find_numbers, NumbersPlan};
 use super::record_window::{find_window, BlockSpan, WindowWritePlan};
 use super::record_write_beside::SplitListTable;
 use super::record_write_runs::RunsWritePlan;
@@ -1108,8 +1108,8 @@ struct InboxReadWalk<'a> {
     windows: Vec<WindowWritePlan>,
     /// The lists of groups of the kernels (`find_group_lists`).
     groups: Vec<GroupsListPlan>,
-    /// The tables of the requests' older lengths (`find_group_lists`).
-    lens_before: Vec<LensBeforePlan>,
+    /// The tables that go by the numbers of the batch (`find_group_lists`).
+    numbers: Vec<NumbersPlan>,
     /// The words that take a constant (`find_consts`).
     consts: Vec<ConstWriteSpec>,
     /// Each buffer that holds a part's words byte for byte from its first byte on, with the part:
@@ -1630,10 +1630,26 @@ impl<'a> InboxReadWalk<'a> {
         true
     }
 
-    /// **Finds the lists of the groups of a record**, and the tables of the requests' older
-    /// lengths, from what the plan's copies state (`find_groups`, `find_lens_before`). A plan
-    /// without them has none. If a kernel's facts have another form, its list gets no writer and
-    /// the walk refuses the plan. `false`: as for `find_windows`.
+    /// Whether byte `at` of the block has a writer.
+    fn has_writer(&self, at: usize) -> (r: bool) {
+        let mut k: usize = 0;
+        while k < self.spans.len()
+            decreases self.spans@.len() - k,
+        {
+            if self.spans[k].run_from(at).is_some() {
+                return true;
+            }
+            k += 1;
+        }
+        false
+    }
+
+    /// **Finds the lists of the groups of a record**, and the tables that go by the numbers of
+    /// the batch, from what the plan's copies state (`find_groups`, `find_numbers`). A plan without
+    /// them has none. If a kernel's facts have another form, its list gets no writer and the walk
+    /// refuses the plan. A table that has a writer already is none of these, whatever a fact says:
+    /// a request's first page is bounded by its older length just as a count of closed blocks is.
+    /// `false`: as for `find_windows`.
     fn find_group_lists(&mut self, d: &DeploymentData, q: usize, cells: &[CellsWritePlan]) -> (r:
         bool)
         requires
@@ -1643,7 +1659,7 @@ impl<'a> InboxReadWalk<'a> {
         let places = self.places();
         let units = &d.plans[q].units;
         let mut found: Vec<GroupsListPlan> = Vec::new();
-        let mut before: Vec<LensBeforePlan> = Vec::new();
+        let mut numbers: Vec<NumbersPlan> = Vec::new();
         let mut u: usize = 0;
         while u < units.len()
             invariant
@@ -1660,7 +1676,13 @@ impl<'a> InboxReadWalk<'a> {
                 let e = &k.events[j];
                 if only_moves(d, e, self.params) {
                     find_groups(e.int_post.as_slice(), places.as_slice(), cells, &mut found);
-                    find_lens_before(e.int_post.as_slice(), places.as_slice(), cells, &mut before);
+                    find_numbers(
+                        e.int_post.as_slice(),
+                        places.as_slice(),
+                        cells,
+                        self.windows.as_slice(),
+                        &mut numbers,
+                    );
                 }
                 j += 1;
             }
@@ -1687,14 +1709,18 @@ impl<'a> InboxReadWalk<'a> {
             i += 1;
         }
         let mut i: usize = 0;
-        while i < before.len()
-            decreases before@.len() - i,
+        while i < numbers.len()
+            decreases numbers@.len() - i,
         {
-            let x = before[i];
-            if !push_span(&mut self.spans, x.at, x.requests as u64, x.kind) {
+            let x = numbers[i];
+            if self.has_writer(x.at) {
+                i += 1;
+                continue;
+            }
+            if !push_span(&mut self.spans, x.at, x.words as u64, x.kind) {
                 return false;
             }
-            self.lens_before.push(x);
+            self.numbers.push(x);
             i += 1;
         }
         true
@@ -2102,8 +2128,8 @@ pub(super) struct ReadsFound {
     pub windows: Vec<WindowWritePlan>,
     /// The lists of groups.
     pub groups: Vec<GroupsListPlan>,
-    /// The tables of the requests' older lengths.
-    pub lens_before: Vec<LensBeforePlan>,
+    /// The tables that go by the numbers of the batch.
+    pub numbers: Vec<NumbersPlan>,
     /// The lists of blocks.
     pub runs: RunsWritePlan,
     /// The lists that divide the requests between two kernels.
@@ -2140,7 +2166,7 @@ pub(super) fn check_reads(
             ReadsFound {
                 windows: Vec::new(),
                 groups: Vec::new(),
-                lens_before: Vec::new(),
+                numbers: Vec::new(),
                 runs,
                 beside: Vec::new(),
                 consts: Vec::new(),
@@ -2175,7 +2201,7 @@ pub(super) fn check_reads(
         spans,
         windows: Vec::new(),
         groups: Vec::new(),
-        lens_before: Vec::new(),
+        numbers: Vec::new(),
         consts: Vec::new(),
         same,
         loose: Vec::new(),
@@ -2214,7 +2240,7 @@ pub(super) fn check_reads(
         ReadsFound {
             windows: reads.windows,
             groups: reads.groups,
-            lens_before: reads.lens_before,
+            numbers: reads.numbers,
             runs,
             beside: parted,
             consts: reads.consts,

@@ -1,0 +1,8 @@
+# Control: The bytes of an output are left out of the formats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-output-cells-format-unasked"]
+site = "std/backends/compiled-fit/src/formats.rs::check_outputs"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-output-cells-format-unasked".edit]]
+file = "std/backends/compiled-fit/src/formats.rs"
+fn = "check_outputs"
+replace = 'if !check_cells(d, f, at, own, &v.write_units, &x) {'
+with = 'if false && !check_cells(d, f, at, own, &v.write_units, &x) {'

@@ -22,7 +22,7 @@ checks the plan against the model and checks that its kernel contracts come from
 
 **First, for any admissible result relation. Anyone can choose a relation that says which results of an
 operator are acceptable, before or after the run. The predicate `fits` requires
-three conditions** ("The claim holds for every measure" below). **If every kernel of the run gave results that this relation accepts, then
+four conditions** ("The claim holds for every measure" below). **If every kernel of the run gave results that this relation accepts, then
 each token that a client was told, with no missing or non-finite number behind it, was picked from the scores of one evaluation of this graph, on the client's
 own prompt, the tokens before it and the model's weights, in which every result is acceptable by this relation for the values that it was computed from.**
 Of an operator that a kernel rounds the relation can ask the exact result, a result within a tolerance, or what somebody proves of a
@@ -80,6 +80,8 @@ step plans and sizes, and what was seen for it on a card.
 - `mi210-gemma3`: the text part of Gemma 3 27B on two MI210s of one node, and on no other number, in a server that tries draft tokens from each request's own text, as `mi210` does. Test builds without draft tokens passed the accuracy test, in a form with one store of pages, which is served no more, and in the form with two
 - `mi210-gemma3-pictures`: Gemma 3 27B, text and pictures, on two MI210s of one node, and on no other number, in a server that tries draft tokens as `mi210-gemma3` does, but in no step that reads a picture; an earlier test build without them passed the accuracy test with pictures, all drawn at the size that the model reads; its text alone was not scored
 - `h100`: Llama 3.1 8B on one H100; it passed its accuracy test with up to 32 texts at once and missed it with one
+- `tpu`: Llama 3.1 8B on eight TPU v5e chips of one machine, and on no other number. **Not claimed yet: no v5e chip has run the server that this tree builds.** All of its programs but the attention in them are texts of our own emitter, each of several kernels; no accuracy test of the whole model was made ([its page](05k-target-tpu.md))
+- `tpu-v6e`: the same model on eight TPU v6e chips of one machine, and on no other number, for up to 256 requests at once, with two steps under way, in which the published attention kernel also writes the pages in three of 26 programs. **Not claimed yet: no TPU has run the server that this tree builds.** No accuracy test of the whole model was made ([its page](05k-target-tpu-v6e.md))
 - `h100-deepseek-v2`: DeepSeek-V2-Lite on one H100, in a server that tries draft tokens from each request's own text and from the answers of all requests, else as `mi210` does, so what an answer says is the model's own and its time may tell what another request was told; without draft tokens it passed its accuracy test with up to 32 texts at once, which had stopped itself once
 - `h100-deepseek-v2-drafter`: the same model on one H100, in a server that tries draft tokens from each request's own text and else from a small network by Momorami that is trained for this model; no draft token becomes a token of an answer unless the model itself gives it. What it gains, and which build that was measured with, is on [its page](05k-target-h100-deepseek-v2-drafter.md)
 - `h100-qwen36-fp8`: the text part of Qwen3.6-35B-A3B from its authors' checkpoint in 8-bit floats (FP8) on one H100; test builds passed its accuracy test, this server was never timed, and it relies on something that NVIDIA does not promise (Hypothesis U, [what is trusted](50-trust.md))
@@ -92,7 +94,7 @@ Its units have been asked on an H100 since, on the code of that evening, and cam
 `coral serve` opens a GPU directly when neither `CORAL_GPU_LEASE` nor `SLURM_JOB_ID` is set
 (unless `CORAL_REQUIRE_GPU_LEASE=1` is set); inside a Slurm job (`SLURM_JOB_ID` set),
 `CORAL_GPU_LEASE` must equal `SLURM_JOB_ID`. Coral does not prove or enforce that nobody else
-uses the GPU. It starts the running session
+uses the GPU. A TPU has no such lease: the vendor's library lets one process have the chips. It starts the running session
 (`ExecutionState`, through `coral-runtime-serving`) and serves it over HTTP. What it gives out rests on what is proved of a running session (`release_claim`, below), and so on what
 that statement assumes ("What the claim rests on"): that the devices, the driver and the host
 did what was submitted, and that each kernel kept to its bytes, left its integer facts and
@@ -106,10 +108,10 @@ page. The H100's attention is taken to be right only up to the scaled score that
 nothing checks at the start ([section 50](50b-what-k-says.md)).
 
 A step plan runs as one captured graph a GPU, or launch by launch where it is not captured. All step plans of every served
-target are captured, but for the one that makes a picture's tokens ([its target](05k-target-mi210-gemma3-pictures.md)). The server asks no list of plans: each captured graph is read back and held to the plan, call by call, by a proved check (of a call into the vendor's library its place and its kind, and not its operands), and that a card
+target are captured, but for the one that makes a picture's tokens ([its target](05k-target-mi210-gemma3-pictures.md)), and those of the targets `tpu` and `tpu-v6e`, whose device captures none. The server asks no list of plans: each captured graph is read back and held to the plan, call by call, by a proved check (of a call into the vendor's library its place and its kind, and not its operands), and that a card
 runs such a graph as its calls one at a time is trusted (assumption `graph-faithful-replay`), with one comparison on each card and number of GPUs as its evidence.
 A target says on which numbers of GPUs it serves, and any other number is refused. Its plans, its pages and its longest request are on its page. A request waits in one line, for a request slot, and no number says how many may wait: the server takes in what its connections (5,120 at most, some of them kept free) and 2 GiB for bodies and prompts hold, of any model, and tells a further one at once to try again. One that waits is told so too where the next slot would go to a request that came more than 300 seconds after it; time alone refuses nobody. The H100's startup takes one build of
-NVIDIA's driver, 580.196.07, and refuses every other, unless its operator gives `--allow-untested-driver`: **for a server on a driver that is not on the list nothing on these pages is claimed** ([how it starts and what it says](../../server/devices/h100/UNTESTED-DRIVER.md)). Every unit of these plans that a GPU runs is held, as the server starts, to the target's own declaration of its kernel (below), and the verified startup refuses a plan with a unit that is not what the declaration gives. The operators that a
+NVIDIA's driver, 580.196.07, and refuses every other, unless its operator gives `--allow-untested-driver`: **for a server on a driver that is not on the list nothing on these pages is claimed** ([how it starts and what it says](../../server/devices/h100/UNTESTED-DRIVER.md)). The TPU's takes one build of Google's library, libtpu 0.0.55, refuses every other, and has no such option. Every unit of these plans that a GPU or the TPU runs is held, as the server starts, to the target's own declaration of its kernel (below), and the verified startup refuses a plan with a unit that is not what the declaration gives. The operators that a
 plan may name are one list for each serving root: the dense models' (`coral_op_dense::operators`), for FP8 weights the same with one more in front, and DeepSeek-V4's own. The lists also hold operators of models that are not served: a
 place in a list serves nothing by itself, since a kernel of the target has to be declared to compute the operator,
 and a plan that names it has to pass the verified startup. No target serves a block

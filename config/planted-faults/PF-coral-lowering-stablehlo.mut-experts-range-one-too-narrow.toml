@@ -1,0 +1,8 @@
+# Control: the last expert's number is said to be never taken. Verus refuses bounds_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-range-one-too-narrow"]
+site = "std/lowerings/stablehlo/src/checked/facts.rs::bounds_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-range-one-too-narrow".edit]]
+file = "std/lowerings/stablehlo/src/checked/facts.rs"
+fn = "bounds_of"
+replace = 'let last = words[0] as i64 - 1;'
+with = 'let last = words[0] as i64 - 2;'

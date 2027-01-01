@@ -465,6 +465,61 @@ pub proof fn lemma_chain_value(w: Served, l: LinksV, q: ReqId, s: StepId, e: Edg
     }
 }
 
+/// **What a rule reads of the map to say which steps it kept**: where each request's first output
+/// step stands, and that a step of the prompt reads, of the auxiliary inputs, only those of the
+/// request. It says nothing of the tokens, nor of the feed edge. So it holds of a run whose steps
+/// took tokens on the device too, and of that run as it is read alike.
+#[verifier::opaque]
+// verus-lint: allow(no-new-open-spec): opaque: a rule reveals it, or reads `lemma_start_value`
+pub open spec fn starts_placed(w: Served, l: LinksV) -> bool {
+    &&& forall|q: ReqId| #[trigger]
+        w.m.contains_key(q) ==> {
+            let f = StepId(w.m[q].first_out);
+            &&& f.0 < w.r.step_graph.steps.len() && w.r.step_graph.steps[f.0 as int].stage
+                == l.first_stage
+            &&& !l.input_first ==> parent(w.r.step_graph, f, l.across) is None && parent(
+                w.r.step_graph,
+                f,
+                l.within,
+            ) is None
+        }
+    &&& forall|q: ReqId, s: StepId, e: EdgeId|
+        w.m.contains_key(q) && #[trigger] chain_of(w.r, l, w.m[q]).contains(s)
+            && #[trigger] aux_input_edge(l, e) ==> (parent(w.r.step_graph, s, e) matches Some(p)
+            ==> holds_aux_input(w, l, w.m[q].input, p))
+}
+
+/// The request map gives it.
+pub proof fn lemma_starts_placed(w: Served, l: LinksV)
+    requires
+        request_map_ok(w, l),
+    ensures
+        starts_placed(w, l),
+{
+    reveal(starts_placed);
+    assert forall|q: ReqId| #[trigger] w.m.contains_key(q) implies request_ok(w, l, w.m[q]) by {
+        reveal(request_map_ok);
+    }
+    reveal(request_ok);
+    assert forall|q: ReqId, s: StepId, e: EdgeId|
+        w.m.contains_key(q) && #[trigger] chain_of(w.r, l, w.m[q]).contains(s)
+            && #[trigger] aux_input_edge(l, e) implies (parent(w.r.step_graph, s, e) matches Some(p)
+        ==> holds_aux_input(w, l, w.m[q].input, p)) by {
+        lemma_chain_value(w, l, q, s, e);
+    }
+}
+
+/// What a step of the prompt reads of the auxiliary inputs, from `starts_placed`.
+pub proof fn lemma_start_value(w: Served, l: LinksV, q: ReqId, s: StepId, e: EdgeId)
+    requires
+        starts_placed(w, l) && w.m.contains_key(q),
+        chain_of(w.r, l, w.m[q]).contains(s) && aux_input_edge(l, e),
+    ensures
+        parent(w.r.step_graph, s, e) matches Some(p) ==> holds_aux_input(w, l, w.m[q].input, p),
+{
+    reveal(starts_placed);
+}
+
 /// The tensor that a name and a number find has that name.
 proof fn lemma_value_named(s: Seq<GhostNamedTensor>, name: Seq<char>, r: nat, from: nat)
     ensures

@@ -1,0 +1,8 @@
+# Control: the gates may be cut by other columns than the values (expected refusal: check_halves).
+[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-gates-unasked"]
+site = "std/rewrites/deepseek4/src/entry.rs::check_halves"
+[[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-gates-unasked".edit]]
+file = "std/rewrites/deepseek4/src/entry.rs"
+fn = "check_halves"
+replace = 'while i < 2'
+with = 'while i < 1'

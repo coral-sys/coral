@@ -1,0 +1,8 @@
+# Control: The pages of a group are found from where its second row stands. Verus refuses groups_stand.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-group-from-its-second-row"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::groups_stand"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-group-from-its-second-row".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "groups_stand"
+replace = 'b.slice(at.row, 1, 0, 1)?'
+with = 'b.slice(at.row, 1, 1, 2)?'

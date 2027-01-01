@@ -1,0 +1,8 @@
+# Control: What the later plans keep is not marked.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-of-one-plan-alone"]
+site = "std/backends/compiled-fit/src/two_plans.rs::find_kept"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-of-one-plan-alone".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "find_kept"
+replace = 'while of < d.plans.len()'
+with = 'while of < d.plans.len() && of < 1'

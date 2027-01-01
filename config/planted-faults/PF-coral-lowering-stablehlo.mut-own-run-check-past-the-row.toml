@@ -1,0 +1,8 @@
+# Control: a run is not asked to end inside its row. Verus refuses check_own_run.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-check-past-the-row"]
+site = "std/lowerings/stablehlo/src/checked/own_run.rs::check_own_run"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-own-run-check-past-the-row".edit]]
+file = "std/lowerings/stablehlo/src/checked/own_run.rs"
+fn = "check_own_run"
+replace = 'made.shape.len() != 2 || !picks_fit(ProvedOperator::Slice, &own, 1, made.shape[1])'
+with = 'made.shape.len() != 2'

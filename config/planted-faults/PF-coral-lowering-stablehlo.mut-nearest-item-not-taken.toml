@@ -1,0 +1,8 @@
+# Control: the statement counts one item too few among those that an item takes from, the nearest one: a row could then be wrong through it and the statement would not excuse it. Verus refuses lemma_operand_by_sources.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-nearest-item-not-taken"]
+site = "std/lowerings/stablehlo/src/proofs/compose.rs::lemma_operand_by_sources"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-nearest-item-not-taken".edit]]
+file = "std/lowerings/stablehlo/src/meaning/unit.rs"
+fn = "takes_from"
+replace = 'item_takes_from(k, ev.args, entry(ev), i, h)'
+with = 'item_takes_from(k, ev.args, entry(ev), i, h) && h + 1 < i'

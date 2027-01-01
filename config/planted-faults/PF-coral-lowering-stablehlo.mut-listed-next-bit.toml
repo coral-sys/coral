@@ -1,0 +1,8 @@
+# Control: each place reads the count of the bit behind its own. Verus refuses placed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-next-bit"]
+site = "std/lowerings/stablehlo/src/emit/listed.rs::placed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-next-bit".edit]]
+file = "std/lowerings/stablehlo/src/emit/listed.rs"
+fn = "placed"
+replace = 'b.slice(got, 2, 0, PAGE)?'
+with = 'b.slice(got, 2, 1, PAGE + 1)?'

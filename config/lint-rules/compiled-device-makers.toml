@@ -1,0 +1,12 @@
+# Who opens a device that runs compiled programs. The driver takes a compiled file by its bytes and does not hash it: that the file is one that a pinned manifest names is checked by the device's
+# checked startup alone (std/devices/tpu, `join_programs`), and what opens the chips behind that startup is std/devices/tpu-vendor. So whoever else had the driver could run any file on them.
+# The driver is made of an open library alone (`TpuDriver::open_on`), so who may open the library (`open_plugin`) says who may have the chips.
+# Each function has a name that no other has and is found by the name alone, so an alias of the type, `Self` and a type that a trait names are seen, as rule simt-device-makers has it for the GPUs.
+# Test files are not judged. Control: tools/lint_tests/test_compiled_device_makers.py.
+[ast.rules.compiled-device-makers]
+kind = "restricted_constructors"
+constructors = [
+  { name = "open_plugin", function = "open_plugin", home = ["std/drivers/pjrt/**"], allow = [
+    "std/devices/tpu-vendor/src/lib.rs",  # with the library whose bytes the start held against the pin; it gives it to the driver at once
+  ] },
+]

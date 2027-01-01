@@ -1,0 +1,8 @@
+# Control: Only the arrays of its allocation are asked, also where a number may leave its buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-only-near-arrays-asked"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_all_or_clear"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-only-near-arrays-asked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_all_or_clear"
+replace = 'let one_alloc = stays && b < f.buffers.len() as u64;'
+with = 'let one_alloc = b < f.buffers.len() as u64;'

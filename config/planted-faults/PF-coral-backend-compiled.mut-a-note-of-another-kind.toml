@@ -1,0 +1,12 @@
+# Control: What was noted is taken for an argument of another kind.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-note-of-another-kind"]
+site = "std/backends/compiled/src/seam/memory/table.rs::LaidTable::noted"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-note-of-another-kind".edit]]
+file = "std/backends/compiled/src/seam/memory/table.rs"
+fn = "noted"
+replace = '''
+        if n.id == id.0 && n.flat.same(flat) {
+'''
+with = '''
+        if n.id == id.0 {
+'''

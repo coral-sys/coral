@@ -1,0 +1,8 @@
+# Control: The check takes the first rows for the lengths of the requests. Verus refuses check_reading.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-other-lengths"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::check_reading"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-attended-other-lengths".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "check_reading"
+replace = 'find_array(x, lens, chip)?'
+with = 'find_array(x, starts, chip)?'

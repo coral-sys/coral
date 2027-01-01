@@ -1,0 +1,8 @@
+# Control: a node that is no join may read the leaf, where the word of the host goes in; lemma_other_node_reads must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-other-reads-the-leaf"]
+site = "core/theorems/src/execution/run/read_back/unit.rs::lemma_other_node_reads"
+[[planted_features.expect."PF-coral-theorems.mut-seen-other-reads-the-leaf".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "join_placed"
+replace = '''g.nodes[n].inputs[i].source != a.leaf && (is_feed('''
+with = '''(is_feed('''

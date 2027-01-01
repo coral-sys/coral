@@ -1,0 +1,11 @@
+# What a text of the emitter means is said in std/lowerings/stablehlo/src/meaning, and who reads what the emitter's trust rests on reads that folder and core/spec. So no file there names
+# core/theorems: a word that a meaning needs is spelled out there or stands in core/spec. The proofs of the crate may name it, two lemmas today (config/layers/471-std-lowerings.toml).
+# What the rule does not see: a word of core/theorems that another file of the crate gives a new name to, and meaning/ takes from there.
+# Control: tools/lint_tests/test_emitter_meaning_names_no_proof.py.
+[ast.rules.emitter-meaning-names-no-proof]
+kind = "forbid_use_path"
+level = "deny"
+include = ["std/lowerings/stablehlo/src/meaning.rs", "std/lowerings/stablehlo/src/meaning/**"]
+tests = true
+paths = ["coral_theorems"]
+help = "spell the word out in meaning/, or put it into core/spec"

@@ -1,0 +1,8 @@
+# Control: a sampler is taken whose contract does not say that top-p is at most 1. Verus refuses check_settings.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-top-p-above-1"]
+site = "std/lowerings/stablehlo/src/checked/settings.rs::check_settings"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-top-p-above-1".edit]]
+file = "std/lowerings/stablehlo/src/checked/settings.rs"
+fn = "check_settings"
+replace = 'if !is_said(asked.facts, &share, items, Side::Below(PAST_ONE)) {'
+with = 'if false {'

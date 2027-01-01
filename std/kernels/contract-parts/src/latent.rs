@@ -19,7 +19,8 @@ pub struct PagedLatent {
     pub LATENT: usize,
     /// Values of a head's result.
     pub VALUE: usize,
-    /// Values of a cell, `LATENT + ROPE`.
+    /// Values from one cell to the next: `LATENT + ROPE`, or more where room is left free behind
+    /// them.
     pub CELL: usize,
     /// The scores are multiplied by the square of `GAIN_NUM / GAIN_DEN`.
     pub GAIN_NUM: usize,

@@ -77,6 +77,7 @@ fn each_node_goes_on(c: &ContractWire) -> Option<bool> {
         .flat_map(|n| &n.args)
         .filter_map(|a| match a {
             OperandWire::Carry { init, cont, .. } => Some((init, cont)),
+            OperandWire::Extended { init, count, .. } => Some((init, count)),
             OperandWire::Input(_) | OperandWire::Body(_) => None,
         })
         .collect();
@@ -88,7 +89,7 @@ fn each_node_goes_on(c: &ContractWire) -> Option<bool> {
             OperandWire::Body(b) => {
                 usize::try_from(*b).is_ok_and(|b| goes_on.get(b) == Some(&true))
             }
-            OperandWire::Carry { .. } => true,
+            OperandWire::Carry { .. } | OperandWire::Extended { .. } => true,
         });
         goes_on.push(on);
     }
@@ -180,7 +181,7 @@ fn a_node_beside_the_chain_is_refused() {
                     linear: cont.linear.clone(),
                 },
             }),
-            OperandWire::Input(_) | OperandWire::Body(_) => None,
+            OperandWire::Input(_) | OperandWire::Body(_) | OperandWire::Extended { .. } => None,
         })
         .expect("the state of the row before");
     other.body[1].args.push(more);

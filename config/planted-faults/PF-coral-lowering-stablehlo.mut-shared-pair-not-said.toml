@@ -1,0 +1,8 @@
+# Control: any rows of a chip pass for its own rows of a value. Verus refuses is_said.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-pair-not-said"]
+site = "std/lowerings/stablehlo/src/emit/shared_out.rs::is_said"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-pair-not-said".edit]]
+file = "std/lowerings/stablehlo/src/emit/shared_out.rs"
+fn = "is_said"
+replace = ' && own.0 == x.own.0'
+with = ''

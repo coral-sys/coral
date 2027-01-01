@@ -156,7 +156,7 @@ fn found(facts: &[AssertData], spans: Vec<Filled>) -> Result<Vec<SplitListTable>
         spans,
         windows: vec![],
         groups: vec![],
-        lens_before: vec![],
+        numbers: vec![],
         consts: vec![],
         same,
         loose: vec![],

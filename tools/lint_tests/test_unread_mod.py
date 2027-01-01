@@ -12,6 +12,7 @@ from lint_harness import ENGINE, MEMORY, PLUGIN, Base, crate_path, rule_config
 RULE = "unread-mod"
 NEW = "std/policy/planted"  # a crate no list names
 HIDDEN = "#[verifier::external_body]\npub proof fn planted() ensures false {}\n"
+COPY = crate_path("coral-emitter-as-listed", "src/lib.rs")  # a test's: the lowering's own sources with one line changed, which its build script writes
 KEPT = crate_path("coral-server-command", "src/unverified.rs")  # the one file of a server that keeps an `include!`
 FAULTS = crate_path("coral-test-planted-texts", "src/lib.rs")  # a test's: the contracts' texts, each with one planted fault, which cannot stand in the tree as code
 MARKERS = ("tcb-external-body", "tcb-markers")
@@ -116,10 +117,10 @@ class UnreadMod(Base):
         self.assertIn(f"{NEW}/src/renamed.rs:1:1: no crate root leads to this file", found)
 
     def test_the_rule_is_pinned(self):
-        """Every key but its words: test code and every crate are judged, and nothing is let pass but one `include!` in each of two files. A lead
+        """Every key but its words: test code and every crate are judged, and nothing is let pass but one `include!` in each of three files. A lead
         signs an edit here."""
         rule = {k: v for k, v in rule_config(RULE).items() if k != "help"}
-        self.assertEqual(rule, {"kind": "unread_mod", "level": "deny", "tests": True, "includes": [FAULTS, KEPT]})
+        self.assertEqual(rule, {"kind": "unread_mod", "level": "deny", "tests": True, "includes": [COPY, FAULTS, KEPT]})
 
     def test_the_file_that_keeps_one_include_takes_no_second(self):
         self.t.append(KEPT, 'include!("planted.inc");\n')

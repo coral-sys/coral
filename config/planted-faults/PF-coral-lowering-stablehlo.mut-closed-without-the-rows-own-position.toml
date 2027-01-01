@@ -1,0 +1,8 @@
+# Control: the fact that is looked for counts the positions before the row and not its own. Verus refuses closed_fact.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-without-the-rows-own-position"]
+site = "std/lowerings/stablehlo/src/checked/closed.rs::closed_fact"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-closed-without-the-rows-own-position".edit]]
+file = "std/lowerings/stablehlo/src/checked/closed.rs"
+fn = "closed_fact"
+replace = 'of(1, 1, 0, 0, 0),'
+with = 'of(0, 1, 0, 0, 0),'

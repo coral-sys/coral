@@ -1,10 +1,14 @@
 //! The buffers that outlive a plan invocation: those in one class's plan, and those of every class
 //! merged into one list, where each weight has one place.
 use super::frame::{Frame, Home, RankIx, Table};
+use super::kv::ReadTogether;
 use super::load::by_input;
-use super::BuildError;
-use coral_plan_schema::data::{AffineWire, AssertWire, LinearWire, TargetWire, ViewWire};
-use coral_plan_schema::ids::NodeIxWire;
+use super::visit::names_live;
+use super::{fact_buffers, BuildError};
+use coral_plan_schema::data::{
+    AffineWire, AssertWire, LinearWire, SrcWire, TargetWire, UnitWire, ViewWire,
+};
+use coral_plan_schema::ids::{BufferIxWire, NodeIxWire};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The facts of the weights that every plan passes on: one of each weight in each order in which
@@ -280,12 +284,80 @@ pub(super) fn weight_fact(view: &ViewWire, target: &TargetWire) -> AssertWire {
     AssertWire::Stores { view: v, target: t }
 }
 
+/// The persistent tables of rank `rank`, and the facts about them that go from one execution to the
+/// next.
+///
+/// A table that its kernels call persistent lives on the device from one plan invocation to the
+/// next, outside the upload block. Its facts that name no live count are at the plan's entry, from
+/// place `next` on, and at its exit, and `units` take them from the entry. The upload states the
+/// rest (including a fact that also names a live count), and it never stages the table. So `tables`
+/// and `facts`, those of the rank, keep what its upload has to stage and to state. `persists` says
+/// of each table what its kernels call it, and `once_made` names the tables that units of the plan
+/// write. `prev`: the parameter that counts the last plan invocation's picks, if the plan has one.
+pub(super) fn persistent_tables(
+    frame: &Frame,
+    (persists, once_made): (&BTreeMap<u64, (String, bool)>, &BTreeSet<u64>),
+    rank: u64,
+    tables: &mut [ReadTogether],
+    facts: &mut Vec<(String, AssertWire)>,
+    units: &mut [UnitWire],
+    (next, prev): (u64, Option<u64>),
+) -> (Vec<AssertWire>, Vec<Table>) {
+    // A table is persistent if its kernels say so. The facts that name it never decide.
+    let mut persistent: Vec<BufferIxWire> = vec![];
+    for unit in tables {
+        unit.tables.retain(|b| {
+            let stays = persists.get(&b.0).is_some_and(|(_, p)| *p);
+            if stays && !persistent.contains(b) {
+                persistent.push(*b);
+            }
+            !stays && !once_made.contains(&b.0)
+        });
+    }
+    let mut lasting: Vec<Table> = vec![];
+    for b in &persistent {
+        if let (Some(r), Some(h)) = (frame.rank_of(*b), frame.home_of(*b)) {
+            lasting.push((r, vec![(h.clone(), 0)], frame.bytes(*b).unwrap_or(0)));
+        }
+    }
+    let mut carried: Vec<AssertWire> = vec![];
+    // Where each fact of the rank is now, by its old place among them.
+    let mut places: Vec<SrcWire> = vec![];
+    for (key, fact) in std::mem::take(facts) {
+        let bufs = fact_buffers(&fact);
+        let stays = !names_live(&fact, prev)
+            && !bufs.is_empty()
+            && bufs.iter().all(|b| persistent.contains(b));
+        if stays {
+            places.push(SrcWire::Entry(next + carried.len() as u64));
+            carried.push(fact);
+        } else {
+            places.push(SrcWire::Post {
+                unit: rank,
+                event: 0,
+                index: facts.len() as u64,
+            });
+            facts.push((key, fact));
+        }
+    }
+    let srcs = units.iter_mut().flat_map(|u| &mut u.int_srcs);
+    for src in srcs.flat_map(|e| &mut e.srcs) {
+        let place = match src {
+            SrcWire::Post { unit, index, .. } if *unit == rank => places.get(*index as usize),
+            _ => None,
+        };
+        if let Some(place) = place {
+            src.clone_from(place);
+        }
+    }
+    (carried, lasting)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::plan::frame::Pool;
     use coral_plan_schema::data::{CellWire, NodeIdWire};
-    use coral_plan_schema::ids::BufferIxWire;
 
     fn number(constant: i64) -> AffineWire {
         AffineWire {
@@ -335,7 +407,14 @@ mod tests {
     fn a_weight_of_a_first_build_is_said_where_every_plan_has_it() {
         let outlive = [(0, vec![at(7, 16)], 64)];
         let tables = [(0, vec![at(5, 0)], 8), (0, vec![at(6, 0), at(7, 48)], 96)];
-        let frame = Frame::with_tables(Pool { regions: vec![] }, &tables, &[]);
+        let frame = Frame::with_tables(
+            Pool {
+                regions: vec![],
+                once: false,
+            },
+            &tables,
+            &[],
+        );
         let said = |fact| {
             let read = WeightRead::all(vec![fact], &outlive);
             read[0].in_frame(&frame)

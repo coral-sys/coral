@@ -1,0 +1,8 @@
+# Control: The number of a row is counted on by the first row of the chip, not from it. Verus refuses from_the_part.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-rows-counted-on"]
+site = "std/lowerings/stablehlo/src/emit/dense/part_rows.rs::from_the_part"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-part-rows-counted-on".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/part_rows.rs"
+fn = "from_the_part"
+replace = 'b.binary(BinaryOperation::Subtract, numbers, first)'
+with = 'b.binary(BinaryOperation::Add, numbers, first)'

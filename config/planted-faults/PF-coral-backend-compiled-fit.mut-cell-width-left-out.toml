@@ -1,0 +1,8 @@
+# Control: A number counts as ending where its last one begins.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-cell-width-left-out"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_cell"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-cell-width-left-out".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_cell"
+replace = 's.1 as i128 + c.width as i128'
+with = 's.1 as i128'

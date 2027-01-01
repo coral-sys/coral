@@ -1,0 +1,8 @@
+# Control: An entry is looked for on the page that stands before its own in the list of the text. Verus refuses lemma_index_read.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-page-before"]
+site = "std/lowerings/stablehlo/src/proofs/search_index.rs::lemma_index_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-page-before".edit]]
+file = "std/lowerings/stablehlo/src/proofs/search_list.rs"
+fn = "entry_kept"
+replace = '(r, e / z.each as int)'
+with = '(r, e / z.each as int - 1)'

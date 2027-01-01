@@ -15,7 +15,7 @@ use coral_spec::optimization::rewrite::*;
 use vstd::prelude::*;
 
 pub mod expand_lemmas;
-mod derive_proof;
+pub(crate) mod derive_proof;
 mod group_examples;
 mod law_examples;
 mod open_choices;

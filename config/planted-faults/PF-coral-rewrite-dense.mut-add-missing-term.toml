@@ -1,0 +1,8 @@
+# A sum whose first term is missing takes zeros for it, as a state does (expected refusal: lemma_by_channels of add).
+[planted_features.expect."PF-coral-rewrite-dense.mut-add-missing-term"]
+site = "std/rewrites/dense/src/partition/channel_add.rs::lemma_by_channels"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-add-missing-term".edit]]
+file = "std/rewrites/dense/src/partition/channel_add.rs"
+fn = "form"
+replace = 'state: false'
+with = 'state: true'

@@ -1,0 +1,8 @@
+# Control: the sum by owners adds a chip's own rows and not the parts of a row. Verus refuses lines_of_parts.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-sum-of-rows-for-parts"]
+site = "std/lowerings/stablehlo/src/emit/shared_out.rs::lines_of_parts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-sum-of-rows-for-parts".edit]]
+file = "std/lowerings/stablehlo/src/emit/shared_out.rs"
+fn = "lines_of_parts"
+replace = '&[each, chips, n]'
+with = '&[chips, each, n]'

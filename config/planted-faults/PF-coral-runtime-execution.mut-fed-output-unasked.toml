@@ -1,0 +1,8 @@
+# Control: verified startup does not ask whether a plan promises the token that a later step takes on the device; check_fed_token must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-fed-output-unasked"]
+site = "runtime/execution/src/session/startup/fed_token.rs::check_fed_token"
+[[planted_features.expect."PF-coral-runtime-execution.mut-fed-output-unasked".edit]]
+file = "runtime/execution/src/session/startup/fed_token.rs"
+fn = "check_fed_token"
+replace = 'if let Err(e) = check_fed_outputs_promised::<L::Ops, L::Codecs>(d, &fed, &mut 0) {'
+with = 'if let Err(e) = Ok::<(), Refusal>(()) {'

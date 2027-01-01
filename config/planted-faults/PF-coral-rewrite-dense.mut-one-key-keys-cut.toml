@@ -1,0 +1,8 @@
+# The check no longer asks that the keys are read whole. Refused at the ensures of the check.
+[planted_features.expect."PF-coral-rewrite-dense.mut-one-key-keys-cut"]
+site = "std/rewrites/dense/src/partition/attention_one_key.rs::check_one_key"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-one-key-keys-cut".edit]]
+file = "std/rewrites/dense/src/partition/attention_one_key.rs"
+fn = "check_one_key"
+replace = ' || u.in_slices[1].is_some()'
+with = ''

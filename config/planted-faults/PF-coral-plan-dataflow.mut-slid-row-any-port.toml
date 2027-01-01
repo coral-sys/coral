@@ -1,0 +1,9 @@
+# Control: an operand may go on behind a window from a port that is not one with the positions from before the step (expected refusal: find_slid_read_up_to_row).
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-row-any-port"]
+site = "plan/dataflow/src/own_name_extended.rs::find_slid_read_up_to_row"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-row-any-port".edit]]
+file = "plan/dataflow/src/own_name_extended.rs"
+fn = "find_slid_read_up_to_row"
+replace = '''
+        || !check_before_record_port(port) {'''
+with = ''' {'''

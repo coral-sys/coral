@@ -1,0 +1,8 @@
+# Control: a part of an entry that reads the block before too may have its run of one half alone (expected refusal: check_halves).
+[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-one-half-for-two"]
+site = "std/rewrites/deepseek4/src/entry.rs::check_halves"
+[[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-one-half-for-two".edit]]
+file = "std/rewrites/deepseek4/src/entry.rs"
+fn = "check_halves"
+replace = 'vec![w, w]'
+with = 'vec![w]'

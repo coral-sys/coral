@@ -35,6 +35,7 @@ const WHOLE: DeepSeek4 = DeepSeek4 {
     longest: None,
     max_request_tokens: None,
     reads: WindowReads::AllSteps,
+    chips: None,
     floats: true,
 };
 

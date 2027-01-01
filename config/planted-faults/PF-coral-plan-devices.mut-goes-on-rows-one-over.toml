@@ -1,0 +1,8 @@
+# Control: a step may have one row more than the window where no word counts the old ones, and the count may be below none. Verus refuses the lemma that gives the facts.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-rows-one-over"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-rows-one-over".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slid_asks"
+replace = '''rows <= s.window && #[trigger] still_asked(a, k, items_most(x, rows)),'''
+with = '''rows <= s.window + 1 && #[trigger] still_asked(a, k, items_most(x, rows)),'''

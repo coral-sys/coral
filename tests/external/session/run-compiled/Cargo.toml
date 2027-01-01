@@ -1,0 +1,18 @@
+[package]
+name = "external-session-run-compiled"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-session-run = { path = "../run" }
+# Not in the SDK, which has no compiled programs yet, and not for release: so this crate is one of its own, and `../run` stands on released packages alone.
+coral-backend-compiled = { path = "CORAL_ROOT/std/backends/compiled" }
+coral-backend-compiled-driver = { path = "CORAL_ROOT/std/backends/compiled-driver" }
+coral-driver-arguments = { path = "CORAL_ROOT/tests/driver-arguments" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

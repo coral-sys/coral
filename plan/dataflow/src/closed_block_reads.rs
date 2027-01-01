@@ -14,6 +14,13 @@
 //!   there, whatever value it would store: the rule of a source and its reader (`check_between`),
 //!   with no fact that the plan carries.
 //!
+//! **A port that has the rows from before the record alone** (`stored_port`) is asked for the older
+//! rows only. It shows none that the record writes: an operand that goes on from it takes those
+//! from the rows of its own launch, and the key rule asks that these are the rows that end the
+//! blocks which the port does not show (`coral_plan_units::counted_rows::goes_on_from`). So a plan
+//! whose one unit runs the whole step needs no unit in front that stores them. That the next record
+//! finds them is no matter of this file: the plan's exit fact says it, whichever unit stored them.
+//!
 //! All of it is data against data. A row that names no such output is a refusal: nobody looks for
 //! another one.
 //!
@@ -35,6 +42,9 @@ use crate::store_cells::{check_reads_store, find_kept_by_blocks};
 #[cfg(verus_keep_ghost)]
 use crate::store_cells::reads_store;
 use crate::values_pieces::refuse_piece;
+use coral_plan_units::before_record::find_member_block;
+#[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::counts_before;
 use crate::values_disjoint::name_fits_x;
 #[cfg(verus_keep_ghost)]
 use crate::values_src::{contracts_named, lemma_unit_den, units_disjoint};
@@ -303,8 +313,15 @@ pub open spec fn closed_block_port(d: DeploymentData, q: int, u: int, p: int) ->
     &&& by_blocks(d.plans@[q].units@[u].binding.inputs@[p].index.den())
 }
 
-/// The rows that a port reads are kept: the older ones by an entry fact, the new ones by an earlier
-/// unit.
+/// Port `p` of the contract has the rows from before the record, and none that the record writes:
+/// the guard that ends its members says so, and its count (`before_record::counts_before`).
+// verus-lint: allow(no-new-open-spec): one form of a port, asked of its data
+pub open spec fn stored_port(k: ContractData, p: int) -> bool {
+    counts_before(k.inputs@[p].view.den(), k.inputs@[p].members.den())
+}
+
+/// The rows that a port reads are kept: the older ones by an entry fact, the new ones, if it has
+/// any (`stored_port`), by an earlier unit.
 #[verifier::opaque]
 pub open spec fn port_blocks_stored(d: DeploymentData, q: int, u: int, p: int) -> bool {
     let (k, b) = unit_data(d, q, u);
@@ -314,7 +331,7 @@ pub open spec fn port_blocks_stored(d: DeploymentData, q: int, u: int, p: int) -
         k.inputs@[p].view.den(),
         block_of(b.inputs@[p].index.den()),
     )
-    &&& closed_blocks_newly_stored(d, q, (u, p))
+    &&& stored_port(k, p) || closed_blocks_newly_stored(d, q, (u, p))
 }
 
 /// **Every read of closed blocks in every plan takes rows that the plan keeps**
@@ -337,7 +354,7 @@ pub proof fn lemma_closed_port(d: DeploymentData, q: int, u: int, p: int)
             unit_data(d, q, u).0.inputs@[p].view.den(),
             block_of(unit_data(d, q, u).1.inputs@[p].index.den()),
         ),
-        closed_blocks_newly_stored(d, q, (u, p)),
+        stored_port(unit_data(d, q, u).0, p) || closed_blocks_newly_stored(d, q, (u, p)),
 {
     reveal(closed_blocks_stored);
     reveal(port_blocks_stored);
@@ -1207,7 +1224,11 @@ fn check_unit_closed(
             if p >= k.inputs.len() || !check_reads_store(d, q, kept, &k.inputs[p].view, block) {
                 return Err(refuse_piece(q, (Some(u), p), CAUSE_CLOSED_NO_STORE, vec![]));
             }
-            check_closed_blocks_newly_stored(d, q, (u, p), block, (rows, spans), later, steps)?;
+            // A port with the rows from before the record alone shows none that the record writes.
+
+            if find_member_block(&k.inputs[p].view, &k.inputs[p].members).is_none() {
+                check_closed_blocks_newly_stored(d, q, (u, p), block, (rows, spans), later, steps)?;
+            }
             assert(port_blocks_stored(*d, q as int, u as int, p as int)) by {
                 reveal(port_blocks_stored);
             }
@@ -1326,7 +1347,10 @@ pub fn check_closed_blocks(d: &DeploymentData, known: &[Option<FactSpans>], step
 /// The place of a row that names an output for port `p` of unit `u`.
 proof fn lemma_hint_there(d: DeploymentData, q: int, u: int, p: int) -> (at: int)
     requires
-        closed_blocks_stored(d) && closed_block_port(d, q, u, p),
+        closed_blocks_stored(d) && closed_block_port(d, q, u, p) && !stored_port(
+            unit_data(d, q, u).0,
+            p,
+        ),
     ensures
         closed_blocks_newly_stored(d, q, (u, p)),
         0 <= at < d.plans@[q].hints@.len() && exists|by: (int, int)| #[trigger]
@@ -1347,10 +1371,11 @@ proof fn lemma_hint_there(d: DeploymentData, q: int, u: int, p: int) -> (at: int
 }
 
 /// **The unit and the output that store the blocks which the record closes itself**, for port
-/// `on.1` of unit `on.0`: read off the plan's row.
+/// `on.1` of unit `on.0`, which has rows that the record writes: read off the plan's row.
 pub fn closed_blocks_by(d: &DeploymentData, q: usize, on: (usize, usize)) -> (r: (usize, usize))
     requires
-        closed_blocks_stored(*d) && closed_block_port(*d, q as int, on.0 as int, on.1 as int),
+        closed_blocks_stored(*d) && closed_block_port(*d, q as int, on.0 as int, on.1 as int)
+            && !stored_port(unit_data(*d, q as int, on.0 as int).0, on.1 as int),
     ensures
         closed_blocks_from(*d, q as int, (r.0 as int, r.1 as int), (on.0 as int, on.1 as int)),
 {

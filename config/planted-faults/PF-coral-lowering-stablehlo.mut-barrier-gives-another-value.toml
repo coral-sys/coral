@@ -1,0 +1,8 @@
+# Control: the builder puts a barrier that gives the operand's negative. Verus refuses barrier.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-barrier-gives-another-value"]
+site = "std/lowerings/stablehlo/src/builder/elementwise.rs::barrier"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-barrier-gives-another-value".edit]]
+file = "std/lowerings/stablehlo/src/builder/elementwise.rs"
+fn = "barrier"
+replace = 'let r = self.push(Operation::Barrier, vec![x], element, shape);'
+with = 'let r = self.push(Operation::Unary(UnaryOperation::Negate), vec![x], element, shape);'

@@ -1,0 +1,8 @@
+# Control: the builder puts half of the parts together that it was asked for. Verus refuses all_gather.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-all-gather-over-half"]
+site = "std/lowerings/stablehlo/src/builder/chips.rs::all_gather"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-all-gather-over-half".edit]]
+file = "std/lowerings/stablehlo/src/builder/chips.rs"
+fn = "all_gather"
+replace = 'let r = self.push(Operation::AllGather(cut), vec![x], element, shape);'
+with = 'let r = self.push(Operation::AllGather(Cut { axis: cut.axis, parts: cut.parts / 2 }), vec![x], element, shape);'

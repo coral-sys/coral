@@ -111,6 +111,12 @@ pub const CAUSE_NO_SOURCE: &'static str =
 pub const CAUSE_WRITER_BETWEEN: &'static str =
     "a unit between the source and the reader writes a buffer the read uses";
 
+/// The same unit, where a question of this start whether a write meets a read was given up: it came
+/// to more rows or unknowns than are asked (`overlap::drive::too_large`), or used up its stages. So
+/// the plan may be right, and the limit is the place to look at first.
+pub const CAUSE_BETWEEN_GIVEN_UP: &'static str =
+    "a unit between the source and the reader writes a buffer the read uses, and nobody has shown that it writes elsewhere: a question whether a write meets a read was given up at its limit of 6000 rows, 200 unknowns or its stages";
+
 // ---------------------------------------------------------------- Equal data, equal assertions
 // ---------------------------------------------------------------- The plan data, read as the core
 // reads it
@@ -585,6 +591,12 @@ fn refuse(q: usize, at: (Option<usize>, usize), cause: &'static str, values: Vec
 /// The refusal of a writer between the source and the reader: unit `u`, event `j`.
 pub fn refuse_between(q: usize, at: (Option<usize>, usize), u: usize, j: usize) -> (r: Refusal) {
     refuse(q, at, CAUSE_WRITER_BETWEEN, vec![u as i64, j as i64])
+}
+
+/// The same where a question was given up (`CAUSE_BETWEEN_GIVEN_UP`).
+pub fn refuse_between_given_up(q: usize, at: (Option<usize>, usize), u: usize, j: usize) -> (r:
+    Refusal) {
+    refuse(q, at, CAUSE_BETWEEN_GIVEN_UP, vec![u as i64, j as i64])
 }
 
 /// The refusal of a read that leaves its buffers (`CAUSE_READ_OUTSIDE`).

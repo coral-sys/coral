@@ -1,0 +1,12 @@
+# Control: The bytes that are put into a value are not kept, and it holds zeros.
+[planted_features.expect."PF-coral-backend-compiled.mut-fills-with-zeros"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::put"
+[[planted_features.expect."PF-coral-backend-compiled.mut-fills-with-zeros".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "put"
+replace = '''
+        self.fill(held, value, ValueBytes::These(bytes))
+'''
+with = '''
+        self.fill(held, value, ValueBytes::Zeros)
+'''

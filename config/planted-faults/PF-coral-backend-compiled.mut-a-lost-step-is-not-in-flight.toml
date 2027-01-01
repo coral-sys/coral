@@ -1,0 +1,11 @@
+# Control: A step that may run is not written down as in flight.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-lost-step-is-not-in-flight"]
+site = "std/backends/compiled/src/seam/noted.rs::CompiledDevice::note_maybe_running"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-lost-step-is-not-in-flight".edit]]
+file = "std/backends/compiled/src/seam/noted.rs"
+fn = "note_maybe_running"
+replace = '''
+        record_in_flight(&mut self.in_flight, op);
+'''
+with = '''
+'''

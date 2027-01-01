@@ -1,0 +1,8 @@
+# Control: a number of a kept row takes the power of two of the group behind its own. Verus refuses whose_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-scale-of-the-next-group"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::whose_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-scale-of-the-next-group".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "whose_of"
+replace = 'let its = with(b, BinaryOperation::Divide, place, group as i64)?;'
+with = 'let its = with(b, BinaryOperation::Divide, place, group as i64)?; let its = with(b, BinaryOperation::Add, its, 1)?;'

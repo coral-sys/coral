@@ -2,7 +2,7 @@
 # Advisory supply-chain report: cargo-deny over the coral workspace with coral/deny.toml (licenses against its
 # allow-list, crates at more than one version, banned crates, crate sources, RustSec advisories). It prints the
 # findings and always exits 0: nothing fails on them. Without cargo-deny installed it says so and exits 0.
-# Run by coral-main-quick (lint-manual shard 3) on every push to main.
+# Run by coral-main-quick (lint-manual's shortest shard) on every push to main.
 #
 # Usage: coral/tools/deny_check.sh
 set -uo pipefail

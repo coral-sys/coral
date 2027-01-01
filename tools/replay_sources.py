@@ -4,10 +4,11 @@
 A list names step plans that a card compared, each by the program of the commit in its line: the evidence for that card's captured graphs. No server reads it. Beside the lists stand
   programs.txt             `program <commit> sources <digest> runtime <digest>`, a line for each of those commits. `sources`: the code that captures,
                            makes and launches a graph (REPLAY_PATHS of needs_sign.py, the one list of it, by its `code_of`: without comments and layout).
-                           `runtime`: the SHA-256 of the list of the vendor's runtime files (vendor.toml), whose bytes device initialization pins
-  vendor.toml              which vendor's GPU the card is, by the word of its device initialization's `backend` (`vendor = "hip"`), and the list of the runtime files that it opens
-                           (`runtime_files`). What only another card's vendor.toml claims, its drivers (HOMES) and its list, is no part of this card's digests: a
-                           change of one card's driver leaves the comparisons of the other good. What nobody claims counts for every card
+                           `runtime`: the SHA-256 of the list of the vendor's runtime files (runtime-files.toml), whose bytes device initialization pins
+  runtime-files.toml       the list of the runtime files that the card opens (`runtime_files`). Whose GPU the card is stands with its device initialization, std/devices/<card>/vendor.toml, by the
+                           word of its `backend` (`vendor = "hip"`). What only another card with both files claims, its drivers (HOMES) and its list, is no part of this card's digests: a
+                           change of one card's driver leaves the comparisons of the other good. Nor is a file of a crate that nothing of this card is built with (its startup, its support, its
+                           roots and applications: CARDS_OWN), by the dependencies in the manifests. Any other file counts for every card
   compared/<digest>.txt    what the `sources` digest is of: a line `<path> <digest>` for each file. The file's own SHA-256 is its name, so it can say nothing else
   judged/<path with / as __>.txt   a file for each source that is not the compared one, by the path that it had when it was compared (its own, if it is
       new): so two changes of one source, and a change and a move of it, meet as a conflict in git
@@ -18,8 +19,8 @@ A list names step plans that a card compared, each by the program of the commit 
                            change; <why> has the pull request's number. Each run of the check says what is owed. It holds no release up: publish.py and release_rehearsal.py print it (coverage())
       moved <old path> <new path> <digest>                 the compared file <old path> stands at <new path> now. With the same digest nothing else is asked;
                            with another one a `judged` line says why, from that digest on
-Refused: a file of the drivers' common part (std/drivers/ffi/src) that is neither compared nor named in NOT_COMPARED with the reason; such files anywhere else, an application's folder (engines/) too, and a tree without one vendor.toml, where nothing would be held; a file of the tree that is not the compared one and has no such line, a line that this tree does not need, or another list of runtime files; and lists
-without a vendor.toml, or with one that names a vendor or a list that nobody compares. That it says the vendor and the list of the target's own device initialization is a
+Refused: a file of the drivers' common part (std/drivers/ffi/src) that is neither compared nor named in NOT_COMPARED with the reason; such files anywhere else, an application's folder (engines/) too, and a tree without one runtime-files.toml, where nothing would be held; a file of the tree that is not the compared one and has no such line, a line that this tree does not need, or another list of runtime files; and lists
+of a card without its vendor.toml or its runtime-files.toml, or with one that names a vendor or a list that nobody compares. That they say the vendor and the list of the target's own device initialization is a
 test of std/devices/<target> (tests/pins.rs). New comparisons on a card, or the line, make it good. Each `judged` line rests on what was compared, never on another line: the next change of the file writes it
 anew. Nobody signs that several judged changes are harmless together, which the first line of each file says (NOTE); so at most MOST_CHANGED files behind
 one comparison are judged, and the others are owed. A move alone does not count.
@@ -43,20 +44,25 @@ import hashlib
 import re
 import sys
 import tomllib
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import needs_sign  # noqa: E402
+from claim_ledger import built_with, reached  # noqa: E402
 from renamed_crates import RENAMES, compared_names, said  # noqa: E402
 
 # Where the crates of vendor `{}` stand that call its libraries. SHARED stands at the same places and is no vendor's.
 HOMES = ("coral/std/drivers/{}/", "coral/std/backends/{}/")
-SHARED = {"common", "ffi", "gpu", "gpu-init"}
-VENDOR = re.compile(r"release/replays/([^/]+)/vendor\.toml\Z")
-# The same files anywhere else: an application's (engines/), say, whose evidence is its card's. No rule would read them there.
-STRAY = re.compile(r"(?!release/replays/[^/]+/)(.+/)?replays/(.+/)?([^/]+\.txt|vendor\.toml)\Z")
+SHARED = {"common", "compiled", "ffi", "gpu", "gpu-init", "pjrt"}
+VENDOR = re.compile(r"std/devices/([^/]+)/vendor\.toml\Z")
+RUNTIME = re.compile(r"release/replays/([^/]+)/runtime-files\.toml\Z")
+# What is built for card `{}`: its startup, its support, and its roots and applications (engines/shared/<card>, engines/<model>/<card>-session).
+CARDS_OWN = r"((std|server)/devices|engines/[^/]+)/{}(-[^/]+)?"
+MANIFEST = re.compile(r"coral/(.+)/Cargo\.toml\Z")
+# The same files anywhere else: an application's (engines/), say, whose evidence is its card's; and a vendor.toml beside any lists. No rule would read them there.
+STRAY = re.compile(r"((?!release/replays/[^/]+/)(.+/)?replays/(.+/)?([^/]+\.txt|runtime-files\.toml)|(.+/)?replays/(.+/)?vendor\.toml)\Z")
 LISTS = re.compile(r"(release/replays/[^/]+)/(?:(compared|judged)/)?[^/]+\.txt\Z")
 PROGRAM = re.compile(r"program ([0-9a-f]{40}) sources ([0-9a-f]{64}) runtime ([0-9a-f]{64})")
 JUDGED = re.compile(r"judged (\S+) ([0-9a-f]{64}|none) as ([0-9a-f]{64}|none) by (\S+): (\S.*#[0-9]+.*|#[0-9]+.*)")
@@ -95,7 +101,7 @@ def sha(text: str) -> str:
 
 
 class Vendor(NamedTuple):
-    """What a target's vendor.toml says: the vendor's word, where its crates stand, and the list of the runtime files (paths from the repository root)."""
+    """What a target's vendor.toml and runtime-files.toml say: the vendor's word, where its crates stand, and the list of the runtime files (paths from the repository root)."""
 
     name: str
     homes: tuple[str, ...]
@@ -103,50 +109,90 @@ class Vendor(NamedTuple):
 
 
 def vendors_of(given: Mapping[str, Path]) -> tuple[dict[str, Vendor], list[str]]:
-    """What the vendor.toml of each target in `given` says, (path from coral/, file), and a line for each that is no such file. It says nothing of its target's device initialization."""
-    vendors, out = {}, []
-    for rel in sorted(given):
-        if not (m := VENDOR.match(rel)):
-            continue
-        card, says = m[1], "it has two lines, `vendor`, a word, and `runtime_files`, a path"
+    """What the vendor.toml and the runtime-files.toml of each target that has both in `given` say, (path from coral/, file), and a line for each that is no such file. It says nothing of its
+    target's device initialization."""
+    names, runtimes, out = {}, {}, []
+
+    def only(rel: str, key: str, form: str) -> str | None:
+        says = f"it has one line, `{key}`, {form}"
         try:
             said_of = tomllib.loads(given[rel].read_text())
         except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
             out.append(f"{rel}: replay-sources: no TOML ({e}): {says}")
-            continue
-        if said_of.keys() != {"vendor", "runtime_files"} or not all(isinstance(x, str) for x in said_of.values()):
+            return None
+        if said_of.keys() != {key} or not isinstance(said_of[key], str):
             out.append(f"{rel}: replay-sources: {says}")
-            continue
-        name, runtime = said_of["vendor"], said_of["runtime_files"]
-        if not re.fullmatch(r"[a-z][a-z0-9]*", name) or name in SHARED:
-            out.append(f"{rel}: replay-sources: `{name}` is no vendor")
-        elif re.fullmatch(rf"std/kernels/{re.escape(card)}/([^/]+/)*closure-files", runtime) and ".." not in runtime.split("/"):
-            vendors[card] = Vendor(name, tuple(h.format(name) for h in HOMES), "coral/" + runtime)
-        else:
-            out.append(f"{rel}: replay-sources: `{runtime}` is no list of runtime files of this card, std/kernels/{card}/../closure-files")
-    return vendors, out
+            return None
+        return said_of[key]
+
+    for rel in sorted(given):
+        if m := VENDOR.match(rel):
+            if (name := only(rel, "vendor", "a word")) is None:
+                continue
+            if re.fullmatch(r"[a-z][a-z0-9]*", name) and name not in SHARED:
+                names[m[1]] = name
+            else:
+                out.append(f"{rel}: replay-sources: `{name}` is no vendor")
+        elif m := RUNTIME.match(rel):
+            if (runtime := only(rel, "runtime_files", "a path")) is None:
+                continue
+            if re.fullmatch(rf"std/kernels/{re.escape(m[1])}/([^/]+/)*closure-files", runtime) and ".." not in runtime.split("/"):
+                runtimes[m[1]] = "coral/" + runtime
+            else:
+                out.append(f"{rel}: replay-sources: `{runtime}` is no list of runtime files of this card, std/kernels/{m[1]}/../closure-files")
+    return {c: Vendor(n, tuple(h.format(n) for h in HOMES), runtimes[c]) for c, n in sorted(names.items()) if c in runtimes}, out
+
+
+def with_replays(given: Iterable[str]) -> list[str]:
+    """The cards that have a file of compared replays among `given` (from coral/)."""
+    return sorted({m[1].split("/")[-1] for rel in given if (m := LISTS.match(rel) or RUNTIME.match(rel))})
 
 
 def of_nobody(target: str, v: Vendor, given: Mapping[str, Path]) -> list[str]:
-    """Where the vendor.toml of `target` names what nobody compares. That it says what the target opens is a test of the device initialization's crate, on its constants."""
-    at, out = f"release/replays/{target}/vendor.toml", []
+    """Where the vendor.toml or the runtime-files.toml of `target` names what nobody compares. That they say what the target opens is a test of the device initialization's crate, on its constants."""
+    out = []
     if not any(("coral/" + rel).startswith(v.homes) and needs_sign.REPLAY_PATHS.search("coral/" + rel) for rel in given):
-        out.append(f"{at}: replay-sources: no file that is compared (REPLAY_PATHS of needs_sign.py) is of the vendor {v.name}")
+        out.append(f"std/devices/{target}/vendor.toml: replay-sources: no file that is compared (REPLAY_PATHS of needs_sign.py) is of the vendor {v.name}")
     if v.runtime.removeprefix("coral/") not in given or not needs_sign.REPLAY_PATHS.search(v.runtime):
-        out.append(f"{at}: replay-sources: {v.runtime} is not there, or on no list of what is compared (REPLAY_PATHS of needs_sign.py)")
+        out.append(f"release/replays/{target}/runtime-files.toml: replay-sources: {v.runtime} is not there, or on no list of what is compared (REPLAY_PATHS of needs_sign.py)")
     return out
+
+
+def is_asked(path: str) -> bool:
+    """Whether `digests` asks for the file `path` (from the repository root): what is compared, and the manifests, which say what a card is built with."""
+    return bool(needs_sign.REPLAY_PATHS.search(path) or MANIFEST.match(path))
+
+
+def not_built_for(target: str, manifests: Mapping[str, str]) -> Callable[[str], bool]:
+    """Whether a file (from the repository root) is of a crate that nothing of the card `target` is built with, by `manifests` (path from the repository root, text). Where that is not known
+    it is not: for a file of no crate, a card without a crate of its own, and in a tree with a manifest that cannot be read."""
+    try:
+        crates = {MANIFEST.match(path)[1]: given for path, text in manifests.items() if (given := tomllib.loads(text)).get("package")}
+    except tomllib.TOMLDecodeError:
+        return lambda path: False
+    tree = built_with(crates)
+    own = [at for at in crates if re.fullmatch(CARDS_OWN.format(re.escape(target)), at)]
+    near = {at for start in own for at in reached(tree, start)}
+
+    def answer(path: str) -> bool:
+        home = next((str(d) for d in Path(path.removeprefix("coral/")).parents if str(d) in crates), None)
+        return bool(own) and home is not None and home not in near
+    return answer
 
 
 def digests(target: str, files: Iterable[tuple[str, str]], vendors: Mapping[str, Vendor]) -> tuple[str, str, list[str]]:
     """(digest of the sources, digest of the list of runtime files, a line `<path> <digest>` for each source) of `target` in `files`, (path from the
-    repository root, text). The digest of a list that is not there is empty."""
+    repository root, text), which are those of `is_asked`. The digest of a list that is not there is empty."""
     own = vendors[target]
     lines, runtime = [], ""
     others = tuple({x for v in vendors.values() for x in (*v.homes, v.runtime)} - {*own.homes, own.runtime})
-    for path, text in sorted(files):
+    texts = dict(files)
+    manifests = {path: text for path, text in texts.items() if MANIFEST.match(path)}
+    elsewhere = not_built_for(target, manifests)
+    for path, text in sorted(texts.items()):
         if path == own.runtime:
             runtime = sha(text)
-        elif not path.startswith(others):
+        elif path not in manifests and not path.startswith(others) and not elsewhere(path):
             lines.append(f"{path} {sha(needs_sign.code_of(path, text))}")
     return sha("".join(x + "\n" for x in lines)), runtime, lines
 
@@ -184,7 +230,7 @@ class Judged:
         d, out = f"release/replays/{target}", []
         read = lambda rel: given[rel].read_bytes().decode()  # noqa: E731  (read_text would lose a CR, which code_of asks for)
         restore = compared_names(read(RENAMES), out) if RENAMES in given else {}
-        sources, runtime, lines = digests(target, [("coral/" + rel, needs_sign.compared_source(rel, read(rel), restore, out)) for rel in given if needs_sign.REPLAY_PATHS.search("coral/" + rel)], vendors)
+        sources, runtime, lines = digests(target, [("coral/" + rel, needs_sign.compared_source(rel, read(rel), restore, out)) for rel in given if is_asked("coral/" + rel)], vendors)
         tree, at, programs, compared = dict(x.split(" ") for x in lines), f"{d}/programs.txt", {}, {}
         for line in said(read(at)) if at in given else []:
             if not (m := PROGRAM.fullmatch(line)):
@@ -286,7 +332,7 @@ class Judged:
 
 def is_read(rel: str) -> bool:
     """Whether the rule reads the file `rel` (from coral/)."""
-    return bool(rel == RENAMES or LISTS.match(rel) or VENDOR.match(rel) or STRAY.match(rel) or COMMON.fullmatch(rel) or needs_sign.REPLAY_PATHS.search("coral/" + rel))
+    return bool(rel == RENAMES or LISTS.match(rel) or VENDOR.match(rel) or RUNTIME.match(rel) or STRAY.match(rel) or COMMON.fullmatch(rel) or is_asked("coral/" + rel))
 
 
 def on_no_list(files: Iterable[str]) -> list[str]:
@@ -302,11 +348,13 @@ def check_replay_sources(files: Iterable[tuple[str, Path]]) -> list[str]:
     vendors, out = vendors_of(given)
     out += on_no_list(given)
     given = {rel: path for rel, path in given.items() if not COMMON.fullmatch(rel) or needs_sign.REPLAY_PATHS.search("coral/" + rel)}
-    out += [f"{rel}: replay-sources: compared replays stand with their card, release/replays/<card>: no rule reads them here" for rel in sorted(given) if STRAY.match(rel)]
-    if not any(VENDOR.match(rel) for rel in given) and (runtime := sorted(rel for rel in given if rel.endswith("/closure-files"))):
-        out.append(f"release/replays: replay-sources: no release/replays/<card>/vendor.toml, though {runtime[0]} is there: nothing was held against the compared replays")
-    for d in sorted({m[1] for rel in given if (m := LISTS.match(rel))}):
-        if (target := d.split("/")[2]) in vendors:
+    out += [f"{rel}: replay-sources: " + ("a card's vendor stands with its startup, std/devices/<card>/vendor.toml: no rule reads it here" if rel.endswith("/vendor.toml") else
+                                          "compared replays stand with their card, release/replays/<card>: no rule reads them here") for rel in sorted(given) if STRAY.match(rel)]
+    if not any(RUNTIME.match(rel) for rel in given) and (runtime := sorted(rel for rel in given if rel.endswith("/closure-files"))):
+        out.append(f"release/replays: replay-sources: no release/replays/<card>/runtime-files.toml, though {runtime[0]} is there: nothing was held against the compared replays")
+    for target in with_replays(given):
+        d = f"release/replays/{target}"
+        if target in vendors and any(LISTS.match(rel) and rel.startswith(f"{d}/") for rel in given):
             out += of_nobody(target, vendors[target], given)
             j = Judged(target, given, vendors)
             out += j.faults
@@ -314,8 +362,10 @@ def check_replay_sources(files: Iterable[tuple[str, Path]]) -> list[str]:
                 print(f"note: replay-sources: {n} files changed since {d} was compared on a card and are judged, and at most {MOST_CHANGED} may be: a new comparison is due")
             if j.owed:
                 print(f"note: replay-sources: {said_owed(target, j)}")
-        elif f"{d}/vendor.toml" not in given:
-            out.append(f"{d}: replay-sources: no vendor.toml beside the lists says which vendor's GPU the target {target} is")
+        if f"std/devices/{target}/vendor.toml" not in given:
+            out.append(f"{d}: replay-sources: no std/devices/{target}/vendor.toml says which vendor's GPU the target {target} is")
+        if f"{d}/runtime-files.toml" not in given:
+            out.append(f"{d}: replay-sources: no runtime-files.toml beside the lists says which runtime files the target {target} opens")
     return out
 
 
@@ -336,7 +386,7 @@ def coverage(ws: Path) -> list[str]:
         given = on_disk(ws)
         vendors, faults = vendors_of(given)
         listed = {m[1].split("/")[2] for rel in given if (m := LISTS.match(rel))}
-        faults += [f"release/replays/{c}: no vendor.toml that can be read is beside its lists" for c in sorted(listed - vendors.keys())]
+        faults += [f"release/replays/{c}: no std/devices/{c}/vendor.toml that can be read, or no runtime-files.toml beside its lists" for c in with_replays(given) if c not in vendors]
         if not faults and not vendors:
             faults = ["release/replays: no card has a record"]
         held = {c: Judged(c, given, vendors) for c in sorted(listed & vendors.keys())}
@@ -482,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     vendors, _ = vendors_of(on_disk(ws))  # of this tree, for a commit too: an older one says it nowhere
     if a.target not in vendors:
-        ap.error(f"no vendor.toml says what the target {a.target} is: {', '.join(vendors)}")
+        ap.error(f"no vendor.toml and runtime-files.toml say what the target {a.target} is: {', '.join(vendors)}")
     if a.judge or a.moves:
         if a.judge and not (a.by and a.why):
             ap.error("--judge needs --by and --why")
@@ -493,7 +543,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(write_owed(ws, a.target, a.why, git("merge-base", "HEAD", "origin/main").strip())) or "no file needs a line")
         return 0
     names = git("ls-tree", "-r", "-z", "--name-only", a.at) if a.at else git("ls-files", "-z")
-    paths = [p for p in names.split("\0") if needs_sign.REPLAY_PATHS.search("coral/" + p)]
+    paths = [p for p in names.split("\0") if is_asked("coral/" + p)]
     sources, runtime, lines = digests(a.target, (("coral/" + p, git("show", f"{a.at}:./{p}") if a.at else (ws / p).read_bytes().decode()) for p in paths), vendors)
     print("\n".join([*lines, f"sources {sources} runtime {runtime}", *([] if a.at else [since_compared(ws, a.target)])]))
     return 0

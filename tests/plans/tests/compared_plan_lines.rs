@@ -11,7 +11,7 @@
     reason = "the targets with their models; the rest is other tests'"
 )]
 mod as_started;
-#[path = "support/planner_of.rs"]
+#[path = "support/planner_of_any.rs"]
 #[allow(
     clippy::duplicate_mod,
     reason = "the module above has its own, and shows it to nobody"
@@ -101,7 +101,7 @@ fn each_servers_lines_are_printed() {
     {
         let (target, config) = on_card
             .iter()
-            .find(|(t, _)| t.name == target && t.config.world.gpus == gpus)
+            .find(|(t, _)| t.name == target && t.config.world.devices == gpus)
             .expect("a target of that name and size");
         let plans = plans_of(target, config, pages).expect("plans");
         let sizes = step_sizes(&plans);

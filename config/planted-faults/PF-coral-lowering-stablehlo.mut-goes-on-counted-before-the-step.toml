@@ -1,0 +1,8 @@
+# Control: The operand that goes on is taken with as many entries as the request had before the step. Verus refuses check_goes_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-goes-on-counted-before-the-step"]
+site = "std/lowerings/stablehlo/src/checked/entries/before.rs::check_goes_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-goes-on-counted-before-the-step".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/before.rs"
+fn = "check_goes_on"
+replace = 'is_alone(count, t.closed, 0)'
+with = 'is_alone(count, b.before, 3)'

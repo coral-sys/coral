@@ -1,0 +1,8 @@
+# Control: DeepSeek-V4's list of formats does not show that its rows of whole numbers read a word. Verus refuses lemma_served_expert_tables.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-words-of-v4s-list-unshown"]
+site = "std/backends/compiled-texts/src/expert_list.rs::lemma_served_expert_tables"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-words-of-v4s-list-unshown".edit]]
+file = "std/backends/compiled-texts/src/expert_list.rs"
+fn = "lemma_served_expert_tables"
+replace = 'lemma_expert_words(own, n, e);'
+with = ''

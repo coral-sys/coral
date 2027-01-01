@@ -1132,6 +1132,18 @@ proof fn lemma_event_data(raw: DeploymentData, q: int, at: (int, int)) -> (n: (i
     at
 }
 
+/// A host buffer of a plan has one use, by itself: among many facts the solver does not find it.
+proof fn lemma_one_use(d: Deployment, q: nat, b: BufferId)
+    requires
+        host_buffers_have_one_use(d),
+        q < d.plans.len(),
+    ensures
+        host_buffer_one_use(d, q, b),
+{
+    reveal(host_buffers_have_one_use);
+    assert(host_buffer_users(d, q, b));
+}
+
 /// **The one unit of host code that reads an outbox is the plan's read of an exit fact**: event
 /// `e`, which only reads `b`, is of the unit that verified startup listed.
 proof fn lemma_box_reader<B: Backend, K: HostKernel<B>>(
@@ -1190,8 +1202,7 @@ proof fn lemma_box_reader<B: Backend, K: HostKernel<B>>(
     assert(w == (w2, 0int) && b == b2);
     lemma_read_of(xs, u, 0);
     assert(event_of(d, r, e).launches[0].device == hv.0) by {
-        reveal(host_buffers_have_one_use);
-        assert(host_buffer_users(d, q as nat, b) && host_buffer_one_use(d, q as nat, b));
+        lemma_one_use(d, q as nat, b);
         reveal(host_buffer_one_use);
         assert(names_host_buffer(d, q as nat, u, 0, b) && names_host_buffer(
             d,

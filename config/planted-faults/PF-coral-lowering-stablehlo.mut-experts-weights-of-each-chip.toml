@@ -1,0 +1,8 @@
+# Control: each chip weighs by the weights that it made itself. Verus refuses weights_for_all.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-weights-of-each-chip"]
+site = "std/lowerings/stablehlo/src/emit/experts/choice.rs::weights_for_all"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-weights-of-each-chip".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/choice.rs"
+fn = "weights_for_all"
+replace = 'let value = bits_of_the_first_chip(b, own)?;'
+with = 'let value = own;'

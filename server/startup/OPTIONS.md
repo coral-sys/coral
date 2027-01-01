@@ -36,7 +36,9 @@ stream that asked for its usage. The name, the shape and that it is off without 
 
 With `CORAL_RECORD_LOG=1` in the environment each request and each plan invocation is a line on standard error, for test
 runs that are compared (`coral_server_worker::RecordLog`). It works in every build and changes no plan invocation. The
-banner names it when it is on. A standard error that is slow or that nobody reads holds nothing up: beyond 16 MiB lines
+banner names it when it is on. `BACK <invocation>` stands where the host's wait for one has ended, before whatever is sent
+after it; for a model with a sliding window `WIN <invocation>` says which pages behind the window each of its requests has.
+`read-record-pages` (`tests/tpu-sim`) tells by these lines whether a page went to another request too early. A standard error that is slow or that nobody reads holds nothing up: beyond 16 MiB lines
 are dropped, and `LOST <lines>` stands in their place.
 
 **What refuses a start.** Refused before the verified startup: a missing option, a model with no plan, a plan that does

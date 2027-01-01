@@ -591,6 +591,7 @@ proof fn lemma_joint_graph(
             &&& forall|o: int| 0 <= o < k.outputs.len() ==> #[trigger] output_follows(k, b, o)
         }),
 {
+    reveal(operand_follows);
     let (k, bd) = (joint_contract(l), joint_binding(ln, l.outs.len()));
     lemma_ok_parts(w, l, ln, args, names, m, b);
     lemma_joint_contract(l);

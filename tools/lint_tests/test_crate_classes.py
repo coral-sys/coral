@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import functools
 import tomllib
 
+from collections import Counter
 from pathlib import Path
 
-from lint_harness import WS, Base, crate_path
+from lint_harness import WS, Base, Tree, beyond, crate_path, pristine
 
 RULE = "crate-classes"
 CONFIG = f"config/lint-rules/{RULE}.toml"
@@ -16,6 +18,20 @@ VERIFY = "\n[package.metadata.verus]\nverify = true\n"
 TRUSTED, ASSEMBLY = crate_path("coral-driver-ffi"), crate_path("coral-simulated-backend")
 PROPOSER, SHELL = crate_path("coral-model-llama31"), crate_path("coral-server-worker")
 VERIFIED, DATA, SERVING = crate_path("coral-spec"), crate_path("coral-runtime-requests"), crate_path("coral-runtime-serving")
+
+
+def said(tree: Tree) -> list[str]:
+    """What the rule says of `tree`, whole: the rule relates its lists to every crate."""
+    out = tree.vla_run(rules=(RULE,))
+    found = [ln for ln in out.stdout.splitlines() if ln.startswith(f"error[{RULE}]")]
+    assert out.returncode == (1 if found else 0), out.stdout
+    return found
+
+
+@functools.cache
+def of_the_tree() -> Counter[str]:
+    """What it says with nothing planted. A breach that the tree has is the tree's, and only the control that asks the tree is red by it."""
+    return Counter(said(Tree(pristine(), copy=False)))
 
 
 class CrateClasses(Base):
@@ -33,10 +49,8 @@ class CrateClasses(Base):
         self.t.edit(CONFIG, f"\n{key} = [\n", f'\n{key} = [\n  "{entry}",\n')
 
     def lines(self) -> list[str]:
-        out = self.t.vla_run(rules=(RULE,))  # over the whole tree: the rule relates its lists to every crate
-        found = [ln for ln in out.stdout.splitlines() if ln.startswith(f"error[{RULE}]")]
-        self.assertEqual(out.returncode, 1 if found else 0, out.stdout)
-        return found
+        """What the rule says of the plant: all but what it says of the tree without it."""
+        return beyond(said(self.t), of_the_tree)
 
     def assert_one(self, *needles: str) -> None:
         found = self.lines()
@@ -45,7 +59,7 @@ class CrateClasses(Base):
             self.assertIn(needle, found[0])
 
     def test_every_crate_of_the_tree_has_one_class(self):
-        self.assertEqual(self.lines(), [])
+        self.assertEqual(said(self.t), [])
 
     def test_each_entry_names_one_crate(self):
         # A glob would give a new crate a class that nobody chose.

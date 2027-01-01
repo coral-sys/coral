@@ -1,0 +1,12 @@
+# Control: A launch that may have begun is told as not taken.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-lost-launch-is-refused"]
+site = "std/backends/compiled/src/seam/submits.rs::CompiledDevice::not_taken"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-lost-launch-is-refused".edit]]
+file = "std/backends/compiled/src/seam/submits.rs"
+fn = "not_taken"
+replace = '''
+                words.fault(FaultKind::MaybeEnqueued)
+'''
+with = '''
+                words.fault(FaultKind::NotEnqueued)
+'''

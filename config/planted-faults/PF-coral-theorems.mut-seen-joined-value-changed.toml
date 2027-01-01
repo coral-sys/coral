@@ -1,0 +1,8 @@
+# Control: what a unit that joins computed may have another value in the seen run than the one that it stored; lemma_after_body must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-joined-value-changed"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_after_body"
+[[planted_features.expect."PF-coral-theorems.mut-seen-joined-value-changed".edit]]
+file = "core/theorems/src/execution/run/read_back/unit/joined.rs"
+fn = "after"
+replace = '''==> env1[id] == ef1[id] && id.node != sn.a.leaf'''
+with = '''==> id.node != sn.a.leaf'''

@@ -790,6 +790,17 @@ pub proof fn lemma_emits_sample(d: DeploymentData, n: nat, vocab: nat)
 {
 }
 
+/// What `joins_fed_token` says, for a reader outside this module.
+pub proof fn lemma_joins_fed_token(d: DeploymentData, n: nat, vocab: nat)
+    requires
+        joins_fed_token(d, n, vocab),
+    ensures
+        n < d.reference_graph.nodes@.len(),
+        d.reference_graph.nodes@[n as int].op < d.policy.ops@.len(),
+        d.policy.ops@[d.reference_graph.nodes@[n as int].op as int].id@ == FeedToken::id(),
+{
+}
+
 /// `emits_sample` from its conditions, for a reader outside this module.
 pub proof fn lemma_emits_sample_intro(d: DeploymentData, n: nat, vocab: nat)
     requires
@@ -1299,6 +1310,24 @@ proof fn lemma_unseeded_ints(w: Seq<int>, seed: u64)
     assert(ints(
         seq![w[0] as u32, w[1] as u32, w[2] as u32, w[3] as u32, lo as u32, hi as u32, 0u32],
     ) =~= w + seq![lo as int, hi as int, 0int]);
+}
+
+/// **The row of settings that a session stages for an accepted request has no positive subnormal
+/// temperature**: its first word is 0, or the bits of the smallest normal f32 or more. A text that
+/// reads such a temperature as another number than `Sample` does (the TPU's) rests on it.
+pub proof fn lemma_settings_no_tiny(q: ReqInput, seed: u64)
+    requires
+        params_ok(q),
+    ensures
+        settings(q, seed).words().len() == 7,
+        !(1 <= settings(q, seed).words()[0] < 0x80_0000),
+{
+    lemma_params_words(q);
+    lemma_no_tiny_temperature(q);
+    lemma_u32s_words(settings(q, seed), settings_words(q, seed));
+    let s = q.param("sampling"@)->0.words();
+    assert(ints(settings_words(q, seed))[0] == settings_words(q, seed)[0] as int);
+    assert(0 <= s[0] <= u32::MAX);
 }
 
 /// The settings of a request that names no seed, for a reader outside this module: its four

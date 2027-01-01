@@ -1,0 +1,8 @@
+# Control: A buffer that a cell of a stored value lies in is not marked as kept.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-cell-unmarked"]
+site = "std/backends/compiled-fit/src/two_plans.rs::mark_view"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-kept-by-a-cell-unmarked".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "mark_view"
+replace = 'mark(v.cells[c].buffer.0, marks);'
+with = ''

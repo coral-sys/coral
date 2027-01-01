@@ -145,6 +145,29 @@ pub(super) enum Shape {
 /// The side of a block of codes that one scale covers.
 const CODED: u64 = 128;
 
+/// `slot`, whose format may be that of a whole coded weight, for the part of it that a product of
+/// `covered` reads: the rows and the columns of codes are the product's.
+fn part_of_coded(need: &NeedWire<'_>, covered: &[NeedOpWire], slot: Slot) -> Slot {
+    let Format::Coded { rows, cols } = slot.format else {
+        return slot;
+    };
+    // The matrix of a product, of a grouped one, and of the product that experts have beside them.
+    let product = |o: &NeedOpWire| {
+        let sides = match need.op_spec(o)?.attributes[..] {
+            [_, _, width, _, _, _, _, _, _, _, _, _, _, _, shared] => [width, shared],
+            [groups, out, cols, ..] => [groups * out, cols],
+            _ => return None,
+        };
+        let [rows, cols] = sides;
+        (rows * cols == slot.len).then_some(Format::Coded { rows, cols })
+    };
+    let part = (rows * cols != slot.len).then(|| covered.iter().find_map(product));
+    Slot {
+        format: part.flatten().unwrap_or(slot.format),
+        ..slot
+    }
+}
+
 /// One input or result.
 #[derive(Clone, Copy)]
 pub(super) struct Slot {
@@ -190,8 +213,12 @@ pub(super) fn op<'a>(
 }
 
 /// The format of the row numbers at `node`: the model's for a client input, which must be an
-/// integer format, and i64 for numbers that a kernel makes.
+/// integer format, and i64 for numbers that a kernel makes, or 32 bits where the plan's own list of
+/// formats says so of them.
 pub(super) fn row_numbers(need: &NeedWire<'_>, node: &NodeIdWire) -> Result<Format, &'static str> {
+    if stored::ask(|s| s.formats.get(&node.base.0) == Some(&Format::I32)) == Some(true) {
+        return Ok(Format::I32);
+    }
     match need
         .leaf_format(node)
         .map_or(Format::I64.id(), |row| row.id.as_str())
@@ -473,7 +500,7 @@ pub(super) fn fused(
                 .iter()
                 .zip(covered[inside.len()..].iter().map(|o| &o.node)),
         )
-        .map(|(slot, of)| stored::slot(slot, of))
+        .map(|(slot, of)| part_of_coded(need, covered, stored::slot(slot, of)))
         .collect();
     let live = || linear(0, vec![(1, VarWire::Param(frame.live))]);
     let whole = || linear(class as i64, vec![]);

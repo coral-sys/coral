@@ -1,0 +1,8 @@
+# Control: Any earlier note of the allocation counts as one of this array.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-any-note-is-the-same"]
+site = "std/backends/compiled-fit/src/one_array.rs::look_back"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-any-note-is-the-same".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "look_back"
+replace = 'if is_same_note(other, one) {'
+with = 'if true {'

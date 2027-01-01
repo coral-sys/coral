@@ -59,6 +59,9 @@ impl<'a> Walk<'a> {
             .filter_map(WalkStep::gives_to_all)
             .map(|n| n.0)
             .collect();
+        // A run of such a value has a place of its own, also where one unit gives the value and
+        // cuts it.
+        let runs = own_runs(self.steps);
         if let (Some(_), Some((n, copies))) = (self.passes, &self.hands) {
             read_sub.extend(
                 (0..)
@@ -378,9 +381,11 @@ impl<'a> Walk<'a> {
                         OperandWire::Body(j) => {
                             bn.get(*j as usize).zip(cards.body.get(*j as usize))
                         }
-                        // A carry operand's port and its body node hold values of one node of the
-                        // graph.
-                        OperandWire::Input(p) | OperandWire::Carry { init: p, .. } => built
+                        // The port and the body node of a carry or an extended operand hold values
+                        // of one node of the graph.
+                        OperandWire::Input(p)
+                        | OperandWire::Carry { init: p, .. }
+                        | OperandWire::Extended { init: p, .. } => built
                             .binding
                             .inputs
                             .get(*p as usize)
@@ -405,6 +410,7 @@ impl<'a> Walk<'a> {
             let mut map: BTreeMap<u64, (BufferIxWire, u64)> = BTreeMap::new();
             let store_of = |n: u64| items.contains(&Item::Store(NodeIxWire(n)));
             let gather_of = |n: u64| items.contains(&Item::Gather(NodeIxWire(n)));
+            let is_run = |n: &NodeIdWire| runs.contains(&(n.base.0, n.sub));
             // An emitting node of this unit reads a gathered value from the gathered buffer. So
             // does each reader of a choice, or of a part of an auxiliary input, that every rank was
             // given, except on rank 0, which made it: the kernel there states that the numbers are
@@ -450,6 +456,12 @@ impl<'a> Walk<'a> {
             for (before, role) in &roles {
                 let b = role.buffer.0;
                 let r = role.rank.unwrap_or(rank);
+                // A table that the engine keeps lies on a device once: the ranks there read one.
+                let r = if role.persistent {
+                    t.first_beside(r)
+                } else {
+                    r
+                };
                 let held = held_nodes(&built.contract, &built.binding, role.buffer);
                 // A card that makes its own rows alone keeps them at their places among all rows,
                 // and its kernel is given the place of the first.
@@ -535,7 +547,9 @@ impl<'a> Walk<'a> {
                             .chain(&v.write_units)
                             .any(|c| c.buffer == role.buffer)
                     });
-                    if !role.scratch {
+                    // Of a chip's array beside the kept outputs the host knows nothing.
+                    let of_a_chip = feed.is_beside(&role.role);
+                    if !role.scratch && !of_a_chip {
                         let (_, says) = persists
                             .entry(fb.0)
                             .or_insert((name.clone(), role.persistent));
@@ -550,7 +564,8 @@ impl<'a> Walk<'a> {
                         .iter_mut()
                         .rev()
                         .find(|of| of.store == store);
-                    if let Some(unit) = unit.filter(|_| !role.scratch && !written) {
+                    let staged = !role.scratch && !written && !of_a_chip;
+                    if let Some(unit) = unit.filter(|_| staged) {
                         if !unit.tables.contains(&fb) {
                             unit.tables.push(fb);
                         }
@@ -634,7 +649,9 @@ impl<'a> Walk<'a> {
                     let home = Home::OwnRows(n.base.0);
                     (frame.buffer(RankIx(r), home.clone(), bytes), home)
                 } else if let Some((n, _)) = held.iter().find(|(n, out)| {
-                    (*out && gather_of(n.base.0)) || (!*out && reads_gathered(n.base.0, r))
+                    let whole = !is_run(n);
+                    whole
+                        && ((*out && gather_of(n.base.0)) || (!*out && reads_gathered(n.base.0, r)))
                 }) {
                     newly.push((r, n.base.0));
                     let home = Home::Gathered(n.base.0);
@@ -1108,7 +1125,7 @@ impl<'a> Walk<'a> {
                 });
                 contracts.push(host_read_contract(
                     block_words(outbox, bytes, false),
-                    ranks + 1,
+                    t.reading_host(),
                     t,
                 ));
             }
@@ -1166,75 +1183,22 @@ impl<'a> Walk<'a> {
                 });
             }
         }
-        // The persistent tables. A table that its kernels call persistent lives on the device from
-        // one plan invocation to the next, outside the upload block. Its facts that name no live
-        // count are at the plan's entry and exit, carried from one execution to the next, and the
-        // units take them from the entry. The upload states the rest (including a fact that also
-        // names a live count), and it never stages the table.
         let carried_at = (weight_facts.len() + pool_facts.len() + state_facts.len()) as u64;
-        let mut carried: Vec<AssertWire> = vec![];
-        let mut persistent_tables: Vec<Table> = vec![];
-        let mut remap: Vec<Vec<SrcWire>> = vec![];
         let prev = (!graph.fed().is_empty()).then_some(PARAMS.len() as u64);
-        for r in 0..ranks as usize {
-            let fs = std::mem::take(&mut facts[r]);
-            // A table is persistent if its kernels say so. The facts that name it never decide.
-            let mut persistent: Vec<BufferIxWire> = vec![];
-            for unit in &mut tables[r] {
-                unit.tables.retain(|b| {
-                    let stays = persists.get(&b.0).is_some_and(|(_, p)| *p);
-                    if stays && !persistent.contains(b) {
-                        persistent.push(*b);
-                    }
-                    !stays && !once_made.contains(&b.0)
-                });
-            }
-            for b in &persistent {
-                if let (Some(r), Some(h)) = (frame.rank_of(*b), frame.home_of(*b)) {
-                    persistent_tables.push((r, vec![(h.clone(), 0)], frame.bytes(*b).unwrap_or(0)));
-                }
-            }
-            let mut map = vec![];
-            for (k, a) in fs {
-                let bufs = fact_buffers(&a);
-                if !names_live(&a, prev)
-                    && !bufs.is_empty()
-                    && bufs.iter().all(|b| persistent.contains(b))
-                {
-                    map.push(SrcWire::Entry(carried_at + carried.len() as u64));
-                    carried.push(a);
-                } else {
-                    map.push(SrcWire::Post {
-                        unit: r as u64,
-                        event: 0,
-                        index: facts[r].len() as u64,
-                    });
-                    facts[r].push((k, a));
-                }
-            }
-            remap.push(map);
-        }
-        for u in &mut units {
-            for e in &mut u.int_srcs {
-                for src in &mut e.srcs {
-                    if let SrcWire::Post { unit, index, .. } = src {
-                        if let Some(new) = remap
-                            .get(*unit as usize)
-                            .and_then(|m| m.get(*index as usize))
-                        {
-                            *src = match new {
-                                SrcWire::Entry(i) => SrcWire::Entry(*i),
-                                SrcWire::Args => SrcWire::Args,
-                                SrcWire::Post { unit, event, index } => SrcWire::Post {
-                                    unit: *unit,
-                                    event: *event,
-                                    index: *index,
-                                },
-                            };
-                        }
-                    }
-                }
-            }
+        let (mut carried, mut lasting): (Vec<AssertWire>, Vec<Table>) = (vec![], vec![]);
+        for (rank, (tables, facts)) in (0..).zip(tables.iter_mut().zip(&mut facts)) {
+            let next = carried_at + carried.len() as u64;
+            let (of_rank, tables) = persistent_tables(
+                &frame,
+                (&persists, &once_made),
+                rank,
+                tables,
+                facts,
+                &mut units,
+                (next, prev),
+            );
+            carried.extend(of_rank);
+            lasting.extend(tables);
         }
         // N counts token rows (up to the class's steps), S requests (up to its rows and the slots),
         // and the picks count outputs ([`Target::outputs`]). A plan invocation has at least one row
@@ -1311,7 +1275,14 @@ impl<'a> Walk<'a> {
                 .map(|f| picks_block.is_some_and(|b| fact_buffers(f).contains(&b)))
                 .collect();
             stated[r as usize] = vec![(0, 0); all.len()];
-            let mut first = Some(feed.last(kv::order_step_tables(&tables[r as usize], &all)));
+            let own = feed.last(kv::order_step_tables(&tables[r as usize], &all));
+            // A unit over all ranks reads the host's tables once, on the first rank. A later rank
+            // that reads none, takes no leaf and states no fact gets no block: the common layout
+            // would fill it with tables that nobody reads.
+            if r > 0 && own.is_empty() && all.is_empty() && leaves.iter().all(|l| l.rank != r) {
+                continue;
+            }
+            let mut first = Some(own);
             for (picks, items) in [(false, ParamIxWire(1)), (true, ParamIxWire(3))] {
                 let group: Vec<&Leaf> = leaves
                     .iter()
@@ -1453,7 +1424,9 @@ impl<'a> Walk<'a> {
             };
         }
         units.splice(0..0, uploads);
-        frame.share(&uses);
+        if !self.whole_arrays {
+            frame.share(&uses);
+        }
         let mut kept: Vec<AssertWire> = pool_facts
             .iter()
             .filter_map(|(_, _, a)| a.clone())
@@ -1526,9 +1499,8 @@ impl<'a> Walk<'a> {
         to_inbox.found_names(&found_by_word, &mut entry);
         let plan = PlanWire {
             units,
-            // One stream for each device row: each GPU's, the filling host's and the reading
-            // host's. A unit runs on its row's stream, so no host unit follows a device unit on
-            // one. `waits` orders the rows.
+            // One stream for each rank, one for the filling host and one for the reading host, so
+            // no host unit follows a device unit on one. `waits` orders the streams.
             streams: ranks + 2,
             entry,
             // The exit fact about a weight or a carried table is its entry fact, unchanged. The
@@ -1545,14 +1517,15 @@ impl<'a> Walk<'a> {
                 .chain(left)
                 .collect(),
             frame: {
-                frame.set_reader(ranks + 1);
+                frame.set_reader(t.reading_host());
                 frame.data(&t.ranks, HOST, params)
             },
             // The plan may be captured and replayed for every batch of its class. Its launch
             // arguments may read only the counts of pages, never the live counts. A plan that
             // computes the value of an auxiliary input is launched call by call: the launch that
-            // stores it reads its unit, a number that no captured graph holds.
-            captured: (!self.makes).then_some(counts),
+            // stores it reads its unit, a number that no captured graph holds. A device of whole
+            // arrays has no graphs.
+            captured: (!self.makes && !self.whole_arrays).then_some(counts),
             hints: vec![],
         };
         Ok(OnePlan {
@@ -1571,7 +1544,7 @@ impl<'a> Walk<'a> {
             blocks,
             contracts,
             origins,
-            persistent: persistent_tables,
+            persistent: lasting,
             outlive: {
                 let of = |(n, _): &(NodeIxWire, Vec<u64>)| {
                     let copies = proposes::handed(&frame.homes(), *n, ranks)?;

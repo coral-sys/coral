@@ -107,7 +107,7 @@ fn written(
         leaves_plan: vec![s],
         windows_plan: vec![],
         groups_plan: vec![],
-        lens_before_plan: vec![],
+        numbers_plan: vec![],
         consts_plan: vec![ConstWriteSpec {
             at: n - 4,
             kind: I32,

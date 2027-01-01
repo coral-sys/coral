@@ -1,0 +1,8 @@
+# Control: What a program gives is not held against the other plan.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-given-of-two-plans-unnoted"]
+site = "std/backends/compiled-fit/src/two_plans.rs::note_arrays"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-given-of-two-plans-unnoted".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "note_arrays"
+replace = 'if !note_from_kept(frames, common, notes, &given[r], &w.gives[r].array, true) {'
+with = 'if false && !note_from_kept(frames, common, notes, &given[r], &w.gives[r].array, true) {'

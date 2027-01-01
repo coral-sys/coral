@@ -1,0 +1,8 @@
+# Control: where a contract asks for the codes the text has the rounded numbers. Verus refuses by_its_operator.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-numbers-for-codes"]
+site = "std/lowerings/stablehlo/src/emit/dense.rs::by_its_operator"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-numbers-for-codes".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense.rs"
+fn = "by_its_operator"
+replace = 'ProvedOperator::MxCodes => rounded(b, RoundedPart::Codes, words, rows, inputs),'
+with = 'ProvedOperator::MxCodes => rounded(b, RoundedPart::Numbers, words, rows, inputs),'

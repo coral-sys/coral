@@ -1,0 +1,8 @@
+# Control: the parts of an entry may be put together in another order or not at all (expected refusal: check_entry).
+[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-join-unasked"]
+site = "std/rewrites/deepseek4/src/entry.rs::check_entry"
+[[planted_features.expect."PF-coral-rewrite-deepseek4.mut-entry-join-unasked".edit]]
+file = "std/rewrites/deepseek4/src/entry.rs"
+fn = "check_entry"
+replace = '!check_join(x, u.combine, 1, w)'
+with = 'false'

@@ -1,0 +1,8 @@
+# Control: a listed digest is believed with heads of any length, by the scale that goes with them. Verus refuses the lemma that nothing is said of a call with other heads than the listed ones.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-with-other-heads"]
+site = "std/lowerings/stablehlo/src/proofs/attention_stores.rs::lemma_of_other_heads_nothing_is_said"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-with-other-heads".edit]]
+file = "std/lowerings/stablehlo/src/calls/believed.rs"
+fn = "is_listed_with"
+replace = ' && own.divisor == head'
+with = ''

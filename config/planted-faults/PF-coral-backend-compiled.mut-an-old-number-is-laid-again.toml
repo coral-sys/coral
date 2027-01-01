@@ -1,0 +1,12 @@
+# Control: A weight is laid anew under a number that something was laid at before.
+[planted_features.expect."PF-coral-backend-compiled.mut-an-old-number-is-laid-again"]
+site = "std/backends/compiled/src/seam/memory/table.rs::LaidTable::add"
+[[planted_features.expect."PF-coral-backend-compiled.mut-an-old-number-is-laid-again".edit]]
+file = "std/backends/compiled/src/seam/memory/table.rs"
+fn = "add"
+replace = '''
+        if n <= self.last {
+'''
+with = '''
+        if n < self.last {
+'''

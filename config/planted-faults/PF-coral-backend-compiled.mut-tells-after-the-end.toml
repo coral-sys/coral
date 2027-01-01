@@ -1,0 +1,17 @@
+# Control: A handle that has ended still gives evidence.
+[planted_features.expect."PF-coral-backend-compiled.mut-tells-after-the-end"]
+site = "std/backends/compiled/src/seam/ends.rs::CompiledDevice::over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-tells-after-the-end".edit]]
+file = "std/backends/compiled/src/seam/ends.rs"
+fn = "over"
+replace = '''
+        if let Some(ended) = self.ended {
+            self.usable = false;
+            proof {
+                self.lemma_unusable(was);
+            }
+            return Err(ended.fault(FaultKind::Device));
+        }
+'''
+with = '''
+'''

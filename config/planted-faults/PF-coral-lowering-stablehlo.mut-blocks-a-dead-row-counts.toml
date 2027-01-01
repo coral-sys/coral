@@ -1,0 +1,8 @@
+# Control: Where each row reads for itself, the first row behind the last request counts too. Verus refuses each_alone.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-a-dead-row-counts"]
+site = "std/lowerings/stablehlo/src/emit/blocks/kept.rs::each_alone"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-blocks-a-dead-row-counts".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/kept.rs"
+fn = "each_alone"
+replace = 'b.compare(Order::Lt, row, end)?'
+with = 'b.compare(Order::Le, row, end)?'

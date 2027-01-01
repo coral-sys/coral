@@ -1,0 +1,8 @@
+# Control: No array is asked for its kind of words.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-kind-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::Wanted::is_met"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-kind-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_met"
+replace = 'Wanted::Word(k) => is_of_words(k, e),'
+with = 'Wanted::Word(_) => true,'

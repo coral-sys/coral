@@ -8,8 +8,45 @@ use coral_runtime_session_tables::request_slots::rows::RequestSlotEntry;
 
 verus! {
 
+/// Those of the steps `l` that the request slot is to let go, in their order.
+pub(super) open spec fn own_steps(l: Seq<KeptStep>) -> Seq<StepName>
+    decreases l.len(),
+{
+    if l.len() == 0 {
+        Seq::empty()
+    } else if l.last().own {
+        own_steps(l.drop_last()).push(l.last().step)
+    } else {
+        own_steps(l.drop_last())
+    }
+}
+
+/// Adds to `owed` those of the steps `l` that the request slot is to let go.
+pub(super) fn release_kept_steps(l: &[KeptStep], owed: &mut Vec<StepName>)
+    ensures
+        final(owed)@ == old(owed)@ + own_steps(l@),
+{
+    let mut i: usize = 0;
+    while i < l.len()
+        invariant
+            i <= l@.len() && owed@ =~= old(owed)@ + own_steps(l@.take(i as int)),
+        decreases l@.len() - i,
+    {
+        assert(l@.take(i + 1).drop_last() =~= l@.take(i as int));
+        if l[i].own {
+            owed.push(l[i].step);
+        }
+        i += 1;
+    }
+    assert(l@.take(i as int) =~= l@);
+}
+
 /// Adds to `owed` the steps that only this request slot has, each once: where its rounds follow the
 /// prompt's last step, only `input` has that step.
+///
+/// A request leaves its slot in one place (`RequestSlotTable::leave`, called once), and this is
+/// called right behind it. So no step of a request that is over waits for its token. This is by
+/// reading: no statement says that nobody else leaves.
 pub(super) fn release_request_steps(x: &ActiveRequest, owed: &mut Vec<StepName>)
     ensures
         final(owed)@ == old(owed)@ + owed_by(*x),
@@ -21,10 +58,12 @@ pub(super) fn release_request_steps(x: &ActiveRequest, owed: &mut Vec<StepName>)
         owed.push(x.input);
     }
     owed.extend_from_slice(x.open.as_slice());
+    release_kept_steps(x.unread.as_slice(), owed);
     assert(owed@ =~= old(owed)@ + owed_by(*x));
 }
 
-/// The steps that the request slot `x` is to let go as its request leaves.
+/// The steps that the request slot `x` is to let go as its request leaves. Those that waited for a
+/// token to be read are among them: once the request has left, nobody learns it.
 pub(super) open spec fn owed_by(x: ActiveRequest) -> Seq<StepName> {
     (if x.own {
         seq![x.step]
@@ -34,7 +73,7 @@ pub(super) open spec fn owed_by(x: ActiveRequest) -> Seq<StepName> {
         seq![x.input]
     } else {
         Seq::empty()
-    }) + x.open@
+    }) + x.open@ + own_steps(x.unread@)
 }
 
 /// Where rounds follow the prompt's last step, `owed_by` has each step once.
@@ -44,6 +83,8 @@ pub(super) proof fn lemma_owed_once(x: ActiveRequest, r: RequestSlotEntry)
     ensures
         owed_by(x).no_duplicates(),
 {
+    // No step of it waits for a token.
+    assert(own_steps(x.unread@) =~= Seq::empty());
 }
 
 /// What the entry of request slot `s` says of its counts, where outputs are tokens

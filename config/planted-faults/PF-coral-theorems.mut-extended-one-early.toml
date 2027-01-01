@@ -1,0 +1,8 @@
+# Control: an extended operand takes the items up to the one before, not the last one (lemma_one_apart).
+[planted_features.expect."PF-coral-theorems.mut-extended-one-early"]
+site = "core/theorems/src/execution/kernel_contract.rs::lemma_one_apart"
+[[planted_features.expect."PF-coral-theorems.mut-extended-one-early".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_item"
+replace = 'n - 1 - j'
+with = 'n - j'

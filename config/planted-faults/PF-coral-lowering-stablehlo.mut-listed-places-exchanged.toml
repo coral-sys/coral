@@ -1,0 +1,14 @@
+# Control: the list of a row goes from its last place to its first, so the entries stand in the wrong order. Verus refuses numbers.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-places-exchanged"]
+site = "std/lowerings/stablehlo/src/emit/listed.rs::numbers"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-places-exchanged".edit]]
+file = "std/lowerings/stablehlo/src/emit/listed.rs"
+fn = "numbers"
+replace = '''
+let number = b.iota(Element::I32, shape, dim)?;
+'''
+with = '''
+let most = b.constant(Number::Int(shape[dim] as i64 - 1), Element::I32, shape)?;
+    let number = b.iota(Element::I32, shape, dim)?;
+    let number = b.binary(BinaryOperation::Subtract, most, number)?;
+'''

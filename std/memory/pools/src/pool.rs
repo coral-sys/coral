@@ -112,6 +112,72 @@ pub(crate) proof fn lemma_only(by: Set<int>, x: int)
     assert(by =~= set![x]);
 }
 
+/// The list `free` has each page from `first` on, once: page `p` at `place[p]`.
+spec fn has_each_once(free: Seq<u32>, place: Seq<u32>, first: int) -> bool {
+    &&& 0 <= first && free.len() == place.len() - first && place.len() <= u32::MAX
+    &&& forall|i: int|
+        0 <= i < free.len() ==> first <= #[trigger] free[i] < place.len() && place[free[i] as int]
+            == i
+    &&& forall|p: int|
+        first <= p < place.len() ==> #[trigger] place[p] < free.len() && free[place[p] as int] == p
+}
+
+/// **Deals the free pages round**: the pool's memory is in `parts` equal parts, one behind the
+/// other, and the list gets the first page of each part, then the second of each, and so on. Pages
+/// given out one behind the other then lie in different parts. Two places change their pages, so
+/// whatever the order is, the list has each page once. With one part, and where the pages are no
+/// multiple of `parts`, the list stays as it is.
+#[allow(clippy::manual_is_multiple_of, reason = "Verus has no specification for is_multiple_of")]
+fn deal(free: &mut Vec<u32>, place: &mut Vec<u32>, Ghost(first): Ghost<int>, parts: u32)
+    requires
+        has_each_once(old(free)@, old(place)@, first),
+    ensures
+        has_each_once(final(free)@, final(place)@, first),
+        final(place)@.len() == old(place)@.len(),
+{
+    let pages = place.len() as u32;
+    if parts <= 1 || pages % parts != 0 {
+        return;
+    }
+    let each = pages / parts;
+    if each == 0 {
+        return;
+    }
+    let mut to: usize = 0;
+    let mut start: u32 = 0;
+    while start < each
+        invariant
+            has_each_once(free@, place@, first) && place@.len() == pages && 0 < each <= pages,
+            place@.len() == old(place)@.len(),
+        decreases each - start,
+    {
+        let mut p: u32 = start;
+        loop
+            invariant
+                has_each_once(free@, place@, first) && place@.len() == pages && p < pages && 0
+                    < each,
+                place@.len() == old(place)@.len(),
+            decreases pages - p,
+        {
+            let from = place[p as usize] as usize;
+            // A page that is set aside is not in the list.
+            if to < free.len() && from < free.len() && free[from] == p {
+                let other = free[to];
+                free.set(to, p);
+                free.set(from, other);
+                place.set(other as usize, from as u32);
+                place.set(p as usize, to as u32);
+                to += 1;
+            }
+            if pages - p <= each {
+                break;
+            }
+            p += each;
+        }
+        start += 1;
+    }
+}
+
 /// The pages of a store.
 #[allow(dead_code, reason = "the ghost fields are read by specifications alone")]
 pub struct PagePool {
@@ -388,12 +454,13 @@ impl PagePool {
             forall|p: int| 0 <= p < pages ==> #[trigger] s.owner(p) is Free,
             forall|p: int| 0 <= p < pages ==> #[trigger] s.positions_of(p) == none_noted(0),
     {
-        PagePool::with_reserved_pages(pages, 0)
+        PagePool::with_reserved_pages(pages, 0, 1)
     }
 
     /// `pages` pages, of which the first `reserved_pages` are nobody's and stay so; the others are
-    /// free.
-    pub fn with_reserved_pages(pages: u32, reserved_pages: u32) -> (s: PagePool)
+    /// free. The pool's memory is in `parts` equal parts, and pages are given out from each part in
+    /// turn (`deal`).
+    pub fn with_reserved_pages(pages: u32, reserved_pages: u32, parts: u32) -> (s: PagePool)
         requires
             reserved_pages <= pages,
         ensures
@@ -406,18 +473,23 @@ impl PagePool {
             forall|p: int| 0 <= p < pages ==> #[trigger] s.positions_of(p) == none_noted(0),
     {
         let mut free: Vec<u32> = Vec::with_capacity(pages as usize);
+        let mut place: Vec<u32> = vec![0; pages as usize];
         let mut p: u32 = reserved_pages;
         while p < pages
             invariant
-                reserved_pages <= p <= pages,
+                reserved_pages <= p <= pages && place@.len() == pages,
                 free@.len() == p - reserved_pages,
                 forall|i: int|
                     0 <= i < p - reserved_pages ==> #[trigger] free@[i] == reserved_pages + i,
+                forall|q: int|
+                    reserved_pages <= q < p ==> #[trigger] place@[q] == q - reserved_pages,
             decreases pages - p,
         {
             free.push(p);
+            place.set(p as usize, p - reserved_pages);
             p += 1;
         }
+        deal(&mut free, &mut place, Ghost(reserved_pages as int), parts);
         let s = PagePool {
             free,
             going: VecDeque::with_capacity(pages as usize),
@@ -435,7 +507,7 @@ impl PagePool {
                         if i < reserved_pages {
                             PageOwner::Reserved
                         } else {
-                            PageOwner::Free { free_index: i - reserved_pages }
+                            PageOwner::Free { free_index: place@[i] as int }
                         },
                 ),
             ),

@@ -1,0 +1,8 @@
+# Control: An array of floats comes back in place, and a chip may change bits of it that nobody wrote.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-back-as-floats"]
+site = "std/backends/compiled/src/start_check.rs::wrong_in_place"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-back-as-floats".edit]]
+file = "std/backends/compiled/src/start_check.rs"
+fn = "wrong_in_place"
+replace = 'if is_float(gives.array.element) {'
+with = 'if false && is_float(gives.array.element) {'

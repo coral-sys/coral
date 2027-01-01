@@ -1,0 +1,8 @@
+# Control: any digest passes for a listed one. Verus refuses one_digest.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-any-digest-is-listed"]
+site = "std/lowerings/stablehlo/src/calls/believed/search.rs::one_digest"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-any-digest-is-listed".edit]]
+file = "std/lowerings/stablehlo/src/calls/believed/search.rs"
+fn = "one_digest"
+replace = 'if a[i] != b[i] {'
+with = 'if false {'

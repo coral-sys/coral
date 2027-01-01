@@ -2,7 +2,7 @@
 [planted_features.expect."PF-coral-theorems.mut-seen-leaf-is-output"]
 site = "core/theorems/src/execution/run/read_back/serve.rs::lemma_read_value"
 [[planted_features.expect."PF-coral-theorems.mut-seen-leaf-is-output".edit]]
-file = "core/theorems/src/execution/run/read_back.rs"
+file = "core/spec/src/serving/seen/joins.rs"
 fn = "join_placed"
 replace = '&&& forall|g0: StageId, i: int| g.outputs.contains_key(g0) && 0 <= i < g.outputs[g0].len() ==> #[trigger] g.outputs[g0][i] != a.leaf'
 with = '&&& true'

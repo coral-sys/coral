@@ -1,0 +1,8 @@
+# Control: An operand that goes on after its port with a node is on a chip that has one of the two.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-extended-without-its-node"]
+site = "std/backends/compiled-fit/src/chips.rs::is_operand_on"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-extended-without-its-node".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_operand_on"
+replace = 'ports[*init as usize].on[k as usize] && *body < made.len() as u64'
+with = 'ports[*init as usize].on[k as usize] || *body < made.len() as u64'

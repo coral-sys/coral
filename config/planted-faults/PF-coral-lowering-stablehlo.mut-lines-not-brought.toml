@@ -1,0 +1,8 @@
+# Control: A run of numbers is taken that the store of the step does not bring, so a row of this step would read what stood there before. Verus refuses find_stored_lines.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-not-brought"]
+site = "std/lowerings/stablehlo/src/checked/kept_lines.rs::find_stored_lines"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-not-brought".edit]]
+file = "std/lowerings/stablehlo/src/checked/kept_lines.rs"
+fn = "find_stored_lines"
+replace = 'from < k.first || from - k.first > k.many || many > k.many - (from - k.first)'
+with = 'from < k.first'

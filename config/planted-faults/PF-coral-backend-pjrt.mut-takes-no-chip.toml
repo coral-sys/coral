@@ -1,0 +1,12 @@
+# Control: A device of no chip is opened.
+[planted_features.expect."PF-coral-backend-pjrt.mut-takes-no-chip"]
+site = "std/backends/pjrt/src/objects/driver.rs::chips_wrong"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-takes-no-chip".edit]]
+file = "std/backends/pjrt/src/objects/driver.rs"
+fn = "chips_wrong"
+replace = '''
+if chips.is_empty() {
+'''
+with = '''
+if false && chips.is_empty() {
+'''

@@ -1,0 +1,8 @@
+# Control: The words count as ending where the last one begins.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-width-left-out"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_word"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-word-width-left-out".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_word"
+replace = 's.1 as i128 * n as i128 + n as i128'
+with = 's.1 as i128 * n as i128'

@@ -1,0 +1,8 @@
+# Control: The entry of a block that the first row of a request closes in this step is read as it was before the store. Verus refuses lemma_entry_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-as-before-the-store"]
+site = "std/lowerings/stablehlo/src/proofs/entry_behind.rs::lemma_entry_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entry-as-before-the-store".edit]]
+file = "std/lowerings/stablehlo/src/proofs/entry_behind.rs"
+fn = "is_entry"
+replace = 'if j < y.had(r) ||'
+with = 'if j <= y.had(r) ||'

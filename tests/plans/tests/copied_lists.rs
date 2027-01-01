@@ -98,7 +98,7 @@ fn seen<L: ServedLibrary>(target: &Application, config: &str) -> Seen {
     }
     println!(
         "{} on {} GPUs, checked in {took:?}: {n:?}",
-        target.name, target.config.world.gpus
+        target.name, target.config.world.devices
     );
     assert!(
         n.calls > 0,
@@ -143,7 +143,7 @@ const ASKED: [(&Application, Ask, usize, usize); 7] = [
 fn every_target_on_several_gpus_keeps_its_ranges() {
     let listed: Vec<_> = as_started::TARGETS
         .iter()
-        .filter(|(t, _)| t.config.world.gpus > 1)
+        .filter(|(t, _)| t.config.world.devices > 1)
         .collect();
     let mut names: Vec<_> = listed.iter().map(|(t, _)| t.name).collect();
     let mut asked: Vec<_> = ASKED.iter().map(|(t, ..)| t.name).collect();

@@ -478,7 +478,8 @@ impl Rows<'_> {
     /// values `held`, if any. `ins` says in what form each input arrives. An input that arrives cut
     /// is read as its maker cut it; if it does not hold several values, it has as many rows as the
     /// result. The operator's own recurrent state is cut as the result is, and so is a weight.
-    /// `None`: none of the inputs that it slices arrives cut.
+    /// A table is cut by its columns, as the result is. `None`: none of the inputs that it slices
+    /// arrives cut, and it reads no table for a row that is cut.
     pub(super) fn other(
         &mut self,
         op: u64,
@@ -495,7 +496,9 @@ impl Rows<'_> {
             ));
         }
         let sliced = || how.sliced_inputs.iter().filter_map(|i| ins.get(*i));
-        if !sliced().any(|x| matches!(x, OperandForm::Halved(_))) {
+        // A table has the row that a reader wants cut, and nothing before it says so.
+        let table = how.table_rows_word.filter(|_| held.is_some());
+        if table.is_none() && !sliced().any(|x| matches!(x, OperandForm::Halved(_))) {
             return Ok(None);
         }
         if sliced().any(|x| matches!(x, OperandForm::Whole)) {
@@ -503,7 +506,7 @@ impl Rows<'_> {
         }
         // A row of several values must give a row of several values, or the line must say what it
         // holds. Otherwise the result would be cut across the values.
-        let told = |i: usize| how.row.is_some_and(|r| r.input == i);
+        let told = |i: usize| how.row.is_some_and(|r| r.inputs.contains(&i));
         let row = |(i, x): &(usize, &OperandForm)| {
             matches!(x, OperandForm::Halved(c) if c.sections) && !told(*i)
         };
@@ -513,6 +516,11 @@ impl Rows<'_> {
             ));
         }
         let mut words = self.g.ops[op as usize].attributes.clone();
+        let count = |at: usize| words.get(at).copied();
+        let rows_of_table = match table {
+            Some(at) => Some(count(at).ok_or(format!("it has no word {at} for a table's rows"))?),
+            None => None,
+        };
         let mut halved = vec![];
         for i in how.split_words {
             let w = words
@@ -551,6 +559,11 @@ impl Rows<'_> {
                 _ if !how.sliced_inputs.contains(&i) => None,
                 OperandForm::Whole => None,
                 OperandForm::Own => Some(self.cuts(rows, width, held)?),
+                OperandForm::Weight(n) if rows_of_table.is_some() => {
+                    let of = rows_of_table.filter(|r| r.checked_mul(width) == Some(*n));
+                    let of = of.ok_or(format!("input {i} is no table with rows of {width}"))?;
+                    Some(self.cuts(of, width, held)?)
+                }
                 OperandForm::Weight(n) => {
                     let each = n / width.max(1);
                     let scaled = held.filter(|_| each * width == *n).map(|h| h.times(each)).transpose()?;

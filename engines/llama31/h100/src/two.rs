@@ -43,7 +43,8 @@ pub const H100_TWO: Application = Application {
         // Few pages, since nothing has run on two GPUs yet: 4,096 for each GPU, 8,192 in all. Each
         // GPU holds half of every page.
         world: WorldConfig {
-            gpus: 2,
+            devices: 2,
+            ranks: 2,
             max_pages: Some(4_096),
             ..H100.config.world
         },

@@ -18,7 +18,7 @@ use coral_plan_schema::data::{AffineWire, AssertWire, BindingWire, LinearWire, V
 use coral_plan_schema::graph::ModelGraph;
 use coral_plan_schema::ids::{NodeIxWire, ParamIxWire};
 use coral_plan_schema::kernel::{PartNeedWire, BatchBucketWire};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The nodes that each card makes for its own rows alone, and from which size of a step on. The
 /// default is none.
@@ -228,8 +228,9 @@ impl OwnRows {
 }
 
 /// The walk `steps` where each of `nodes` is one value that every card computes, in one step of all
-/// of them. Such a node reads weights, sums over all cards and others of `nodes`, so between two
-/// steps of all cards theirs come first, in the graph's order.
+/// of them. Between two steps of all cards those come first, in the graph's order, that read
+/// weights, sums over all cards and one another alone. One that reads what each card computes in
+/// between stands behind that, on every card, and so does one that reads it.
 fn one_value(nodes: &BTreeSet<NodeIxWire>, steps: Vec<WalkStep>, ranks: u64) -> Vec<WalkStep> {
     let inputs = |s: &WalkStep| {
         let one = |x: &Src| match *x {
@@ -240,28 +241,51 @@ fn one_value(nodes: &BTreeSet<NodeIxWire>, steps: Vec<WalkStep>, ranks: u64) -> 
     };
     let mut out: Vec<WalkStep> = vec![];
     for run in steps.chunk_by(|a, b| a.joint == b.joint) {
-        let mut own = vec![];
+        // What the cards compute up to each value that stands behind their own steps, and that
+        // value; `past` says how many of these each card has passed.
+        let mut behind: Vec<(Vec<WalkStep>, Option<WalkStep>)> = vec![(vec![], None)];
+        let mut past: BTreeMap<u64, usize> = BTreeMap::new();
+        let mut made: BTreeSet<NodeIxWire> = BTreeSet::new();
         for s in run {
             let s = WalkStep {
                 inputs: inputs(s),
                 ..s.clone()
             };
+            let at = past.entry(s.rank).or_default();
             match s.item {
                 Item::Compute(n) if nodes.contains(&n) && !s.joint => {
-                    if s.rank == 0 {
-                        let part = PartNeedWire::Alike { count: ranks };
-                        out.push(WalkStep {
-                            joint: true,
-                            part,
-                            node: Src::Node(n, 0),
-                            ..s
-                        });
+                    let reads = |x: &Src| matches!(x, Src::Copy(m, _) | Src::Node(m, _) if made.contains(m));
+                    let waits = s.inputs.iter().any(reads);
+                    let first = s.rank == 0;
+                    let one = WalkStep {
+                        joint: true,
+                        part: PartNeedWire::Alike { count: ranks },
+                        node: Src::Node(n, 0),
+                        ..s
+                    };
+                    if waits {
+                        made.insert(n);
+                        if first {
+                            behind[*at].1 = Some(one);
+                            behind.push((vec![], None));
+                        }
+                        *at += 1;
+                    } else if first {
+                        out.push(one);
                     }
                 }
-                _ => own.push(s),
+                item => {
+                    if !s.joint {
+                        made.insert(item.node());
+                    }
+                    behind[*at].0.push(s);
+                }
             }
         }
-        out.extend(own);
+        for (own, one) in behind {
+            out.extend(own);
+            out.extend(one);
+        }
     }
     out
 }

@@ -297,6 +297,12 @@ def items(toks, start: int = 0, end: int | None = None, path: tuple = (), public
             else:
                 items(toks, j + 1, k, path + ("mod", name), False, out)
             i = k + 1
+        elif kw == "{" and "extern" in mods:
+            # `extern "C" { .. }`: functions of a library outside, whose names no reader here follows, so any change of it is not judged
+            k = _match(toks, i)
+            seen = sum(1 for x in out if x.key[:-1] == path + ("extern-block",))
+            add("extern-block", f"extern{seen}", k + 1, opaque=True, pub=True)
+            i = k + 1
         elif kw in ("use", "type", "const", "static", "global") or (kw == "extern" and toks[i + 1][0] == "crate"):
             j = _const_block(toks, i, end) if kw == "const" else None
             if j is None:

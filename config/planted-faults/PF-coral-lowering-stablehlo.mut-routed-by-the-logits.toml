@@ -1,0 +1,8 @@
+# Control: the experts are ranked by the logits and the bias, without the score. Verus refuses ranking.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-by-the-logits"]
+site = "std/lowerings/stablehlo/src/emit/experts/routed.rs::ranking"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-by-the-logits".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/routed.rs"
+fn = "ranking"
+replace = 'let own = scores(b, x)?;'
+with = 'let own = x;'

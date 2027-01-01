@@ -1,0 +1,8 @@
+# Control: Pieces of what the host wrote may have two formats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-pieces-in-another-format"]
+site = "std/backends/compiled-fit/src/one_array.rs::check_agree"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-pieces-in-another-format".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "check_agree"
+replace = 'if same && !a.given && !b.given {'
+with = 'if !a.given && !b.given {'

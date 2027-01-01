@@ -1,0 +1,13 @@
+# Control: A weight is cut for the chips before the first launch, and nobody asked whether its program can take what lies there.
+[planted_features.expect."PF-coral-backend-compiled.mut-sends-early-what-is-no-source"]
+site = "std/backends/compiled/src/seam/memory/launch/early.rs::RangeContents::send_weight"
+[[planted_features.expect."PF-coral-backend-compiled.mut-sends-early-what-is-no-source".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/early.rs"
+fn = "send_weight"
+replace = '''
+        if self.no_source(takes, span, of)?.is_some() {
+            return Ok(());
+        }
+'''
+with = '''
+'''

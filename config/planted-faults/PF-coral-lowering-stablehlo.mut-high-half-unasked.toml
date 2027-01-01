@@ -1,0 +1,8 @@
+# Control: a 64-bit number is its low half whatever the high one is. Verus refuses lemma_within_by_halves.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-high-half-unasked"]
+site = "std/lowerings/stablehlo/src/proofs/words.rs::lemma_within_by_halves"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-high-half-unasked".edit]]
+file = "std/lowerings/stablehlo/src/proofs/words.rs"
+fn = "number_of_halves"
+replace = 'high == HloNum::Int(0)'
+with = 'true'

@@ -27,6 +27,11 @@ class TcbAndHardwareControls(unittest.TestCase):
                               "#[allow(clippy::not_unsafe_ptr_arg_deref)]\npub fn f(_p: *const u8) {}\n")
         self.assertTrue(errs, "expected no-ptr-arg-deref-allow to reject #[allow(clippy::not_unsafe_ptr_arg_deref)]")
 
+    def test_the_binding_of_a_tpus_library_allows_no_ptr_arg_deref(self):
+        errs = self._run_rule("no-ptr-arg-deref-allow", "std/drivers/pjrt",
+                              "#[allow(clippy::not_unsafe_ptr_arg_deref)]\npub fn f(_p: *const u8) {}\n")
+        self.assertTrue(errs, "expected no-ptr-arg-deref-allow to reject the allow in std/drivers/pjrt")
+
     def test_tests_hardware_tcb_markers_is_refused(self):
         errs = self._run_rule("tcb-markers", "tests/hardware/demo",
                               "verus! {\nproof fn p() { assume(false); }\n}\n")

@@ -17,6 +17,7 @@ fn labels() -> (Labels, RecordLog, CachedPromptTokens) {
         log: Some(log.clone()),
         cached: Some(cached.clone()),
         own_text: None,
+        greedy: None,
     };
     (Labels::new(reports), log, cached)
 }

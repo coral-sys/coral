@@ -1,0 +1,8 @@
+# Control: That a row is not behind its group's rows is not asked for. Verus refuses asks_seats.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-seats-behind-their-group"]
+site = "std/lowerings/stablehlo/src/checked/seats.rs::asks_seats"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-seats-behind-their-group".edit]]
+file = "std/lowerings/stablehlo/src/checked/seats.rs"
+fn = "asks_seats"
+replace = '!asks(facts, &a) || !asks(facts, &b) || !asks(facts, &c)'
+with = '!asks(facts, &a) || !asks(facts, &b)'

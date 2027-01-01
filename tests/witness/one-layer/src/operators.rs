@@ -17,12 +17,14 @@ use coral_op_dense::attention_scaled::*;
 use coral_op_dense::copy::*;
 use coral_op_dense::gated::*;
 use coral_op_dense::linear::*;
+use coral_op_dense::lookup_rows::*;
 use coral_op_dense::norm::*;
 use coral_op_dense::norm_plus_one::*;
 use coral_op_dense::places::*;
 use coral_op_dense::rotate::*;
 use coral_op_dense::sample::always::*;
 use coral_op_dense::sample::*;
+use coral_op_dense::scale::*;
 use coral_spec::model::eval::*;
 use vstd::prelude::*;
 
@@ -420,6 +422,64 @@ impl HasResult for Lookup {
             }
         }
         t
+    }
+}
+
+/// A row that is not among these is one of zeros, so the result's numbers are 0 or the table's.
+impl HasResult for LookupRows {
+    open spec fn takes(w: Seq<nat>, ins: Seq<Seq<Tensor>>) -> bool {
+        &&& one_of_each(ins, seq![w[0], w[1] * w[2]])
+        &&& forall|p: int| 0 <= p < w[0] ==> #[trigger] ins[0][0][p] == ins[0][0][p].floor() as real
+    }
+
+    open spec fn gives(w: Seq<nat>) -> nat {
+        w[0] * w[2]
+    }
+
+    open spec fn from() -> int {
+        1
+    }
+
+    proof fn lemma_has_result(w: Seq<nat>, ins: Seq<Seq<Tensor>>) -> (t: Tensor) {
+        reveal(lookup_rows_exact);
+        lemma_single(ins, seq![w[0], w[1] * w[2]]);
+        lemma_by_row_lens();
+        let (rows, width, table) = (w[1], w[2], ins[1][0]);
+        let f = |p: nat| table_row(table, rows, width, ins[0][0][p as int] - w[3] as real);
+        let t = by_row(w[0], width, f);
+        assert forall|e: int| 0 <= e < t.len() implies #[trigger] t[e] == 0real || stands_in(
+            table,
+            t[e],
+        ) by {
+            reveal(by_row);
+            let (p, c) = (e / width as int, e % width as int);
+            lemma_index_digits(e as nat, w[0], width);
+            let n = (ins[0][0][p] - w[3] as real).floor();
+            if 0 <= n < rows {
+                lemma_row(table, rows, width, n as nat);
+                assert(t[e] == table[n * width + c]);
+            }
+        }
+        t
+    }
+}
+
+impl HasResult for Scale {
+    open spec fn takes(w: Seq<nat>, ins: Seq<Seq<Tensor>>) -> bool {
+        one_of_each(ins, seq![w[0]])
+    }
+
+    open spec fn gives(w: Seq<nat>) -> nat {
+        w[0]
+    }
+
+    open spec fn from() -> int {
+        0
+    }
+
+    proof fn lemma_has_result(w: Seq<nat>, ins: Seq<Seq<Tensor>>) -> (t: Tensor) {
+        lemma_single(ins, seq![w[0]]);
+        lemma_zeros::<Self>(w, ins, w[0])
     }
 }
 

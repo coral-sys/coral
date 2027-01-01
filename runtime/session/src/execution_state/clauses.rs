@@ -199,6 +199,13 @@ use coral_runtime_table_checks::request_cells::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::CellContents;
 
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::{
+    control::read_tokens::formed_as_input, tokens_read::learned_was_read,
+};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::{seen::word_at, session::every_word};
+
 mod controls;
 mod pass_stores;
 #[cfg(verus_keep_ghost)]
@@ -934,6 +941,17 @@ pub(crate) open spec fn requests_right<O: OpList, R: StepRule<O>>(
         l,
         s.requests(),
     )
+}
+
+/// **Whatever a step learned was read, and is that very token** (`learned_was_read`): what it took
+/// on the device is the output of the step before it, as the run wrote that down. Each has the form
+/// of an input token.
+#[verifier::opaque]
+pub(crate) open spec fn learned_right(s: Lineage, w: Served, l: LinksV) -> bool {
+    &&& learned_was_read(s, w.r, word_at(w.d, l, every_word()), w.r.emitted, w.sem.codecs)
+    &&& forall|x: StepId| #[trigger]
+        s.learned().contains(x) ==> (line(s.known_requests().steps, x).token matches Some(t)
+            && formed_as_input(s.schema(), t))
 }
 
 // ---------------------------------------------------------------- 7. What each record was given

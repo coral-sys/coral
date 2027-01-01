@@ -45,6 +45,7 @@ pub const SLICE: DeepSeek4 = DeepSeek4 {
     longest: Some(LONGEST),
     max_request_tokens: None,
     reads: WindowReads::AllSteps,
+    chips: None,
     floats: true,
 };
 
@@ -389,6 +390,8 @@ fn formats(g: &ModelGraph, weights: &[WeightSourceWire]) -> Result<BTreeMap<u64,
         let last = op.attributes.len().saturating_sub(1);
         let made = match op.id.as_str() {
             ops::INPUT | ops::WEIGHT | ops::SAMPLE => continue,
+            // A token, which the feed gives in 32 bits.
+            ops::FEED_TOKEN => Some(Format::I32),
             ops::LOOKUP | own::LOOKUP_BACK | own::LOOKUP_IN_BLOCK => source(1),
             ops::REPEAT_SLICE | own::SLICE | own::CONCAT => source(0),
             // Codes times powers of two: 16 bits hold each such number.
@@ -401,8 +404,9 @@ fn formats(g: &ModelGraph, weights: &[WeightSourceWire]) -> Result<BTreeMap<u64,
             ops::ADD => Some(word(2)),
             // The numbers of the chosen, as a GPU's kernels write them.
             own::CHOICE_OF_PARTS | own::ROUTED_CHOICE => Some(Format::I32),
+            own::CHOICE_BY_SCORES => Some(Format::U32),
             // Numbers of entries and their scores in one row, both as 32-bit floats.
-            own::BLOCK_CHOICE_PART => Some(Format::F32),
+            own::BLOCK_CHOICE_PART | own::BLOCK_SCORES | own::ENTRIES_OF_PART => Some(Format::F32),
             _ => Some(word(last)),
         };
         of.insert(
@@ -435,21 +439,24 @@ fn token_model(form: SliceForm) -> Result<TokenModel, String> {
 /// The model in this form, and what the stand-ins say of its numbers.
 fn model(form: SliceForm) -> Result<(TokenModel, Option<Stored>), String> {
     let m = token_model(form)?;
-    if form == SliceForm::Floats {
-        return Ok((m, None));
-    }
-    let formats = formats(&m.graph, &m.reference.data.weights)?;
-    let apart = m.stores.len() > 1;
-    Ok((
-        m,
-        Some(Stored {
-            formats,
-            kept: KEPT,
-            apart,
-            longest: LONGEST,
-            requests: SLOTS,
-        }),
-    ))
+    let stored = (form == SliceForm::AsStored).then(|| as_stored(&m));
+    stored.transpose().map(|stored| (m, stored))
+}
+
+/// What the stand-ins say of the numbers of `m`, which is read as it is stored.
+///
+/// # Errors
+/// A value whose format no kernel's word tells.
+pub fn as_stored(m: &TokenModel) -> Result<Stored, String> {
+    Ok(Stored {
+        formats: formats(&m.graph, &m.reference.data.weights)?,
+        kept: KEPT,
+        apart: m.stores.len() > 1,
+        longest: LONGEST,
+        requests: SLOTS,
+        host_counts: false,
+        chips: None,
+    })
 }
 
 /// The plans of the slice in this form from the kernels of `catalog`.

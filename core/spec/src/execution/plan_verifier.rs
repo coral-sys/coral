@@ -18,6 +18,8 @@ use crate::model::graph::*;
 use crate::optimization::rewrite::*;
 use crate::execution::memory::*;
 #[cfg(verus_keep_ghost)]
+use crate::execution::item_isolation::operands_within;
+#[cfg(verus_keep_ghost)]
 use crate::execution::memory::View; // explicit: vstd's prelude also exports a `View` trait
 #[cfg(verus_keep_ghost)]
 use crate::execution::run::{
@@ -1023,7 +1025,8 @@ pub open spec fn view_loads(v: View, b: BufferId) -> bool {
 }
 
 /// The contract's own statement reads `b`: a port or its zero guards, a count of items, members or
-/// elements, a live guard, the term of a carry operand, or an index word of an output.
+/// elements, a live guard, the term of a carry or an extended operand, or an index word of an
+/// output.
 pub open spec fn contract_cites(k: KernelContract, b: BufferId) -> bool {
     ||| affine_uses_buffer(k.items, b)
     ||| exists|p: int| 0 <= p < k.inputs.len() && port_loads(#[trigger] k.inputs[p], b)
@@ -1036,11 +1039,15 @@ pub open spec fn contract_cites(k: KernelContract, b: BufferId) -> bool {
     ||| exists|o: int| 0 <= o < k.outputs.len() && output_loads(#[trigger] k.outputs[o], b)
 }
 
-/// Operand `o` itself loads a word of `b`: the term that says where a carry operand goes on. (What
-/// the operand's port loads is the port's.)
+/// Operand `o` itself loads a word of `b`: the term that says where a carry operand goes on, or how
+/// many members an extended operand has. (What the operand's port loads is the port's.)
 pub open spec fn operand_loads(o: Operand, b: BufferId) -> bool {
     match o {
         Operand::Carry { cont, .. } => affine_uses_buffer(cont, b),
+        Operand::Extended { count, own, .. } => affine_uses_buffer(count, b) || affine_uses_buffer(
+            own.last,
+            b,
+        ),
         Operand::Input(_) | Operand::Body(_) => false,
     }
 }
@@ -1610,6 +1617,7 @@ pub open spec fn seal_data(d: Deployment, pe: SemanticsEnv) -> bool {
     &&& devices_ok(d)
     &&& events_touch_own_devices(d)
     &&& plan_accesses_safe(d)
+    &&& operands_within(d)
     &&& joints_plain(d)
     &&& collectives_call_every_device(d)
 }

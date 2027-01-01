@@ -1,0 +1,8 @@
+# Control: The check of a text takes it that its lines have runs and does not look. Verus refuses text_and_runs.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-other-elements"]
+site = "std/lowerings/stablehlo/src/text/written_out.rs::text_and_runs"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-of-other-elements".edit]]
+file = "std/lowerings/stablehlo/src/text/written_out.rs"
+fn = "text_and_runs"
+replace = 'let runs = are_alike(&l);'
+with = 'let runs = true;'

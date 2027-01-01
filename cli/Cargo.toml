@@ -31,8 +31,12 @@ coral-server-startup = { path = "../server/startup", version = "0.1.0" }
 coral-deepseek2-h100 = { path = "../engines/deepseek2/h100", version = "0.1.0" }
 coral-deepseek4-h100 = { path = "../engines/deepseek4/h100", version = "0.1.0" }
 coral-gemma3-mi210 = { path = "../engines/gemma3/mi210", version = "0.1.0" }
+coral-gemma3-tpu = { path = "../engines/gemma3/tpu", version = "0.1.0" }
+coral-deepseek4-tpu = { path = "../engines/deepseek4/tpu", version = "0.1.0" }
 coral-llama31-h100 = { path = "../engines/llama31/h100", version = "0.1.0" }
 coral-llama31-mi210 = { path = "../engines/llama31/mi210", version = "0.1.0" }
+coral-deepseek2-tpu = { path = "../engines/deepseek2/tpu", version = "0.1.0" }
+coral-llama31-tpu = { path = "../engines/llama31/tpu", version = "0.1.0" }
 coral-qwen36-h100 = { path = "../engines/qwen36/h100", version = "0.1.0" }
 coral-qwen36-h100-fp8 = { path = "../engines/qwen36/h100-fp8", version = "0.1.0" }
 

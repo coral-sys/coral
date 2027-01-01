@@ -1,0 +1,8 @@
+# Control: a step may take its token on the device from another request's step, if that is its parent; control_neighbours_step_as_parent must not verify.
+[planted_features.expect."PF-coral-theorems.mut-fed-from-any-owner"]
+site = "core/theorems/src/serving/seen_claim.rs::control_neighbours_step_as_parent"
+[[planted_features.expect."PF-coral-theorems.mut-fed-from-any-owner".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "fed_by_own_step_before"
+replace = 'c.m[q].own.contains(s) && c.m[q].own.contains(p) && {'
+with = 'c.m[q].own.contains(s) && {'

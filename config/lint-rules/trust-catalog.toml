@@ -3,6 +3,7 @@ kind = "tcb_boundary"
 exclude = [
   "runtime/execution/src/session/control/deliver/tests.rs",  # a test of the queue makes up a seal and a seen world for a queue without a session; plain cargo erases both, nothing is proved here, and no crate that ships uses it
   "runtime/output-streams/src/handoff/output_queues/tests.rs",  # the tests of the clients' lists make up the books and the released items for lists without a session; plain cargo erases both, and no proof reads the file
+  "std/backends/compiled/src/seam/tests.rs",  # the tests of the handle make up the ghost and tracked arguments of its calls (`no_value`) for a device without a session; plain cargo erases them, nothing is proved here, and no crate that ships has this file
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)

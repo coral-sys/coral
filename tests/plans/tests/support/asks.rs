@@ -6,13 +6,14 @@
 //!
 //! **Whoever edits this file runs all five by hand**: the pre-merge check counts no test as edited
 //! by a module, so it asks what it has time for and leaves the rest to main.
-#[path = "planner_of.rs"]
+#[path = "planner_of_any.rs"]
 mod planner_of;
 
 use planner_of::planner_of;
 use crate::copy_plans::offload_plans_of;
 use crate::verified_parts::{by_class, verified_check_by_check, verified_in};
 use crate::{own_queue, reserved_pages, written};
+use coral_cli::{DEEPSEEK2_ON_TPU, GEMMA_ON_TPU, LLAMA_ON_TPU_V6E};
 use coral_decode_rules::token::rule::token_links_exec;
 use coral_runtime_table_checks::frame_names::kind::names_batched_requests_x;
 use coral_runtime_table_checks::session_library::SessionLibrary;
@@ -86,7 +87,7 @@ macro_rules! asked {
         #[test]
         fn every_number_of_gpus_is_asked() {
             let all: Vec<(&str, usize)> =
-                $targets.iter().map(|t| (t.target.name, t.target.config.world.gpus)).collect();
+                $targets.iter().map(|t| (t.target.name, t.target.config.world.devices)).collect();
             assert_eq!([$(($name, $gpus)),*], all[..], "the tests of `asked!` on the left, the targets' own entries on the right");
         }
     };
@@ -104,32 +105,53 @@ pub const STATES: &str = "([1, 8, 32], true, Some(true))";
 
 /// What a plan is asked: whether it opens, and whether its block has a column for each word; and
 /// why its records cannot be opened before the tokens of the step before are there, if they cannot.
-pub type Asks = fn(&ReadPlans, usize) -> Result<(Vec<String>, Option<&'static str>), String>;
+pub type Answer = (Vec<String>, Option<&'static str>);
+
+/// The [`Answer`] of each of these plans.
+pub type Asks = fn(&ReadPlans, &[usize]) -> Result<Vec<Answer>, String>;
 
 /// **The targets whose records are not made ahead of the tokens**, each with the reason, which
-/// every plan of it has. There are none: every target's plans take the token late.
-const NOT_AHEAD: &[(&Application, &str)] = &[];
+/// every plan of it has. The plans of `tpu-v6e`, `tpu-gemma3` and `tpu-deepseek2`
+/// can take a token on the chips, and a record of such a plan has no column for
+/// one that comes late.
+const NOT_AHEAD: &[(&Application, &str)] = &[
+    (&LLAMA_ON_TPU_V6E, "it takes words on the GPU"),
+    (&GEMMA_ON_TPU, "it takes words on the GPU"),
+    (&DEEPSEEK2_ON_TPU, "it takes words on the GPU"),
+];
 
-/// Why the records of plan `q` of `p` are not written in place by the writer's theorem (nothing
-/// where they are), and why they cannot be opened before the words of the step before are there, if
-/// they cannot.
+/// Why the records of each plan of `asked` in `p` are not written in place by the writer's theorem
+/// (nothing where they are), and why they cannot be opened before the words of the step before are
+/// there, if they cannot.
 pub fn asks<L: SessionLibrary, C: CodecList>(
     p: &ReadPlans,
+    asked: &[usize],
+) -> Result<Vec<Answer>, String> {
+    let all = timed("what all plans share", || {
+        written::of_all_plans::<L>(&p.deployment)
+    })?;
+    asked.iter().map(|q| answer::<L, C>(p, *q, &all)).collect()
+}
+
+fn answer<L: SessionLibrary, C: CodecList>(
+    p: &ReadPlans,
     q: usize,
-) -> Result<(Vec<String>, Option<&'static str>), String> {
-    let (writer, opens) = written::opened_by::<L, C>(&p.deployment, q)?;
+    all: &written::OfAllPlans,
+) -> Result<Answer, String> {
+    let (_, _, writer, theorem) = written::theorem_by::<L, C>(&p.deployment, q, all)?;
+    let told = |e| format!("does not open: {}", written::told(&p.deployment, q, &e));
     let refused = if matches!(p.plans[q].role, PlanRole::Using(_)) {
         // The tables of values and of groups have no law: what a contract asks of them is worked
         // out on each block of such a plan, and on none of a plan of words alone.
-        match written::asked_by::<L, C>(&p.deployment, q) {
-            Ok(0) => Some("no fact of it is worked out on its blocks".to_string()),
+        match theorem {
+            Ok((w, _)) if w.asked.is_empty() => {
+                Some("no fact of it is worked out on its blocks".to_string())
+            }
             Ok(_) => None,
-            Err(e) => Some(format!("does not open: {e}")),
+            Err(e) => Some(told(e)),
         }
     } else {
-        opens
-            .err()
-            .map(|e| format!("does not open: {}", written::told(&p.deployment, q, &e)))
+        theorem.and_then(written::by_laws_alone).err().map(told)
     };
     let bare = written::has_no_columns(&writer);
     Ok((
@@ -166,7 +188,7 @@ struct Said {
 }
 
 fn said(target: &Application, p: &ReadPlans, asks: Asks) -> Result<Said, String> {
-    let name = format!("{} on {}", target.name, target.config.world.gpus);
+    let name = format!("{} on {}", target.name, target.config.world.devices);
     let mut out = Said {
         lines: vec![],
         faults: vec![],
@@ -175,7 +197,11 @@ fn said(target: &Application, p: &ReadPlans, asks: Asks) -> Result<Said, String>
         .iter()
         .find(|(t, _)| t.name == target.name)
         .map(|(_, why)| *why);
-    for (q, plan) in p.plans.iter().enumerate() {
+    let serves = |q: &usize| matches!(p.plans[*q].role, PlanRole::Serving(_) | PlanRole::Using(_));
+    let all: Vec<usize> = (0..p.plans.len()).filter(serves).collect();
+    let answers = asks(p, &all).map_err(|e| format!("{name}: {e}"))?;
+    for (q, (why, late)) in all.into_iter().zip(answers) {
+        let plan = &p.plans[q];
         let (PlanRole::Serving(c) | PlanRole::Using(c)) = &plan.role else {
             continue;
         };
@@ -183,7 +209,6 @@ fn said(target: &Application, p: &ReadPlans, asks: Asks) -> Result<Said, String>
             "{name}, plan {q}, {} requests and {} rows",
             c.requests, c.tokens
         );
-        let (why, late) = asks(p, q).map_err(|e| format!("{of}: {e}"))?;
         // A record in which some step uses a value has its words in a second table too, which the
         // words of the step before are not written into: it is not made ahead of them.
         if late != named && matches!(plan.role, PlanRole::Serving(_)) {
@@ -316,7 +341,7 @@ pub fn rests<L: ServedLibrary + SessionLibrary>(
     println!(
         "{} on {}: the plan verifier takes all {} plans, {} of them copy",
         target.name,
-        target.config.world.gpus,
+        target.config.world.devices,
         d.plans.len(),
         copies(p)
     );
@@ -350,7 +375,7 @@ pub fn ask(targets: &[Asked], name: &str, gpus: usize, chats: &str) -> Result<()
         rests,
     } = targets
         .iter()
-        .find(|t| t.target.name == name && t.target.config.world.gpus == gpus)
+        .find(|t| t.target.name == name && t.target.config.world.devices == gpus)
         .ok_or("no such target on so many GPUs")?;
     let text = &text()?;
     // No question waits for another. The transfers of a chat add the plans that copy, so they have

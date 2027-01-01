@@ -1,0 +1,8 @@
+# Control: a port with the older blocks alone is not held to its guards when a session opens (check_block).
+[planted_features.expect."PF-coral-runtime-execution.mut-names-older-blocks-unasked"]
+site = "runtime/execution/src/session/names/words.rs::check_block"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-older-blocks-unasked".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_block"
+replace = 'if !check_older_blocks(&port.view, block, s) {'
+with = 'if false {'

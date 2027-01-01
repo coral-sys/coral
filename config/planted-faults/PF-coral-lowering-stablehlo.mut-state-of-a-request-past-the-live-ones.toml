@@ -1,0 +1,8 @@
+# Control: the contract need not say that a request past the live ones names unit 0. Verus refuses asks_units.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-of-a-request-past-the-live-ones"]
+site = "std/lowerings/stablehlo/src/checked/carried/facts.rs::asks_units"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-of-a-request-past-the-live-ones".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/facts.rs"
+fn = "asks_units"
+replace = '&& asks_word(facts, past, at, (behind, 0, -1))'
+with = ''

@@ -1,0 +1,8 @@
+# Control: The check looks for the pool and the tables of a storing call on the first chip, whichever chip has the node. Verus refuses check_stored_and_attended.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-another-chips-tables"]
+site = "std/lowerings/stablehlo/src/checked/attended/storing.rs::check_stored_and_attended"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-storing-another-chips-tables".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/storing.rs"
+fn = "check_stored_and_attended"
+replace = '&contract.events[0].writes, note, chip)?'
+with = '&contract.events[0].writes, note, 0)?'

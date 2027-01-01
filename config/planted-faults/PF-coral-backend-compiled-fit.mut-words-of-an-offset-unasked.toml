@@ -1,0 +1,8 @@
+# Control: The words that say where a cell lies are left out.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-an-offset-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::check_offsets"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-words-of-an-offset-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "check_offsets"
+replace = 'if !check_term(f, at, own, &cs[k].offset, x, steps) {'
+with = 'if false && !check_term(f, at, own, &cs[k].offset, x, steps) {'

@@ -1,0 +1,8 @@
+# Control: The codec by which a port reads the entries is not held against what the text reads them as. Verus refuses check_run.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-read-as-they-like"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::check_run"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-read-as-they-like".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "check_run"
+replace = 'if !read {'
+with = 'if !read && false {'

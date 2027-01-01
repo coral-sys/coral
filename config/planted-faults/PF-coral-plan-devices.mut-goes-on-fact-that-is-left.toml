@@ -1,0 +1,8 @@
+# Control: a fact that an earlier part leaves counts as asked, though the joined contract has it no more. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-fact-that-is-left"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_read_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-fact-that-is-left".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "still_asked"
+replace = 'asked(k, f) && !a.events[0].int_post.contains(f)'
+with = 'asked(k, f)'

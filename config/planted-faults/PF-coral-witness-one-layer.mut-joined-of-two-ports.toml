@@ -1,0 +1,8 @@
+# Control: joined rows count as the numbers of one port though another one's stand among them: then an output's format may have no cell for one of them.
+[planted_features.expect."PF-coral-witness-one-layer.mut-joined-of-two-ports"]
+site = "tests/witness/one-layer/src/steps.rs::joined_of"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-joined-of-two-ports".edit]]
+file = "tests/witness/one-layer/src/steps.rs"
+fn = "joined_of"
+replace = "if p == q {"
+with = "if p == q || p < q {"

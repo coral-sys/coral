@@ -1,0 +1,8 @@
+# Control: The integers of the module's run are looked up by a value's number as if it were a step's. Verus refuses lemma_result_of_clamp.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-record-not-renumbered"]
+site = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs::lemma_result_of_clamp"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lines-record-not-renumbered".edit]]
+file = "std/lowerings/stablehlo/src/proofs/text/same_meaning.rs"
+fn = "own"
+replace = '(self.operand_of(u).at)(c, i)->Int_0'
+with = '(self.operand(u).at)(c, i)->Int_0'

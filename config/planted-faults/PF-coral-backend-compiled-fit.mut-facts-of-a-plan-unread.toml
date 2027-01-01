@@ -1,0 +1,8 @@
+# Control: No fact of a plan is read for the buffers that it speaks of.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-facts-of-a-plan-unread"]
+site = "std/backends/compiled-fit/src/two_plans.rs::find_spoken"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-facts-of-a-plan-unread".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "find_spoken"
+replace = 'mark_fact(&d.plans[of].entry[x], &mut marks);'
+with = ''

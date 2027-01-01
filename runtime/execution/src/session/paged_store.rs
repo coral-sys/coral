@@ -942,7 +942,6 @@ proof fn lemma_entry_words_match(
         ),
         p.tables.cells.cells == page_places(f),
 {
-    hide(eval_affine);
     let (j, m, x) = (
         p.tables,
         invocation_entry(st),

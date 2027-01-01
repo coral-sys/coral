@@ -1,0 +1,8 @@
+# Control: behind a row's last entry stands entry 0 in place of none. Verus refuses placed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-zero-for-none"]
+site = "std/lowerings/stablehlo/src/emit/listed.rs::placed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-listed-zero-for-none".edit]]
+file = "std/lowerings/stablehlo/src/emit/listed.rs"
+fn = "placed"
+replace = 'Number::Int(-1)'
+with = 'Number::Int(0)'

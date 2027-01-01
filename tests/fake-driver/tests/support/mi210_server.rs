@@ -296,6 +296,7 @@ pub fn give_the_kernels() {
 pub fn open(
     mut config: OpenConfig,
     session: SessionConfig,
+    _: Option<u64>,
     on_opened: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     over_the_stand_ins(&mut config)?;

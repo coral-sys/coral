@@ -189,7 +189,7 @@ fn placed(gpus: usize) -> Result<Placement, String> {
     let fixed = constants();
     let of = [A_STEP_EACH, A_STEP_EACH_ON_TWO]
         .into_iter()
-        .find(|t| t.config.world.gpus == gpus);
+        .find(|t| t.config.world.devices == gpus);
     let world = of
         .ok_or("the MI210 does not serve on so many GPUs")?
         .config

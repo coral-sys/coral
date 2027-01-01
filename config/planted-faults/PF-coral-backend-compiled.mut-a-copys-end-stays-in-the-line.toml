@@ -1,0 +1,11 @@
+# Control: The end of a copy was seen, and the owner goes on as if the copy ran still.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-copys-end-stays-in-the-line"]
+site = "std/backends/compiled/src/own/calls/arrive.rs::Calls::copied"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-copys-end-stays-in-the-line".edit]]
+file = "std/backends/compiled/src/own/calls/arrive.rs"
+fn = "copied"
+replace = '''
+            held.copy_over();
+'''
+with = '''
+'''

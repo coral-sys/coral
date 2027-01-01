@@ -1,0 +1,8 @@
+# Control: a token before a request's first row may count as that request's (expected refusal: pin_is_of).
+[planted_features.expect."PF-coral-plan-units.mut-within-token-before-the-request"]
+site = "plan/units/src/operands_within.rs::pin_is_of"
+[[planted_features.expect."PF-coral-plan-units.mut-within-token-before-the-request".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "pin_is_of"
+replace = 'token_guard_is(&pin.guards[0], 1, 0, x.b, 0)'
+with = 'token_guard_is(&pin.guards[0], 1, 1, x.b, 0)'

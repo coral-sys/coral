@@ -1,0 +1,8 @@
+# Control: a value that the unit itself computed counts as a side of the join, so no unit may compute a node that takes the join in; lemma_made_apart must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-body-is-a-word"]
+site = "core/theorems/src/execution/run/read_back/two_gpus.rs::lemma_made_apart"
+[[planted_features.expect."PF-coral-theorems.mut-seen-body-is-a-word".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "takes_word_port"
+replace = '''Operand::Body(_) => false'''
+with = '''Operand::Body(_) => true'''

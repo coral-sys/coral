@@ -18,6 +18,7 @@ use std::time::Duration;
 /// The card, as the shared boot takes it.
 const CARD: Card = Card {
     device_noun: "Example",
+    most_ranks: 1,
     gpus: || Ok(Listed { own: 1, all: 1 }),
     host_memory: free_host_memory,
     nodes_memory: || None,
@@ -36,6 +37,10 @@ const CARD: Card = Card {
     }],
     several: None,
     host_copies_seen: false,
+    several_beside_a_window: false,
+    several_beside_states: false,
+    load_holds: None,
+    chips: None,
     root: Root {
         constants: || TargetConstants {
             device_kind: "example:1".to_string(),
@@ -57,7 +62,7 @@ const CARD: Card = Card {
         // is not the model's, by verified startup's report.
         operator_descriptions: &[],
         look_first: |_| Ok(()),
-        open: |_, _, _| Err(NoSession::Stopped),
+        open: |_, _, _, _| Err(NoSession::Stopped),
         untested_driver: None,
     },
 };
@@ -73,7 +78,8 @@ const EXAMPLE: Application = Application {
     stand_ins: &["nothing here opens a device: the card is made up"],
     config: BootConfig {
         world: WorldConfig {
-            gpus: 1,
+            devices: 1,
+            ranks: 1,
             max_pages: Some(64),
             page_rows: 16,
             max_in_flight_batches: 1,

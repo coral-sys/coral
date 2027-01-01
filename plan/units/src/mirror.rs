@@ -97,6 +97,7 @@ fn node_rests(k: &ContractData, bi: usize, q: u64, steps: &mut u64) -> (r: bool)
                     Operand::Input(p) => p != q,
                     Operand::Body(c) => c >= bi,
                     Operand::Carry { .. } => true,
+                    Operand::Extended { init, .. } => init != q,
                 },
         decreases args@.len() - a,
     {
@@ -105,6 +106,7 @@ fn node_rests(k: &ContractData, bi: usize, q: u64, steps: &mut u64) -> (r: bool)
             OperandData::Input(p) => p == q,
             OperandData::Body(c) => c < bi as u64,
             OperandData::Carry { .. } => false,
+            OperandData::Extended { init, .. } => init == q,
         };
         assert(dk.body[bi as int].args[a as int] == args@[a as int].den());
         if hit {

@@ -1,0 +1,8 @@
+# Control: The results of a unit are not noted.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-results-not-noted"]
+site = "std/backends/compiled-fit/src/one_array.rs::note_program"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-results-not-noted".edit]]
+file = "std/backends/compiled-fit/src/one_array.rs"
+fn = "note_program"
+replace = ' && note_given(f, l, w, &given, notes)'
+with = ''

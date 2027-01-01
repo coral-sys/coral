@@ -1,0 +1,8 @@
+# Control: a group is doubled only past twice its bound, so its largest number may be past the format. Verus refuses scales.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-scale-too-small"]
+site = "std/lowerings/stablehlo/src/emit/rounding.rs::scales"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-scale-too-small".edit]]
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "scales"
+replace = 'let bound = power(b, (448, rest - least), element, shape)?;'
+with = 'let bound = power(b, (448, rest - least + 1), element, shape)?;'

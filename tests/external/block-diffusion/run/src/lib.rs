@@ -637,6 +637,7 @@ fn with_opened(of: Opened, depth: usize, run: impl FnOnce(Live<'_>)) {
     let shape = |(at, s): (usize, &StoreConfigWire)| StoreShape {
         units: s.units as u32,
         reserved_pages: s.reserved_pages as u32,
+        parts: 1,
         rows: size(s).0,
         width: size(s).1,
         cells: s.cells_per_unit as usize,

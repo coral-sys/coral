@@ -18,7 +18,7 @@
     )
 )]
 #[cfg(verus_keep_ghost)]
-use super::live_reads::{lemma_point_said_at, lemma_reads_own, loads_own, read_ground};
+use super::live_reads::{lemma_point_there, lemma_reads_own, loads_own, read_ground};
 use super::live_reads::{ReadGround, StoreRead};
 #[cfg(verus_keep_ghost)]
 use super::live_writes::is_new_place;
@@ -160,7 +160,7 @@ pub(super) proof fn lemma_older_left<U>(
     let (s, x, q) = (pt[3], member_place(f, pt[1]), pt[4]);
     let y = cell_there(w, n, s, x, q);
     lemma_reads_own(z, at, by, on, pt);
-    lemma_point_said_at(z, at, by, on, pt);
+    lemma_point_there(z, at, by, on, pt);
     assert(0 <= n <= g.lw.last_record && o.h.ready()) by {
         reveal(read_ground);
     }

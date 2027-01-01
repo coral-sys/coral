@@ -15,7 +15,8 @@ use coral::plan::catalog::{
 use crate::device::Memory;
 use crate::pages::{self, PageKernel, PAGE_KERNELS};
 use coral::author::kernel::{
-    DeclaredKernel, DeclaredOp, KernelDeclarations, RegisteredSpec, RoleData, contract_of,
+    DeclaredKernel, DeclaredOp, KernelDeclarations, PartAsked, RegisteredSpec, RoleData,
+    contract_of,
 };
 use coral::model::{SETTINGS_WORDS, ops};
 use coral::author::session::file_digest;
@@ -616,6 +617,7 @@ fn built(k: Kernel, need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
             codecs: (0..).zip(formats).collect(),
             rank_devices: vec![(need.rank, need.device)],
             states_values: true,
+            join: None,
         }),
     })
 }
@@ -770,5 +772,9 @@ impl KernelDeclarations for Declared {
             places: vec![],
             masked: vec![],
         })
+    }
+
+    fn program(_: &[PartAsked], _: &[bool]) -> Option<Vec<u8>> {
+        None
     }
 }

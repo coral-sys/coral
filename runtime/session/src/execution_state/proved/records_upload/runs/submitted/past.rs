@@ -94,7 +94,7 @@ use coral_runtime_table_checks::staged_facts::record_open::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_uploads::upload_ends;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::table_of::{facts_on_table, rows_apart};
+use coral_runtime_table_checks::staged_facts::table_of::{fact_over, rows_apart};
 use coral_runtime_table_checks::staged_facts::{
     apart_kv::KvIds,
     record_cells::{CellTables, WindowAt},
@@ -1209,7 +1209,7 @@ pub(in crate::execution_state) proof fn lemma_read_tables<B: Backend, K: HostKer
 }
 
 /// **A writer's slots are the checked ones** (`step_pages::slots_here`): each cache fact of its
-/// event is about the store's block table, and names the slot table of a chain that the plan sent
+/// event that is about the store's block table names the slot table of a chain that the plan sent
 /// before the event.
 pub(in crate::execution_state) proof fn lemma_slots_on_past<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
@@ -1223,13 +1223,6 @@ pub(in crate::execution_state) proof fn lemma_slots_on_past<B: Backend, K: HostK
         reads_log(p, d, r, u) && chains_on(p, r, u),
         tables_logged(p, d, r, r.trace.ops[u.i].step as int, x) && 0 <= e
             < x.uploads_and_places.1.cells@.len() && rows_apart(x.tables),
-        ({
-            let o = r.trace.ops[u.i];
-            facts_on_table(
-                contract_at(x.raw, x.plan, o.unit as int).events@[o.local as int].int_pre@,
-                x.tables[e],
-            )
-        }),
     ensures
         ({
             let o = r.trace.ops[u.i];
@@ -1239,6 +1232,7 @@ pub(in crate::execution_state) proof fn lemma_slots_on_past<B: Backend, K: HostK
                 (past_mem(d, r, u.i), st.args),
                 x.uploads_and_places.1.cells@[e].at.cells as int,
                 (tables_of(x, e).pages, tables_of(x, e).batch),
+                x.tables[e],
             )
         }),
 {
@@ -1259,9 +1253,10 @@ pub(in crate::execution_state) proof fn lemma_slots_on_past<B: Backend, K: HostK
     }
     reveal(slots_here);
     assert forall|i: int|
-        0 <= i < ev.int_pre.len() && names_slots(#[trigger] ev.int_pre[i]) implies exists|
-        it: (KvIds, CellTables),
-    | #[trigger]
+        0 <= i < ev.int_pre.len() && names_slots(#[trigger] ev.int_pre[i]) && fact_over(
+            ev.int_pre[i],
+            x.tables[e],
+        ) implies exists|it: (KvIds, CellTables)| #[trigger]
         slot_table(ev.int_pre[i], (m, st.args), it, t.cells as int, by) by {
         let it = lemma_slot_on_past(p, d, r, u, x, e, i);
     }

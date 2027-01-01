@@ -26,6 +26,7 @@ coral-shared-h100 = { path = "../../engines/shared/h100", version = "0.1.0" }
 coral-shared-mi210 = { path = "../../engines/shared/mi210", version = "0.1.0" }
 coral-simulated-backend = { path = "../simulated-backend", version = "0.1.0" }
 coral-backend-gpu = { path = "../../std/backends/gpu", version = "0.1.0" }
+coral-backend-compiled-fit = { path = "../../std/backends/compiled-fit", version = "0.1.0" }
 coral-cpu-kernels = { path = "../cpu-kernels", version = "0.1.0" }
 coral-decode-rules = { path = "../../std/decode/rules", version = "0.1.0" }
 # src/homes.rs: the homes of every plan, as the session's check at open takes them (and the engine for the tests below).
@@ -39,13 +40,28 @@ coral-frontend-openai = { path = "../../server/frontends/openai", version = "0.1
 # src/gemma3_27b.rs and src/picture_plan.rs: which kernels the target takes at which step size.
 coral-gemma3-mi210 = { path = "../../engines/gemma3/mi210", version = "0.1.0" }
 coral-kernel-h100 = { path = "../../std/kernels/h100", version = "0.1.0" }
+# tests/mesh/gemma.rs: the plans of the target `tpu-gemma3`.
+coral-gemma3-tpu = { path = "../../engines/gemma3/tpu", version = "0.1.0" }
+# tests/mesh/deepseek_plans.rs: the plans of the target `tpu-deepseek2`.
+coral-deepseek2-tpu = { path = "../../engines/deepseek2/tpu", version = "0.1.0" }
+# tests/support/planner_of_any.rs: the planner of the target `tpu`.
+coral-llama31-tpu = { path = "../../engines/llama31/tpu", version = "0.1.0" }
+# tests/mesh: the programs of a mesh of TPU chips.
+coral-device-tpu = { path = "../../std/devices/tpu", version = "0.1.0" }
+# tests/mesh/long_copies.rs: which arrays each program takes.
+# support/mesh_texts.rs: what the table that a start asks says of each served program, against the head of its text.
+coral-device-tpu-vendor = { path = "../../std/devices/tpu-vendor", version = "0.1.0" }
+coral-kernel-tpu = { path = "../../std/kernels/tpu", version = "0.1.0" }
 coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }
 coral-kernel-h100-declarations = { path = "../../std/kernels/h100-declarations", version = "0.1.0" }
+coral-kernel-tpu-declarations = { path = "../../std/kernels/tpu-declarations", version = "0.1.0" }
 coral-kernel-mi210-declarations = { path = "../../std/kernels/mi210-declarations", version = "0.1.0" }
 coral-llama31-mi210 = { path = "../../engines/llama31/mi210", version = "0.1.0" }
 coral-block-diffusion-plugins = { path = "../block-diffusion-plugins", version = "0.1.0" }
 coral-made-up = { path = "../made-up", version = "0.1.0" }
 coral-model-deepseek2 = { path = "../../std/models/deepseek2", version = "0.1.0" }
+# tests/v4_eight_*.rs and tests/v4_target.rs: V4 as eight chips read and share it.
+coral-deepseek4-tpu = { path = "../../engines/deepseek4/tpu", version = "0.1.0" }
 coral-model-deepseek4 = { path = "../../std/models/deepseek4", version = "0.1.0" }
 coral-model-diffusion = { path = "../../std/models/diffusion", version = "0.1.0" }
 coral-model-gemma3 = { path = "../../std/models/gemma3", version = "0.1.0" }
@@ -68,6 +84,7 @@ coral-plan-analysis = { path = "../../plan/analysis", version = "0.1.0" }
 coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
 coral-plan-devices = { path = "../../plan/devices", version = "0.1.0" }
 coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-plan-program-head = { path = "../../plan/program-head", version = "0.1.0" }
 coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
 coral-server-startup = { path = "../../server/startup", version = "0.1.0" }
 coral-server-worker = { path = "../../server/worker", version = "0.1.0" }
@@ -77,6 +94,20 @@ coral-spec = { path = "../../core/spec", version = "0.1.0" }
 serde_json.workspace = true
 
 [dev-dependencies]
+# tests/served_laws.rs: the roots whose picks no library of src/libraries.rs names.
+coral-gemma3-mi210-session = { path = "../../engines/gemma3/mi210-session", version = "0.1.0" }
+coral-shared-tpu = { path = "../../engines/shared/tpu", version = "0.1.0" }
+coral-shared-tpu-v6e = { path = "../../engines/shared/tpu-v6e", version = "0.1.0" }
+# tests/latent_join.rs: what a row of a contract gives.
+coral-plan-contract-builders = { path = "../../plan/contract-builders", version = "0.1.0" }
+# support/mesh_fit.rs: what a start asks of a program and the launch that names it.
+coral-backend-compiled = { path = "../../std/backends/compiled", version = "0.1.0" }
+# tests/mesh_rank_texts.rs: the text of each program that the plans launch.
+coral-lowering-stablehlo = { path = "../../std/lowerings/stablehlo", version = "0.1.0" }
+# tests/v4_by_its_kernel.rs: what the check has against V4's programs beside the kernels that no chip has run.
+coral-emitter-as-listed = { path = "../emitter-as-listed", version = "0.1.0" }
+# tests/mesh_rank_texts.rs, tests/pinned_texts.rs: that all premises of the theorem over a plan's texts hold together.
+coral-backend-compiled-texts = { path = "../../std/backends/compiled-texts", version = "0.1.0" }
 # tests/fp4_weights.rs: a published expert's weights laid as the card's product reads them; tests/deepseek4/middles.rs: how many scales the experts' operator counts with.
 coral-op-quant = { path = "../../std/ops/quant", version = "0.1.0" }
 # tests/qwen36/whole_experts.rs: the law that splits a mixture of experts into whole experts.
@@ -139,7 +170,7 @@ coral-witness-one-layer = { path = "../witness/one-layer", version = "0.1.0" }
 vstd.workspace = true
 
 [package.metadata.coral]
-reads = ["../../trust/assumptions", "../../docs/guarantee", "../hardware/bench/reference", "../hardware/live-server", "../../std/kernels/h100/kernels", "../../std/kernels/mi210/kernels", "../../std/models/configs", "../../std/models/qwen36/src", "../../engines"]
+reads = ["../../trust/assumptions", "../../docs/guarantee", "../hardware/bench/reference", "../hardware/live-server", "../../std/kernels/h100/kernels", "../../std/kernels/mi210/kernels", "../../std/lowerings/stablehlo/texts", "../../std/models/configs", "../../std/models/qwen36/src", "../../engines"]
 
 [lints]
 workspace = true

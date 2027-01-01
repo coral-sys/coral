@@ -364,6 +364,105 @@ proof fn lemma_two_places<B: Backend, K: HostKernel<B>>(
     );
 }
 
+/// Any two points of two rows of view `v`, which has one cell, have no byte in common.
+spec fn rows_apart(m: Mem, args: Args, v: coral_spec::execution::memory::View) -> bool {
+    forall|x: Point, y: Point|
+        #![trigger cell_bytes(m, args, x, v.cells[0]), cell_bytes(m, args, y, v.cells[0])]
+        in_box(args, x, v.rank, v.bounds) && in_box(args, y, v.rank, v.bounds) && x.len() > 0
+            && y.len() > 0 && x[0] != y[0] ==> cell_bytes(m, args, x, v.cells[0]).disjoint(
+            cell_bytes(m, args, y, v.cells[0]),
+        )
+}
+
+/// An output's place is stored at its exit, in a view of one cell.
+proof fn lemma_place_stored<B: Backend, K: HostKernel<B>>(
+    z: OutputProofInputs<B, K>,
+    q: int,
+    e: Emission,
+    f: OutputFact,
+)
+    requires
+        session_says(z),
+        read_for(z, q, e, f),
+        f.exit == e.via,
+    ensures
+        exit_of(z.run.d, z.run.r, e.invocation as int)[e.via as int] is Stores,
+        view_of(z.run.d, z.run.r, e.invocation as int, f).cells.len() == 1,
+{
+    reveal(read_for);
+    reveal(output_fact_ok);
+    reveal(dense_rows);
+}
+
+/// The rows of an output's place lie apart.
+proof fn lemma_rows_lie_apart<B: Backend, K: HostKernel<B>>(
+    z: OutputProofInputs<B, K>,
+    q: int,
+    e: Emission,
+    f: OutputFact,
+)
+    requires
+        session_says(z),
+        read_for(z, q, e, f),
+        f.exit == e.via,
+    ensures
+        rows_apart(
+            invocation_exit(z.run.r.invocations[e.invocation as int]),
+            z.run.r.invocations[e.invocation as int].args,
+            view_of(z.run.d, z.run.r, e.invocation as int, f),
+        ),
+{
+    let (m, args, v) = (
+        invocation_exit(z.run.r.invocations[e.invocation as int]),
+        z.run.r.invocations[e.invocation as int].args,
+        view_of(z.run.d, z.run.r, e.invocation as int, f),
+    );
+    assert forall|x: Point, y: Point|
+        #![trigger cell_bytes(m, args, x, v.cells[0]), cell_bytes(m, args, y, v.cells[0])]
+        in_box(args, x, v.rank, v.bounds) && in_box(args, y, v.rank, v.bounds) && x.len() > 0
+            && y.len() > 0 && x[0] != y[0] implies cell_bytes(m, args, x, v.cells[0]).disjoint(
+        cell_bytes(m, args, y, v.cells[0]),
+    ) by {
+        lemma_two_places(z, q, e, f, x, y);
+    }
+}
+
+/// Two items of one exit fact lie apart, where its view has one cell and that lies apart at any two
+/// of its rows.
+proof fn lemma_one_cell_apart(
+    d: Deployment,
+    r: Run,
+    e: Emission,
+    e2: Emission,
+    v: coral_spec::execution::memory::View,
+)
+    requires
+        e2.invocation == e.invocation && e2.via == e.via,
+        v == exit_of(d, r, e.invocation as int)[e.via as int]->Stores_view && v.cells.len() == 1,
+        rows_apart(
+            invocation_exit(r.invocations[e.invocation as int]),
+            r.invocations[e.invocation as int].args,
+            v,
+        ),
+    ensures
+        places_apart(d, r, e, e2),
+{
+    reveal(places_apart);
+    let st = r.invocations[e.invocation as int];
+    assert forall|p: Point, q: Point, c: int, c2: int|
+        #![trigger cell_bytes(invocation_exit(st), st.args, p, v.cells[c]), cell_bytes(invocation_exit(st), st.args, q, v.cells[c2])]
+        in_box(st.args, p, v.rank, v.bounds) && in_box(st.args, q, v.rank, v.bounds) && p.len() > 0
+            && q.len() > 0 && p[0] != q[0] && 0 <= c < v.cells.len() && 0 <= c2
+            < v.cells.len() implies cell_bytes(
+        invocation_exit(st),
+        st.args,
+        p,
+        v.cells[c],
+    ).disjoint(cell_bytes(invocation_exit(st), st.args, q, v.cells[c2])) by {
+        assert(c == 0 && c2 == 0);
+    }
+}
+
 /// **Two rows that two outputs of one record came from have no byte in common**: both outputs left
 /// at the one place of their plan, whose rows are packed (`dense_rows`, which verified startup
 /// checked).
@@ -381,28 +480,15 @@ proof fn lemma_places_apart<B: Backend, K: HostKernel<B>>(
     ensures
         places_apart(z.run.d, z.run.r, e, e2),
 {
-    let st = z.run.r.invocations[e.invocation as int];
-    let (v, m, args) = (
+    lemma_place_stored(z, q, e, f);
+    lemma_rows_lie_apart(z, q, e, f);
+    lemma_one_cell_apart(
+        z.run.d,
+        z.run.r,
+        e,
+        e2,
         view_of(z.run.d, z.run.r, e.invocation as int, f),
-        invocation_exit(st),
-        st.args,
     );
-    assert(exit_of(z.run.d, z.run.r, e.invocation as int)[f.exit as int] is Stores && v.cells.len()
-        == 1) by {
-        reveal(read_for);
-        reveal(output_fact_ok);
-        reveal(dense_rows);
-    }
-    reveal(places_apart);
-    assert forall|x: Point, y: Point, i: int, j: int|
-        #![trigger cell_bytes(m, args, x, v.cells[i]), cell_bytes(m, args, y, v.cells[j])]
-        in_box(args, x, v.rank, v.bounds) && in_box(args, y, v.rank, v.bounds) && x.len() > 0
-            && y.len() > 0 && x[0] != y[0] && 0 <= i < v.cells.len() && 0 <= j
-            < v.cells.len() implies cell_bytes(m, args, x, v.cells[i]).disjoint(
-        cell_bytes(m, args, y, v.cells[j]),
-    ) by {
-        lemma_two_places(z, q, e, f, x, y);
-    }
 }
 
 /// Two outputs of one record at one place are of one step.

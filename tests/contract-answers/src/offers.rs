@@ -62,15 +62,17 @@ pub fn is_built(text: &ContractText, row: u64, args: &[i64]) -> bool {
     catch_unwind(AssertUnwindSafe(built)).unwrap_or(false)
 }
 
-/// The numbers of `of` that are no more than `most`, and `most`.
-fn up_to(of: &[i64], most: i64) -> impl Iterator<Item = i64> + Clone + '_ {
+/// The numbers of `of` that are no more than the most, and both numbers of `ends`: the most of any
+/// row, and that of the row that is asked. A row of a smaller form refuses the first alone.
+fn up_to(of: &[i64], (most, own): (i64, i64)) -> impl Iterator<Item = i64> + Clone + '_ {
     let below = of.iter().copied().filter(move |n| *n < most);
-    below.chain([most])
+    below.chain([most, own.min(most)])
 }
 
 /// The rows and the requests of a step in the places `at` of `args`: each number of rows with each
 /// of requests, for the first of `at` is the rows of some contracts and the requests of others.
-fn steps(args: &[i64], at: &[usize], most: &[i64], requests: &[i64]) -> BTreeSet<Vec<i64>> {
+/// `most` has the two ends of each size ([`up_to`]).
+fn steps(args: &[i64], at: &[usize], most: &[(i64, i64)], requests: &[i64]) -> BTreeSet<Vec<i64>> {
     let with = |all: &[(usize, i64)]| {
         let mut args = args.to_vec();
         all.iter().for_each(|(i, n)| args[*i] = *n);
@@ -93,49 +95,66 @@ fn steps(args: &[i64], at: &[usize], most: &[i64], requests: &[i64]) -> BTreeSet
 
 /// **All that `text` offers** at the step sizes of `grid`, with every other size, as the pages of a
 /// pool, at the most and the least that the row takes by `asked`. `most` is the most of each size,
-/// by the card's table.
+/// by the card's table. What `known` says of a size is not asked again.
 pub fn offers(
     text: &ContractText,
     most: Option<&[i64]>,
     asked: &[AskedRow],
+    known: &Offers,
+    grid: SizeGrid,
+) -> Offers {
+    let rows = (0..text.3).map(|row| offers_of_row(text, row, most, asked, known, grid));
+    rows.flatten().collect()
+}
+
+/// What `row` of `text` offers, as [`offers()`] has it for all.
+pub fn offers_of_row(
+    text: &ContractText,
+    row: u64,
+    most: Option<&[i64]>,
+    asked: &[AskedRow],
+    known: &Offers,
     grid: SizeGrid,
 ) -> Offers {
     let name = name_of(text);
     let mut out = Offers::new();
-    for row in 0..text.3 {
-        let taken = asked.iter().filter(|a| a.row == row && a.answer.is_some());
-        let taken: Vec<&Vec<i64>> = taken.map(|a| &a.args).collect();
-        let Some(first) = taken.first() else {
-            continue;
-        };
-        let ends: Vec<(i64, i64)> = (0..first.len())
-            .map(|i| {
-                let all = taken.iter().map(|args| args[i]);
-                all.fold((i64::MAX, 0), |(a, b), n| (a.min(n), b.max(n)))
-            })
-            .collect();
-        let most = most.map_or_else(|| ends.iter().map(|e| e.1).collect(), <[i64]>::to_vec);
-        let of_a_step = (0..first.len()).filter(|i| most[*i] <= MOST_ROWS);
-        let of_a_step: Vec<usize> = of_a_step.collect();
-        // Blocks are up to two for each row of a step, and the pages of a pool many more.
-        let blocks = (0..first.len()).find(|i| (MOST_ROWS + 1..=4 * MOST_ROWS).contains(&most[*i]));
-        for low in [false, true].into_iter().take(1 + usize::from(grid.least)) {
-            let args: Vec<i64> = ends.iter().map(|e| if low { e.0 } else { e.1 }).collect();
-            for args in steps(&args, &of_a_step, &most, grid.requests) {
-                let found = match blocks {
-                    None => is_offered(&name, row, &args).then_some(args),
-                    Some(blocks) => (1..=most[blocks]).step_by(WINDOW).find_map(|n| {
-                        let mut args = args.clone();
-                        args[blocks] = n;
-                        is_offered(&name, row, &args).then_some(args)
-                    }),
-                };
-                let Some(args) = found else {
-                    continue;
-                };
-                out.entry((row, args))
-                    .or_insert_with_key(|(row, args)| is_built(text, *row, args));
-            }
+    let taken = asked.iter().filter(|a| a.row == row && a.answer.is_some());
+    let taken: Vec<&Vec<i64>> = taken.map(|a| &a.args).collect();
+    let Some(first) = taken.first() else {
+        return out;
+    };
+    let ends: Vec<(i64, i64)> = (0..first.len())
+        .map(|i| {
+            let all = taken.iter().map(|args| args[i]);
+            all.fold((i64::MAX, 0), |(a, b), n| (a.min(n), b.max(n)))
+        })
+        .collect();
+    let most = most.map_or_else(|| ends.iter().map(|e| e.1).collect(), <[i64]>::to_vec);
+    let of_a_step = (0..first.len()).filter(|i| most[*i] <= MOST_ROWS);
+    let of_a_step: Vec<usize> = of_a_step.collect();
+    let both: Vec<(i64, i64)> = most.iter().zip(&ends).map(|(m, e)| (*m, e.1)).collect();
+    // Blocks are up to two for each row of a step, and the pages of a pool many more.
+    let blocks = (0..first.len()).find(|i| (MOST_ROWS + 1..=4 * MOST_ROWS).contains(&most[*i]));
+    for low in [false, true].into_iter().take(1 + usize::from(grid.least)) {
+        let args: Vec<i64> = ends.iter().map(|e| if low { e.0 } else { e.1 }).collect();
+        for args in steps(&args, &of_a_step, &both, grid.requests) {
+            let found = match blocks {
+                None => is_offered(&name, row, &args).then_some(args),
+                Some(blocks) => (1..=most[blocks]).step_by(WINDOW).find_map(|n| {
+                    let mut args = args.clone();
+                    args[blocks] = n;
+                    is_offered(&name, row, &args).then_some(args)
+                }),
+            };
+            let Some(args) = found else {
+                continue;
+            };
+            out.entry((row, args)).or_insert_with_key(|at| {
+                known
+                    .get(at)
+                    .copied()
+                    .unwrap_or_else(|| is_built(text, at.0, &at.1))
+            });
         }
     }
     out

@@ -1,0 +1,8 @@
+# Control: a place that the record runs may pass as an older one, which no unit of the record stores (lemma_older_place asks nothing of the port).
+[planted_features.expect."PF-coral-runtime-session.mut-live-writes-any-place-is-older"]
+site = "runtime/session/src/execution_state/proved/live_writes.rs::lemma_older_place"
+[[planted_features.expect."PF-coral-runtime-session.mut-live-writes-any-place-is-older".edit]]
+file = "runtime/session/src/execution_state/proved/live_writes.rs"
+fn = "lemma_older_place"
+replace = 'read_ground(z, at, by.0, by.1) && has_older_alone(z.y, at.2),'
+with = 'read_ground(z, at, by.0, by.1),'

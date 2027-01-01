@@ -1,0 +1,14 @@
+# Control: A query says that a call is over though it still runs.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-query-is-always-over"]
+site = "std/backends/compiled/src/seam/ends.rs::CompiledDevice::queried"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-query-is-always-over".edit]]
+file = "std/backends/compiled/src/seam/ends.rs"
+fn = "queried"
+replace = '''
+        if !self.over(t, false)? {
+            return Ok(None);
+        }
+'''
+with = '''
+        let _over = self.over(t, false)?;
+'''

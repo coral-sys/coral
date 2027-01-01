@@ -1,0 +1,12 @@
+# Control: an operator that does not round counts as known over an operand that goes on, though its value hangs on the numbers of other items.
+[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-exact"]
+site = "tests/witness/one-layer/src/steps.rs::check_family"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-exact".edit]]
+file = "tests/witness/one-layer/src/steps.rs"
+fn = "check_family"
+replace = '''
+    if on && !matches!(c, OpClass::Rounded) {
+        return None;
+    }
+'''
+with = ''

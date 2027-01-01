@@ -4,9 +4,11 @@
 use super::{
     copies_filled::call_fills_match,
     copies_held::{holds_preserved_until_seen, offload_in_flight},
-    proved::first::lemma_engine_all,
+    proved::{first::lemma_engine_all, learned_kept::lemma_learned_same},
 };
 use super::names::*;
+#[cfg(verus_keep_ghost)]
+use super::clauses::learned_right;
 #[cfg(verus_keep_ghost)]
 use super::steps::{engine::engine_only, quiet::lemma_small_holds, run::SessionTransition};
 use super::*;
@@ -28,7 +30,7 @@ impl<
     pub(super) proof fn lemma_engine_transition(&self, old: Self)
         requires
             old.holds(),
-            self.only_engine(&old),
+            self.only_engine_or_read(&old),
             self.handle.inv() && self.policy.inv(self.handle.name()),
             call_fills_match(old.copied(), old.copying, old.policy, self.policy),
             holds_preserved_until_seen(
@@ -37,10 +39,16 @@ impl<
                 (self.handle.pages(), offload_in_flight(self.policy.host_cache)),
                 old.reads.collected(),
             ),
+            // No step learned a token, or each that did was read.
+            self.handle.steps().same_run(old.handle.steps()) || forall|w: Served| #[trigger]
+                old.is_run(w) ==> learned_right(self.handle.steps(), w, old.links()),
         ensures
             self.holds() && self.grew(&old),
     {
         let w = old.lemma_a_run();
+        if self.handle.steps().same_run(old.handle.steps()) {
+            lemma_learned_same(old, self.handle.steps(), w);
+        }
         let t = SessionTransition { old, new: *self, w, w2: w };
         assert(engine_only(t)) by {
             reveal(engine_only);

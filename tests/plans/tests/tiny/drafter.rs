@@ -11,7 +11,7 @@ use coral_planner_lm::plan::halves::SLICE;
 use coral_plan_schema::token_step::PassLayout;
 use coral_planner_lm::plan::proposes::check_handed;
 use coral_planner_lm::plan::{BuildError, PlanOut, PlanRole, Plans};
-use coral_plan_ir::data::{DeploymentData, SrcData};
+use coral_plan_ir::data::{AssertData, DeploymentData, SrcData};
 use coral_plan_ir::ids::{BufferIx, UnitIx};
 use coral_plan_ir::refusal::{Refusal, Rule};
 use coral_plan_dataflow::proposals::{proposes_x, CAUSE_PROPOSAL_WRITES};
@@ -474,11 +474,14 @@ fn a_draft_token_that_nobody_holds_against_the_vocabulary_is_refused() {
     let q = draft_plans(&p)[1];
     let d = &mut p.deployment;
     let contract = |d: &DeploymentData, u: usize| d.plans[q].units[u].contract.0 as usize;
-    // The kernels that hand a draft token on: the only ones on the device beside the copies that
-    // state a fact.
+    // The kernels that hand a draft token on: on the device, beside the copies, they are the ones
+    // that state that a token is 0 or more. A sampler states a fact of its token too, but that one
+    // may be the word below 0 for logits that are not finite.
     let states = |d: &DeploymentData, u: usize| {
         let e = &d.contracts[contract(d, u)].events[0];
-        !e.int_post.is_empty() && e.launches.iter().all(|l| l.peer.is_none() && l.device != 0)
+        let at_least_0 = |f: &AssertData| matches!(f, AssertData::AllHold { conclusion, .. } if conclusion.linear.constant == 0);
+        e.int_post.first().is_some_and(at_least_0)
+            && e.launches.iter().all(|l| l.peer.is_none() && l.device != 0)
     };
     let hands: Vec<usize> = (0..d.plans[q].units.len())
         .filter(|u| states(d, *u))

@@ -619,7 +619,7 @@ proof fn lemma_run_with<
 /// What each run of the session gives of its logs and records, with no row about what ran.
 // verus-lint: allow(no-new-open-spec): opaque, and open in serial/ alone, where join and later read its body.
 #[verifier::opaque]
-pub(super) open spec fn run_facts(
+pub(in crate::execution_state) open spec fn run_facts(
     d: Deployment,
     r: Run,
     ran: IMap<(DeviceId, int), HostWorkEntry>,
@@ -629,7 +629,7 @@ pub(super) open spec fn run_facts(
     &&& works_fit(d, r, ran)
 }
 
-pub(super) proof fn lemma_run_facts<
+pub(in crate::execution_state) proof fn lemma_run_facts<
     'a,
     P: PageReusePolicy,
     L: SessionLibrary,

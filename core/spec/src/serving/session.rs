@@ -10,7 +10,16 @@ use crate::model::graph::StepId;
 #[cfg(verus_keep_ghost)]
 use crate::serving::links::LinksV;
 #[cfg(verus_keep_ghost)]
-use crate::execution::plan_verifier::optimized_graph;
+use crate::execution::plan_verifier::{Deployment, optimized_graph};
+#[cfg(verus_keep_ghost)]
+use crate::model::eval::Tensor;
+#[cfg(verus_keep_ghost)]
+use crate::serving::seen::{
+    TokenSources, fed_by, feed_edge_apart, feed_edge_carries_token_alone, join_right, seen_run,
+    word_at,
+};
+#[cfg(verus_keep_ghost)]
+use crate::execution::run::emissions_explained::serve_holds::serve_holds;
 #[cfg(verus_keep_ghost)]
 use crate::serving::request::{
     Served, chain_of, feed_parent, follows, input_tokens, keeps_parents, requests_before_step,
@@ -24,7 +33,7 @@ use crate::execution::run::unfinished_run::cut;
 use crate::model::value::TensorDataV;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
-use crate::execution::session::{ClaimRule, SessionTrace};
+use crate::execution::session::{ClaimRule, PinnedStartup, SessionTrace};
 pub use item::ItemV;
 
 mod item {
@@ -411,10 +420,116 @@ pub open spec fn read_run(t: SessionTrace, w: Served) -> Served {
     Served { r, m: requests_before_step(w.m, r.step_graph.steps.len()), ..w }
 }
 
+/// Every word counts as read: the reads are those that the run emitted, and a client has each.
+pub open spec fn every_word() -> spec_fn(Tensor) -> bool {
+    |x: Tensor| true
+}
+
+/// Rule `k` of `rules` may take a token on the device.
+pub open spec fn feeds_rule(rules: IMap<int, ClaimRule>, k: int) -> bool {
+    rules.contains_key(k) && rules[k].links.feed is Some
+}
+
+/// Where the steps of this server take a token: of a rule that takes one on the device, and nowhere
+/// if there is none.
+pub open spec fn word_place(o: PinnedStartup) -> TokenSources {
+    token_place_of(o.d, o.rules)
+}
+
+/// The same, of the deployment and the rules alone. Which feeding rule it is read from makes no
+/// difference: all have one place. That is no condition on a reader. The server meets it: it is a
+/// clause of what is concluded (`one_word_place`, in `release_claim`), and it is the first clause
+/// of each sentence about a client that reads the run at this place and may stand alone
+/// (`one_client`, `all_clients_on`, `answered_by_any`, `all_answered_by_any`).
+#[verifier::opaque]
+pub open spec fn token_place_of(d: Deployment, rules: IMap<int, ClaimRule>) -> TokenSources {
+    if exists|k: int| #[trigger] feeds_rule(rules, k) {
+        word_at(d, rules[choose|k: int| #[trigger] feeds_rule(rules, k)].links, every_word())
+    } else {
+        TokenSources {
+            feeds: Seq::empty(),
+            leaf: arbitrary(),
+            joins: ISet::empty(),
+            keeps: every_word(),
+        }
+    }
+}
+
+/// **All rules of the server that take a token on the device take it at one place, over an edge
+/// that no rule uses for anything else, and over that edge goes the token alone**: so one reading
+/// of the run serves all of them, and no other read is lost in it.
+#[verifier::opaque]
+pub open spec fn one_word_place(o: PinnedStartup) -> bool {
+    &&& forall|k: int| #[trigger]
+        feeds_rule(o.rules, k) ==> word_at(o.d, o.rules[k].links, every_word()) == word_place(o)
+    &&& forall|k: int| #[trigger]
+        o.rules.contains_key(k) ==> feed_edge_apart(o.rules[k].links, word_place(o))
+    &&& feed_edge_carries_token_alone(optimized_graph(o.d), word_place(o))
+}
+
+/// **A token that a step took on the device and the same token from its leaf give one value**, by
+/// what the server accepts at the nodes where a token goes in (`join_right`).
+pub open spec fn fed_tokens_join(o: PinnedStartup) -> bool {
+    join_right(o.sem, o.d, word_place(o))
+}
+
+/// One request owns step `s` and step `p`, its rule may take a token on the device, and `p` is the
+/// step before `s`: on the rule's input edge, and on the edge that its outputs follow one another
+/// on.
+#[verifier::opaque]
+pub open spec fn fed_by_own_step_before(
+    rules: IMap<int, ClaimRule>,
+    c: Served,
+    s: StepId,
+    p: StepId,
+) -> bool {
+    exists|q: ReqId| #[trigger]
+        c.m.contains_key(q) && c.m[q].own.contains(s) && c.m[q].own.contains(p) && {
+            let l = rules[c.m[q].input.rule.0 as int].links;
+            &&& l.feed is Some && follows(c.r.step_graph, s, p, l.input_edge)
+            &&& follows(c.r.step_graph, s, p, l.across) || follows(c.r.step_graph, s, p, l.within)
+        }
+}
+
+/// Of the run `c`, whose steps take a token at `a`: each step that took one on the device took it
+/// from the step before it, of its own request. It is asked of each step, whatever rule its request
+/// names, since the run as it is read (`seen_read`) drops the edge of each.
+#[verifier::opaque]
+pub open spec fn tokens_from_own_steps(
+    rules: IMap<int, ClaimRule>,
+    c: Served,
+    a: TokenSources,
+) -> bool {
+    forall|s: StepId, i: int|
+        0 <= i < a.feeds.len() && (#[trigger] fed_by(c.r.step_graph, a, s, i)) is Some
+            ==> fed_by_own_step_before(rules, c, s, fed_by(c.r.step_graph, a, s, i)->0.step)
+}
+
+/// **A step takes its token on the device only from the step before it, of its own request.** It is
+/// said of the run as it was, for the run as it is read no longer names the step that fed.
+pub open spec fn fed_by_own_steps(t: SessionTrace, w: Served) -> bool {
+    tokens_from_own_steps(t.opened.rules, read_run(t, w), word_place(t.opened))
+}
+
+/// **The run that was read, as the claim reads it** (`seen_run`): a step that took its token on the
+/// device from the step before it, whose output the host has read, stands there like one that the
+/// host gave that very token. A step whose token nobody read keeps its edge.
+pub open spec fn seen_read(t: SessionTrace, w: Served) -> Served {
+    let c = read_run(t, w);
+    Served { r: seen_run(c.r, word_place(t.opened), c.r.emitted), ..c }
+}
+
+/// **One valuation explains every value that came back** (`serve_holds`), of the run as the claim
+/// reads it: a step that took a token on the device has it in its leaf, if the host has read it
+/// (`seen_read`).
+pub open spec fn serve_holds_as_read(t: SessionTrace, w: Served) -> bool {
+    serve_holds(t.opened.sem, t.opened.d, seen_read(t, w).r)
+}
+
 /// The same with the requests of rule `k` alone, which is what
 /// `request_dependencies_and_leaves_valid` and the tokens of a client speak of.
 pub open spec fn rule_run(t: SessionTrace, w: Served, k: int) -> Served {
-    let c = read_run(t, w);
+    let c = seen_read(t, w);
     Served { m: of_rule(c.m, k), ..c }
 }
 
@@ -435,16 +550,21 @@ pub open spec fn reads_own(t: SessionTrace, w: Served, k: int) -> bool {
 /// whether anything of it was emitted or not, the input chain has one step for each token of the
 /// input, in order. Each computes at the rule's input node, at a stage where an input token is
 /// taken in, and is no padding, whose values are zeros; and the leaf it reads there holds the very
-/// token of its place, not one fed by an earlier step. The chain ends at the first output step or
-/// right before it (`last_input`), where a client's tokens begin (`chain_ok`). The tokens of a
-/// cached prefix are counted in: their steps are those of the request that computed them. And the
-/// first output step is of the rule's first stage and, unless it takes in the last token itself,
-/// takes in none, goes on from no output, and reads of the auxiliary inputs of a request what the
-/// last token reads, or none after a prompt without a token. The auxiliary inputs of the request
-/// fit its prompt (`aux_inputs_fit`); each token reads the request's own value of each kind where
-/// the prompt has one, and none elsewhere (`reads_own_aux_inputs`); and a token is computed
-/// together with the tokens of its run, all of them, and with no other (`together_end`), so a token
-/// of the text sees no token after it. Not said: that a GPU computed these steps.
+/// token of its place. A step that took its token on the device counts once the host has read that
+/// token: its leaf holds it then in the run as it is read (`seen_read`), and the step before it, of
+/// the same request, gave it (`fed_by_own_steps`). A token that nobody has read is none. The chain
+/// ends at the first output step or right before it (`last_input`), where a client's tokens begin
+/// (`chain_ok`). The tokens of a cached prefix are counted in: their steps are those of the request
+/// that computed them. And the first output step is of the rule's first stage and, unless it takes
+/// in the last token itself, takes in none, goes on from no output, and reads of the auxiliary
+/// inputs of a request what the last token reads, or none after a prompt without a token. The
+/// auxiliary inputs of the request fit its prompt (`aux_inputs_fit`); each token reads the
+/// request's own value of each kind where the prompt has one, and none elsewhere
+/// (`reads_own_aux_inputs`); and a token is computed together with the tokens of its run, all of
+/// them, and with no other (`together_end`), so a token of the text sees no token after it. That
+/// the leaf holds the token is a reading of the run. Not said: that a GPU computed these steps, nor
+/// that it computed them on that token. The line on values says both, under the assumptions
+/// (`run_serves`).
 #[verifier::opaque]
 pub open spec fn inputs_whole(t: SessionTrace, w: Served, k: int) -> bool {
     let (l, c) = (t.opened.rules[k].links, rule_run(t, w, k));
@@ -483,6 +603,10 @@ pub open spec fn input_whole(w: Served, l: LinksV, q: ReqSpec) -> bool {
 
 /// The step of token `i` is computed together with those of the tokens after it up to token `z`,
 /// which is one of them, and with none after that.
+///
+/// The core's clause on an operand that reads a group rests on this, asked with `together_end`: no
+/// places of a picture pass for rows of text there (`execution::kernel_contract`,
+/// `extended_members_exact`). Whoever changes this changes that one.
 pub open spec fn ends_with(d: StepGraph, c: Seq<StepId>, i: int, z: int) -> bool {
     i <= z < c.len() && d.steps[c[i].0 as int].last == c[z]
 }

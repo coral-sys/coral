@@ -1,0 +1,10 @@
+# Control: the blocks from before the step are counted by the item and not by its request. Verus refuses the lemma that says how many members the cut port has.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-count-of-the-item"]
+site = "plan/devices/src/declared/goes_on_read.rs::Step::lemma_had_at"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-count-of-the-item".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "had_of"
+replace = '''if x.blocks is Some {
+                    3'''
+with = '''if x.blocks is Some {
+                    0'''

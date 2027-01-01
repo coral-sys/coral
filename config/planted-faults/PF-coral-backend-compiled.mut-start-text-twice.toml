@@ -1,0 +1,12 @@
+# Control: The device takes two programs of one text, each with data of its own.
+[planted_features.expect."PF-coral-backend-compiled.mut-start-text-twice"]
+site = "std/backends/compiled/src/seam/programs.rs::check_all"
+[[planted_features.expect."PF-coral-backend-compiled.mut-start-text-twice".edit]]
+file = "std/backends/compiled/src/seam/programs.rs"
+fn = "check_all"
+replace = '''
+if same_bytes(
+'''
+with = '''
+if false && same_bytes(
+'''

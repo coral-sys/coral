@@ -1,0 +1,16 @@
+# Control: The piece behind the last one is taken for a range without a look.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-the-near-piece-is-believed"]
+site = "std/backends/compiled-ranges/src/pieces.rs::Pieces::holding"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-the-near-piece-is-believed".edit]]
+file = "std/backends/compiled-ranges/src/pieces.rs"
+fn = "holding"
+replace = '''
+        if let Some(of) = self.whose_at(near, from, to) {
+            return Some((near, of));
+        }
+'''
+with = '''
+        if near < self.list.len() {
+            return Some((near, self.list[near].of));
+        }
+'''

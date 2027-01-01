@@ -1,0 +1,8 @@
+# Control: the last byte of an element that no write view names counts as named, so a program may change it. Verus refuses lemma_unnamed_stays.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-byte-outside-the-view"]
+site = "std/lowerings/stablehlo/src/proofs/bytes.rs::lemma_unnamed_stays"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-byte-outside-the-view".edit]]
+file = "std/lowerings/stablehlo/src/proofs/bytes.rs"
+fn = "is_named"
+replace = '0 <= j < width(self.element(g)) ==>'
+with = '0 <= j < width(self.element(g)) - 1 ==>'

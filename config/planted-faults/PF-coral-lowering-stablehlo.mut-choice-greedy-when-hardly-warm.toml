@@ -1,0 +1,8 @@
+# Control: a temperature whose bits are 1 counts as one of 0. Verus refuses check_cold.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-greedy-when-hardly-warm"]
+site = "std/lowerings/stablehlo/src/checked/cold.rs::check_cold"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-greedy-when-hardly-warm".edit]]
+file = "std/lowerings/stablehlo/src/checked/cold.rs"
+fn = "check_cold"
+replace = 'Side::Below(1)) {'
+with = 'Side::Below(2)) {'

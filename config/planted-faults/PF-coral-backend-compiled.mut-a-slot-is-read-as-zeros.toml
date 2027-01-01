@@ -1,0 +1,13 @@
+# Control: The host reads zeros out of a slot, and not the bytes that it has.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-slot-is-read-as-zeros"]
+site = "std/backends/compiled/src/seam/slots.rs::CompiledSlot::all_bytes"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-slot-is-read-as-zeros".edit]]
+file = "std/backends/compiled/src/seam/slots.rs"
+fn = "CompiledSlot::all_bytes"
+replace = '''
+let bytes = self.bytes.clone();
+        assert(bytes@ =~= self.bytes@);
+'''
+with = '''
+let bytes: Vec<u8> = Vec::new();
+'''

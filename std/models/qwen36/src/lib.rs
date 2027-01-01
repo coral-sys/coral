@@ -14,6 +14,8 @@
 
 pub mod config;
 pub mod graph;
+pub mod key_heads;
+pub mod ranks;
 pub mod with_drafter;
 pub mod tp2;
 
@@ -25,9 +27,11 @@ use coral_plan_schema::model::{ModelWire, ReferenceModelWire};
 use coral_plan_schema::rope::made_table;
 use coral_plan_schema::token_step::ops::SAMPLE_ONE;
 use coral_plan_schema::token_step::{
-    MadeTable, PromptForm, RegionWire, StoreWire, TokenFamily, TokenModel, ROPE_TABLE,
+    MadeTable, PromptForm, RegionWire, StoreWire, TokenFamily, TokenModel, TokenStep, ROPE_TABLE,
 };
+use coral_plan_schema::graph::ModelGraph;
 use graph::{MixerNodes, Qwen36Model};
+use key_heads::{for_ranks, ByKeyHead};
 
 /// The number formats a plan of the model may store values in: bf16; f32 for the recurrent memory
 /// and some sums; and the integers of token ids, positions, chosen experts, sampled tokens and the
@@ -72,8 +76,55 @@ pub struct Qwen36;
 /// its kernels are for.
 pub struct Qwen36Fp8;
 
+/// **The same family from its 16-bit checkpoint, each attention taken a key head at a time, and the
+/// query heads that read one as `runs` attentions** ([`key_heads`]): the graph for a target of
+/// several chips, of which each keeps one key head and computes one attention, and the first one's
+/// number for the shared expert's gate counts for all ([`key_heads::for_ranks`]). The values are
+/// those of the usual graph; tests/plans holds the two against each other, all but that gate by the
+/// verified check of a rewritten graph.
+#[derive(Clone, Copy, Debug)]
+// verus-lint: allow(newtypes-at-home): a way to read the model with its one setting, no number of another kind
+pub struct Qwen36ByHeads {
+    /// The attentions that read one key head, each of an equal run of its query heads.
+    pub runs: u64,
+}
+
 /// Whether the FP8 checkpoint is meant.
 type Fp8 = bool;
+
+/// What is read, and in which form.
+#[derive(Clone, Copy)]
+struct Form {
+    fp8: Fp8,
+    /// The attentions for a key head; `None`: the usual graph.
+    runs: Option<u64>,
+}
+
+/// The form of [`Qwen36`] and of [`Qwen36Fp8`].
+const USUAL: Form = Form {
+    fp8: false,
+    runs: None,
+};
+const FP8: Form = Form {
+    fp8: true,
+    runs: None,
+};
+
+impl Form {
+    /// The graph `g` in this form.
+    fn of(self, g: &ModelGraph) -> Result<ByKeyHead, String> {
+        if let Some(runs) = self.runs {
+            return for_ranks(g, runs);
+        }
+        let all: Vec<_> = (0..g.nodes.len() as u64).map(NodeIxWire).collect();
+        Ok(ByKeyHead {
+            graph: g.clone(),
+            now: all.clone(),
+            head: vec![None; all.len()],
+            was: all,
+        })
+    }
+}
 
 /// The configuration of the checkpoint that `fp8` asks for. Another one is refused by the key that
 /// tells them apart.
@@ -92,12 +143,13 @@ fn configured(config: &mut ConfigReader, fp8: Fp8) -> Result<Qwen36Config, Model
 /// from the row before it; a target without such kernels says that it goes in token by token.
 fn token_model(
     spec: &dyn ModelSpec,
-    fp8: Fp8,
+    form: Form,
     mut source: ConfigReader,
 ) -> Result<TokenModel, ModelError> {
     let reference = reference_of(spec, &mut source.clone())?;
-    let m = Qwen36Model::new(configured(&mut source, fp8)?)
-        .map_err(|e| ModelError::Unsupported(e, ConfigValue::Null))?;
+    let refused = |e| ModelError::Unsupported(e, ConfigValue::Null);
+    let m = Qwen36Model::new(configured(&mut source, form.fp8)?).map_err(refused)?;
+    let made = form.of(&m.graph).map_err(refused)?;
     let element = if m.config.format == 0 { 2 } else { 4 };
     let numbers = |n: NodeIxWire| m.graph.nodes[n.0 as usize].len;
     let (mut regions, mut region_of) = (vec![], vec![None; m.graph.nodes.len()]);
@@ -136,6 +188,7 @@ fn token_model(
             }
         }
     }
+    let (regions, region_of) = made.regions(&regions, &region_of);
     Ok(TokenModel {
         stores: vec![
             StoreWire {
@@ -153,7 +206,7 @@ fn token_model(
         region_of,
         max_context_tokens: m.config.max_context_tokens,
         prompt: PromptForm::Pieces,
-        graph: m.graph,
+        graph: made.graph,
         reference,
     })
 }
@@ -168,24 +221,39 @@ fn angles(fp8: Fp8, mut source: ConfigReader) -> Result<Vec<MadeTable>, String> 
 }
 
 /// The reference graph of one token step, the model's rows and the number formats.
-fn reference_model(fp8: Fp8, config: &mut ConfigReader) -> Result<ReferenceModelWire, ModelError> {
+fn reference_model(
+    form: Form,
+    config: &mut ConfigReader,
+) -> Result<ReferenceModelWire, ModelError> {
     let refused = |e| ModelError::Unsupported(e, ConfigValue::Null);
-    let m = Qwen36Model::new(configured(config, fp8)?).map_err(refused)?;
-    let step = m.step();
+    let m = Qwen36Model::new(configured(config, form.fp8)?).map_err(refused)?;
+    let made = form.of(&m.graph).map_err(refused)?;
+    let now = |n: NodeIxWire| made.now[n.0 as usize];
+    let usual = m.step();
+    let step = TokenStep {
+        token: now(usual.token),
+        position: now(usual.position),
+        settings: now(usual.settings),
+        logits: now(usual.logits),
+        sample: now(usual.sample),
+        vocab: usual.vocab,
+    };
+    let mut weights = m.weight_sources();
+    weights.iter_mut().for_each(|w| w.node = now(w.node));
     Ok(ReferenceModelWire {
         data: ModelWire {
             graph: step
-                .graph_data(&m.graph)
+                .graph_data(&made.graph)
                 .map_err(|e| refused(format!("{e:?}")))?,
-            ops: m.graph.registered_specs(),
+            ops: made.graph.registered_specs(),
             decode: vec![RegisteredSpecWire {
                 id: SAMPLE_ONE.to_string(),
                 attributes: step.rule_words(),
             }],
-            weights: m.weight_sources(),
+            weights,
             leaves: step.leaf_codecs(),
         },
-        codecs: if fp8 {
+        codecs: if form.fp8 {
             fp8_codec_specs()
         } else {
             codec_specs()
@@ -195,7 +263,7 @@ fn reference_model(fp8: Fp8, config: &mut ConfigReader) -> Result<ReferenceModel
 
 impl TokenFamily for Qwen36 {
     fn read(&self, source: ConfigReader) -> Result<TokenModel, ModelError> {
-        token_model(self, false, source)
+        token_model(self, USUAL, source)
     }
 
     fn tables(&self, source: ConfigReader) -> Result<Vec<MadeTable>, String> {
@@ -213,13 +281,46 @@ impl ModelSpec for Qwen36 {
     }
 
     fn reference(&self, config: &mut ConfigReader) -> Result<ReferenceModelWire, ModelError> {
-        reference_model(false, config)
+        reference_model(USUAL, config)
+    }
+}
+
+impl Qwen36ByHeads {
+    fn form(self) -> Form {
+        Form {
+            fp8: false,
+            runs: Some(self.runs),
+        }
+    }
+}
+
+impl TokenFamily for Qwen36ByHeads {
+    fn read(&self, source: ConfigReader) -> Result<TokenModel, ModelError> {
+        token_model(self, self.form(), source)
+    }
+
+    fn tables(&self, source: ConfigReader) -> Result<Vec<MadeTable>, String> {
+        angles(false, source)
+    }
+}
+
+impl ModelSpec for Qwen36ByHeads {
+    fn name(&self) -> &'static str {
+        "Qwen3.6, its attention a key head at a time"
+    }
+
+    fn model_types(&self) -> &'static [&'static str] {
+        &["qwen3_5_moe"]
+    }
+
+    fn reference(&self, config: &mut ConfigReader) -> Result<ReferenceModelWire, ModelError> {
+        reference_model(self.form(), config)
     }
 }
 
 impl TokenFamily for Qwen36Fp8 {
     fn read(&self, source: ConfigReader) -> Result<TokenModel, ModelError> {
-        token_model(self, true, source)
+        token_model(self, FP8, source)
     }
 
     fn tables(&self, source: ConfigReader) -> Result<Vec<MadeTable>, String> {
@@ -237,7 +338,7 @@ impl ModelSpec for Qwen36Fp8 {
     }
 
     fn reference(&self, config: &mut ConfigReader) -> Result<ReferenceModelWire, ModelError> {
-        reference_model(true, config)
+        reference_model(FP8, config)
     }
 }
 

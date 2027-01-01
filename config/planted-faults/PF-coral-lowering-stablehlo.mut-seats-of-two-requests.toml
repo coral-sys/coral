@@ -1,0 +1,8 @@
+# Control: The fact that a row's front is not before its request is not asked for, so a group may have rows of two requests. Verus refuses asks_seats.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-seats-of-two-requests"]
+site = "std/lowerings/stablehlo/src/checked/seats.rs::asks_seats"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-seats-of-two-requests".edit]]
+file = "std/lowerings/stablehlo/src/checked/seats.rs"
+fn = "asks_seats"
+replace = 'if !asks(facts, &d) || !asks(facts, &front) {'
+with = 'if !asks(facts, &d) {'

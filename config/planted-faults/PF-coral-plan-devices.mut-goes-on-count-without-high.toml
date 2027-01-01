@@ -1,0 +1,12 @@
+# Control: the word of how many rows were there may say too many, and the port would show one that the step stores. Verus refuses the lemma that gives the facts.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-count-without-high"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-count-without-high".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "block_asks"
+replace = '''&&& x.had matches Some(w) && still_asked(a, k, no_fewer(x, w)) && still_asked(
+            a,
+            k,
+            no_more(x, w),
+        )'''
+with = '''&&& x.had matches Some(w) && still_asked(a, k, no_fewer(x, w))'''

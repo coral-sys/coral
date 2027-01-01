@@ -1,0 +1,8 @@
+# Control: the first position that a token reads may be below 0 (expected refusal: check_count_said).
+[planted_features.expect."PF-coral-plan-units.mut-within-window-below-zero"]
+site = "plan/units/src/operands_within.rs::check_count_said"
+[[planted_features.expect."PF-coral-plan-units.mut-within-window-below-zero".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_count_said"
+replace = '!table_is(&ws[3].1, low, 0, 0) || !plain_fact_in(pre, Some(param_data(1, x.t)), one_word_data(const_data(0), 1, table_data(low, 0, 0)), steps,)'
+with = '!table_is(&ws[3].1, low, 0, 0)'

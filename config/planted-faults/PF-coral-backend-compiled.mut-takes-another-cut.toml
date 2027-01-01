@@ -1,0 +1,12 @@
+# Control: An argument is given a cut of the copy that was made for another place.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-another-cut"]
+site = "std/backends/compiled/src/seam/memory/launch/source.rs::RangeContents::source"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-another-cut".edit]]
+file = "std/backends/compiled/src/seam/memory/launch/source.rs"
+fn = "source"
+replace = '''
+                if let Some(at) = cut_at(cuts, inside.offset, &takes.array) {
+'''
+with = '''
+                if let Some(at) = cut_at(cuts, 0, &takes.array) {
+'''

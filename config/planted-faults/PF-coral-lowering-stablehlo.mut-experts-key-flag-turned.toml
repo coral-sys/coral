@@ -1,0 +1,8 @@
+# Control: the largest key goes to every number, and what is no number keeps its own. Verus refuses key_by.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-key-flag-turned"]
+site = "std/lowerings/stablehlo/src/builder/rank.rs::key_by"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-experts-key-flag-turned".edit]]
+file = "std/lowerings/stablehlo/src/builder/rank.rs"
+fn = "key_by"
+replace = 'let r = b.select(is_none, largest, key);'
+with = 'let r = b.select(is_none, key, largest);'

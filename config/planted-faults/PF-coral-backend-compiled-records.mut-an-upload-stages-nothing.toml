@@ -1,0 +1,12 @@
+# Control: The log says of an upload that it brought nothing.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-an-upload-stages-nothing"]
+site = "std/backends/compiled-records/src/device_story.rs::LogBook::note"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-an-upload-stages-nothing".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "LogBook::note"
+replace = '''
+let ghost (sent, staged) = (seq![e@.sent], staged_by(e@.note));
+'''
+with = '''
+let ghost (sent, staged) = (seq![e@.sent], None::<Mem>);
+'''

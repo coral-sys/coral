@@ -12,6 +12,8 @@ use super::operators::*;
 use coral_graph_ir::plugin::op::acceptable;
 use coral_graph_ir::plugin::op::OpSpec;
 use coral_spec::execution::kernel_contract::*;
+#[cfg(verus_keep_ghost)]
+use coral_theorems::execution::kernel_contract::{lemma_last_is_reader, lemma_one_apart};
 use coral_spec::execution::memory::View;
 use coral_spec::execution::memory::*;
 use coral_spec::model::eval::*;
@@ -44,7 +46,10 @@ pub open spec fn known(x: NumbersFrom, ins: Seq<Seq<Tensor>>, t: Tensor) -> bool
             let v = #[trigger] t[e];
             match x {
                 NumbersFrom::Zeros => v == 0real,
-                NumbersFrom::Port(p) => v == 0real || stands_in(ins[p as int][0], v),
+                NumbersFrom::Port(p) => v == 0real || ins[p as int].len() >= 1 && stands_in(
+                    ins[p as int][0],
+                    v,
+                ),
                 NumbersFrom::Words(n) => whole_word(v) && v.floor() < n,
             }
         }
@@ -61,20 +66,91 @@ pub open spec fn values_known(
         0 <= c < n ==> (#[trigger] vs[c]).len() == xs[c].len && known(xs[c].numbers, ins, vs[c])
 }
 
+/// What the operands that go on stand for.
+pub type Others = spec_fn(Operand) -> Seq<Tensor>;
+
+/// Where no operand goes on.
+pub open spec fn no_others() -> Others {
+    |o: Operand| Seq::empty()
+}
+
 /// An operand's tensors, over the ports' and the earlier values.
-pub open spec fn given(ins: Seq<Seq<Tensor>>, vs: Seq<Tensor>, o: Operand) -> Seq<Tensor> {
+pub open spec fn given(ins: Seq<Seq<Tensor>>, vs: Seq<Tensor>, o: Operand, ex: Others) -> Seq<
+    Tensor,
+> {
     match o {
         Operand::Input(p) => ins[p as int],
         Operand::Body(c) => seq![vs[c as int]],
         Operand::Carry { .. } => Seq::empty(),
+        Operand::Extended { .. } => ex(o),
     }
 }
 
-/// What operator `b` takes in.
+/// What operator `b` takes in, where `ex` says what the operands that go on stand for.
+pub open spec fn args_with(
+    k: KernelContract,
+    ins: Seq<Seq<Tensor>>,
+    vs: Seq<Tensor>,
+    b: int,
+    ex: Others,
+) -> Seq<Seq<Tensor>> {
+    k.body[b].args.map_values(|o: Operand| given(ins, vs, o, ex))
+}
+
+/// What operator `b` takes in, of whose operands none goes on.
 pub open spec fn args_of(k: KernelContract, ins: Seq<Seq<Tensor>>, vs: Seq<Tensor>, b: int) -> Seq<
     Seq<Tensor>,
 > {
-    k.body[b].args.map_values(|o: Operand| given(ins, vs, o))
+    args_with(k, ins, vs, b, no_others())
+}
+
+/// Some operand of operator `b` goes on.
+pub open spec fn has_others(k: KernelContract, b: int) -> bool {
+    exists|a: int| 0 <= a < k.body[b].args.len() && goes_on(#[trigger] k.body[b].args[a])
+}
+
+/// Two operands go on from ports with as many members, by the same count.
+pub open spec fn go_on_alike(x: Operand, y: Operand, seen: Seq<PortSeen>) -> bool {
+    match (x, y) {
+        (
+            Operand::Extended { init: p, count: n, .. },
+            Operand::Extended { init: q, count: m, .. },
+        ) => n == m && p < seen.len() && q < seen.len() && seen[p as int].like
+            == seen[q as int].like && seen[p as int].like < seen.len(),
+        _ => false,
+    }
+}
+
+/// **All that is known of the operands of `b` that go on**: each has one tensor or more, of the
+/// length that the operator's value has which it goes on with; and two that go on alike have as
+/// many. Nothing is said of their numbers.
+pub open spec fn others_right(
+    k: KernelContract,
+    seen: Seq<PortSeen>,
+    xs: Seq<OpSeen>,
+    b: int,
+    ex: Others,
+) -> bool {
+    &&& forall|a: int|
+        0 <= a < k.body[b].args.len() ==> (#[trigger] k.body[b].args[a] matches Operand::Extended {
+            body,
+            ..
+        } ==> {
+            let t = ex(k.body[b].args[a]);
+            &&& t.len() >= 1
+            &&& forall|j: int| 0 <= j < t.len() ==> (#[trigger] t[j]).len() == xs[body as int].len
+        })
+    &&& forall|a: int, c: int|
+        0 <= a < k.body[b].args.len() && 0 <= c < k.body[b].args.len() && go_on_alike(
+            #[trigger] k.body[b].args[a],
+            #[trigger] k.body[b].args[c],
+            seen,
+        ) ==> ex(k.body[b].args[a]).len() == ex(k.body[b].args[c]).len()
+}
+
+/// `n` zeros.
+pub open spec fn zeros(n: nat) -> Tensor {
+    Seq::new(n, |e: int| 0real)
 }
 
 /// Operator `b` accepts `t`, and `t` is what `x` says.
@@ -86,13 +162,15 @@ pub open spec fn step_right(
     b: int,
     x: OpSeen,
     t: Tensor,
+    ex: Others,
 ) -> bool {
-    &&& (sem.policy.rel)(k.body[b].op, args_of(k, ins, vs, b), t)
+    &&& (sem.policy.rel)(k.body[b].op, args_with(k, ins, vs, b, ex), t)
     &&& t.len() == x.len && known(x.numbers, ins, t)
 }
 
 /// **Over all inputs and earlier values that are known so, operator `b` has a value that is what
-/// `x` says.**
+/// `x` says.** Where an operand goes on, that value is zeros: so it hangs on no other item's
+/// numbers, and no value has to be made before another one's.
 #[verifier::opaque]
 pub open spec fn step_gives(
     sem: Sem,
@@ -102,14 +180,31 @@ pub open spec fn step_gives(
     b: int,
     x: OpSeen,
 ) -> bool {
-    forall|ins: Seq<Seq<Tensor>>, vs: Seq<Tensor>|
-        as_seen(ins, seen) && #[trigger] values_known(ins, vs, xs, b) ==> exists|t: Tensor|
-         #[trigger]
-            step_right(sem, k, ins, vs, b, x, t)
+    &&& has_others(k, b) ==> x.numbers is Zeros
+    &&& forall|ins: Seq<Seq<Tensor>>, vs: Seq<Tensor>, ex: Others|
+        as_seen(ins, seen) && #[trigger] values_known(ins, vs, xs, b) && #[trigger] others_right(
+            k,
+            seen,
+            xs,
+            b,
+            ex,
+        ) ==> exists|t: Tensor| #[trigger] step_right(sem, k, ins, vs, b, x, t, ex)
 }
 
-/// `vs` are values of the first `n` operators over the inputs `ins`, each accepted and what `xs`
-/// says.
+/// Where no operand goes on, nothing is asked of what such ones stand for.
+pub proof fn lemma_no_others(k: KernelContract, seen: Seq<PortSeen>, xs: Seq<OpSeen>, b: int)
+    requires
+        !has_others(k, b),
+    ensures
+        others_right(k, seen, xs, b, no_others()),
+{
+    assert forall|a: int| 0 <= a < k.body[b].args.len() implies !goes_on(
+        #[trigger] k.body[b].args[a],
+    ) by {}
+}
+
+/// `vs` are values of the first `n` operators over the inputs `ins`, each what `xs` says, and
+/// accepted where no operand goes on.
 pub open spec fn values_there(
     sem: Sem,
     k: KernelContract,
@@ -119,7 +214,17 @@ pub open spec fn values_there(
     vs: Seq<Tensor>,
 ) -> bool {
     &&& vs.len() == n && values_known(ins, vs, xs, n as int)
-    &&& forall|b: int| 0 <= b < n ==> step_right(sem, k, ins, vs, b, xs[b], #[trigger] vs[b])
+    &&& forall|b: int|
+        0 <= b < n && !has_others(k, b) ==> step_right(
+            sem,
+            k,
+            ins,
+            vs,
+            b,
+            xs[b],
+            #[trigger] vs[b],
+            no_others(),
+        )
 }
 
 /// What an operator takes in depends on the values before it alone.
@@ -138,7 +243,7 @@ proof fn lemma_args_same(
 {
     assert forall|a: int| 0 <= a < k.body[b].args.len() implies #[trigger] args_of(k, ins, vs, b)[a]
         == args_of(k, ins, ws, b)[a] by {
-        assert(plain_operand(k, k.body[b].args[a], b)) by {
+        assert(body_operand(k, k.body[b].args[a], b)) by {
             reveal(formed);
         }
     }
@@ -167,12 +272,42 @@ proof fn lemma_built(
     let b = n - 1;
     let vs = lemma_built(sem, k, seen, ins, xs, b as nat);
     assert(step_gives(sem, k, seen, xs, b, xs[b]));
-    assert(exists|t: Tensor| #[trigger] step_right(sem, k, ins, vs, b, xs[b], t)) by {
+    if has_others(k, b) {
+        let ws = vs.push(zeros(xs[b].len as nat));
+        assert(xs[b].numbers is Zeros) by {
+            reveal(step_gives);
+        }
+        assert forall|c: int| 0 <= c < n && !has_others(k, c) implies step_right(
+            sem,
+            k,
+            ins,
+            ws,
+            c,
+            xs[c],
+            #[trigger] ws[c],
+            no_others(),
+        ) by {
+            assert(ws[c] == vs[c]);
+            lemma_args_same(k, ins, vs, ws, c);
+        }
+        assert forall|c: int| 0 <= c < n implies (#[trigger] ws[c]).len() == xs[c].len && known(
+            xs[c].numbers,
+            ins,
+            ws[c],
+        ) by {
+            if c < b {
+                assert(ws[c] == vs[c]);
+            }
+        }
+        return ws;
+    }
+    lemma_no_others(k, seen, xs, b);
+    assert(exists|t: Tensor| #[trigger] step_right(sem, k, ins, vs, b, xs[b], t, no_others())) by {
         reveal(step_gives);
     }
-    let t = choose|t: Tensor| #[trigger] step_right(sem, k, ins, vs, b, xs[b], t);
+    let t = choose|t: Tensor| #[trigger] step_right(sem, k, ins, vs, b, xs[b], t, no_others());
     let ws = vs.push(t);
-    assert forall|c: int| 0 <= c < n implies step_right(
+    assert forall|c: int| 0 <= c < n && !has_others(k, c) implies step_right(
         sem,
         k,
         ins,
@@ -180,8 +315,18 @@ proof fn lemma_built(
         c,
         xs[c],
         #[trigger] ws[c],
+        no_others(),
     ) by {
         lemma_args_same(k, ins, vs, ws, c);
+        if c < b {
+            assert(ws[c] == vs[c]);
+        }
+    }
+    assert forall|c: int| 0 <= c < n implies (#[trigger] ws[c]).len() == xs[c].len && known(
+        xs[c].numbers,
+        ins,
+        ws[c],
+    ) by {
         if c < b {
             assert(ws[c] == vs[c]);
         }
@@ -245,9 +390,6 @@ proof fn lemma_said(
     requires
         says(cx, k, x, v, f) && item_inputs(cx, g, args, k, i) is Some,
         known(x.numbers, item_inputs(cx, g, args, k, i)->0, seq![y]),
-        forall|p: int|
-            0 <= p < k.inputs.len() ==> (#[trigger] item_inputs(cx, g, args, k, i)->0[p]).len()
-                >= 1,
     ensures
         can_mean(cx, v.codec, v.cells[0].dtype.width, y),
 {
@@ -267,6 +409,165 @@ proof fn lemma_said(
     }
 }
 
+// ---------------------------------------------------------------- Operands that go on
+/// What the walk knows of the operands that go on: such a port has members of the length of the
+/// values that come after them; and ports with as many members have one pin.
+#[verifier::opaque]
+pub open spec fn others_fit(k: KernelContract, seen: Seq<PortSeen>, xs: Seq<OpSeen>) -> bool {
+    &&& forall|b: int, a: int|
+        0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() ==> (
+        #[trigger] k.body[b].args[a] matches Operand::Extended { init, body, .. } ==> init
+            < seen.len() && body < xs.len() && seen[init as int].len == xs[body as int].len)
+    &&& forall|p: int|
+        0 <= p < seen.len() && (#[trigger] seen[p]).like < seen.len()
+            ==> k.inputs[seen[p].like as int].pin == k.inputs[p].pin
+}
+
+/// **How many tensors an operand has that goes on is a number for each item, and one at least.**
+#[verifier::opaque]
+pub open spec fn others_counted(k: KernelContract, args: Args, g: Mem) -> bool {
+    forall|i: int, b: int, a: int|
+        0 <= i < item_count(g, args, k) && 0 <= b < k.body.len() && 0 <= a < k.body[b].args.len()
+            && goes_on(k.body[b].args[a]) ==> (#[trigger] others_count(
+            k,
+            args,
+            g,
+            i,
+            k.body[b].args[a],
+        ) matches Some(n) && n >= 1)
+}
+
+/// The values of all items have their operators' lengths, also those of an item whose inputs are no
+/// numbers, and those at a number that no item has.
+#[verifier::opaque]
+pub open spec fn long_enough(vals: IMap<(int, int), Tensor>, xs: Seq<OpSeen>) -> bool {
+    forall|i: int, b: int|
+        0 <= b < xs.len() ==> #[trigger] vals.contains_key((i, b)) && vals[(i, b)].len()
+            == xs[b].len
+}
+
+/// The tensors of an operand that goes on, by its count `n`: the port's members, then the values of
+/// its body node.
+proof fn lemma_vals_on(
+    k: KernelContract,
+    ev: UnitEvent,
+    ins: Seq<Seq<Tensor>>,
+    i: int,
+    (init, body, count): (nat, nat, Affine),
+    n: int,
+)
+    requires
+        carry_eval(entry(ev), ev.args, k, init, count, i) == Some(n),
+    ensures
+        ({
+            let o = Operand::Extended { init, body, count, own: up_to_reader() };
+            let (t, had) = (extended_vals(k, ev, ins, i, o), ins[init as int]);
+            &&& t.len() == if n > had.len() {
+                n
+            } else {
+                had.len() as int
+            }
+            &&& forall|j: int|
+                0 <= j < t.len() ==> #[trigger] t[j] == if j < had.len() {
+                    had[j]
+                } else {
+                    ev.body_values[(i + 1 - n + j, body as int)]
+                }
+        }),
+{
+    reveal(extended_vals);
+    lemma_last_is_reader(k, ev.args, entry(ev), (init, count), i);
+    let o = Operand::Extended { init, body, count, own: up_to_reader() };
+    let (t, had) = (extended_vals(k, ev, ins, i, o), ins[init as int]);
+    assert forall|j: int| had.len() <= j < t.len() implies #[trigger] t[j] == ev.body_values[(
+        i + 1 - n + j,
+        body as int,
+    )] by {
+        lemma_one_apart(i, up_to_reader().every, n, had.len() + (j - had.len()));
+    }
+}
+
+/// What the operands of `b` that go on stand for in the written-down unit is as the walk knows it.
+proof fn lemma_others_right(
+    k: KernelContract,
+    ev: UnitEvent,
+    ins: Seq<Seq<Tensor>>,
+    seen: Seq<PortSeen>,
+    xs: Seq<OpSeen>,
+    i: int,
+    b: int,
+)
+    requires
+        formed(k) && as_seen(ins, seen) && seen.len() == k.inputs.len() && xs.len() == k.body.len(),
+        others_fit(k, seen, xs) && others_counted(k, ev.args, entry(ev)),
+        long_enough(ev.body_values, xs),
+        0 <= i < item_count(entry(ev), ev.args, k) && 0 <= b < k.body.len(),
+    ensures
+        others_right(k, seen, xs, b, |o: Operand| operand_vals(k, ev, ins, i, o)),
+{
+    reveal(others_fit);
+    reveal(others_counted);
+    let ex = |o: Operand| operand_vals(k, ev, ins, i, o);
+    let os = k.body[b].args;
+    assert forall|a: int| 0 <= a < os.len() implies (#[trigger] os[a] matches Operand::Extended {
+        body,
+        ..
+    } ==> {
+        let t = ex(os[a]);
+        &&& t.len() >= 1
+        &&& forall|j: int| 0 <= j < t.len() ==> (#[trigger] t[j]).len() == xs[body as int].len
+    }) by {
+        if let Operand::Extended { init, body, count, .. } = k.body[b].args[a] {
+            assert(body_operand(k, k.body[b].args[a], b)) by {
+                reveal(formed);
+            }
+            let n = carry_eval(entry(ev), ev.args, k, init, count, i);
+            assert(others_count(k, ev.args, entry(ev), i, os[a]) == n);
+            assert(n matches Some(c) && c >= 1);
+            lemma_vals_on(k, ev, ins, i, (init, body, count), n->0);
+            let (t, had) = (ex(os[a]), ins[init as int]);
+            reveal(long_enough);
+            assert forall|j: int| 0 <= j < t.len() implies (#[trigger] t[j]).len()
+                == xs[body as int].len by {
+                if j < had.len() {
+                    assert(t[j] == had[j]);
+                } else {
+                    let at = i + 1 - n->0 + j;
+                    assert(ev.body_values.contains_key((at, body as int)));
+                    assert(t[j] == ev.body_values[(at, body as int)]);
+                }
+            }
+        }
+    }
+    assert forall|a: int, c: int|
+        0 <= a < os.len() && 0 <= c < os.len() && go_on_alike(
+            #[trigger] os[a],
+            #[trigger] os[c],
+            seen,
+        ) implies ex(os[a]).len() == ex(os[c]).len() by {
+        if let (
+            Operand::Extended { init: p, body: v, count, .. },
+            Operand::Extended { init: q, body: w, count: count2, .. },
+        ) = (os[a], os[c]) {
+            assert(body_operand(k, os[a], b) && body_operand(k, os[c], b)) by {
+                reveal(formed);
+            }
+            let n = carry_eval(entry(ev), ev.args, k, p, count, i);
+            assert(others_count(k, ev.args, entry(ev), i, os[a]) == n && n is Some);
+            let r = seen[p as int].like as int;
+            assert(seen[p as int].like < seen.len() && seen[q as int].like < seen.len());
+            assert(k.inputs[r].pin == k.inputs[p as int].pin && k.inputs[r].pin
+                == k.inputs[q as int].pin);
+            assert(ins[p as int].len() == ins[r].len() && ins[q as int].len() == ins[r].len());
+            assert(carry_eval(entry(ev), ev.args, k, q, count2, i) == n) by {
+                reveal(carry_eval);
+            }
+            lemma_vals_on(k, ev, ins, i, (p, v, count), n->0);
+            lemma_vals_on(k, ev, ins, i, (q, w, count2), n->0);
+        }
+    }
+}
+
 // ---------------------------------------------------------------- The whole contract
 /// **All operators of the contract have values where it starts**, of the lengths that it says, and
 /// each output can say what it stores.
@@ -281,6 +582,7 @@ pub open spec fn has_values(
     fs: Seq<CellFormat>,
 ) -> bool {
     &&& formed(k) && xs.len() == k.body.len() && seen.len() == k.inputs.len()
+    &&& others_fit(k, seen, xs) && others_counted(k, args, g)
     &&& forall|b: int| 0 <= b < xs.len() ==> #[trigger] step_gives(sem, k, seen, xs, b, xs[b])
     &&& forall|i: int, b: int|
         0 <= i < item_count(g, args, k) && 0 <= b < xs.len() ==> #[trigger] body_len(
@@ -328,6 +630,7 @@ pub open spec fn items_there(
     vals: IMap<(int, int), Tensor>,
 ) -> bool {
     &&& forall|at: (int, int)| #[trigger] vals.contains_key(at)
+    &&& long_enough(vals, xs)
     &&& forall|i: int|
         0 <= i < item_count(g, args, k) ==> (#[trigger] item_inputs(
             sem.codecs,
@@ -343,6 +646,67 @@ pub open spec fn items_there(
             k.body.len(),
             of_item(vals, i, k.body.len()),
         ))
+}
+
+/// An operator of which an operand goes on accepts its zeros, whatever the other items' numbers.
+proof fn lemma_going_on(
+    sem: Sem,
+    k: KernelContract,
+    args: Args,
+    g: Mem,
+    seen: Seq<PortSeen>,
+    xs: Seq<OpSeen>,
+    fs: Seq<CellFormat>,
+    i: int,
+    b: int,
+    vals: IMap<(int, int), Tensor>,
+)
+    requires
+        has_values(sem, k, args, g, seen, xs, fs) && items_there(sem, k, args, g, xs, vals),
+        0 <= i < item_count(g, args, k) && 0 <= b < k.body.len() && has_others(k, b),
+        item_inputs(sem.codecs, g, args, k, i) is Some,
+    ensures
+        ({
+            let ins = item_inputs(sem.codecs, g, args, k, i)->0;
+            let ev = unit_from(k.events.len(), event_from(k, args, g, g), args, vals, g);
+            &&& (sem.policy.rel)(k.body[b].op, body_ins(k, ev, ins, i, b), vals[(i, b)])
+        }),
+{
+    reveal(has_values);
+    let ins = item_inputs(sem.codecs, g, args, k, i)->0;
+    let ev = unit_from(k.events.len(), event_from(k, args, g, g), args, vals, g);
+    let vs = of_item(vals, i, k.body.len());
+    assert(as_seen(ins, seen));
+    assert(values_there(sem, k, ins, xs, k.body.len(), vs));
+    assert(entry(ev) == g) by {
+        reveal(formed);
+    }
+    let ex = |o: Operand| operand_vals(k, ev, ins, i, o);
+    lemma_others_right(k, ev, ins, seen, xs, i, b);
+    assert(values_known(ins, vs, xs, b));
+    assert(step_gives(sem, k, seen, xs, b, xs[b]));
+    assert(xs[b].numbers is Zeros && exists|t: Tensor| #[trigger]
+        step_right(sem, k, ins, vs, b, xs[b], t, ex)) by {
+        reveal(step_gives);
+    }
+    let t = choose|t: Tensor| #[trigger] step_right(sem, k, ins, vs, b, xs[b], t, ex);
+    assert(vs[b] == vals[(i, b)] && vs[b].len() == xs[b].len && known(xs[b].numbers, ins, vs[b]));
+    assert(t =~= vals[(i, b)]);
+    assert forall|a: int| 0 <= a < k.body[b].args.len() implies #[trigger] body_ins(
+        k,
+        ev,
+        ins,
+        i,
+        b,
+    )[a] == args_with(k, ins, vs, b, ex)[a] by {
+        assert(body_operand(k, k.body[b].args[a], b)) by {
+            reveal(formed);
+        }
+        if let Operand::Body(c) = k.body[b].args[a] {
+            assert(vals[(i, c as int)] == vs[c as int]);
+        }
+    }
+    assert(body_ins(k, ev, ins, i, b) =~= args_with(k, ins, vs, b, ex));
 }
 
 /// The values of item `i` are what `xs` says, and each is accepted.
@@ -378,7 +742,12 @@ proof fn lemma_item(
     assert(as_seen(ins, seen));
     assert(values_there(sem, k, ins, xs, k.body.len(), vs));
     assert(vals[(i, b)] == vs[b]);
-    assert(step_right(sem, k, ins, vs, b, xs[b], vs[b]));
+    assert(vs[b].len() == xs[b].len && known(xs[b].numbers, ins, vs[b]));
+    if has_others(k, b) {
+        lemma_going_on(sem, k, args, g, seen, xs, fs, i, b, vals);
+        return;
+    }
+    assert(step_right(sem, k, ins, vs, b, xs[b], vs[b], no_others()));
     assert forall|a: int| 0 <= a < k.body[b].args.len() implies #[trigger] body_ins(
         k,
         ev,
@@ -386,7 +755,7 @@ proof fn lemma_item(
         i,
         b,
     )[a] == args_of(k, ins, vs, b)[a] by {
-        assert(plain_operand(k, k.body[b].args[a], b)) by {
+        assert(body_operand(k, k.body[b].args[a], b) && !goes_on(k.body[b].args[a])) by {
             reveal(formed);
         }
         if let Operand::Body(c) = k.body[b].args[a] {
@@ -427,10 +796,6 @@ proof fn lemma_elem_can(
         assert(known(xs[b].numbers, ins, t));
         assert(t[e] == y);
         assert(seq![y][0] == y);
-    }
-    assert forall|p: int| 0 <= p < k.inputs.len() implies (#[trigger] ins[p]).len() >= 1 by {
-        reveal(has_values);
-        assert(as_seen(ins, seen));
     }
     lemma_said(sem.codecs, k, args, g, i, xs[b], v, f, y);
 }
@@ -479,6 +844,77 @@ proof fn lemma_output_can(
     }
 }
 
+/// **The values that are written down**: for an item whose inputs are numbers those that are there
+/// (`values_there`), and zeros for the others. Each has its operator's length.
+proof fn lemma_written_items(
+    sem: Sem,
+    k: KernelContract,
+    args: Args,
+    g: Mem,
+    seen: Seq<PortSeen>,
+    xs: Seq<OpSeen>,
+    fs: Seq<CellFormat>,
+) -> (vals: IMap<(int, int), Tensor>)
+    requires
+        has_values(sem, k, args, g, seen, xs, fs),
+    ensures
+        items_there(sem, k, args, g, xs, vals),
+        forall|i: int, b: int|
+            0 <= b < k.body.len() && !(0 <= i < item_count(g, args, k) && item_inputs(
+                sem.codecs,
+                g,
+                args,
+                k,
+                i,
+            ) is Some) ==> #[trigger] vals[(i, b)] == zeros(xs[b].len as nat),
+{
+    reveal(has_values);
+    let n = k.body.len();
+    let vals = IMap::new(
+        |at: (int, int)| true,
+        |at: (int, int)|
+            {
+                let ins = item_inputs(sem.codecs, g, args, k, at.0);
+                if 0 <= at.0 < item_count(g, args, k) && 0 <= at.1 < k.body.len() && ins is Some {
+                    (choose|vs: Seq<Tensor>| #[trigger]
+                        values_there(sem, k, ins->0, xs, k.body.len(), vs))[at.1]
+                } else if 0 <= at.1 < k.body.len() {
+                    zeros(xs[at.1].len as nat)
+                } else {
+                    Seq::empty()
+                }
+            },
+    );
+    let ins = |i: int| item_inputs(sem.codecs, g, args, k, i)->0;
+    assert forall|i: int| 0 <= i < item_count(g, args, k) implies (#[trigger] item_inputs(
+        sem.codecs,
+        g,
+        args,
+        k,
+        i,
+    ) matches Some(x) ==> values_there(sem, k, x, xs, n, of_item(vals, i, n))) by {
+        if item_inputs(sem.codecs, g, args, k, i) is Some {
+            assert(as_seen(ins(i), seen));
+            let there = lemma_built(sem, k, seen, ins(i), xs, n);
+            assert(values_there(sem, k, ins(i), xs, n, there));
+            let vs = choose|vs: Seq<Tensor>| #[trigger] values_there(sem, k, ins(i), xs, n, vs);
+            assert(of_item(vals, i, n) =~= vs);
+        }
+    }
+    assert(long_enough(vals, xs)) by {
+        reveal(long_enough);
+        assert forall|i: int, b: int| 0 <= b < xs.len() implies #[trigger] vals.contains_key((i, b))
+            && vals[(i, b)].len() == xs[b].len by {
+            if 0 <= i < item_count(g, args, k) && item_inputs(sem.codecs, g, args, k, i) is Some {
+                let vs = of_item(vals, i, n);
+                assert(values_there(sem, k, ins(i), xs, n, vs));
+                assert(vs[b] == vals[(i, b)]);
+            }
+        }
+    }
+    vals
+}
+
 /// **There are right values for all items.**
 pub proof fn lemma_values(
     sem: Sem,
@@ -495,40 +931,7 @@ pub proof fn lemma_values(
         values_right(sem, k, args, g, vals),
         forall|b: int| 0 <= b < k.body.len() ==> words_below(vals, b, #[trigger] xs[b].numbers),
 {
-    let n = k.body.len();
-    let ins = |i: int| item_inputs(sem.codecs, g, args, k, i)->0;
-    let vals = IMap::new(
-        |at: (int, int)| true,
-        |at: (int, int)|
-            if 0 <= at.0 < item_count(g, args, k) && 0 <= at.1 < n && item_inputs(
-                sem.codecs,
-                g,
-                args,
-                k,
-                at.0,
-            ) is Some {
-                (choose|vs: Seq<Tensor>| #[trigger]
-                    values_there(sem, k, ins(at.0), xs, n, vs))[at.1]
-            } else {
-                Seq::empty()
-            },
-    );
-    assert forall|i: int| 0 <= i < item_count(g, args, k) implies (#[trigger] item_inputs(
-        sem.codecs,
-        g,
-        args,
-        k,
-        i,
-    ) matches Some(x) ==> values_there(sem, k, x, xs, n, of_item(vals, i, n))) by {
-        if item_inputs(sem.codecs, g, args, k, i) is Some {
-            reveal(has_values);
-            assert(as_seen(ins(i), seen));
-            let there = lemma_built(sem, k, seen, ins(i), xs, n);
-            assert(values_there(sem, k, ins(i), xs, n, there));
-            let vs = choose|vs: Seq<Tensor>| #[trigger] values_there(sem, k, ins(i), xs, n, vs);
-            assert(of_item(vals, i, n) =~= vs);
-        }
-    }
+    let vals = lemma_written_items(sem, k, args, g, seen, xs, fs);
     assert forall|o: int| 0 <= o < k.outputs.len() implies ((
     #[trigger] k.outputs[o]).source matches Operand::Body(b) ==> output_can(
         sem.codecs,
@@ -575,6 +978,8 @@ pub proof fn lemma_values(
         } by {
             if 0 <= i < item_count(g, args, k) && item_inputs(sem.codecs, g, args, k, i) is Some {
                 lemma_item(sem, k, args, g, seen, xs, fs, i, b, vals);
+            } else {
+                assert(vals[(i, b)] == zeros(xs[b].len as nat));
             }
         }
     }

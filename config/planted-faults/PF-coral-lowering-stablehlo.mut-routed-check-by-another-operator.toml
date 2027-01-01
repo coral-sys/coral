@@ -1,0 +1,8 @@
+# Control: a choice by the score is taken for a node that ranks by the logits. Verus refuses check_experts.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-check-by-another-operator"]
+site = "std/lowerings/stablehlo/src/checked/experts.rs::check_experts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-routed-check-by-another-operator".edit]]
+file = "std/lowerings/stablehlo/src/checked/experts.rs"
+fn = "check_experts"
+replace = 'ProvedOperator::RoutedChoice'
+with = 'ProvedOperator::ExpertChoice'

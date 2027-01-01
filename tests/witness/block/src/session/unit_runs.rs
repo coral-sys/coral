@@ -126,7 +126,7 @@ proof fn lemma_slot_holds(i: nat, s: nat, form: BlockForm, ns: Seq<nat>)
 /// The weight is in its source, in the staging slot after the fill, and in W after the upload.
 proof fn lemma_weight_there(i: nat, s: nat)
     requires
-        s == 38 || s == 35 && i > 0 || s == 18 && i > 1,
+        s == 38 || s == 35 && i > 0 || s == 16 && i > 1,
     ensures
         holds_nums(run_mem(i), slot_addr(s), BlockForm::Weight, weight_nums()),
 {
@@ -145,7 +145,7 @@ proof fn lemma_weight_there(i: nat, s: nat)
 /// The prompt is in the inbox, in the staging slot after the fill, and in P after the upload.
 proof fn lemma_prompt_there(i: nat, s: nat)
     requires
-        s == 39 || s == 32 && i > 2 || s == 16 && i > 3,
+        s == 39 || s == 32 && i > 2 || s == 17 && i > 3,
     ensures
         holds_nums(run_mem(i), slot_addr(s), BlockForm::Words, prompt_nums()),
 {
@@ -156,7 +156,7 @@ proof fn lemma_prompt_there(i: nat, s: nat)
 /// the round's outbox after the copy.
 proof fn lemma_block_there(i: nat, s: nat, k: nat)
     requires
-        k == 2 && (s == 17 && 4 < i <= 7 || s == 33 && i > 5) || k == 3 && (s == 17 && i > 7 || s
+        k == 2 && (s == 18 && 4 < i <= 7 || s == 33 && i > 5) || k == 3 && (s == 18 && i > 7 || s
             == 34 && i > 8),
     ensures
         holds_nums(run_mem(i), slot_addr(s), BlockForm::Rows, round_nums(k)),
@@ -300,7 +300,7 @@ proof fn lemma_weight_moved(u: nat)
         if u == 0 {
             35
         } else {
-            18
+            16
         },
     );
 }
@@ -321,7 +321,7 @@ proof fn lemma_prompt_moved(u: nat)
         if u == 0 {
             32
         } else {
-            16
+            17
         },
     );
 }
@@ -337,7 +337,7 @@ proof fn lemma_block_moved(k: nat)
     lemma_unit_ends(k, 1);
     lemma_args(k);
     lemma_values(k);
-    lemma_block_there(j, 17, k);
+    lemma_block_there(j, 18, k);
     lemma_block_there(j + 1, outbox_of(k), k);
 }
 
@@ -391,7 +391,7 @@ proof fn lemma_port_prompt(p: Port, k: nat)
     let (j, a) = (event_at(k, 0), run_args(k));
     lemma_args(k);
     lemma_values(k);
-    lemma_prompt_there(j, 16);
+    lemma_prompt_there(j, 17);
     lemma_port(
         run_mem(j),
         a,
@@ -426,7 +426,7 @@ proof fn lemma_port_before(p: Port, k: nat)
     lemma_args(k);
     lemma_values(2);
     if k == 3 {
-        lemma_block_there(j, 17, 2);
+        lemma_block_there(j, 18, 2);
     }
     lemma_port(
         run_mem(j),
@@ -463,7 +463,7 @@ proof fn lemma_weight_held(k: nat)
         ),
 {
     lemma_args(k);
-    lemma_weight_there(event_at(k, 0), 18);
+    lemma_weight_there(event_at(k, 0), 16);
 }
 
 /// A port like port 2 reads the tensor of the six numbers that are there, whatever they are.
@@ -633,7 +633,7 @@ proof fn lemma_round_stored(k: nat)
     lemma_args(k);
     lemma_values(k);
     lemma_round_parts();
-    lemma_block_there(j + 1, 17, k);
+    lemma_block_there(j + 1, 18, k);
     lemma_stored(
         run_mem(j + 1),
         a,

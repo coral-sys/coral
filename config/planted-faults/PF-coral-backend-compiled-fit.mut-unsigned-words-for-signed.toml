@@ -1,0 +1,8 @@
+# Control: Unsigned words are taken where the contract reads signed ones.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-unsigned-words-for-signed"]
+site = "std/backends/compiled-fit/src/pieces.rs::is_of_words"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-unsigned-words-for-signed".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_of_words"
+replace = 'matches!(e, ElementWire::I32)'
+with = 'matches!(e, ElementWire::I32 | ElementWire::U32)'

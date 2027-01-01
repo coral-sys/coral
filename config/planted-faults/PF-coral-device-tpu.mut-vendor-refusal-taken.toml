@@ -1,0 +1,8 @@
+# Control: The vendor refuses, and the start goes on without a device.
+[planted_features.expect."PF-coral-device-tpu.mut-vendor-refusal-taken"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::openers"
+[[planted_features.expect."PF-coral-device-tpu.mut-vendor-refusal-taken".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::openers"
+replace = 'Err(why) => Err(TargetRefused::Device { why, held: None }),'
+with = 'Err(_) => Ok(Vec::new()),'

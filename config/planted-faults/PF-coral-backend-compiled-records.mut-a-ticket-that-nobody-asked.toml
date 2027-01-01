@@ -1,0 +1,12 @@
+# Control: A ticket is given out though none was asked for.
+[planted_features.expect."PF-coral-backend-compiled-records.mut-a-ticket-that-nobody-asked"]
+site = "std/backends/compiled-records/src/device_story.rs::LogBook::note"
+[[planted_features.expect."PF-coral-backend-compiled-records.mut-a-ticket-that-nobody-asked".edit]]
+file = "std/backends/compiled-records/src/device_story.rs"
+fn = "LogBook::note"
+replace = '''
+Ghost(sent), Ghost(staged), held, record);
+'''
+with = '''
+Ghost(sent), Ghost(staged), held, true);
+'''

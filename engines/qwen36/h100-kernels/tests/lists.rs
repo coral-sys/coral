@@ -288,8 +288,10 @@ fn built_for(entry: &KernelEntryWire, body: &[BodyNodeWire], class: BatchBucketW
             base: NodeIxWire(1000 + port),
             sub: 0,
         },
-        // A row goes on from what the same operation gave the row before.
-        OperandWire::Body(n) | OperandWire::Carry { body: n, .. } => NodeIdWire {
+        // A row goes on from what the same operation gave the row before, or the rows before.
+        OperandWire::Body(n)
+        | OperandWire::Carry { body: n, .. }
+        | OperandWire::Extended { body: n, .. } => NodeIdWire {
             base: NodeIxWire(100 + body[*n as usize].op),
             sub: 0,
         },

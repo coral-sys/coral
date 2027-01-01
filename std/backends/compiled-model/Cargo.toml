@@ -1,0 +1,29 @@
+[package]
+name = "coral-backend-compiled-model"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The model of a device that runs compiled programs: memory as arrays laid over ranges, one program run as its contract event, and the trace that a history of calls tells."
+
+[lib]
+name = "coral_backend_compiled_model"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-compiled-ranges = { path = "../compiled-ranges", version = "0.1.0" }
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

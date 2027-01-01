@@ -30,13 +30,13 @@ use coral_plan_ir::refusal::*;
 use coral_graph_ir::steps::*;
 use coral_plan_units::bindings::node_eq;
 #[cfg(verus_keep_ghost)]
-use coral_theorems::execution::run::read_back::is_source;
+use coral_spec::serving::seen::joins::{is_source};
 #[cfg(verus_keep_ghost)]
 use coral_theorems::execution::run::read_back::left::*;
 #[cfg(verus_keep_ghost)]
 use coral_theorems::execution::run::read_back::run::TokenSources;
 #[cfg(verus_keep_ghost)]
-use coral_theorems::execution::run::read_back::took::sources_apart;
+use coral_spec::serving::seen::joins::{sources_apart};
 use coral_spec::execution::plan_verifier::*;
 use coral_spec::execution::kernel_contract::*;
 #[cfg(verus_keep_ghost)]
@@ -45,6 +45,8 @@ use coral_spec::model::eval::*;
 use coral_spec::model::graph::*;
 use coral_spec::execution::memory::*;
 use coral_spec::model::value::{CodecIx, WordKindData};
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::promised::*;
 use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
 

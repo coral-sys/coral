@@ -1,0 +1,8 @@
+# Control: an operand that goes on follows an edge that reads the ends of blocks, and its own items stand otherwise far apart (expected refusal: check_operand).
+[planted_features.expect."PF-coral-plan-units.mut-bind-goes-on-block-ends"]
+site = "plan/units/src/bind_graph.rs::check_operand"
+[[planted_features.expect."PF-coral-plan-units.mut-bind-goes-on-block-ends".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_operand"
+replace = 'PickData::Ends(block) => block >= 1 && own.every == block,'
+with = 'PickData::Ends(block) => block >= 1,'

@@ -1,0 +1,13 @@
+# Control: Each round is by columns first and then by rows. Verus refuses matrices.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-columns-before-rows"]
+site = "std/lowerings/stablehlo/src/emit/dense/hyper.rs::matrices"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-columns-before-rows".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "matrices"
+replace = '(over, under), false)'
+with = '(over, under), true)'
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-hyper-columns-before-rows".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/hyper.rs"
+fn = "matrices"
+replace = 'a = over_sums(b, half, (rows, copies), (over, under), true)'
+with = 'a = over_sums(b, half, (rows, copies), (over, under), false)'

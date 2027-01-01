@@ -1,0 +1,12 @@
+# Control: A program that hands floats on is taken, and a chip may change bits of them.
+[planted_features.expect."PF-coral-device-tpu.mut-data-floats-copied"]
+site = "std/devices/tpu/src/target.rs::check_data"
+[[planted_features.expect."PF-coral-device-tpu.mut-data-floats-copied".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "check_data"
+replace = '''
+if let Err(at) = check_moves(d, all.as_slice()) {
+        return Err(misfit(d, at));
+    }
+'''
+with = ''

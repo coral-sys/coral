@@ -175,7 +175,7 @@ fn every_plan_on(card: &str) -> Result<(), String> {
                 println!(
                     "{} on {}: {} of {} ports and outputs, whole check {} of {} ports, in {:.1?}",
                     t.name,
-                    t.config.world.gpus,
+                    t.config.world.devices,
                     told.yes,
                     told.all,
                     ports.yes,

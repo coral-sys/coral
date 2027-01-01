@@ -1,0 +1,8 @@
+# Control: the byte 130 names no scale. Verus refuses lemma_bytes_are_read, one of the cases of V4's whole table.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-scale-without-a-number"]
+site = "std/lowerings/stablehlo/src/proofs/cases/pinned/every_format.rs::lemma_bytes_are_read"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-a-scale-without-a-number".edit]]
+file = "std/lowerings/stablehlo/src/meaning/readings.rs"
+fn = "power_named"
+replace = '''0 <= b < 255'''
+with = '''0 <= b < 255 && b != 130'''

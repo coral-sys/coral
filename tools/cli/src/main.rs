@@ -918,9 +918,12 @@ fn main() -> ExitCode {
                         eprintln!("cargo coral mutate: {l}");
                     }
                     // A GitHub matrix runs at most MATRIX_JOBS jobs: the rest go to the second
-                    // planted matrix.
-                    let (first, second) = all.split_at(of.min(MATRIX_JOBS));
-                    println!("{{\"of\": {of}, \"shards\": {first:?}, \"shards2\": {second:?}}}");
+                    // planted matrix, and then to the third, which MAX_SHARDS bounds.
+                    let (first, rest) = all.split_at(of.min(MATRIX_JOBS));
+                    let (second, third) = rest.split_at(rest.len().min(MATRIX_JOBS));
+                    println!(
+                        "{{\"of\": {of}, \"shards\": {first:?}, \"shards2\": {second:?}, \"shards3\": {third:?}}}"
+                    );
                     ExitCode::SUCCESS
                 }
                 Err(e) => fail(e),

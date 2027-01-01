@@ -1,0 +1,8 @@
+# Control: the port of the scales may have those of the entry behind. Verus refuses find_in_memory.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-scale-of-the-next-entry"]
+site = "std/lowerings/stablehlo/src/checked/part_scores.rs::find_in_memory"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-scale-of-the-next-entry".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores.rs"
+fn = "find_in_memory"
+replace = 'of: Element::F32, wide: 1, first: 0, many: 1 }'
+with = 'of: Element::F32, wide: 1, first: 1, many: 1 }'

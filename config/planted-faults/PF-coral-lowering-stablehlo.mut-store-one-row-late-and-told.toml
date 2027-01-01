@@ -1,0 +1,30 @@
+# Control: The same, and what is said of the calls tells it too: that a place is the slot has to refuse it. Verus refuses lemma_place.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-row-late-and-told"]
+site = "std/lowerings/stablehlo/src/proofs/store.rs::lemma_place"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-row-late-and-told".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "keep"
+replace = 'let at = b.convert(at, Element::I32)?;'
+with = '''
+let at = b.convert(at, Element::I32)?;
+    let one = b.constant(Number::Int(1), Element::I32, &[rows])?;
+    let at = b.binary(BinaryOperation::Add, at, one)?;
+'''
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-store-one-row-late-and-told".edit]]
+file = "std/lowerings/stablehlo/src/proofs/store.rs"
+fn = "places_of"
+replace = '''
+    if e == Element::I32 {
+        least
+    } else {
+        means::convert(least, Ty { element: Element::I32, shape: seq![rows] })
+    }
+'''
+with = '''
+    let at = if e == Element::I32 {
+        least
+    } else {
+        means::convert(least, Ty { element: Element::I32, shape: seq![rows] })
+    };
+    means::binary(BinaryOperation::Add, at, means::constant(Number::Int(1i64), Ty { element: Element::I32, shape: seq![rows] }), Ty { element: Element::I32, shape: seq![rows] })
+'''

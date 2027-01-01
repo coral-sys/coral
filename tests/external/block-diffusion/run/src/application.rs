@@ -130,6 +130,7 @@ pub const BLOCK_DIFFUSION: Application = Application {
     name: "example-block",
     card: Card {
         device_noun: "Example",
+        most_ranks: 1,
         gpus: || Ok(Listed { own: 1, all: 1 }),
         host_memory: free_host_memory,
         nodes_memory: || None,
@@ -142,6 +143,10 @@ pub const BLOCK_DIFFUSION: Application = Application {
         groups: &[],
         several: None,
         host_copies_seen: false,
+        several_beside_a_window: false,
+        several_beside_states: false,
+        load_holds: None,
+        chips: None,
         root: Root {
             constants: || {
                 let t = target();
@@ -164,7 +169,7 @@ pub const BLOCK_DIFFUSION: Application = Application {
             built_for_avx2: coral_runtime_serving::built_for_avx2,
             operator_descriptions: &[],
             look_first: |_| Ok(()),
-            open: |_, _, _| Err(NoSession::Stopped),
+            open: |_, _, _, _| Err(NoSession::Stopped),
             untested_driver: None,
         },
     },
@@ -175,7 +180,8 @@ pub const BLOCK_DIFFUSION: Application = Application {
     stand_ins: &["nothing here opens a device: the card is made up"],
     config: BootConfig {
         world: WorldConfig {
-            gpus: 1,
+            devices: 1,
+            ranks: 1,
             max_pages: Some(1),
             page_rows: 1,
             max_in_flight_batches: 1,

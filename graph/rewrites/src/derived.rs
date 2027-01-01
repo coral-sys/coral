@@ -13,6 +13,7 @@ use coral_graph_ir::parts::*;
 use coral_spec::optimization::preservation::*;
 use coral_graph_ir::ids::*;
 use crate::law_indices::*;
+use crate::places::*;
 use coral_graph_ir::refusal::*;
 use coral_spec::execution::plan_verifier::*;
 use coral_spec::model::graph::*;
@@ -32,8 +33,9 @@ pub struct NodesData {
 
 /// One reference-graph base's optimized-graph nodes, by sub.
 pub struct ExpansionNodes {
-    /// `subs[sub]` is the node at `(base, sub)`, `None` where the optimized graph has none.
-    pub subs: Vec<Option<NodeData>>,
+    /// `subs[sub]` is the node at `(base, sub)`, `None` where the optimized graph has none. Only
+    /// what is there is kept.
+    pub subs: Places<Option<NodeData>>,
 }
 
 impl NodesData {
@@ -63,8 +65,8 @@ pub struct LensData {
 
 /// One reference-graph base's value lengths, by sub.
 pub struct ExpansionLens {
-    /// `subs[sub]` is the element count at `(base, sub)`.
-    pub subs: Vec<u64>,
+    /// `subs[sub]` is the element count at `(base, sub)`: the base's own where no node stands.
+    pub subs: Places<u64>,
 }
 
 impl LensData {
@@ -457,6 +459,9 @@ fn reference_node_len(g1: &GraphData, b: u64) -> (l: u64)
 /// and the steps spent.
 pub type BuiltExpansion = (Vec<Option<NodeData>>, Vec<u64>, u64);
 
+/// The same with the base's slices behind its own subs, and nothing kept for a sub without a node.
+pub type WholeExpansion = (Places<Option<NodeData>>, Places<u64>, u64);
+
 /// The reference graph's node at base `b` is the data's node `b`.
 pub proof fn lemma_reference_node(g1: GraphData, b: nat)
     requires
@@ -571,9 +576,11 @@ proof fn lemma_rep_entry(g: OperatorGraph, c: RewriteCert, b: nat, j: nat)
     }
 }
 
-/// The most nodes that `derive_expansions` accepts in the derived graph. The check builds every
-/// optimized-graph node in memory, so this bounds its own work and memory (2^20 nodes, about 100
-/// bytes each). It leaves much room: the reference graph of a 32-layer Llama has 775 nodes.
+/// The most nodes that `derive_expansions` accepts in the derived graph. The check keeps every one
+/// in memory, so this bounds its own memory: 2^20 entries of some 40 bytes and their inputs.
+/// Nothing that it promises rests on the number. A place where no node stands is not kept and does
+/// not count (`places`): DeepSeek-V4's 43 layers on eight chips have a million places and some
+/// forty thousand nodes.
 pub const G2_NODE_CAP: u64 = 0x10_0000;
 
 /// The expansion of a replicated base: the base node and its copies at subs `1..=copies`, each
@@ -1041,11 +1048,8 @@ pub fn derive_expansions(g1: &GraphData, cert: &Vec<RewriteData>, steps: &mut u6
         };
         count = sat_add(count, n1);
         // The slice subs past the base expansion, against the cap.
-        let more: u64 = if expansion.len() as u64 > width {
-            expansion.len() as u64 - width
-        } else {
-            0
-        };
+        let there = expansion.kept_len();
+        let more = there.saturating_sub(width);
         if more > G2_NODE_CAP - size {
             let mut values: Vec<i64> = Vec::new();
             values.push(sat_add(size, more) as i64);
@@ -1059,7 +1063,7 @@ pub fn derive_expansions(g1: &GraphData, cert: &Vec<RewriteData>, steps: &mut u6
             );
         }
         size += more;
-        count = sat_add(count, sat_add(expansion.len() as u64, 1));
+        count = sat_add(count, sat_add(expansion.len(), 1));
         expansions.push(ExpansionNodes { subs: expansion });
         lens.push(ExpansionLens { subs: ln });
         b += 1;

@@ -1,0 +1,8 @@
+# Control: No buffer of the plan has a mark, so none is asked for.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-plan-with-more-buffers-unseen"]
+site = "std/backends/compiled-fit/src/two_plans.rs::find_kept"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-plan-with-more-buffers-unseen".edit]]
+file = "std/backends/compiled-fit/src/two_plans.rs"
+fn = "find_kept"
+replace = 'let mut marks = no_marks(d.plans[q].frame.buffers.len());'
+with = 'let mut marks = no_marks(0);'

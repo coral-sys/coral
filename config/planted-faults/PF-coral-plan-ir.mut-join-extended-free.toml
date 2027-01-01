@@ -1,0 +1,8 @@
+# Control: a value that goes on from a port of the token by the rows of the launch counts as one that takes no token; `lemma_takes_word` must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-join-extended-free"]
+site = "plan/ir/src/word_join.rs::lemma_takes_word"
+[[planted_features.expect."PF-coral-plan-ir.mut-join-extended-free".edit]]
+file = "plan/ir/src/word_join.rs"
+fn = "takes_word"
+replace = 'OperandData::Extended { init, .. } => word_port(b, leaf, f, init),'
+with = 'OperandData::Extended { .. } => false,'

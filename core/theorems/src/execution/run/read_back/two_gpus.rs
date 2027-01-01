@@ -6,7 +6,7 @@
 //! |---|---|
 //! | `lemma_every_copy_is_in` | in any deployment that keeps one leaf: if the join is in `joins`, each copy that a rewrite makes of it has to be |
 //! | `lemma_no_copy_left_out` | in any deployment: `joins` without one of its nodes is refused |
-//! | `lemma_two_gpus` | there is a deployment with a join on each of two GPUs that `join_placed` and `join_apart` hold of |
+//! | `lemma_two_gpus` | there is a deployment with a join on each of two GPUs, beside the layers that take it in, that `join_placed` and `join_apart` hold of |
 #[cfg(verus_keep_ghost)]
 use crate::optimization::eval::expand_lemmas::lemmas::*;
 #[cfg(verus_keep_ghost)]
@@ -220,39 +220,57 @@ spec fn made_unit(
     }
 }
 
-/// GPU `g`'s join: it reads the leaf and the sampler's word and stores its own join.
-spec fn join_unit(g: nat) -> Unit {
-    let stored = node(2, g);
+/// GPU `g`'s step: it computes the join out of the leaf and the sampler's word, and the layers out
+/// of the join, and stores the layers.
+spec fn step_unit(g: nat) -> Unit {
     made_unit(
         g,
-        seq![node(2, g)],
+        seq![node(2, g), node(3, g)],
         seq![all_of(node(0, 0)), all_of(node(1, 0))],
-        seq![all_of(stored)],
+        seq![all_of(node(3, g))],
     )
 }
 
-/// GPU `g`'s layers, out of its own join.
-spec fn layers_unit(g: nat) -> Unit {
-    made_unit(g, seq![node(3, g)], seq![all_of(node(2, g))], seq![all_of(node(3, g))])
-}
-
-/// The units of the one plan: a join on each GPU, a unit that only copies the leaf, the layers on
-/// each GPU, and the sampler on GPU 0.
+/// The units of the one plan: the step on each GPU, a unit that only copies the leaf, and the
+/// sampler on GPU 0. The contract of a unit has its place in the plan as its number.
 spec fn made_units() -> Seq<Unit> {
     seq![
-        join_unit(0),
-        join_unit(1),
+        step_unit(0),
+        step_unit(1),
         made_unit(2, Seq::empty(), seq![all_of(node(0, 0))], seq![all_of(node(0, 0))]),
-        layers_unit(0),
-        layers_unit(1),
-        made_unit(0, seq![node(1, 0)], seq![all_of(node(3, 0))], seq![all_of(node(1, 0))]),
+        made_unit(3, seq![node(1, 0)], seq![all_of(node(3, 0))], seq![all_of(node(1, 0))]),
     ]
 }
 
-/// The contract of a unit that runs on GPU `g`.
-spec fn made_contract(g: nat) -> KernelContract {
-    let event = AtomicEvent { launches: seq![part_launch(g as int)], ..arbitrary() };
-    KernelContract { events: seq![event], ..arbitrary() }
+/// A body node of one element that runs operator `op` on `args`.
+spec fn made_node(op: nat, args: Seq<Operand>) -> BodyNode {
+    BodyNode { op: OpId(op), args, len: plain(constant_linear(1)) }
+}
+
+/// What the unit with contract `c` computes: the join from both ports and the layers from the join,
+/// or nothing, or the sampler's word.
+spec fn made_body(c: nat) -> Seq<BodyNode> {
+    if c < 2 {
+        seq![
+            made_node(2, seq![Operand::Input(0), Operand::Input(1)]),
+            made_node(3, seq![Operand::Body(0)]),
+        ]
+    } else if c == 2 {
+        Seq::empty()
+    } else {
+        seq![made_node(1, seq![Operand::Input(0)])]
+    }
+}
+
+/// The contract of unit `c`: on GPU 1 for the second step, else on GPU 0.
+spec fn made_contract(c: nat) -> KernelContract {
+    let gpu = if c == 1 {
+        1int
+    } else {
+        0
+    };
+    let event = AtomicEvent { launches: seq![part_launch(gpu)], ..arbitrary() };
+    KernelContract { events: seq![event], body: made_body(c), ..arbitrary() }
 }
 
 /// Two GPUs and their host.
@@ -264,7 +282,7 @@ spec fn made_deployment() -> Deployment {
     Deployment {
         reference_graph: made_reference_graph(),
         cert: made_cert(),
-        contracts: IMap::new(|c: ContractId| c.0 < 3, |c: ContractId| made_contract(c.0)),
+        contracts: IMap::new(|c: ContractId| c.0 < 4, |c: ContractId| made_contract(c.0)),
         plans: seq![plan],
         devices: seq![gpu(0), gpu(1), host],
     }
@@ -369,8 +387,8 @@ proof fn lemma_made_placed()
     reveal(join_placed);
 }
 
-/// Each join's unit computes and stores its own join alone, and the one other unit that names the
-/// leaf is a copy.
+/// Each step's join takes both of its sides from the ports, its layers take the join alone, and of
+/// the other units only the one that copies names the leaf.
 proof fn lemma_made_apart()
     ensures
         join_apart(made_deployment(), made_words()),
@@ -378,22 +396,24 @@ proof fn lemma_made_apart()
     let (d, a) = (made_deployment(), made_words());
     reveal(has_join);
     reveal(is_source);
+    reveal(unit_apart);
     assert(d.plans.len() == 1 && d.plans[0].units == made_units());
-    assert forall|q: int, u: int|
-        0 <= q < d.plans.len() && 0 <= u < d.plans[q].units.len() implies has_join(
-        (#[trigger] d.plans[q].units[u]).binding,
+    assert forall|q: nat, u: int|
+        #![trigger plan_unit(d, q, u)]
+        q < d.plans.len() && 0 <= u < d.plans[q as int].units.len() implies unit_apart(
+        contract_of(d, q, u),
+        plan_unit(d, q, u).binding,
         a,
-    ) == (u < 2) by {
-        let b = d.plans[q].units[u].binding;
+    ) by {
+        let (k, b) = (contract_of(d, q, u), plan_unit(d, q, u).binding);
+        assert(k.body == made_body(u as nat));
         if u < 2 {
             assert(b.body_nodes[0] == node(2, u as nat));
             assert(joins_as(b, a, node(2, u as nat)));
+            assert(!a.joins.contains(b.body_nodes[1]));
         } else {
             assert forall|n: GraphNodeId| !#[trigger] joins_as(b, a, n) by {}
         }
-    }
-    assert(is_source(a, node(1, 0))) by {
-        assert(a.feeds[0].output == node(1, 0));
     }
     reveal(join_apart);
 }
@@ -417,14 +437,20 @@ pub closed spec fn joins_on(
 }
 
 /// **There is a deployment on two GPUs, with a join on each, that `join_placed` and `join_apart`
-/// hold of**: units 0 and 1 of its one plan compute the two joins, each a node of its own. So
-/// neither condition rules out two GPUs. And neither GPU's join can be left out.
+/// hold of**: units 0 and 1 of its one plan compute the two joins, each a node of its own and each
+/// beside another node. So neither condition rules out two GPUs, or a unit that computes more than
+/// the join. And neither GPU's join can be left out.
 pub proof fn lemma_two_gpus()
     ensures
         exists|d: Deployment, a: TokenSources, m: GraphNodeId, n: GraphNodeId|
             {
                 &&& #[trigger] joins_on(d, a, 0, 0, m, 0) && #[trigger] joins_on(d, a, 0, 1, n, 1)
                     && m != n
+                &&& plan_unit(d, 0, 0).binding.body_nodes.len() == 2 && plan_unit(
+                    d,
+                    0,
+                    1,
+                ).binding.body_nodes.len() == 2
                 &&& join_placed(d, a) && join_apart(d, a)
                 &&& !join_placed(d, without(a, m)) && !join_placed(d, without(a, n))
             },

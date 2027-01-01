@@ -1,0 +1,12 @@
+# Control: The first chip's array has arrived, and that is told of the arrays of every chip.
+[planted_features.expect."PF-coral-backend-compiled.mut-one-chip-for-all"]
+site = "std/backends/compiled/src/seam/memory/settle.rs::RangeContents::all_came"
+[[planted_features.expect."PF-coral-backend-compiled.mut-one-chip-for-all".edit]]
+file = "std/backends/compiled/src/seam/memory/settle.rs"
+fn = "all_came"
+replace = '''
+            k += 1;
+'''
+with = '''
+            k = values.len();
+'''

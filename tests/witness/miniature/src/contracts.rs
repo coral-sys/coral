@@ -109,11 +109,12 @@ pub open spec fn b1_port(v: View) -> Port {
     port(v, b1_one())
 }
 
-/// No operand of `k` reads the item before it.
-pub open spec fn takes_no_carry(k: KernelContract) -> bool {
+/// No operand of `k` reads a value of another item.
+pub open spec fn takes_no_other_item(k: KernelContract) -> bool {
     forall|bi: int, a: int|
         #![trigger k.body[bi].args[a]]
         0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() ==> !(k.body[bi].args[a] is Carry)
+            && !(k.body[bi].args[a] is Extended)
 }
 
 /// A body node of `len` elements.

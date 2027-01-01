@@ -1,0 +1,8 @@
+# Control: The entry of a block is stored at the place of the next one. Verus refuses blocks_ended.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-ended-places-one-block-late"]
+site = "std/lowerings/stablehlo/src/emit/ended_places.rs::blocks_ended"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-ended-places-one-block-late".edit]]
+file = "std/lowerings/stablehlo/src/emit/ended_places.rs"
+fn = "blocks_ended"
+replace = 'BinaryOperation::Subtract, ended, one)?'
+with = 'BinaryOperation::Subtract, ended, nothing)?'

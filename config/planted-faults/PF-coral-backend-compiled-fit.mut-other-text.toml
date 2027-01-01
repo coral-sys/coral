@@ -1,0 +1,8 @@
+# Control: A launch is held to a program of another text.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-other-text"]
+site = "std/backends/compiled-fit/src/plans.rs::check_program"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-other-text".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_program"
+replace = 'if !same_bytes(l.digest.as_slice(), w.text_sha256.as_slice()) {'
+with = 'if false && !same_bytes(l.digest.as_slice(), w.text_sha256.as_slice()) {'

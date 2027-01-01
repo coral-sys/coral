@@ -1,0 +1,8 @@
+# Control: an operand may name an item before the first in a memory that no run has (lemma_control_word_before).
+[planted_features.expect."PF-coral-theorems.mut-within-before"]
+site = "core/theorems/src/execution/kernel_contract/extended_blocks.rs::lemma_control_word_before"
+[[planted_features.expect."PF-coral-theorems.mut-within-before".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "operand_within"
+replace = '0 <= extended_item(last, own.every, n, had) && last <= i'
+with = 'last <= i'

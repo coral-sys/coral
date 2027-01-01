@@ -28,8 +28,16 @@
     )
 )]
 
+// Planted negative controls only: plain cargo must never build a sabotaged crate.
+#[cfg(not(coral_mutant_check))]
+#[cfg(all(feature = "mutant", not(verus_keep_ghost)))]
+::core::compile_error!(
+    "mut-* features are planted Verus negative controls: build them only with `cargo verus`"
+);
+
 mod derive_laws;
 pub mod derive_parts;
 mod derive_slices;
 pub mod derived;
 pub mod law_indices;
+pub mod places;

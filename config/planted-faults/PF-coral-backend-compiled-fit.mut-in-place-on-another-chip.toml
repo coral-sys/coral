@@ -1,0 +1,8 @@
+# Control: A result comes back in place on another chip.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-in-place-on-another-chip"]
+site = "std/backends/compiled-fit/src/plans.rs::is_same_array"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-in-place-on-another-chip".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "is_same_array"
+replace = '(ProgramPlaceWire::OnChip(x), ProgramPlaceWire::OnChip(y)) => x == y,'
+with = '(ProgramPlaceWire::OnChip(x), ProgramPlaceWire::OnChip(y)) => true,'

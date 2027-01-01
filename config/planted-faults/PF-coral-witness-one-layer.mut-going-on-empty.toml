@@ -1,0 +1,12 @@
+# Control: an operand that goes on counts as known though nothing shows that it has a tensor.
+[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-empty"]
+site = "tests/witness/one-layer/src/ports.rs::find_not_going_on"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-going-on-empty".edit]]
+file = "tests/witness/one-layer/src/ports.rs"
+fn = "find_not_going_on"
+replace = '''
+                    if !check_never_empty(k, params, p, count) {
+                        return Some(b);
+                    }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: the store of the kept inputs may have other units than that of the memories. Verus refuses find_kept.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-kept-of-fewer-units"]
+site = "std/lowerings/stablehlo/src/checked/carried.rs::find_kept"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-kept-of-fewer-units".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried.rs"
+fn = "find_kept"
+replace = 'if own.shape.is_empty() || own.shape[0] != s.units || !matches!(own.element, Element::U16) {'
+with = 'if own.shape.is_empty() || !matches!(own.element, Element::U16) {'

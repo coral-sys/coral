@@ -1,0 +1,8 @@
+# Control: the number of an entry is counted from the first of its page by its place in the part and not in the page. Verus refuses numbers_there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-place-not-in-page"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::numbers_there"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-place-not-in-page".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "numbers_there"
+replace = 'b.binary(BinaryOperation::Add, begins, within)?'
+with = 'b.binary(BinaryOperation::Add, begins, place)?'

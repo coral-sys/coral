@@ -88,15 +88,12 @@ impl SchedulerEvents {
         Ok(())
     }
 
-    /// Counts the batches of these plans, which read an auxiliary input, by their sizes too. `Err`:
-    /// the counters are already shared.
-    pub(crate) fn count_plans_with_auxiliary_inputs(
-        &mut self,
-        plans: &[Option<PlanLimits>],
-    ) -> Result<(), String> {
-        let counts = Arc::get_mut(&mut self.counts).ok_or(
-            "the counts were given away before the plans that read auxiliary inputs were told",
-        )?;
+    /// Counts the batches of these plans, of which the scheduler heard later, by their sizes too:
+    /// those that read an auxiliary input, and greedy twins. `Err`: the counters are already
+    /// shared.
+    pub(crate) fn count_more_plans(&mut self, plans: &[Option<PlanLimits>]) -> Result<(), String> {
+        let counts = Arc::get_mut(&mut self.counts)
+            .ok_or("the counts were given away before all plans were told")?;
         counts.step_sums.read_values(plans);
         Ok(())
     }
@@ -179,6 +176,18 @@ impl SchedulerEvents {
         }
         if let Some(log) = &self.log {
             log.sent(invocation, plan, &parts);
+        }
+    }
+
+    /// The record log, if there is one.
+    pub(crate) fn record_log(&self) -> Option<&RecordLog> {
+        self.log.as_ref()
+    }
+
+    /// The wait for batch `invocation` has ended. Must be called before the next batch is noted.
+    pub(crate) fn back(&self, invocation: InvocationIdWire) {
+        if let Some(log) = &self.log {
+            log.back(invocation);
         }
     }
 
@@ -272,6 +281,16 @@ impl SchedulerEvents {
     /// session was opened.
     pub(crate) fn lists_busy(&self, times: u64) {
         self.counts.lists_busy.store(times, Ordering::Relaxed);
+    }
+
+    /// How often the session lost the text of a request, since it was opened.
+    pub(crate) fn texts_lost(&self, times: u64) {
+        self.counts.texts_lost.store(times, Ordering::Relaxed);
+    }
+
+    /// The batch that was just sent went by a plan for greedy requests alone.
+    pub(crate) fn by_greedy_plan(&self) {
+        self.counts.by_greedy_plans.fetch_add(1, Ordering::Relaxed);
     }
 
     /// At a try to send a batch, a request that had begun was left out until others free pages.

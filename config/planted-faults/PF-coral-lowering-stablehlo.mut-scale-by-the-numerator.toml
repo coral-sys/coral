@@ -1,0 +1,8 @@
+# Control: The scale leaves the denominator out. Verus refuses scale.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scale-by-the-numerator"]
+site = "std/lowerings/stablehlo/src/emit/dense/scale.rs::scale"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scale-by-the-numerator".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/scale.rs"
+fn = "scale"
+replace = 'Number::Ratio(over, under)'
+with = 'Number::Ratio(over, 1)'

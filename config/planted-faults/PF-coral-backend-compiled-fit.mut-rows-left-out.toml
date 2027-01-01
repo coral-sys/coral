@@ -1,0 +1,8 @@
+# Control: A new result has padding rows that the contract does not name.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-rows-left-out"]
+site = "std/backends/compiled-fit/src/cover.rs::check_all_written"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-rows-left-out".edit]]
+file = "std/backends/compiled-fit/src/cover.rs"
+fn = "check_all_written"
+replace = 'end >= long'
+with = 'end >= long || end > 0'

@@ -1,0 +1,8 @@
+# Control: a view's places are counted from the buffer's first byte, and the array begins further in. Verus refuses lemma_at_cell.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-view-counts-from-the-buffer"]
+site = "std/lowerings/stablehlo/src/proofs/ports.rs::lemma_at_cell"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-view-counts-from-the-buffer".edit]]
+file = "std/lowerings/stablehlo/src/proofs/ports.rs"
+fn = "stands_in"
+replace = 'Some(at.array.start + number_at'
+with = 'Some(number_at'

@@ -1,0 +1,8 @@
+# Control: the stores behind which the index is read may go by tables that are not those of the rows. Verus refuses find_stores.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-stores-of-another-step"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs::find_stores"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-scores-stores-of-another-step".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs"
+fn = "find_stores"
+replace = 'if !same || !counted {'
+with = 'if !counted {'

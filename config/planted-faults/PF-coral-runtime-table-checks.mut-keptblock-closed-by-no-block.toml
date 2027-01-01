@@ -1,0 +1,8 @@
+# Control: a table that counts blocks of no position has room.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-by-no-block"]
+site = "runtime/table-checks/src/staged_facts/kept_block/room.rs::numbers_have_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-closed-by-no-block".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/room.rs"
+fn = "numbers_have_room"
+replace = 'StepWord::Closed(block) => block > 0,'
+with = 'StepWord::Closed(_) => true,'

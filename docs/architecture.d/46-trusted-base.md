@@ -25,6 +25,7 @@ a proposer or a shell. The one list, with today's exceptions and the task that r
 
 That every kernel keeps to its contract's bytes, leaves its integer facts and copies exactly is assumed too (hypothesis K of the guarantee), never proved. The contract is a text beside the kernel, its declaration, and
 that text is trusted (assumption `kernel-declarations`), at every size that it allows. A plan only offers which kernel, which sizes and which places in memory; as a server starts, checked code
-builds the contract from the target's own declaration and holds the plan's to it, whole (`plan/devices/src/declared.rs`). A copy of the checked form and work
-of the host, which the engine proves, need none. No server asks whether a kernel was run on a card. How near a kernel's numbers come to the exact ones no operator and no proof says; a test of a kernel goes by
+builds the contract from the target's own declaration and holds the plan's to it, whole (`plan/devices/src/declared.rs`). The contract of a unit that is several kernels in one program (TPU) it computes from
+those of its parts, and which program does what they do is the target's word (`program` of `KernelDeclarations`), trusted by the same assumption. A copy of the checked form and work
+of the host, which the engine proves, need none. On a device that runs compiled programs the kernel is a program, and Coral's own emitter writes its text: that the text does what the declaration says is trusted in the same way, and that the compiled file came from that text is the word of the build tool (assumption `xla-program-contract`). No server asks whether a kernel was run on a card. How near a kernel's numbers come to the exact ones no operator and no proof says; a test of a kernel goes by
 one rule for every operator that rounds (`tools/coral-oracle/src/policy/mod.rs`).

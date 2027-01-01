@@ -471,6 +471,7 @@ proof fn lemma_place_tokens(x: NamedUnit, rec: InvocationWithGraph, n: KeyParts,
     ensures
         of_tokens(rec.kind),
 {
+    reveal(operand_follows);
     let ns = x.world.operator_graph.nodes;
     let (bi, a) = choose|bi: int, a: int|
         #![trigger ns[x.binding.body_nodes[bi]].inputs[a]]
@@ -489,6 +490,9 @@ proof fn lemma_place_tokens(x: NamedUnit, rec: InvocationWithGraph, n: KeyParts,
     lemma_graph_ok(x.world.operator_graph, x.contract, x.binding);
     assert(operand_follows(x.world.operator_graph, x.contract, x.binding, bi, a));
     reveal(coral_spec::execution::kernel_contract::carry_follows);
+    if x.contract.body[bi].args[a] is Extended {
+        let _port = crate::session::names::extends::lemma_extended_port(x, rec, n, (i, bi, a));
+    }
     if let Operand::Input(q) = x.contract.body[bi].args[a] {
         lemma_ports_named(x, rec, n, i, q as int);
         let r = lemma_keyed(x, n, record_kind(rec.kind), q as int);

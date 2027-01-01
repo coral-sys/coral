@@ -1,0 +1,8 @@
+# Control: a carry operand of the unit's first item counts as taken from item -1. That is no row of the step and has no numbers, so it would take the first item's whole request out of the statement. Verus refuses lemma_rows_are_of_the_step.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-item-goes-on-from-nowhere"]
+site = "std/lowerings/stablehlo/src/proofs/cases/requests.rs::lemma_rows_are_of_the_step"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-first-item-goes-on-from-nowhere".edit]]
+file = "std/lowerings/stablehlo/src/meaning/unit.rs"
+fn = "takes_from"
+replace = 'item_takes_from(k, ev.args, entry(ev), i, h)'
+with = 'item_takes_from(k, ev.args, entry(ev), i, h) || (h == i - 1 && exists|b: int, a: int| 0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() && (#[trigger] k.body[b].args[a] matches Operand::Carry { init, cont, .. } && (carry_eval(entry(ev), ev.args, k, init, cont, i) matches Some(x) && x >= 0)))'

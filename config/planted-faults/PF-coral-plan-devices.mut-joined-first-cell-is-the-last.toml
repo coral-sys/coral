@@ -1,0 +1,14 @@
+# Control: the number of a view is the buffer of its last cell. first_of must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-first-cell-is-the-last"]
+site = "plan/devices/src/declared/joining.rs::first_of"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-first-cell-is-the-last".edit]]
+file = "plan/devices/src/declared/joining.rs"
+fn = "first_of"
+replace = '''
+        assert(v.den().cells[0] == v.cells@[0].den());
+        v.cells[0].buffer.0
+'''
+with = '''
+        assert(v.den().cells[0] == v.cells@[0].den());
+        v.cells[v.cells.len() - 1].buffer.0
+'''

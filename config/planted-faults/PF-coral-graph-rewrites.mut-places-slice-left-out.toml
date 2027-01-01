@@ -1,0 +1,8 @@
+# Control: a slice that a consumer reads is taken for a place where nothing stands, so its node is missing. append_slices must not verify.
+[planted_features.expect."PF-coral-graph-rewrites.mut-places-slice-left-out"]
+site = "graph/rewrites/src/derive_slices.rs::append_slices"
+[[planted_features.expect."PF-coral-graph-rewrites.mut-places-slice-left-out".edit]]
+file = "graph/rewrites/src/derive_slices.rs"
+fn = "append_slices"
+replace = 'Some(x) => expansion.push(Some(x)),'
+with = 'Some(_) => expansion.skip(),'

@@ -620,6 +620,65 @@ fn a_read_before_the_write_is_refused() {
     assert_eq!(asked(&d), refused(0, CAUSE_CLOSED_UNNAMED, &[]));
 }
 
+/// The read as an operand's port has it that goes on with the unit's own rows: the rows from before
+/// the record alone, as many as word `before[r]` says, ended by `len[r] - T[r + 1] + T[r]`.
+fn read_older(k: i64, e: usize) -> (ContractData, BindingData) {
+    let (mut contract, binding) = read(k, e);
+    let port = &mut contract.inputs[0];
+    let sum = || vec![(1, length(3)), (-1, starts(1, 3)), (1, starts(0, 3))];
+    port.view.guards[2] = aff(lin(-k, &[(-k, Dim(1))]), sum());
+    let before = word(CLOSED, 0, Dim(3), WordKindData::I32);
+    port.members = aff(lin(0, &[]), vec![(1, before)]);
+    contract.events[0].reads = vec![port.view.clone()];
+    (contract, binding)
+}
+
+/// One unit that has the port of `reads` and stores the value itself, as a plan's one unit does
+/// that runs the whole step.
+fn whole_step(reads: (ContractData, BindingData), k: i64) -> (ContractData, BindingData) {
+    let (mut contract, mut binding) = write(k, 0);
+    contract.inputs = reads.0.inputs;
+    binding.inputs = reads.1.inputs;
+    contract.events.extend(reads.0.events);
+    (contract, binding)
+}
+
+/// **One unit reads the older blocks and stores those that the record closes**: no earlier unit
+/// stores them, and the port shows none of them. The same unit with a port that shows them too is
+/// refused, since it would read what it stores itself.
+#[test]
+fn a_unit_that_runs_the_whole_step_reads_the_older_blocks_alone() {
+    for k in [2, 4, 8, 16] {
+        let older = plan(vec![whole_step(read_older(k, 0), k)], vec![kept(k, 0)]);
+        assert_eq!(asked(&older), Ok(()), "k = {k}");
+        let all = plan(vec![whole_step(read(k, 0), k)], vec![kept(k, 0)]);
+        assert_eq!(
+            asked(&all),
+            refused(0, CAUSE_CLOSED_LATE, &[0, 0]),
+            "k = {k}"
+        );
+    }
+}
+
+/// The older blocks are asked for as ever: without the entry fact that keeps them in a store, and
+/// with one of another length of block, the port is refused.
+#[test]
+fn older_blocks_that_no_store_keeps_are_refused() {
+    let d = plan(vec![whole_step(read_older(4, 0), 4)], vec![]);
+    assert_eq!(asked(&d), refused(0, CAUSE_CLOSED_NO_STORE, &[]));
+    let d = plan(vec![whole_step(read_older(4, 0), 4)], vec![kept(8, 0)]);
+    assert_eq!(asked(&d), refused(0, CAUSE_CLOSED_NO_STORE, &[]));
+}
+
+/// A guard that lets one row more through than there are old ones makes the port none of these.
+#[test]
+fn a_guard_with_another_number_is_no_older_read() {
+    let (mut contract, binding) = read_older(4, 0);
+    contract.inputs[0].view.guards[2].linear.constant += 1;
+    let d = plan(vec![whole_step((contract, binding), 4)], vec![kept(4, 0)]);
+    assert_eq!(asked(&d), refused(0, CAUSE_CLOSED_LATE, &[0, 0]));
+}
+
 /// The plan of a write and a read is right, and only its hints change: a row that names no output,
 /// or another one, is refused, though the right output stands there.
 #[test]

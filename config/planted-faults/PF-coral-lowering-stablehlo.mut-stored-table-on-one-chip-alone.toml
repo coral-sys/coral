@@ -1,0 +1,8 @@
+# Control: The program has the table on the store's own chip, and nothing is said of the others. Verus refuses lemma_table_lies.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-table-on-one-chip-alone"]
+site = "std/lowerings/stablehlo/src/proofs/stored.rs::lemma_table_lies"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-table-on-one-chip-alone".edit]]
+file = "std/lowerings/stablehlo/src/proofs/stored.rs"
+fn = "store_lies"
+replace = 'forall|c: int| 0 <= c < p.chips ==> #[trigger] is_argument(p, s.table, words, c)'
+with = 'true'

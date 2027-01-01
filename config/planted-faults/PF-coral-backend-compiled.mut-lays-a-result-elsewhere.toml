@@ -1,0 +1,12 @@
+# Control: A result of a step goes into the value that another result was for.
+[planted_features.expect."PF-coral-backend-compiled.mut-lays-a-result-elsewhere"]
+site = "std/backends/compiled/src/own/held/steps.rs::OwnerHeld::place"
+[[planted_features.expect."PF-coral-backend-compiled.mut-lays-a-result-elsewhere".edit]]
+file = "std/backends/compiled/src/own/held/steps.rs"
+fn = "place"
+replace = '''
+        let goes = request.chips[chip].gives[at];
+'''
+with = '''
+        let goes = request.chips[chip].gives[0];
+'''

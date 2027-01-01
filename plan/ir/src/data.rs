@@ -537,6 +537,85 @@ impl RealData {
     }
 }
 
+/// Plan data for the core's `OwnItems` (`den`).
+#[derive(Clone)]
+pub struct OwnItemsData {
+    /// Denotes the core field `last` (`den`): the item of the last member.
+    pub last: AffineData,
+    /// Denotes the core field `every` (`den`): how many items each member stands behind the one
+    /// before it.
+    pub every: u64,
+}
+
+impl OwnItemsData {
+    /// The core value this data denotes.
+    // verus-lint: allow(no-new-open-spec): den is the meaning of the plan data; every check's soundness lemma unfolds it
+    pub open spec fn den(self) -> OwnItems {
+        let OwnItemsData { last, every } = self;
+        OwnItems { last: last.den(), every: every as nat }
+    }
+
+    /// The items one after the other up to the reader, as a request's rows of text stand in a step.
+    pub fn up_to_reader() -> (r: Self)
+        ensures
+            r.den() == up_to_reader(),
+    {
+        let own = LinearData {
+            constant: 0,
+            terms: vec![(1, VarData::Dim(0))],
+            stride_terms: Vec::new(),
+        };
+        let r = OwnItemsData { last: AffineData { linear: own, words: Vec::new() }, every: 1 };
+        proof {
+            r.lemma_up_to_reader();
+        }
+        r
+    }
+
+    /// The data are those of `up_to_reader`.
+    spec fn is_up_to_reader(self) -> bool {
+        &&& self.every == 1 && self.last.words@.len() == 0
+        &&& self.last.linear.constant == 0 && self.last.linear.stride_terms@.len() == 0
+        &&& self.last.linear.terms@.len() == 1 && self.last.linear.terms@[0] == (
+            1i64,
+            VarData::Dim(0),
+        )
+    }
+
+    proof fn lemma_up_to_reader(self)
+        requires
+            self.is_up_to_reader(),
+        ensures
+            self.den() == up_to_reader(),
+    {
+        reveal(up_to_reader);
+        let (d, u) = (self.last.den(), up_to_reader().last);
+        assert(d.words =~= u.words);
+        assert(d.linear.terms =~= u.linear.terms);
+        assert(d.linear.stride_terms =~= u.linear.stride_terms);
+    }
+
+    /// Whether the items are those of [`Self::up_to_reader`].
+    pub fn check_up_to_reader(&self) -> (r: bool)
+        ensures
+            r ==> self.den() == up_to_reader(),
+    {
+        let l = &self.last.linear;
+        let ok = self.every == 1 && self.last.words.is_empty() && l.constant == 0
+            && l.stride_terms.is_empty() && l.terms.len() == 1 && l.terms[0].0 == 1
+            && matches!(
+            l.terms[0].1,
+            VarData::Dim(0)
+        );
+        proof {
+            if ok {
+                self.lemma_up_to_reader();
+            }
+        }
+        ok
+    }
+}
+
 /// Plan data for the core's `Operand` (`den`).
 #[derive(Clone)]
 pub enum OperandData {
@@ -553,6 +632,17 @@ pub enum OperandData {
         /// `>= 0` where the item goes on from the item before it.
         cont: AffineData,
     },
+    /// The core's `Extended` case (`den`).
+    Extended {
+        /// The port that holds the first members.
+        init: u64,
+        /// The body node of the further members.
+        body: u64,
+        /// The number of members, those of the port among them.
+        count: AffineData,
+        /// Which items computed the further members.
+        own: OwnItemsData,
+    },
 }
 
 impl OperandData {
@@ -560,15 +650,29 @@ impl OperandData {
     // verus-lint: allow(no-new-open-spec): den is the meaning of the plan data; every check's soundness lemma unfolds it
     pub open spec fn den(self) -> Operand {
         match self {
-            OperandData::Input(p) => Operand::Input(p as nat),
-            OperandData::Body(b) => Operand::Body(b as nat),
-            OperandData::Carry { init, body, cont } => Operand::Carry {
-                init: init as nat,
-                body: body as nat,
-                cont: cont.den(),
-            },
+            Self::Input(p) => Operand::Input(p as nat),
+            Self::Body(b) => Operand::Body(b as nat),
+            Self::Carry { init, body, cont } => carry_den(init, body, cont),
+            Self::Extended { init, body, count, own } => extended_den(init, body, count, own),
         }
     }
+}
+
+/// The core's `Carry` of these numbers and this term.
+// verus-lint: allow(no-new-open-spec): a part of `OperandData::den`, which every check's soundness lemma unfolds
+pub open spec fn carry_den(init: u64, body: u64, cont: AffineData) -> Operand {
+    Operand::Carry { init: init as nat, body: body as nat, cont: cont.den() }
+}
+
+/// The core's `Extended` of these numbers and this term.
+// verus-lint: allow(no-new-open-spec): a part of `OperandData::den`, which every check's soundness lemma unfolds
+pub open spec fn extended_den(
+    init: u64,
+    body: u64,
+    count: AffineData,
+    own: OwnItemsData,
+) -> Operand {
+    Operand::Extended { init: init as nat, body: body as nat, count: count.den(), own: own.den() }
 }
 
 /// Plan data for the core's `Port` (`den`).

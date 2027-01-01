@@ -20,6 +20,8 @@ use coral_spec::execution::run::unfinished_run::*;
 use coral_spec::model::value::*;
 #[cfg(verus_keep_ghost)]
 use coral_theorems::execution::run::unfinished_run::{lemma_cut_parts, lemma_invocations_floor};
+#[cfg(verus_keep_ghost)]
+use coral_theorems::serving::unfed_claim::{feeds_nothing, lemma_unfed_run};
 use vstd::prelude::*;
 
 verus! {
@@ -204,6 +206,12 @@ pub proof fn lemma_read()
     assert(c.m[ReqId(0)].own =~= row().own);
     assert(c.m =~= table());
     assert(of_rule(c.m, 0) =~= table());
+    // The one rule has no feed edge, so the claim reads the run as it is.
+    assert(feeds_nothing(session())) by {
+        reveal(token_place_of);
+        assert forall|k: int| !#[trigger] feeds_rule(session().opened.rules, k) by {}
+    }
+    lemma_unfed_run(session(), served());
 }
 
 // ---------------------------------------------------------------- Whose picture a row reads

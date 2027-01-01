@@ -1,0 +1,8 @@
+# Control: the feed edge may be the rule's input edge too; control_hidden_step_before_the_prompt must not verify.
+[planted_features.expect."PF-coral-theorems.mut-feed-edge-not-apart"]
+site = "core/theorems/src/serving/seen_claim.rs::control_hidden_step_before_the_prompt"
+[[planted_features.expect."PF-coral-theorems.mut-feed-edge-not-apart".edit]]
+file = "core/spec/src/serving/seen.rs"
+fn = "feed_edge_apart"
+replace = '&&& !is_feed(a, l.across) && !is_feed(a, l.within) &&& !is_feed(a, l.input_edge) && !is_feed(a, l.load_edge) &&& forall|k: int| 0 <= k < l.kept.len()'
+with = '&&& forall|k: int| 0 <= k < l.kept.len()'

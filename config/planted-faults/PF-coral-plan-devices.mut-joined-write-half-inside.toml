@@ -1,0 +1,8 @@
+# Control: a write may lie half inside the unit and half in the plan. Verus refuses the function that looks at each view.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-write-half-inside"]
+site = "plan/devices/src/declared/joining_end.rs::check_on_one_side"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-write-half-inside".edit]]
+file = "plan/devices/src/declared/joining_end.rs"
+fn = "check_on_one_side"
+replace = 'let r = none_below(&at, buffers);'
+with = 'let r = true;'

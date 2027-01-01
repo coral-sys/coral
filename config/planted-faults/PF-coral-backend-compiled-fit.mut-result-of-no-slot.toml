@@ -1,0 +1,8 @@
+# Control: The same of a new result.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-of-no-slot"]
+site = "std/backends/compiled-fit/src/slots.rs::check_slots"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-result-of-no-slot".edit]]
+file = "std/backends/compiled-fit/src/slots.rs"
+fn = "check_slots"
+replace = 'if slot as usize >= l.args.len() {'
+with = 'if false && slot as usize >= l.args.len() {'

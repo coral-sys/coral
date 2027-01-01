@@ -48,6 +48,8 @@ use coral_runtime_plugin::plugin::tensor::u32s_bytes;
 use coral_runtime_execution::session::control::{
     CallErr, StepsToLink, StepFact, StepHandle, CallRefusal,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::control::given_same;
 use coral_runtime_execution::session::opened_rule::FillerRefusal;
 use coral_runtime_execution::session::startup::VerifiedStartup;
 use coral_runtime_execution::session::opened_plans::PlanOpened;
@@ -1282,6 +1284,13 @@ impl<
     /// later requests (`own_quiet`), but no record did anything there.
     // verus-lint: allow(no-new-open-spec): a view of the session's state, which the contracts below are written in
     pub open(super) spec fn only_engine(&self, old: &Self) -> bool {
+        self.only_engine_or_read(old) && self.handle.steps().same_run(old.handle.steps())
+    }
+
+    /// `only_engine`, but some steps may know their token since: the steps and the requests are the
+    /// same as they were given (`given_same`).
+    // verus-lint: allow(no-new-open-spec): only_engine without its last part
+    pub open(super) spec fn only_engine_or_read(&self, old: &Self) -> bool {
         &&& self.session_num == old.session_num && self.path == old.path && self.reads == old.reads
             && self.delivery == old.delivery
         &&& self.recurrent_states == old.recurrent_states && self.last_picks == old.last_picks
@@ -1295,7 +1304,8 @@ impl<
             == old.ends && self.passes == old.passes
         &&& self.kinds == old.kinds && self.table == old.table && self.took == old.took
             && self.copying == old.copying && self.runs == old.runs
-        &&& self.handle.same_except_copies(old.handle) && self.handle.steps().same_run(
+        &&& self.handle.same_except_copies(old.handle) && given_same(
+            self.handle.steps(),
             old.handle.steps(),
         )
     }

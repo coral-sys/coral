@@ -1,0 +1,12 @@
+# Control: The bytes of a read-back are taken before it has ended.
+[planted_features.expect."PF-coral-backend-compiled.mut-takes-a-read-that-runs"]
+site = "std/backends/compiled/src/own/calls/steps.rs::Calls::take"
+[[planted_features.expect."PF-coral-backend-compiled.mut-takes-a-read-that-runs".edit]]
+file = "std/backends/compiled/src/own/calls/steps.rs"
+fn = "take"
+replace = '''
+        if !or_end(self.ready(held, read.number))? {
+'''
+with = '''
+        if false {
+'''

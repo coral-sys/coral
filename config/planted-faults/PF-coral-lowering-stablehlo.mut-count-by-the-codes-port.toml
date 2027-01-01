@@ -1,0 +1,8 @@
+# Control: behind the step's own entries the count's one list is held against the run of the codes, not of the scales. Verus refuses find_count_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-by-the-codes-port"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/count.rs::find_count_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-by-the-codes-port".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/count.rs"
+fn = "find_count_behind"
+replace = 'let (_, of_scales) = runs_seen(n, &d);'
+with = 'let (of_scales, _) = runs_seen(n, &d);'

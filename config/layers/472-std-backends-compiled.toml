@@ -1,0 +1,25 @@
+# std/backends/compiled (coral-backend-compiled): a device that runs whole compiled programs, over any driver. It uses no vendor's backend and no vendor's
+# binding (std/drivers): a crate of std/backends implements its driver trait over a binding. Of the drivers' common part it uses the end of the process, with which its watch stops a call that never comes back.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/backends/compiled"
+dir = "std/backends/compiled"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "plan/ir",
+  "plan/schema",
+  "runtime/plugin",
+  "runtime/submission",
+  "std/backends/compiled-driver",
+  "std/backends/compiled-fit",
+  "std/backends/compiled-model",
+  "std/backends/compiled-ranges",
+  "std/backends/compiled-records",
+  "std/drivers/ffi",
+  "support/collections",
+  "support/sha256",
+  "tests/driver-arguments",  # [dev-dependencies] only: the unit tests' drivers
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -644,6 +644,91 @@ fn the_read_behind_a_window_passes_as_a_port() {
     assert_eq!(checked(SERVED, |_, _| {}), Ok(()));
 }
 
+/// The same read with the positions from before the step alone: the count has the first token of
+/// the request's in the step more and the token's own place not, so it is one for all its tokens
+/// but for the first position that each reads.
+fn before_the_step(c: Class) -> PortData {
+    let mut p = port(c);
+    let mut words = p.members.words.clone();
+    words.insert(2, (1, at(STARTS, 0, 3)));
+    p.view.guards[2] = sum(dims(-1, &[(-1, 1)]), words.clone());
+    p.members = sum(dims(0, &[]), words);
+    p
+}
+
+/// The check of [`before_the_step`] in steps of `rows` tokens at the most, after `edit`.
+fn cut_checked(
+    c: Class,
+    rows: i64,
+    edit: impl FnOnce(&mut ContractData, &mut BindingData),
+) -> Result<(), &'static str> {
+    let (mut f, mut k, mut b) = unit_as(c, before_the_step(c), facts(c));
+    f.params[0] = (1, rows);
+    // The first token of each request is one of the step's: without it the count could be negative.
+    k.events[0].int_pre.push(fact(
+        vec![dims(c.requests, &[])],
+        vec![],
+        sum(dims(0, &[]), vec![(1, at(STARTS, 0, 0))]),
+    ));
+    edit(&mut k, &mut b);
+    checked_port(&f, &k, &b)
+}
+
+/// It has fewer members than the window, and what goes on from it has the last ones.
+#[test]
+fn the_positions_before_the_step_behind_a_window_pass_as_a_port() {
+    for c in [SMALL, SERVED] {
+        assert_eq!(cut_checked(c, c.window, |_, _| {}), Ok(()));
+        assert_eq!(cut_checked(c, 1, |_, _| {}), Ok(()));
+        // A step of more tokens could ask it for fewer members than none.
+        assert_eq!(cut_checked(c, c.window + 1, |_, _| {}), Err(PORT_POINTS));
+    }
+}
+
+/// The view ends before the step, and the count is that of the whole window up to the token, or the
+/// window's length: the members of the step's own tokens have no point.
+#[test]
+fn the_positions_before_the_step_with_the_count_of_the_whole_window_are_refused() {
+    for whole in [port(SMALL).members, sum(dims(SMALL.window, &[]), vec![])] {
+        let got = cut_checked(SMALL, 1, |k, _| k.inputs[0].members = whole);
+        assert_eq!(got, Err(PORT_POINTS));
+    }
+}
+
+/// The read needs both facts of the window, that a token has no more members than it and all of it
+/// where its first position is not 0. Without the one a member can lie past the view's bound, and
+/// without the other the count can be negative, so the points refuse it before its last members are
+/// looked at.
+#[test]
+fn the_positions_before_the_step_without_a_fact_of_the_window_are_refused() {
+    for cause in [WINDOW_READ_MOST, WINDOW_READ_LEAST] {
+        let gone = facts(SMALL).iter().position(|(_, x)| *x == cause);
+        let gone = gone.expect("the fact is one of the read's");
+        let got = cut_checked(SMALL, 1, |k, _| {
+            k.events[0].int_pre.remove(gone);
+        });
+        assert_eq!(got, Err(PORT_POINTS), "{cause}");
+    }
+}
+
+/// Its points are right, and what goes on from it does not have the last members by its name.
+#[test]
+fn the_positions_before_the_step_under_another_window_are_refused() {
+    // The name's first position is another token's, of which no fact speaks at this item; and the
+    // port's window is longer than the facts'.
+    assert_eq!(
+        cut_checked(SMALL, 1, |_, b| b.inputs[0].index.words[0]
+            .1
+            .index
+            .constant = 1),
+        Err(PORT_LAST)
+    );
+    assert_eq!(
+        cut_checked(SMALL, 1, |k, _| k.inputs[0].view.bounds[1].constant += 1),
+        Err(PORT_LAST)
+    );
+}
+
 #[test]
 fn a_read_without_one_of_its_facts_is_refused() {
     for (gone, (_, cause)) in facts(SMALL).into_iter().enumerate() {
@@ -1103,6 +1188,77 @@ fn the_read_of_a_group_passes_as_a_port() {
         checked_as(served, group_port(served), group_facts(served), |_, _| {}),
         Ok(())
     );
+}
+
+/// The unit with the group's ends in the buffer of the lengths, behind them, as the served plans
+/// have all their tables in one buffer.
+fn in_one_buffer(k: &mut ContractData) {
+    const BEHIND: i64 = 1_000;
+    let moved = |a: &mut AffineData| {
+        for (_, w) in a.words.iter_mut().filter(|(_, w)| w.buffer == HIGH) {
+            w.buffer = LENGTHS;
+            w.index.constant += BEHIND;
+        }
+    };
+    let port = &mut k.inputs[0];
+    port.view.guards.iter_mut().for_each(moved);
+    moved(&mut port.members);
+    for f in &mut k.events[0].int_pre {
+        if let AssertData::AllHold {
+            guards, conclusion, ..
+        } = f
+        {
+            guards.iter_mut().for_each(moved);
+            moved(conclusion);
+        }
+    }
+}
+
+/// **What is said of a group's rows beside the read's own facts does not hide them**: that a row
+/// which sees past itself has the end of the next one, as the attention over pictures asks it. It
+/// may stand in front of all others, and one half of it has the form in which the lengths are said.
+/// And that the group ends within the lengths of another store, which a unit that reads two says
+/// with the same ends. With a buffer for each table, and with the two tables in one.
+#[test]
+fn facts_on_two_rows_ends_do_not_hide_the_lengths() {
+    let past_itself = || {
+        let own = vec![
+            (1, at(HIGH, 0, 0)),
+            (-1, at(LENGTHS, 0, 1)),
+            (1, at(STARTS, 1, 1)),
+        ];
+        [request_holds_token(1), vec![sum(dims(-2, &[(-1, 0)]), own)]].concat()
+    };
+    let half = |next: i64| {
+        let ends = vec![(next, at(HIGH, 1, 0)), (-next, at(HIGH, 0, 0))];
+        let both = vec![count_of(TOKENS), count_of(REQUESTS)];
+        fact(both, past_itself(), sum(dims(0, &[]), ends))
+    };
+    // The lengths and the first tokens of another store, behind this one's in their buffers.
+    let other_store = || {
+        let both = vec![count_of(TOKENS), count_of(REQUESTS)];
+        let guards = vec![
+            sum(dims(0, &[(1, 0)]), vec![(-1, at(STARTS, 100, 1))]),
+            sum(dims(-1, &[(-1, 0)]), vec![(1, at(STARTS, 101, 1))]),
+        ];
+        let within = vec![(1, at(LENGTHS, 100, 1)), (-1, at(HIGH, 0, 0))];
+        fact(both, guards, sum(dims(0, &[]), within))
+    };
+    let (c, name) = (GROUPED, name());
+    for (one_buffer, in_front) in [(false, false), (false, true), (true, false), (true, true)] {
+        let (f, mut k, _) = unit_as(c, group_port(c), group_facts(c));
+        if in_front {
+            let said = std::mem::take(&mut k.events[0].int_pre);
+            let front = [half(1), half(-1), other_store()];
+            k.events[0].int_pre = front.into_iter().chain(said).collect();
+        }
+        if one_buffer {
+            in_one_buffer(&mut k);
+        }
+        let (q, pre) = (&k.inputs[0], &k.events[0].int_pre);
+        let why = find_group(q, &name, &k.items, pre, &f.params, &mut 0).err();
+        assert_eq!(why, None, "one buffer {one_buffer}, in front {in_front}");
+    }
 }
 
 #[test]

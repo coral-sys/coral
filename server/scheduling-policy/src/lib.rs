@@ -15,6 +15,7 @@ mod drafts;
 mod ids;
 mod mix;
 mod policy;
+mod short_prompts;
 pub mod slot_line;
 pub mod active_requests;
 mod window;
@@ -28,6 +29,7 @@ pub use policy::{
     describe_most_cached_first, short_first, waited_long, ByArrival, InputsTogether, Moment,
     NextStep, SchedulingPolicy, WaitingPrompt, GUARD,
 };
+pub use short_prompts::ShortPromptsFirst;
 use window::WindowRequests;
 pub use window::{WindowPoolSizing, Window};
 
@@ -41,8 +43,9 @@ pub struct Knobs {
     pub page: u32,
     /// An input chunk ends at a multiple of this, at the input's end, at a stop, or at the edge of
     /// tokens that must go in together. Every step can be continued from, so any number is correct
-    /// for the engine. Use `page` with a prefix cache, which shares a page by the name of the step
-    /// that fills it.
+    /// for the engine, but for a model with recurrent states, which are kept where a page ends: it
+    /// needs `page`. The prefix cache shares a page by the step that fills it, wherever the piece
+    /// of that step began.
     pub grain: u32,
     /// The most steps that a batch adds to a request whose input is all taken in. For a
     /// `token_from_host` rule these are the token that it was given last and its draft tokens.
@@ -81,16 +84,20 @@ impl Knobs {
     }
 
     /// The most decode steps that a request may have in flight, beside prompt tokens.
-    fn ahead(&self) -> u32 {
-        self.steps_per_batch
-            .saturating_mul(u32::try_from(self.depth.max(1)).unwrap_or(u32::MAX))
+    pub fn ahead(&self) -> u32 {
+        self.steps_per_batch.saturating_mul(self.batches())
+    }
+
+    /// The most batches in flight at once, as a number of the page counts.
+    pub fn batches(&self) -> u32 {
+        u32::try_from(self.depth.max(1)).unwrap_or(u32::MAX)
     }
 
     /// The page budget of the stores with a sliding window, for plans of the sizes `buckets`.
     /// `None`: there is no such store.
     fn window_requests(&self, buckets: &[Option<PlanLimits>]) -> Option<WindowRequests> {
         self.window
-            .map(|w| WindowRequests::new(w, self.ahead(), most_steps(buckets)))
+            .map(|w| WindowRequests::new(w, self.ahead(), (most_steps(buckets), self.batches())))
     }
 }
 
@@ -331,7 +338,7 @@ pub fn check_limits(buckets: &[Option<PlanLimits>], slots: u32, k: Knobs) -> Res
                 "behind a window of {} steps a request may hold {} pages beside the {} for prompt tokens, and the pool has {}",
                 w.steps,
                 w.costs(k.places, k.ahead()),
-                w.apart(most_steps(buckets)),
+                w.apart(most_steps(buckets), k.batches()),
                 w.pages
             ));
         }

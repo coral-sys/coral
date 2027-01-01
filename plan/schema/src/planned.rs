@@ -173,6 +173,9 @@ pub struct PagedStore {
     /// How many of them, from page 0 on, no request is given: 1 where a kernel loads that page
     /// whatever its list says, else 0.
     pub reserved_pages: u64,
+    /// In how many equal parts their memory lies, a part on each chip of a mesh, 1 where it is one
+    /// piece.
+    pub parts: u64,
     /// The rows of a page.
     pub cells: u64,
     /// The bytes of a page on one device, in all regions of the store.

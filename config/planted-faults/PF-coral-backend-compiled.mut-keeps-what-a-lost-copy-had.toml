@@ -1,0 +1,16 @@
+# Control: The slot of a copy that may run comes back.
+[planted_features.expect."PF-coral-backend-compiled.mut-keeps-what-a-lost-copy-had"]
+site = "std/backends/compiled/src/seam/submits.rs::CompiledDevice::copy_refused"
+[[planted_features.expect."PF-coral-backend-compiled.mut-keeps-what-a-lost-copy-had".edit]]
+file = "std/backends/compiled/src/seam/submits.rs"
+fn = "copy_refused"
+replace = '''
+        let back = if why.is_lost() {
+            None
+        } else {
+            Some(slot)
+        };
+'''
+with = '''
+        let back = Some(slot);
+'''

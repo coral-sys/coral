@@ -1,0 +1,23 @@
+# tests/emitter-as-listed (coral-emitter-as-listed): the StableHLO lowering's own sources with one answer of its list of believed kernels changed, which a test asks; never reached by a shipped build: tests/plans (097-tests-plans.toml) is the one layer that may use it, and its crate does for its tests alone (a dev-dependency), so nothing that uses tests/plans gets it.
+# Its edges are the lowering's (471-std-lowerings.toml), since it is a copy.
+[[layer]]
+name = "tests/emitter-as-listed"
+dir = "tests/emitter-as-listed"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/ir",
+  "plan/ir",
+  "plan/program-head",
+  "plan/schema",
+  "plan/verifier",
+  "std/ops",
+  "std/ops/hyper-connections",
+  "std/ops/quant",
+  "std/ops/shaped",
+  "std/ops/sparse-attention",
+  "support/math",
+  "support/real-axioms",
+]
+external_allow = ["vstd"]
+external_build = true

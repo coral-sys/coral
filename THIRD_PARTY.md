@@ -23,6 +23,8 @@ marker below. Each directory's `UPSTREAM.toml` header says what its files are fo
 | Directory (its `UPSTREAM.toml`) | Repository | Version | License | Files |
 | --- | --- | --- | --- | --- |
 | `server/frontends/openai/src/text` | https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731 | `7872f01b1d1f` | MIT | 1 ported |
+| `std/drivers/pjrt` | https://github.com/jax-ml/jax | jaxlib 0.12.2 | Apache-2.0 | 1 ported |
+| `std/drivers/pjrt` | https://github.com/openxla/xla | `7569bb963f90` | Apache-2.0 | 1 ported |
 | `std/kernels/h100/kernels/sm90-fa3/probe` | https://github.com/vllm-project/flash-attention | `d8dca8f06c74` | BSD-3-Clause | 1 ported |
 | `std/kernels/h100/kernels/sm90-fa3/src` | https://github.com/NVIDIA/cutlass | `62750a2b75c8` | BSD-3-Clause | 184 verbatim |
 | `std/kernels/h100/kernels/sm90-fa3/src` | https://github.com/vllm-project/flash-attention | `d8dca8f06c74` | BSD-3-Clause | 33 verbatim |
@@ -85,18 +87,29 @@ marker below. Each directory's `UPSTREAM.toml` header says what its files are fo
 | `std/kernels/mi210/kernels/gfx90a/src/vllm_tree` | https://github.com/vllm-project/vllm | `62d4bc3c7e33` | Apache-2.0 | 1 verbatim |
 | `std/kernels/mi210/kernels/gfx90a/src/vllm_tree` | https://github.com/vllm-project/vllm | `a2bcb5657a88` | Apache-2.0 (11); Apache-2.0 AND BSD-3-Clause (1); Apache-2.0 AND MIT (12) | 2 ported, 22 verbatim |
 | `std/kernels/mi210/kernels/gfx90a/src/vllm_tree_v035` | https://github.com/vllm-project/vllm | `4cc0dd4cb95e` | Apache-2.0 | 4 verbatim |
+| `std/lowerings/stablehlo` | https://github.com/vllm-project/tpu-inference | `8c924ec10350` | Apache-2.0 | 64 ported |
 | `std/models/configs` | https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8 | `c653bba46dfa` | Apache-2.0 | 1 ported |
 | `std/models/configs` | https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731 | `7872f01b1d1f` | MIT | 1 ported, 2 verbatim |
 | `tests/fixtures/text` | https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8 | `c653bba46dfa` | Apache-2.0 | 1 verbatim, 2 verbatim-gzip |
 | `tests/fixtures/text/deepseek_v4` | https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731 | `7872f01b1d1f` | MIT | 9 verbatim |
+| `tools/tpubuild/kernels/upstream/tpu_inference/kernels/mla/v1` | https://github.com/vllm-project/tpu-inference | `8c924ec10350` | Apache-2.0 | 1 verbatim |
+| `tools/tpubuild/kernels/upstream/tpu_inference/kernels/ragged_paged_attention/v3` | https://github.com/vllm-project/tpu-inference | `8c924ec10350` | Apache-2.0 | 2 verbatim |
 
-1065 third-party files, every one listed in the `UPSTREAM.toml` of its directory.
+1134 third-party files, every one listed in the `UPSTREAM.toml` of its directory.
 
 Written by a compiler, and so in no `UPSTREAM.toml`: the 66 files `k_<8 hex digits>.py` and `k_<8 hex digits>_nf.py` in the folders
 `src/inductor/` of four kernel sets. PyTorch's compiler TorchInductor (BSD-3-Clause) wrote them: 53 from code of vLLM (Apache-2.0), the
 other 13 from functions of our own (`src/torch_ops/` in `std/kernels/mi210/kernels/gfx90a`). Five of the 53, the `_nf` ones, are changed by us,
 and their heads say what changed. Neither license says whether a compiler's output falls under it, so both are named here; their texts are in
 `LICENSES/`, and PyTorch's with its holders in the list below.
+
+Written by a tool out of upstream's code, and listed: most of the TPU's pinned kernel texts, `std/lowerings/stablehlo/calls/*.mlir`. JAX and Pallas
+wrote them, and the kernel's body in them is made of vLLM's tpu-inference (Apache-2.0, Copyright Google LLC); `std/lowerings/stablehlo/UPSTREAM.toml`
+names the origin of each. The kernels themselves stand unchanged in `tools/tpubuild/kernels/upstream`.
+
+**Google's TPU library, libtpu, is not here, and nothing of it may be added**: not `libtpu.so` or its wheel, whose license is the Google Cloud Platform
+Terms of Service, and no program that it compiled (`*.pjrt`) or whole text that it printed of one. `tools/tpubuild/env` names its version and digest, and
+whoever builds fetches it from its own package.
 
 Not third-party despite the names: copies from this project's own engines, the vLLM and PyTorch import shims in
 `std/kernels/stand-ins` (links to them stand in the kernel folders, and the `first_party` list of each `UPSTREAM.toml` names them), and kernels that reimplement an upstream algorithm without its

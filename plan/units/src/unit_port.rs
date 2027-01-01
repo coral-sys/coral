@@ -11,6 +11,7 @@
     non_shorthand_field_patterns,
     reason = "Verus writes out the fields of a let-else pattern"
 )]
+use crate::before_record::find_member_block;
 use crate::counts::*;
 use coral_plan_analysis::blocks::*;
 use coral_plan_analysis::coverage::*;
@@ -529,6 +530,16 @@ fn check_card_read_named(
 /// declares that it reads the count. No proof here rests on it. The run's own rule on names would
 /// refuse such a step; a plan whose contract mixes two block lengths is refused as the server
 /// opens.
+///
+/// A port that has the blocks from before the step alone (`before_record::counts_before`) ends at
+/// the request's older length, so it is no read of this kind. Here it is asked for a name of the
+/// length that its own guard says, where a window's has one position a member; what its count is,
+/// the key rule asks (`counted_rows::word_said`).
+///
+/// Why the contract has to declare that it reads `closed[t]` and not that it reads such a count: a
+/// whole read ends by `closed[t]` itself, so its kernel cannot do without the word. The port from
+/// before the step ends by the lengths and the starts, and the count beside them is for the names
+/// alone; a kernel may take it for a fact and never load it.
 pub fn check_block_names(
     f: &FrameData,
     k: &ContractData,
@@ -542,6 +553,15 @@ pub fn check_block_names(
     let (q, t) = (&k.inputs[p], &b.inputs[p]);
     if q.pin.is_none() || q.view.guards.len() != 5 {
         return Ok(());
+    }
+    if let Some(block) = find_member_block(&q.view, &q.members) {
+        return if find_block_size(&t.index) == Some(block) || block == 1 && from_token_word_x(
+            &t.index,
+        ) {
+            Ok(())
+        } else {
+            Err(READ_BLOCK)
+        };
     }
     let x = match find_read(q, &k.items, &k.events[0].int_pre, &f.params, steps) {
         Ok(x) => x,

@@ -49,8 +49,9 @@ use coral_spec::execution::session::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::session::{
-    client_output_valid_in_trace, gave, given_before, inputs_whole, read_run, reads_own, rule_run,
-    request_id_of_attempt, runs_after, segment_ok, table_asked,
+    client_output_valid_in_trace, gave, given_before, fed_by_own_steps, inputs_whole, read_run,
+    reads_own, rule_run, seen_read, word_place, request_id_of_attempt, runs_after, segment_ok,
+    table_asked,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::claim::{release_claim, run_serves};
@@ -65,6 +66,8 @@ use coral_spec::execution::run::emissions_explained::serve_holds::serve_holds;
 use coral_spec::execution::run::physical_safety::holds::physical_safety_holds;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::written::written;
+#[cfg(verus_keep_ghost)]
+use crate::serving::seen_rule::lemma_seen_taint;
 use coral_spec::model::value::TensorDataV;
 use vstd::prelude::*;
 
@@ -333,9 +336,10 @@ pub proof fn lemma_uncovered_output_fault(
     let emit_idx = choose|e: int|
         0 <= e < c.r.emitted.len() && (#[trigger] c.r.emitted[e]).value == out_val
             && TensorDataV::meaning(y[i as int], c.sem.codecs) == Some(c.r.emitted[e].out);
-    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == read_run(t, w).r) by {
+    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == seen_read(t, w).r) by {
         reveal(run_of);
     }
+    lemma_seen_taint(c.sem, c.d, read_run(t, w).r, word_place(t.opened));
     assert(serve_holds(c.sem, c.d, c.r)) by {
         reveal(release_claim);
         reveal(run_serves);
@@ -459,9 +463,10 @@ proof fn test_resumed_request_recomputed_dependency(
     let emit_idx = choose|e: int|
         0 <= e < c.r.emitted.len() && (#[trigger] c.r.emitted[e]).value == out_val
             && TensorDataV::meaning(y[i as int], c.sem.codecs) == Some(c.r.emitted[e].out);
-    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == read_run(t, w).r) by {
+    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == seen_read(t, w).r) by {
         reveal(run_of);
     }
+    lemma_seen_taint(c.sem, c.d, read_run(t, w).r, word_place(t.opened));
     assert(serve_holds(c.sem, c.d, c.r)) by {
         reveal(release_claim);
         reveal(run_serves);
@@ -568,9 +573,10 @@ proof fn test_unrelated_fault_keeps_output_clean(
     let emit_idx = choose|e: int|
         0 <= e < c.r.emitted.len() && (#[trigger] c.r.emitted[e]).value == out_val
             && TensorDataV::meaning(y[i as int], c.sem.codecs) == Some(c.r.emitted[e].out);
-    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == read_run(t, w).r) by {
+    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == seen_read(t, w).r) by {
         reveal(run_of);
     }
+    lemma_seen_taint(c.sem, c.d, read_run(t, w).r, word_place(t.opened));
     assert(serve_holds(c.sem, c.d, c.r)) by {
         reveal(release_claim);
         reveal(run_serves);
@@ -688,9 +694,10 @@ proof fn test_affected_common_step_uncovers_both_requests(
     let e2 = choose|e: int|
         0 <= e < c.r.emitted.len() && (#[trigger] c.r.emitted[e]).value == out2
             && TensorDataV::meaning(y2[i2 as int], c.sem.codecs) == Some(c.r.emitted[e].out);
-    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == read_run(t, w).r) by {
+    assert(c.sem == t.opened.sem && c.d == t.opened.d && c.r == seen_read(t, w).r) by {
         reveal(run_of);
     }
+    lemma_seen_taint(c.sem, c.d, read_run(t, w).r, word_place(t.opened));
     assert(serve_holds(c.sem, c.d, c.r)) by {
         reveal(release_claim);
         reveal(run_serves);
@@ -717,6 +724,7 @@ proof fn test_no_containment_without_trust_premise(t: SessionTrace, w: Served)
         !serve_holds(t.opened.sem, t.opened.d, read_run(t, w).r),
         execution_assumptions(t, w.r) ==> physical_safety_holds(t.opened.d, read_run(t, w).r),
         forall|k: int| t.opened.rules.contains_key(k) ==> #[trigger] reads_own(t, w, k),
+        fed_by_own_steps(t, w),
         forall|q: ReqId| #[trigger]
             t.client_outputs.contains_key(q) ==> client_output_valid_in_trace(t, w, q),
         forall|k: int| t.opened.rules.contains_key(k) ==> #[trigger] inputs_whole(t, w, k),

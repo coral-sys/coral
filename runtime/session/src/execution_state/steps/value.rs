@@ -45,7 +45,7 @@ use coral_runtime_table_checks::batch::Batch;
 use coral_runtime_table_checks::staged_facts::written::block::env_grows;
 use coral_runtime_table_checks::staged_facts::{record_group::CheckedStep, record_keys::InvocationKeys};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_session_tables::lineage::record_below;
+use coral_runtime_session_tables::lineage::{record_below, Lineage};
 use coral_runtime_session_tables::lineage::requests::HeldValue;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::request_table::table_next;
@@ -716,6 +716,14 @@ proof fn lemma_values_run<
     super::super::proved::records_upload::past::lemma_turn_kept::<P, L, R, F, B, K, W>(t);
     lemma_values_sources::<P, L, R, F, B, K, W>(t, s);
     lemma_slots_of_run::<P, L, R, F, B, K, W>(new, w2);
+    assert(learned_right(new.handle.steps(), w2, new.links())) by {
+        let (a, b) = (t.old.handle.steps(), new.handle.steps());
+        reveal(values_out);
+        Lineage::lemma_value_linked(b, a, s.value, s.unit);
+        let n = a.known_requests().steps.len() as int;
+        assert(a.known_requests().steps =~= b.known_requests().steps.subrange(0, n));
+        super::super::proved::learned_kept::lemma_learned_grown(t);
+    }
     assert(new.run_holds(w2)) by {
         reveal(ExecutionState::run_holds);
     }

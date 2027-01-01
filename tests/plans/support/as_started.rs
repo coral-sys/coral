@@ -2,7 +2,7 @@
 // It stands beside `tests/`, not in it: `tools/needs_sign.py` names it in its lock, and a file
 // under `tests/` is judged by the rules for tests alone.
 #[cfg(test)]
-#[path = "../tests/support/planner_of.rs"]
+#[path = "../tests/support/planner_of_any.rs"]
 mod planner_of;
 
 use coral_plan_schema::planned::{CopyPages, PlannedDeployment};
@@ -11,6 +11,10 @@ use planner_of::planner_of;
 use coral_plan_schema::model::ModelWire;
 use coral_server_startup::{Application, Options};
 use coral_deepseek2_h100::{drafter::H100_DEEPSEEK_DRAFTER, H100_DEEPSEEK};
+use coral_cli::{
+    DEEPSEEK2_ON_TPU, DEEPSEEK4_ON_TPU, GEMMA_ON_TPU, GEMMA_PICTURES_ON_TPU, LLAMA_ON_TPU,
+    LLAMA_ON_TPU_V6E,
+};
 use coral_llama31_h100::{H100, H100_TWO};
 use coral_qwen36_h100::H100_QWEN36;
 use coral_deepseek4_h100::{H100_DEEPSEEK4, H100_DEEPSEEK4_DRAFTS};
@@ -49,17 +53,26 @@ pub const TARGETS: &[(&Application, &str)] = &[
     (&MI210_GEMMA3_PICTURES, TWENTY_SEVEN_B),
     (&H100_DEEPSEEK4, FLASH),
     (&H100_DEEPSEEK4_DRAFTS, FLASH),
+    (&LLAMA_ON_TPU, EIGHT_B),
+    (&LLAMA_ON_TPU_V6E, EIGHT_B),
+    (&DEEPSEEK2_ON_TPU, LITE),
+    (&GEMMA_ON_TPU, TWENTY_SEVEN_B),
+    (&GEMMA_PICTURES_ON_TPU, TWENTY_SEVEN_B),
+    (&DEEPSEEK4_ON_TPU, FLASH),
 ];
 
-/// Whether `t` has plans that propose tokens by a small network of the checkpoint.
+/// The targets on an H100 whose plans propose tokens by a small network of the checkpoint.
+#[allow(dead_code, reason = "one program asks it")]
+pub const WITH_A_DRAFTER: [&str; 3] = [
+    H100_DEEPSEEK_DRAFTER.name,
+    H100_QWEN36_FP8_SPECULATIVE.name,
+    H100_DEEPSEEK4_DRAFTS.name,
+];
+
+/// Whether `t` is one of [`WITH_A_DRAFTER`].
 #[allow(dead_code, reason = "one program asks it")]
 pub fn has_a_drafter(t: &Application) -> bool {
-    [
-        H100_DEEPSEEK_DRAFTER.name,
-        H100_QWEN36_FP8_SPECULATIVE.name,
-        H100_DEEPSEEK4_DRAFTS.name,
-    ]
-    .contains(&t.name)
+    WITH_A_DRAFTER.contains(&t.name)
 }
 
 /// Each of [`TARGETS`] on the card whose targets' names begin with `card`, with a `config.json`
@@ -80,6 +93,32 @@ pub fn on_card(card: &str) -> Result<Vec<(&'static Application, String)>, String
     }
 }
 
+/// **Whether `asked` has every target that `coral serve` lists**, or listed until it was withdrawn,
+/// or that is being built and has its plans already, whose name begins with `card`. A test that
+/// goes over [`TARGETS`] asks this in the place of a number of targets that stands in its text,
+/// which has to be mended for each new one and does not say who is missing.
+///
+/// # Errors
+/// The names that are listed and not asked, or a `card` of which nothing is listed.
+#[allow(dead_code, reason = "the tests that count their targets ask it")]
+pub fn none_left_out(card: &str, asked: &[&str]) -> Result<(), String> {
+    let listed = coral_cli::SERVED.iter().chain(coral_cli::WITHDRAWN);
+    let listed = listed.chain(coral_cli::UNFINISHED);
+    let listed: Vec<&str> = listed
+        .map(|t| t.name())
+        .filter(|n| n.starts_with(card))
+        .collect();
+    if listed.is_empty() {
+        return Err(format!("{card}: no target is listed"));
+    }
+    let missing: Vec<&str> = listed.into_iter().filter(|n| !asked.contains(n)).collect();
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("listed and not asked: {}", missing.join(", ")))
+    }
+}
+
 /// The published `text`, or in the place of DeepSeek-V4's one with a layer of each make
 /// ([`on_card`]).
 pub fn quick(text: &str) -> Result<String, String> {
@@ -90,11 +129,12 @@ pub fn quick(text: &str) -> Result<String, String> {
     }
 }
 
-/// DeepSeek-V4's targets with all its layers.
+/// DeepSeek-V4's targets on GPUs with all its layers. That on the mesh is asked with all of them by
+/// tests of its own (`v4_start_gates.rs` and those beside it).
 pub fn deepseek_v4_whole() -> Vec<(&'static Application, String)> {
     TARGETS
         .iter()
-        .filter(|(_, text)| *text == FLASH)
+        .filter(|(t, text)| *text == FLASH && t.name.starts_with("h100"))
         .map(|(t, text)| (*t, (*text).into()))
         .collect()
 }
@@ -122,14 +162,19 @@ pub fn started(target: &Application, config: &str) -> Result<AsStarted, String> 
 pub fn both_ways(target: &Application, config: &str) -> Result<(PlannedDeployment, Plans), String> {
     let options = Options::default();
     let mut sizing = target.sizing(config.as_bytes(), &options, None)?;
+    let world = &target.config.world;
+    let pages = sizing.model.max_context_tokens.div_ceil(world.page_rows);
+    // The compiled programs of a card of several parts are made for one number of pages and take no
+    // other.
+    let own = world.max_pages.filter(|_| target.card.most_ranks > 1);
+    let pages = own.unwrap_or(pages.next_multiple_of(world.devices as u64));
+    // The pages of a window's store are counted from all step sizes.
+    let at = sizing.placement(pages, false)?;
     if !has_a_drafter(target) {
         for list in &mut sizing.catalog.batch_buckets {
             list.buckets.truncate(2);
         }
     }
-    let world = &target.config.world;
-    let pages = sizing.model.max_context_tokens.div_ceil(world.page_rows);
-    let at = sizing.placement(pages.next_multiple_of(world.gpus as u64), false)?;
     let (source, model, catalog) = (sizing.source, sizing.model, sizing.catalog);
     let start = (target.plans)(source.clone(), &model, &catalog, &at, &CopyPages::default())?;
     let own = planner_of(target)?(source, &model, &catalog, &at)?;

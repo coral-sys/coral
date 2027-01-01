@@ -1,0 +1,8 @@
+# Control: the note names the bytes for the numbers. Verus refuses codes_alone.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-note-of-the-bytes"]
+site = "std/lowerings/stablehlo/src/emit/coded_rows.rs::codes_alone"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-codes-note-of-the-bytes".edit]]
+file = "std/lowerings/stablehlo/src/emit/coded_rows.rs"
+fn = "codes_alone"
+replace = 'CodesNote { codes, code_bytes }'
+with = 'CodesNote { codes: code_bytes, code_bytes }'

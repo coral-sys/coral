@@ -4,5 +4,5 @@ site = "plan/units/src/bindings.rs::check_port_shape"
 [[planted_features.expect."PF-coral-plan-units.mut-plan-bind-spare-port".edit]]
 file = "plan/units/src/bindings.rs"
 fn = "check_port_shape"
-replace = 'let used = check_port_used(k, p, steps);'
+replace = 'let used = check_port_used(k, readers, p, steps);'
 with = 'let used = true;'

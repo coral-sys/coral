@@ -1,0 +1,8 @@
+# Control: A later part of a merged unit may read the values behind a port, and the join takes them for the unit's port of that number. take_operand must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-extended-taken"]
+site = "plan/devices/src/declared/joining_next.rs::take_operand"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-extended-taken".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "take_operand"
+replace = 'OperandData::Extended { .. } => None,'
+with = 'OperandData::Extended { init, .. } => Some(Taken::Input(*init)),'

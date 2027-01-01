@@ -31,6 +31,7 @@ use coral_graph_rewrites::derived::{LensData, NodesData};
 use coral_graph_rewrites::derived::derive_ok;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::static_bindings::lemma_optimized_graph_tables;
+use crate::own_name_extended::*;
 use crate::own_name_slid::check_port_links_in_window;
 use crate::place_link::port_links_place;
 #[cfg(verus_keep_ghost)]
@@ -95,9 +96,10 @@ pub open spec fn from_own_step(w: DepWindow) -> bool {
 /// The unit reads the pool as attention does, so that its last member is the row's own: its items
 /// are named `(-2, t)`; port `p` is the paged read `x`, named `(s, j)` with `s` the row's request;
 /// and argument `a` of body node `bi` reads that port over a window that starts at the item's own
-/// step. Every position has a row of its own (`x.ends` is `None`): the last member of a read of
-/// blocks is the step that ends the last closed block, and that is the row's own step only at a row
-/// that closes one.
+/// step. Or `x` is the port with what the argument reads after it, the unit's own values up to the
+/// row's, whose window may take the row's group too (`own_name_extended`). Every position has a row
+/// of its own (`x.ends` is `None`): the last member of a read of blocks is the step that ends the
+/// last closed block, and that is the row's own step only at a row that closes one.
 #[verifier::opaque]
 pub open spec fn reads_own(
     ns: IMap<GraphNodeId, GraphNode>,
@@ -108,12 +110,15 @@ pub open spec fn reads_own(
 ) -> bool {
     let (p, bi, a) = at;
     &&& b.item_group == const_term(-2) && b.item_index == dim_term(0)
-    &&& 0 <= p < k.inputs.len() && x.port(k.inputs[p], k.items) && x.ends is None
+    &&& 0 <= p < k.inputs.len() && x.ends is None
     &&& b.inputs[p].group == dim_term(3) && b.inputs[p].index == dim_term(1) && b.inputs[p].pin
         == k.inputs[p].pin
-    &&& 0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() && k.body[bi].args[a]
-        == Operand::Input(p as nat)
-    &&& from_own_step(ns[b.body_nodes[bi]].inputs[a].window)
+    &&& 0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len()
+    &&& ({
+        ||| reads_up_to_row(k, x, at) && goes_on_to_own(ns[b.body_nodes[bi]].inputs[a].window)
+        ||| x.port(k.inputs[p], k.items) && k.body[bi].args[a] == Operand::Input(p as nat)
+            && from_own_step(ns[b.body_nodes[bi]].inputs[a].window)
+    })
 }
 
 /// Row `t`'s name in the step's record, and its name by request `s` and its position there, are
@@ -134,7 +139,7 @@ pub open spec fn has_name(m: Mem, args: Args, names: Names, x: ReadForm, t: int)
 }
 
 /// The last member of a window that starts at the item's own step is that step.
-proof fn lemma_window_last(d: StepGraph, s: StepId, w: DepWindow)
+pub(crate) proof fn lemma_window_last(d: StepGraph, s: StepId, w: DepWindow)
     requires
         from_own_step(w),
         window_steps(d, s, w).len() >= 1,
@@ -226,20 +231,26 @@ pub proof fn lemma_row_named(h: Here, x: ReadForm, at: (int, int, int), t: int) 
 {
     reveal(reads_own);
     let (m, args, p) = (h.m, h.args, at.0);
-    lemma_port_parts(x, h.k.inputs[p], h.k.items);
     let s = lemma_read_count(m, args, x, t);
     let n = x.own(m, args, t, s);
-    assert(member_count(m, args, h.k.inputs[p], t) == n);
-    lemma_last_member(h, t, at);
+    if reads_up_to_row(h.k, x, at) && goes_on_to_own(
+        h.w.operator_graph.nodes[h.b.body_nodes[at.1]].inputs[at.2].window,
+    ) {
+        lemma_last_extended(h, x, at, t, s);
+    } else {
+        lemma_port_parts(x, h.k.inputs[p], h.k.items);
+        assert(member_count(m, args, h.k.inputs[p], t) == n);
+        lemma_last_member(h, t, at);
+    }
     lemma_member_key(m, args, x, t, n - 1);
     lemma_item_key(m, args, t);
     s
 }
 
 /// The unit's items are the live rows.
-pub(crate) proof fn lemma_live_items(h: Here, x: ReadForm, p: int)
+pub(crate) proof fn lemma_live_items(h: Here, x: ReadForm, p: Port)
     requires
-        x.port(h.k.inputs[p], h.k.items),
+        x.port(p, h.k.items),
         x.held(h.m, h.args),
     ensures
         h.n() == x.live(h.args),
@@ -343,7 +354,11 @@ pub proof fn lemma_rows_named(
     ) by {
         assert(members_exact(w, h.k, h.b, h.args, h.names, h.m, t, at.1, at.2)) by {
             reveal(reads_own);
-            lemma_live_items(h, x, at.0);
+            if reads_up_to_row(h.k, x, at) {
+                lemma_extended_items(h, x, at);
+            } else {
+                lemma_live_items(h, x, h.k.inputs[at.0]);
+            }
         }
         let s = lemma_row_named(h, x, at, t);
         assert(row_named(h.m, h.args, h.names, x, t, s));
@@ -376,6 +391,24 @@ pub open spec fn served_link(x: ReadForm) -> NameLink {
     }
 }
 
+/// A point of the link is a live row and one of the step's requests.
+proof fn lemma_link_box(m: Mem, args: Args, x: ReadForm, pt: Point)
+    requires
+        x.held(m, args),
+        in_box(args, pt, 2, served_link(x).bounds),
+    ensures
+        pt.len() == 2,
+        0 <= pt[0] < x.live(args) && 0 <= pt[1] < x.requests(args),
+{
+    reveal(served_link);
+    let l = served_link(x);
+    lemma_held_params(m, args, x);
+    lemma_param_at(args, pt, 1, x.token_count_param as nat);
+    lemma_param_at(args, pt, 1, x.r.s as nat);
+    assert(eval_linear(args, pt, l.bounds[0]) == Some(x.live(args)));
+    assert(eval_linear(args, pt, l.bounds[1]) == Some(x.requests(args)));
+}
+
 /// Where the link's guards hold, `s` is `t`'s request.
 pub(crate) proof fn lemma_link_request(m: Mem, args: Args, x: ReadForm, pt: Point)
     requires
@@ -387,22 +420,30 @@ pub(crate) proof fn lemma_link_request(m: Mem, args: Args, x: ReadForm, pt: Poin
         0 <= pt[0] < x.live(args) && 0 <= pt[1] < x.requests(args),
         x.request_of(m, args, pt[0], pt[1]),
 {
+    hide(eval_affine);
+    hide(word_value);
+    lemma_link_box(m, args, x, pt);
     reveal(served_link);
     let l = served_link(x);
-    lemma_held_params(m, args, x);
-    lemma_param_at(args, pt, 1, x.token_count_param as nat);
-    lemma_param_at(args, pt, 1, x.r.s as nat);
-    assert(eval_linear(args, pt, l.bounds[0]) == Some(x.live(args)) && eval_linear(
-        args,
-        pt,
-        l.bounds[1],
-    ) == Some(x.requests(args)));
     lemma_token_guard(m, args, pt, 0, 1, -1, table(x.r.b, 0, 1));
     lemma_token_guard(m, args, pt, -1, -1, 1, table(x.r.b, 1, 1));
     lemma_table_at(m, args, pt, x.r.b, 0, 1);
     lemma_table_at(m, args, pt, x.r.b, 1, 1);
     lemma_guard_at(m, args, pt, l.guards, 0);
     lemma_guard_at(m, args, pt, l.guards, 1);
+    // Each guard as it is read, and each entry as `request_of` names it.
+    let (t, s) = (pt[0], pt[1]);
+    assert(l.guards[0] == (Affine {
+        linear: dims_lin(0, seq![(1, 0)]),
+        words: seq![(-1int, table(x.r.b, 0, 1))],
+    }));
+    assert(l.guards[1] == (Affine {
+        linear: dims_lin(-1, seq![(-1, 0)]),
+        words: seq![(1int, table(x.r.b, 1, 1))],
+    }));
+    assert(s + 0 == s);
+    assert(coral_plan_units::paged_read::entry(m, args, x.r.b, s) matches Some(a) && a <= t);
+    assert(coral_plan_units::paged_read::entry(m, args, x.r.b, s + 1) matches Some(z) && t < z);
 }
 
 /// The link's second key at `(t, s)` is `s` and the row's own position.
@@ -718,7 +759,19 @@ fn port_links(
         },
 {
     let (k, b) = kb;
-    let x = match find_read(&k.inputs[p], &k.items, &k.events[0].int_pre, &f.params, steps) {
+    let pre = &k.events[0].int_pre;
+    if let Some((x, (bi, a))) = find_read_up_to_row(ns, kb, p, pre, &f.params, steps) {
+        if x.ends.is_some() || !check_names_own(k, b, p) || !link_is(l, &x) {
+            return None;
+        }
+        proof {
+            reveal(ContractData::den);
+            assert(b.den().inputs[p as int] == b.inputs@[p as int].den());
+            reveal(reads_own);
+        }
+        return Some((x, (bi, a)));
+    }
+    let x = match find_read(&k.inputs[p], &k.items, pre, &f.params, steps) {
         Ok(x) => x,
         Err(_) => return None,
     };

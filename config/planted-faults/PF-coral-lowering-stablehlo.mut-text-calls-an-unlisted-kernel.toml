@@ -1,0 +1,8 @@
+# Control: the check of a text does not ask whether the kernels that its module calls are on the signed list. Verus refuses check_text: it would promise that a kernel of any digest is a listed one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-text-calls-an-unlisted-kernel"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::check_text"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-text-calls-an-unlisted-kernel".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "check_text"
+replace = 'if let Some(k) = unlisted(made.module().calls.as_slice()) {'
+with = 'if let Some(k) = None::<usize> {'

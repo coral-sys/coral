@@ -1,0 +1,8 @@
+# Control: each piece of rows reads the texts of the first piece, which may be of another request. Verus refuses taken_rows.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-text-of-another-row"]
+site = "std/lowerings/stablehlo/src/emit/search.rs::taken_rows"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-text-of-another-row".edit]]
+file = "std/lowerings/stablehlo/src/emit/search.rs"
+fn = "taken_rows"
+replace = 'b.slice(asked.text, 0, from, to)?'
+with = 'b.slice(asked.text, 0, 0, to - from)?'

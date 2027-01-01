@@ -1,0 +1,8 @@
+# Control: the statement asks what stands behind a node that it left out, where the program has the right value there by chance. Verus refuses that nothing is said there.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-left-out-asked-behind"]
+site = "std/lowerings/stablehlo/src/proofs/cases/left_out.rs::nothing_is_said_behind_a_node_that_is_left_out"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-left-out-asked-behind".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "none_left_out"
+replace = '    forall|b: int| 0 <= b < n ==> #[trigger] may_be_asked(sem, ops, k, ev, i, b)'
+with = '    forall|b: int| 0 <= b < 0 ==> #[trigger] may_be_asked(sem, ops, k, ev, i, b)'

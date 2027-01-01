@@ -15,6 +15,8 @@ use crate::tile::*;
 use crate::unit::*;
 use crate::units::*;
 use crate::uploads::*;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::item_isolation::{operand_within, operands_within, plan_runs, run_can_call};
 use coral_spec::execution::plan_verifier::*;
 use coral_spec::execution::kernel_contract::*;
 #[cfg(verus_keep_ghost)]
@@ -31,6 +33,8 @@ use vstd::prelude::*;
 use crate::deploy::*;
 #[cfg(verus_keep_ghost)]
 use crate::expansion::lemma_split_expands;
+#[cfg(verus_keep_ghost)]
+use crate::plain::takes_no_other_item;
 #[cfg(verus_keep_ghost)]
 use crate::launches::{lemma_split_comms, lemma_split_joints, lemma_split_launches};
 #[cfg(verus_keep_ghost)]
@@ -355,6 +359,123 @@ proof fn lemma_split_plans_sealed(g1: OperatorGraph, p: WeightCuts, z: RunShape,
     lemma_split_bodies(g1, p, z, codec);
 }
 
+/// A contract of one body value whose operands are its first ports, two or three.
+proof fn lemma_ports_alone(k: KernelContract)
+    requires
+        k.body.len() == 1,
+        k.body[0].args == seq![Operand::Input(0), Operand::Input(1)] || k.body[0].args == seq![
+            Operand::Input(0),
+            Operand::Input(1),
+            Operand::Input(2),
+        ],
+    ensures
+        takes_no_other_item(k),
+{
+    assert forall|b: int, a: int|
+        #![trigger k.body[b].args[a]]
+        0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() implies !(k.body[b].args[a] is Carry)
+        && !(k.body[b].args[a] is Extended) by {
+        assert(b == 0 && (a == 0 || a == 1 || a == 2));
+        assert(k.body[0].args[a] == Operand::Input(a as nat));
+    }
+}
+
+/// None of the thirty-five contracts has an operand that takes a value of another item.
+proof fn lemma_contract_takes_no_other_item(k: nat, codec: CodecId)
+    requires
+        k < 35,
+    ensures
+        takes_no_other_item(split_contract(k, codec)),
+{
+    if k < 2 {
+        lemma_local_contract(shard_local(w_shard(k), codec));
+    } else if k < 4 {
+        lemma_local_contract(norm_local((k - 2) as nat, codec));
+    } else if k < 6 {
+        lemma_local_contract(part_local((k - 4) as nat, codec));
+    } else if k == 6 {
+        reveal(reduce_contract);
+        lemma_joint_contract(reduce_joint(codec));
+    } else if k < 9 {
+        lemma_local_contract(shard_local(hw_shard((k - 7) as nat), codec));
+    } else if k < 11 {
+        lemma_local_contract(share_local((k - 9) as nat, codec));
+    } else if k == 11 {
+        reveal(gather_contract);
+        lemma_ports_alone(gather_contract(codec));
+    } else if k < 14 {
+        lemma_permute_contract((k - 12) as nat, codec);
+    } else if k == 14 {
+        reveal(sampler_contract);
+        lemma_ports_alone(sampler_contract(sample_codecs(codec)));
+    } else if k < 17 {
+        lemma_local_contract(fnorm_local((k - 15) as nat, codec));
+    } else if k < 19 {
+        lemma_copy_contract(shard_copy(w_shard((k - 17) as nat), codec));
+    } else if k < 21 {
+        lemma_copy_contract(shard_copy(hw_shard((k - 19) as nat), codec));
+    } else if k < 34 {
+        reveal(copy_contract);
+        reveal(fact_copy);
+    }
+}
+
+/// The contract that a plan runs is one that the deployment has.
+proof fn lemma_runs_one_of_its_contracts(d: Deployment, q: nat, c: ContractId)
+    requires
+        plans_have_contracts(d) && q < d.plans.len() && plan_runs(d, (q, c)),
+    ensures
+        d.contracts.contains_key(c),
+{
+    reveal(plan_runs);
+    let u = choose|u: int|
+        0 <= u < d.plans[q as int].units.len() && (#[trigger] plan_unit(d, q, u)).contract == c;
+    assert(0 <= u < d.plans[q as int].units.len() && d.plans[q as int].units[u].contract == c);
+}
+
+/// An operand that is a port or a body value of the item itself names no other item.
+proof fn lemma_plain_within(k: KernelContract, args: Args, m: Mem, i: int, (b, a): (int, int))
+    requires
+        takes_no_other_item(k) && 0 <= b < k.body.len() && 0 <= a < k.body[b].args.len(),
+    ensures
+        operand_within(k, args, m, k.body[b].args[a], i),
+{
+    reveal(operand_within);
+    assert(!(k.body[b].args[a] is Carry) && !(k.body[b].args[a] is Extended));
+}
+
+/// **No operand of the two plans takes a value of an item that the core's words do not name**
+/// (`seal`'s `operands_within`): each is a port or a value of its own item.
+proof fn lemma_split_operands_within(g1: OperatorGraph, p: WeightCuts, z: RunShape, codec: CodecId)
+    requires
+        plans_have_contracts(d_split(g1, p, z, codec)),
+    ensures
+        operands_within(d_split(g1, p, z, codec)),
+{
+    let d = d_split(g1, p, z, codec);
+    reveal(operands_within);
+    assert forall|at: (nat, ContractId), args: Args, m: Mem, i: int, b: int, a: int|
+        #![trigger run_can_call(d, at, args, m, i), d.contracts[at.1].body[b].args[a]]
+        at.0 < d.plans.len() && run_can_call(d, at, args, m, i) && 0 <= b
+            < d.contracts[at.1].body.len() && 0 <= a
+            < d.contracts[at.1].body[b].args.len() implies operand_within(
+        d.contracts[at.1],
+        args,
+        m,
+        d.contracts[at.1].body[b].args[a],
+        i,
+    ) by {
+        reveal(run_can_call);
+        let (q, c) = at;
+        assert(plan_runs(d, (q, c)));
+        lemma_runs_one_of_its_contracts(d, q, c);
+        lemma_split_has(codec);
+        lemma_split_contract_at(codec, at.1);
+        lemma_contract_takes_no_other_item(at.1.0, codec);
+        lemma_plain_within(d.contracts[at.1], args, m, i, (b, a));
+    }
+}
+
 /// **The startup data check**: the certificate's data, the law environment, the streams and every
 /// plan check.
 pub proof fn lemma_split_seal_data(
@@ -373,6 +494,7 @@ pub proof fn lemma_split_seal_data(
     lemma_split_admissible_data(g1, p);
     lemma_split_plans_sealed(g1, p, z, codec);
     reveal(plans_sealed);
+    lemma_split_operands_within(g1, p, z, codec);
 }
 
 } // verus!

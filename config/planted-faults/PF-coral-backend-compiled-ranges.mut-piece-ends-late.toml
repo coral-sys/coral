@@ -1,0 +1,8 @@
+# Control: A piece of a range ends one byte late.
+[planted_features.expect."PF-coral-backend-compiled-ranges.mut-piece-ends-late"]
+site = "std/backends/compiled-ranges/src/pieces.rs::Pieces::within"
+[[planted_features.expect."PF-coral-backend-compiled-ranges.mut-piece-ends-late".edit]]
+file = "std/backends/compiled-ranges/src/pieces.rs"
+fn = "within"
+replace = 'len: end - at,'
+with = 'len: if end - at < u64::MAX { end - at + 1 } else { end - at },'

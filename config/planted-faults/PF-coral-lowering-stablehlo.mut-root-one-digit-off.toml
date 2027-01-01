@@ -1,0 +1,8 @@
+# Control: The text has another last digit of 2 sqrt(2 / pi). Verus refuses put_constant.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-root-one-digit-off"]
+site = "std/lowerings/stablehlo/src/text/numbers.rs::put_constant"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-root-one-digit-off".edit]]
+file = "std/lowerings/stablehlo/src/text/numbers.rs"
+fn = "put_constant"
+replace = '"1.595769121605731e0"'
+with = '"1.595769121605732e0"'

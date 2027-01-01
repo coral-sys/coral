@@ -43,8 +43,14 @@ use coral_spec::serving::session::{
     entry_asked, given_before, input_whole, inputs_whole, resumption_ids_unique_and_fresh,
     read_run, reads_own, rule_run, request_id_of_attempt, runs_after, segment_ok, segments_ok,
     table_asked, client_output_valid_in_trace, client_output_valid, client_may_have_read,
-    output_tokens_in_order,
+    output_tokens_in_order, one_word_place, seen_read, word_place,
 };
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::seen::{feed_edge_apart, is_feed};
+#[cfg(verus_keep_ghost)]
+use crate::serving::seen_rule::lemma_seen_wf;
+#[cfg(verus_keep_ghost)]
+use crate::execution::run::read_back::lemma_seen_rest;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::session::{
     kernel_assumption, run_of, steps_read_loaded_weights, execution_assumptions,
@@ -161,11 +167,22 @@ proof fn lemma_fits_shape(d: Deployment, l: LinksV)
 /// that invocation cuts no group.
 proof fn lemma_cut_wf(t: SessionTrace, w: Served, k: int)
     requires
-        run_serves(t, w),
+        run_serves(t, w) && run_of(t, w),
+        steps_read_loaded_weights(t) && one_word_place(t.opened) && t.opened.rules.contains_key(k),
     ensures
         step_graph_wf(rule_run(t, w, k).r.step_graph),
 {
     reveal(run_serves);
+    let (c, a) = (read_run(t, w), word_place(t.opened));
+    assert(!is_feed(a, c.r.step_graph.group)) by {
+        reveal(one_word_place);
+        assert(feed_edge_apart(t.opened.rules[k].links, a));
+        reveal(feed_edge_apart);
+        reveal(steps_read_loaded_weights);
+        reveal(run_of);
+        reveal(cut);
+    }
+    lemma_seen_wf(c, a);
 }
 
 /// What is near an output is of its history.
@@ -215,9 +232,11 @@ proof fn lemma_run_opened(t: SessionTrace, w: Served, k: int)
         ({
             let c = rule_run(t, w, k);
             c.d == t.opened.d && c.sem == t.opened.sem && c.r.weights == t.opened.weights && c.r
-                == read_run(t, w).r
+                == seen_read(t, w).r
         }),
 {
+    let r = read_run(t, w).r;
+    lemma_seen_rest(r, word_place(t.opened), r.emitted);
     reveal(run_of);
     reveal(cut);
 }
@@ -250,7 +269,7 @@ pub proof fn theorem_all_clients(t: SessionTrace, w: Served) -> (env: Env)
     ensures
         all_clients_on(t, w, env),
 {
-    let c = read_run(t, w);
+    let c = seen_read(t, w);
     assert(c.sem == t.opened.sem && c.d == t.opened.d) by {
         reveal(run_of);
     }
@@ -276,6 +295,9 @@ pub proof fn theorem_all_clients(t: SessionTrace, w: Served) -> (env: Env)
     ) by {
         lemma_client_on(t, w, env, q, items);
     }
+    assert(one_word_place(t.opened)) by {
+        reveal(release_claim);
+    }
     reveal(all_clients_on);
     env
 }
@@ -287,7 +309,7 @@ proof fn lemma_client_on(t: SessionTrace, w: Served, all: Env, q: ReqId, items: 
         forall|k: int| #[trigger]
             t.opened.rules.contains_key(k) ==> graph_fits(t.opened.d, t.opened.rules[k].links),
         execution_assumptions(t, w.r) && kernel_assumption(t, w.r),
-        valued(t.opened.sem, t.opened.d, read_run(t, w).r, all),
+        valued(t.opened.sem, t.opened.d, seen_read(t, w).r, all),
         client_may_have_read(t, q, items),
     ensures
         client_on(
@@ -296,15 +318,15 @@ proof fn lemma_client_on(t: SessionTrace, w: Served, all: Env, q: ReqId, items: 
             q,
             items,
             SharedValuation {
-                step_graph: read_run(t, w).r.step_graph,
-                ingress: read_run(t, w).r.ingress,
+                step_graph: seen_read(t, w).r.step_graph,
+                ingress: seen_read(t, w).r.ingress,
                 env: all,
             },
         ),
 {
     let shared = SharedValuation {
-        step_graph: read_run(t, w).r.step_graph,
-        ingress: read_run(t, w).r.ingress,
+        step_graph: seen_read(t, w).r.step_graph,
+        ingress: seen_read(t, w).r.ingress,
         env: all,
     };
     assert(t.client_outputs.contains_key(q) && first_of(items, t.client_outputs[q])) by {
@@ -377,7 +399,7 @@ proof fn lemma_client_on(t: SessionTrace, w: Served, all: Env, q: ReqId, items: 
             assert(input_whole(c, rule.links, c.m[q]));
             reveal(input_whole);
         }
-        assert(steps_read_loaded_weights(t)) by {
+        assert(steps_read_loaded_weights(t) && one_word_place(t.opened)) by {
             reveal(release_claim);
         }
         lemma_loaded_cut(t, w, k);

@@ -1,0 +1,8 @@
+# Control: the logits that a choice is made from may be the parts of any value of the module, and not of the node that the contract names. Verus refuses check_logits.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-of-another-part"]
+site = "std/lowerings/stablehlo/src/checked/chosen.rs::check_logits"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-choice-of-another-part".edit]]
+file = "std/lowerings/stablehlo/src/checked/chosen.rs"
+fn = "check_logits"
+replace = 'if own.at.value.0 != part.0 || own.at.bits_of.is_some() {'
+with = 'if own.at.bits_of.is_some() {'

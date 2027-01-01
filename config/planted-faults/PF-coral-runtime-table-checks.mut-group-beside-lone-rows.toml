@@ -1,0 +1,8 @@
+# Control: a plan has the tables of groups and a unit for tokens that are each alone in their group (expected refusal: record_open_aux_inputs.rs::open_aux_inputs).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-group-beside-lone-rows"]
+site = "runtime/table-checks/src/staged_facts/record_open_aux_inputs.rs::open_aux_inputs"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-group-beside-lone-rows".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_aux_inputs.rs"
+fn = "open_aux_inputs"
+replace = 'if groups.is_some() && has_alone(d, q) {'
+with = 'if false {'

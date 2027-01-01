@@ -33,7 +33,7 @@ pub use coral_plan_schema::experts::SLICE;
 pub use served::{
     plans_on_gpus, plans_on_gpus_with_aux_inputs, plans_on_gpus_with_drafter,
     plans_on_gpus_with_extra_plans, plans_on_gpus_with_steps_kept, plans_on_one_gpu_with_drafter,
-    survey_with_drafter,
+    survey_with_drafter, uncovered,
 };
 
 /// The op that joins the parts of a value.
@@ -82,13 +82,72 @@ pub struct Split {
     /// ([`DeviceOpSplit::owning_device_word`]).
     pub shared: Vec<(NodeIxWire, u64)>,
     /// The values kept for later steps, in a page or as a recurrent state, that each GPU keeps
-    /// whole ([`DeviceOpSplit::replicates_state`]). Of the others it keeps its share.
+    /// whole ([`DeviceOpSplit::replicates_state`]), and those that are kept once, whole, for ranks
+    /// that share one device ([`Parallelism::made_once`]). Of the others each keeps its share.
     pub whole: Vec<NodeIxWire>,
     /// Those of `first` that are given to every GPU as soon as they are made, as [`ByRows`] says. A
     /// choice needs no entry here: it is given to every GPU because of its kind.
     pub handed: Vec<NodeIxWire>,
     /// The operators by which the model's lines have weights laid out ([`laid_operators`]).
     pub laid: Vec<LaidOperator>,
+    /// Whether the ranks share one device ([`Parallelism::on_one_device`]).
+    pub together: bool,
+    /// The ranks that compute a node which was named whole, where they are not all: those on which
+    /// it is read (`read_on`).
+    pub on: BTreeMap<NodeIxWire, BTreeSet<u64>>,
+}
+
+/// `items`, the walk of `g`, where the kept values of each row are stored one behind the
+/// other, right after the last of them is computed, and not each before its own first reader: one
+/// program stores them, and what reads them stands in one stretch behind that. Values of which one
+/// is read before the last is there stay as they are. Two rows are one where a value of the
+/// one is computed right behind a value of the other, as the keys and values of two attentions that
+/// one kernel stores.
+/// `row_of` says which row each kept value is in.
+fn stored_together(
+    g: &ModelGraph,
+    items: Vec<Item>,
+    mut row_of: BTreeMap<NodeIxWire, usize>,
+) -> Vec<Item> {
+    for next in items.windows(2) {
+        let of = |x: Item| match x {
+            Item::Compute(n) => row_of.get(&n).copied(),
+            Item::Store(_) | Item::Gather(_) => None,
+        };
+        if let Some((a, b)) = of(next[0]).zip(of(next[1])).filter(|(a, b)| a != b) {
+            row_of
+                .values_mut()
+                .filter(|r| **r == b)
+                .for_each(|r| *r = a);
+        }
+    }
+    // Behind which item the stores of a row come.
+    let mut behind: BTreeMap<usize, Vec<Item>> = BTreeMap::new();
+    for row in row_of.values().copied().collect::<BTreeSet<_>>() {
+        let in_row = |n: &NodeIxWire| row_of.get(n) == Some(&row);
+        let made = |x: &Item| matches!(x, Item::Compute(n) if in_row(n));
+        let reads = |x: &Item| {
+            let Item::Compute(n) = x else { return false };
+            let mut inputs = g.nodes[n.0 as usize].inputs.iter();
+            inputs.any(|(s, reach)| reach.reads_many_steps() && in_row(s))
+        };
+        let (last, first) = (items.iter().rposition(made), items.iter().position(reads));
+        if let Some(last) = last.filter(|last| first.is_none_or(|first| *last < first)) {
+            let stores = items
+                .iter()
+                .filter(|x| matches!(x, Item::Store(n) if in_row(n)));
+            behind.insert(last, stores.copied().collect());
+        }
+    }
+    let moved: Vec<Item> = behind.values().flatten().copied().collect();
+    let mut out = vec![];
+    for (at, x) in items.iter().enumerate() {
+        if !moved.contains(x) {
+            out.push(*x);
+        }
+        out.extend(behind.remove(&at).into_iter().flatten());
+    }
+    out
 }
 
 impl Split {
@@ -125,6 +184,8 @@ impl Split {
             whole: vec![],
             handed: vec![],
             laid: vec![],
+            together: false,
+            on: BTreeMap::new(),
         }
     }
 
@@ -166,6 +227,8 @@ impl Split {
     ///   if a reader takes the whole value.
     /// - Any other computed node, except those of the first GPU: a copy on each rank, which reads
     ///   the copies that its rank keeps and the combines of split sources.
+    ///   Where only some ranks read a node that was named whole, those alone have a copy
+    ///   ([`Split::on`]).
     /// - A node of the first GPU ([`Split::first`]: the sampler, a choice of experts and their
     ///   weights): rank 0 alone, whole, as on one device. The host reads the sampler's token there.
     ///   One joint step gathers a choice to every rank if the next step reads it on the device, or
@@ -284,12 +347,20 @@ impl Split {
                 inputs,
             };
             if let Some((_, card)) = self.shared.iter().find(|(m, _)| *m == n) {
+                // What this card alone has made has no copy on the others.
+                let of_card = |s: NodeIxWire| {
+                    if self.shared.iter().any(|(m, _)| *m == s) {
+                        Src::Node(s, 0)
+                    } else {
+                        whole(s)
+                    }
+                };
                 pending[*card as usize].push(WalkStep {
                     rank: *card,
                     joint: false,
                     ..joint(
                         node.op as u64,
-                        node.inputs.iter().map(|(s, _)| whole(*s)).collect(),
+                        node.inputs.iter().map(|(s, _)| of_card(*s)).collect(),
                     )
                 });
                 continue;
@@ -310,10 +381,11 @@ impl Split {
                         node.inputs.iter().map(|(s, _)| whole(*s)).collect(),
                     )
                 });
-                if g.fed().contains(&n) {
+                if !self.together && g.fed().contains(&n) {
                     flush(&mut out, &mut pending);
                     out.push(gather(n));
-                } else if handed(n) || both_read(n) {
+                } else if !self.together && (handed(n) || both_read(n)) {
+                    // On one device the program that makes the value stores it on every rank.
                     chosen.push(n);
                 }
                 continue;
@@ -323,8 +395,12 @@ impl Split {
                 out.extend(chosen.drain(..).map(gather));
             }
             let Some(p) = self.row(g, n) else {
+                let some = self.on.get(&n).filter(|_| !whole_later.contains(&n));
                 for (k, steps) in pending.iter_mut().take(self.cards as usize).enumerate() {
                     let k = k as u64;
+                    if some.is_some_and(|ranks| !ranks.contains(&k)) {
+                        continue;
+                    }
                     steps.push(WalkStep {
                         by_rows: false,
                         item,
@@ -339,9 +415,10 @@ impl Split {
                             }
                         },
                         op: node.op as u64,
-                        // What is kept is the GPU's own copy, made before.
+                        // What is kept, and what rows are picked of, is the GPU's own copy, made
+                        // before.
                         node: match item {
-                            Item::Store(_) if !alone => Src::Copy(n, 0),
+                            Item::Store(_) | Item::Gather(_) if !alone => Src::Copy(n, 0),
                             _ => Src::Node(n, 0),
                         },
                         len: node.len,
@@ -460,6 +537,9 @@ impl Held {
     }
 }
 
+/// How many times the values of a row may stand in it ([`RowSections::more_word`]).
+const MOST_TIMES: usize = 64;
+
 /// The nodes of `g` whose rows hold several values, according to the lines of their readers. A node
 /// that makes such a row reads each input of which a GPU has a part cut in the same places, so the
 /// rows of those inputs hold the same values. Refused: a row that two readers divide differently.
@@ -481,18 +561,25 @@ fn held(g: &ModelGraph, how: &[DeviceOpSplit]) -> Result<BTreeMap<NodeIxWire, He
             let Some((s, _)) = node.inputs.get(*i) else {
                 continue;
             };
-            let there = match line.row.filter(|r| r.input == *i) {
+            let there = match line.row.filter(|r| r.inputs.contains(i)) {
                 Some(r) => {
-                    let wide = |[a, b]: &[usize; 2]| {
-                        let w = word(*a)?.checked_mul(word(*b)?);
-                        w.ok_or(format!(
-                            "node {} ({}): a value of its row is too wide",
-                            n.0, op.id
-                        ))
+                    let wide = |words: &&[usize]| {
+                        words.iter().try_fold(1u64, |w, at| {
+                            w.checked_mul(word(*at)?).ok_or(format!(
+                                "node {} ({}): a value of its row is too wide",
+                                n.0, op.id
+                            ))
+                        })
                     };
-                    Some(Held(
-                        r.width_words.iter().map(wide).collect::<Result<_, _>>()?,
-                    ))
+                    let once: Vec<u64> =
+                        r.width_words.iter().map(wide).collect::<Result<_, _>>()?;
+                    let more = r.more_word.map_or(Ok(0), word)?;
+                    let times = usize::try_from(more).ok().filter(|n| *n < MOST_TIMES);
+                    let times = times.ok_or(format!(
+                        "node {} ({}): the values of its row stand there {more} more times",
+                        n.0, op.id
+                    ))?;
+                    Some(Held(once.repeat(1 + times)))
                 }
                 None => own.clone(),
             };
@@ -789,6 +876,23 @@ fn split_with(
     }
 }
 
+/// [`split`] over `ranks` ranks that share one device and run every program together
+/// ([`Parallelism::on_one_device`]), except for the nodes of `apart`, which every rank computes
+/// whole. What an operator that is never cut reads in parts is joined for all ranks.
+pub fn split_on_one_device(
+    g: &mut ModelGraph,
+    how: &[DeviceOpSplit],
+    apart: &BTreeSet<NodeIxWire>,
+    ranks: u64,
+) -> Result<Split, String> {
+    let which = Which::OnOneDevice {
+        whole: apart,
+        placed: &[],
+        once: false,
+    };
+    split_nodes(g, how, ranks, which, &[])
+}
+
 /// The nodes `which` of `g` in two halves, both on one GPU. Every other node stays whole, and
 /// choices, pages and states are not checked. Refused, beside what [`split`] refuses: an empty
 /// `which`, and a node of `which` that cannot be halved.
@@ -819,6 +923,18 @@ enum Which<'a> {
     /// All nodes that the lines split, except these, which are cut by their rows if the second
     /// field says so.
     But(&'a BTreeSet<NodeIxWire>, Option<&'a ByRows<'a>>),
+    /// All that the lines split, except these, over ranks that share one device and run every
+    /// program together. The first rank makes the choices and what a line gives it beside them, and
+    /// every rank gets both; a product that a choice reads is cut and joined.
+    OnOneDevice {
+        /// These each rank computes whole, though a line would cut them.
+        whole: &'a BTreeSet<NodeIxWire>,
+        /// Of these each is computed by the rank beside it alone.
+        placed: &'a [(NodeIxWire, u64)],
+        /// Whether what is not cut is made once, and is one value that all ranks have
+        /// ([`Parallelism::made_once`]).
+        once: bool,
+    },
     /// Only these.
     Only(&'a [NodeIxWire]),
 }
@@ -835,9 +951,30 @@ fn split_nodes(
 ) -> Result<Split, String> {
     let alone = matches!(which, Which::Only(_));
     let asked = |n: &NodeIxWire| match which {
-        Which::But(apart, _) => !apart.contains(n),
+        Which::But(apart, _) | Which::OnOneDevice { whole: apart, .. } => !apart.contains(n),
         Which::Only(these) => these.contains(n),
     };
+    let together = matches!(which, Which::OnOneDevice { .. });
+    let once = matches!(which, Which::OnOneDevice { once: true, .. });
+    let (named, placed) = match which {
+        Which::OnOneDevice { whole, placed, .. } => (Some(whole), placed),
+        _ => (None, &[][..]),
+    };
+    if let Some((n, rank)) = placed.first().filter(|_| once) {
+        return Err(format!(
+            "node {}: it was given to rank {rank}, and what is not cut is made once for all ranks",
+            n.0
+        ));
+    }
+    for (n, rank) in placed {
+        let twice = placed.iter().filter(|(m, _)| m == n).count() > 1;
+        if *rank >= shares || twice || named.is_some_and(|named| named.contains(n)) {
+            return Err(format!(
+                "node {}: it was given to rank {rank} of {shares}, and it can be one rank's alone, once",
+                n.0
+            ));
+        }
+    }
     let mut nodes: Vec<(NodeIxWire, AxisWire)> = vec![];
     let mut row_of: BTreeMap<NodeIxWire, usize> = BTreeMap::new();
     // With one part, the part is the whole row, whatever values it holds.
@@ -849,7 +986,7 @@ fn split_nodes(
     let (mut first, mut shared) = (vec![], vec![]);
     let computed = g.computed();
     let line = |id: &str| how.iter().chain([&FED_TOKEN]).find(|h| h.op == id);
-    let apart = if alone {
+    let mut apart = if alone {
         WholeNodes {
             first: vec![],
             each: vec![],
@@ -863,6 +1000,19 @@ fn split_nodes(
             |row| row.id != ops::MATMUL && line(&row.id).is_some_and(DeviceOpSplit::is_unsplit),
         )
     };
+    if together {
+        let chooses = |c: &Node| g.ops[c.op].kind == Kind::Discrete;
+        let chosen_by = |n: &NodeIxWire| {
+            let mut readers = g.nodes.iter().filter(|c| chooses(c));
+            readers.any(|c| c.inputs.iter().any(|(s, _)| s == n))
+        };
+        apart.each.retain(|n| !chosen_by(n));
+        apart.first.clear();
+        if once {
+            // The caller's list alone says which products are whole.
+            apart.each.clear();
+        }
+    }
     let each = match shares {
         1 => vec![],
         _ => read_by_shared(g, &apart.first, |row| {
@@ -892,6 +1042,10 @@ fn split_nodes(
         if each.contains(&n) {
             continue;
         }
+        if let Some((_, rank)) = placed.iter().find(|(m, _)| *m == n) {
+            shared.push((n, *rank));
+            continue;
+        }
         if let Some(word) = line
             .and_then(|h| h.owning_device_word)
             .filter(|_| shares > 1)
@@ -909,10 +1063,22 @@ fn split_nodes(
             continue;
         }
         // What reads such choices is computed by all GPUs together, and it may read nothing else:
-        // of any other value each GPU has a copy, and the step could not say whose it reads.
-        let of_one = |(s, _): &&(NodeIxWire, Reach)| shared.iter().any(|(m, _)| m == s);
-        match node.inputs.iter().filter(of_one).count() {
+        // of any other value each GPU has a copy, and the step could not say whose it reads. A
+        // node that puts together several values of one GPU is that GPU's too.
+        let owner = |(s, _): &(NodeIxWire, Reach)| {
+            let of = shared.iter().find(|(m, _)| m == s);
+            of.map(|(_, card)| *card)
+        };
+        let owners: Vec<u64> = node.inputs.iter().filter_map(owner).collect();
+        match owners.len() {
             0 => {}
+            all if all == node.inputs.len()
+                && all > 1
+                && owners.iter().all(|card| *card == owners[0]) =>
+            {
+                shared.push((n, owners[0]));
+                continue;
+            }
             all if all == node.inputs.len() => continue,
             _ => {
                 return Err(format!(
@@ -985,6 +1151,8 @@ fn split_nodes(
             let comes = |(s, _): &(NodeIxWire, Reach)| match r.g.kind(*s) {
                 Kind::Weight => OperandForm::Weight(r.g.nodes[s.0 as usize].len),
                 _ if *s == n => OperandForm::Own,
+                // A cut value that such an operator reads is joined on every rank.
+                _ if together && line.is_unsplit() => OperandForm::Whole,
                 _ => row_of
                     .get(s)
                     .and_then(|at| r.cut(*at))
@@ -1012,6 +1180,17 @@ fn split_nodes(
         }
     }
     let mut handed = vec![];
+    if once {
+        // Its value goes to all ranks as a choice does.
+        let cut: BTreeSet<NodeIxWire> = nodes.iter().map(|(n, _)| *n).collect();
+        first = r.g.computed();
+        first.retain(|n| !cut.contains(n));
+    }
+    if together {
+        // What a line gives to the first rank goes to all with the choice.
+        let made = |n: &&NodeIxWire| r.g.kind(**n) != Kind::Discrete;
+        handed.extend(first.iter().filter(made).copied());
+    }
     if let Which::But(apart, Some(rows)) = which {
         if let Some(n) = rows
             .first
@@ -1047,9 +1226,15 @@ fn split_nodes(
     let Rows { parts, laws, .. } = r;
     let id = |n: &NodeIxWire| &g.ops[g.nodes[n.0 as usize].op].id;
     let whole = |n: &NodeIxWire| {
+        let is_cut = nodes.iter().any(|(m, _)| m == n);
+        if once {
+            return !is_cut;
+        }
         let one_card = first.contains(n) || shared.iter().any(|(m, _)| m == n);
-        let computed = !one_card && !nodes.iter().any(|(m, _)| m == n);
-        !alone && computed && line(id(n)).is_some_and(|h| h.replicates_state)
+        let computed = !one_card && !is_cut;
+        // What each GPU computes whole because its node was named, it keeps whole too.
+        let named = named.is_some_and(|named| named.contains(n));
+        !alone && computed && (named || line(id(n)).is_some_and(|h| h.replicates_state))
     };
     let kept: Vec<_> = g
         .nodes_read_over_steps()
@@ -1102,7 +1287,56 @@ fn split_nodes(
         whole,
         handed,
         laid: laid_operators(how),
+        together,
+        on: named.map_or_else(BTreeMap::new, |named| {
+            read_on(g, named, placed, shares, keeps)
+        }),
     })
+}
+
+/// For each node of `named`, which a rank computes whole, the ranks on which it is read, where they
+/// are not all: a node of `placed` reads on its own rank, one of `named` where it is read itself,
+/// and every other node on all ranks. A later step reads as this one does. What nobody reads and
+/// what is kept beyond the graph (`keeps`) is on every rank.
+fn read_on(
+    g: &ModelGraph,
+    named: &BTreeSet<NodeIxWire>,
+    placed: &[(NodeIxWire, u64)],
+    shares: u64,
+    keeps: &[NodeIxWire],
+) -> BTreeMap<NodeIxWire, BTreeSet<u64>> {
+    let all: BTreeSet<u64> = (0..shares).collect();
+    let mut on: BTreeMap<NodeIxWire, BTreeSet<u64>> = named
+        .iter()
+        .map(|n| {
+            let kept = keeps.contains(n);
+            (*n, if kept { all.clone() } else { BTreeSet::new() })
+        })
+        .collect();
+    loop {
+        let before = on.clone();
+        for (c, node) in (0..).map(NodeIxWire).zip(&g.nodes) {
+            let there = match placed.iter().find(|(m, _)| *m == c) {
+                Some((_, rank)) => BTreeSet::from([*rank]),
+                None => on.get(&c).unwrap_or(&all).clone(),
+            };
+            for (s, _) in &node.inputs {
+                if let Some(ranks) = on.get_mut(s) {
+                    ranks.extend(&there);
+                }
+            }
+        }
+        if on != before {
+            continue;
+        }
+        // Read by nobody, or by one another alone.
+        let Some(unread) = on.values_mut().find(|ranks| ranks.is_empty()) else {
+            break;
+        };
+        *unread = all.clone();
+    }
+    on.retain(|_, ranks| *ranks != all);
+    on
 }
 
 /// On how many GPUs a model is served, and how several of them compute its operators: what a target
@@ -1119,6 +1353,18 @@ pub struct Parallelism<'a> {
     /// The nodes that are one value on all cards, and which of them each card computes for its own
     /// rows alone.
     own_rows: Option<&'a super::OwnRows>,
+    /// Whether the device works on whole arrays ([`Parallelism::on_whole_arrays`]).
+    whole_arrays: bool,
+    /// The nodes that every GPU computes and keeps whole, whatever the lines say
+    /// ([`Parallelism::on_one_device`]).
+    whole: &'a [NodeIxWire],
+    /// The nodes that one rank computes for all, each with that rank
+    /// ([`Parallelism::on_one_device`]).
+    placed: &'a [(NodeIxWire, u64)],
+    /// Whether what is not cut is made once for all ranks ([`Parallelism::made_once`]).
+    once: bool,
+    /// Whether the ranks share one device, which runs every program on all of them together.
+    together: bool,
 }
 
 impl<'a> Parallelism<'a> {
@@ -1128,6 +1374,11 @@ impl<'a> Parallelism<'a> {
         how: &[],
         halved: None,
         own_rows: None,
+        whole_arrays: false,
+        whole: &[],
+        placed: &[],
+        once: false,
+        together: false,
     };
 
     /// These numbers of GPUs, by the model's lines.
@@ -1137,6 +1388,11 @@ impl<'a> Parallelism<'a> {
             how,
             halved: None,
             own_rows: None,
+            whole_arrays: false,
+            whole: &[],
+            placed: &[],
+            once: false,
+            together: false,
         }
     }
 
@@ -1149,6 +1405,11 @@ impl<'a> Parallelism<'a> {
             how,
             halved: Some(halved),
             own_rows: None,
+            whole_arrays: false,
+            whole: &[],
+            placed: &[],
+            once: false,
+            together: false,
         }
     }
 
@@ -1159,6 +1420,46 @@ impl<'a> Parallelism<'a> {
             own_rows: Some(own_rows),
             ..self
         }
+    }
+
+    /// The same, on devices that are given whole arrays and have no graphs: no two arrays there
+    /// share storage, and each launch is a call of its own. So every buffer that a launch names has
+    /// an allocation of its own, where buffers of one plan invocation else share one, and no plan
+    /// is captured. What is one buffer stays one: an upload block with its members, and the weights
+    /// that one kernel reads as one. The draft tokens of a draft plan stay the exception: the
+    /// buffer of all passes and that of each pass have one allocation, of a tile a pass.
+    pub const fn on_whole_arrays(self) -> Parallelism<'a> {
+        Parallelism {
+            whole_arrays: true,
+            ..self
+        }
+    }
+
+    /// The same, for ranks that share one device, each with a chip of its own. The device runs one
+    /// program on all chips, so no rank has a weight that the others lack: the first rank makes the
+    /// choices, and what a line gives it to make of them, and every rank gets both. Each rank
+    /// computes the nodes `whole` whole, though a line would cut them, and keeps its own copy of
+    /// what later steps read of them. Each node of `placed` is computed by the rank beside it
+    /// alone, and what reads such nodes puts them together on every rank; a node of `whole` that
+    /// only some ranks need for this has a copy on those alone, and is kept there alone.
+    pub const fn on_one_device(
+        self,
+        whole: &'a [NodeIxWire],
+        placed: &'a [(NodeIxWire, u64)],
+    ) -> Parallelism<'a> {
+        Parallelism {
+            whole,
+            placed,
+            together: true,
+            ..self
+        }
+    }
+
+    /// The same, for ranks that share one device, where every node that is not cut is made once and
+    /// is one value that all ranks have, in place of a copy a rank. Its weights are one buffer
+    /// each, which every rank has whole, and what later steps read of it is kept once, in one pool.
+    pub const fn made_once(self) -> Parallelism<'a> {
+        Parallelism { once: true, ..self }
     }
 
     /// Refused: `at` has a number of GPUs that is not served, or none.
@@ -1378,18 +1679,59 @@ fn laid_out<R>(
 ) -> Result<R, BuildError> {
     let mut graph = m.graph.clone();
     let split = match on.halved {
-        None => split_but(&mut graph, on.how, apart, None, at.devices.len() as u64),
+        None => {
+            let ranks = at.devices.len() as u64;
+            if on.together && ranks > 1 {
+                let apart = apart.iter().chain(on.whole).copied().collect();
+                let which = Which::OnOneDevice {
+                    whole: &apart,
+                    placed: on.placed,
+                    once: on.once,
+                };
+                split_nodes(&mut graph, on.how, ranks, which, &[])
+            } else {
+                split_but(&mut graph, on.how, apart, None, ranks)
+            }
+        }
         Some(which) => split_on_one(&mut graph, on.how, which),
     };
     let layer_of = |n: NodeIxWire| m.region_of.get(n.0 as usize).copied().flatten();
-    let t = on_these(split.as_ref().map_or(&[], |s| &s.whole))?;
+    // Without a split no value is known to be whole, so a cell that has no shares is no finding.
+    let mut t = match (&split, on_these(split.as_ref().map_or(&[], |s| &s.whole))) {
+        (Err(why), Err(BuildError::NoSplit(_))) => return Err(BuildError::NoSplit(why.clone())),
+        (_, t) => t?,
+    };
+    t.pool.once = on.once;
     let mut layout = split
         .and_then(|s| s.layout(m, &graph, &layer_of))
         .map_err(BuildError::NoSplit)?;
     if let Some(own_rows) = on.own_rows {
         layout.own_rows = own_rows.clone();
     }
+    layout.whole_arrays = on.whole_arrays;
     then(layout, &t)
+}
+
+/// The values of `m` that a store of pages keeps, those together that the same nodes read there: a
+/// key and its value, a row that lies in several arrays, a compressor's row and its gates.
+fn kept_together(m: &TokenModel) -> BTreeMap<NodeIxWire, usize> {
+    let mut of: BTreeMap<(u64, Vec<usize>), Vec<NodeIxWire>> = BTreeMap::new();
+    for n in m.graph.nodes_read_over_steps() {
+        let region = m.region_of.get(n.0 as usize).copied().flatten();
+        let store = region.and_then(|r| m.regions.get(r as usize));
+        let reads = |node: &Node| {
+            let mut inputs = node.inputs.iter();
+            inputs.any(|(s, reach)| *s == n && reach.reads_many_steps())
+        };
+        let nodes = m.graph.nodes.iter().enumerate();
+        let readers = nodes.filter(|(_, node)| reads(node)).map(|(at, _)| at);
+        if let Some(r) = store {
+            of.entry((r.store, readers.collect())).or_default().push(n);
+        }
+    }
+    let rows = of.into_values().enumerate();
+    rows.flat_map(|(row, nodes)| nodes.into_iter().map(move |n| (n, row)))
+        .collect()
 }
 
 impl Split {
@@ -1401,7 +1743,12 @@ impl Split {
         graph: &'a ModelGraph,
         layer_of: &'a (dyn Fn(NodeIxWire) -> Option<u64> + Sync),
     ) -> Result<PlanLayout<'a>, String> {
-        let steps = self.steps(graph)?;
+        let mut items = order(graph);
+        if self.together {
+            items = stored_together(graph, items, kept_together(m));
+        }
+        let walked = if self.together { items.clone() } else { vec![] };
+        let steps = self.steps_of(graph, items, &[])?;
         let mg = m.reference.clone();
         let mut g1 = mg.data.graph;
         g1.kinds = graph.kinds();
@@ -1429,6 +1776,8 @@ impl Split {
             .collect();
         Ok(PlanLayout {
             own_rows: crate::plan::OwnRows::default(),
+            whole_arrays: false,
+            order: walked,
             graph,
             reference_graph: g1,
             policy,

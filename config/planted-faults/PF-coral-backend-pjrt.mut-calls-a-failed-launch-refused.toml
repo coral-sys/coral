@@ -1,0 +1,13 @@
+# Control: The library gives an error for an execution, which may have begun, and the driver says that it refused by itself and that nothing began.
+[planted_features.expect."PF-coral-backend-pjrt.mut-calls-a-failed-launch-refused"]
+site = "std/backends/pjrt/src/objects/device.rs::OpenDevice::execute"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-calls-a-failed-launch-refused".edit]]
+file = "std/backends/pjrt/src/objects/device.rs"
+fn = "execute"
+replace = '''
+let _ = self.note(Ghost(CallMade::MayHaveRun), Ghost(1), Ghost(before));
+                return Err(ExecuteError::Uncertain(said("executing the program", e)));
+'''
+with = '''
+return Err(ExecuteError::Refused { why: said("executing the program", e), donated: Vec::new() });
+'''

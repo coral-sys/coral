@@ -1,0 +1,9 @@
+# Control: the last of the listed blocks may close one position behind the row, so the step has
+# not closed it there. Verus refuses lemma_index_behind.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-open-block"]
+site = "std/lowerings/stablehlo/src/proofs/search_index_behind.rs::lemma_index_behind"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-open-block".edit]]
+file = "std/lowerings/stablehlo/src/proofs/search_index_behind.rs"
+fn = "lemma_index_behind"
+replace = 'x.codes.steps.call.position(t, r) + 1,'
+with = 'x.codes.steps.call.position(t, r) + 2,'

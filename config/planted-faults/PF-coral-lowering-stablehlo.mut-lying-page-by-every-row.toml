@@ -1,0 +1,8 @@
+# Control: each row brings its page, so a page that two rows go to is put back twice. Verus refuses by_pages.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-page-by-every-row"]
+site = "std/lowerings/stablehlo/src/emit/lying_rows.rs::by_pages"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lying-page-by-every-row".edit]]
+file = "std/lowerings/stablehlo/src/emit/lying_rows.rs"
+fn = "by_pages"
+replace = 'b.select(of.begins, of.page, of.nowhere)?'
+with = 'b.select(of.stored, of.page, of.nowhere)?'

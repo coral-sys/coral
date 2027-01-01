@@ -1,0 +1,8 @@
+# Control: a join may take a side from what the unit itself computed, or from the item before; lemma_join_explained must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-from-the-body"]
+site = "core/theorems/src/execution/run/read_back/unit/joined.rs::lemma_join_explained"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-from-the-body".edit]]
+file = "core/spec/src/serving/seen/joins.rs"
+fn = "operand_apart"
+replace = '''k.body[bi].args[x] is Input'''
+with = '''true'''

@@ -16,7 +16,7 @@
 //! *waits in line*.
 use crate::clients::Clients;
 use crate::cached::CachedPromptTokens;
-use crate::own_text::OwnTextOnly;
+use crate::request_notes::RequestNotes;
 use crate::counts::SchedulerMetrics;
 use crate::log_lines::Reports;
 use crate::scheduler::{NextIteration, Scheduler};
@@ -32,8 +32,8 @@ use coral_server_scheduling_policy::{
 };
 use coral_runtime_requests::{
     StoreIdWire, InvocationIdWire, BatchedRequestResultWire, CallErrWire, BatchRefusedWire,
-    PageEndWire, PlanLimits, ReqIdWire, RequestSlot, ServerEndReason, StatesKept, StepIdWire,
-    StoreSchema, CallRefusalWire as Why, WaitingClient,
+    PageEndWire, PlanLimits, ReqIdWire, RowListsWire, RequestSlot, ServerEndReason, StatesKept,
+    StepIdWire, StoreSchema, CallRefusalWire as Why, WaitingClient,
 };
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -41,6 +41,7 @@ use std::time::Duration;
 
 mod admission_order;
 mod client_notices;
+mod greedy;
 mod host_offload;
 mod marks;
 mod windowed_stores;
@@ -48,9 +49,11 @@ mod pace;
 mod passes;
 mod batch_times;
 mod room;
+mod row_lists;
 mod submits;
 mod results;
 mod values;
+pub use greedy::GreedyTwins;
 pub use marks::states_each_fits;
 use marks::Marks;
 use windowed_stores::WindowedStores;
@@ -117,6 +120,9 @@ struct One {
     /// Its client asked for draft tokens from its own text alone, and that none of its answer be
     /// tried for others.
     own_text: bool,
+    /// Nothing is drawn for it: each of its tokens is the likeliest one. Only a note, which the
+    /// session checks where a plan rests on it.
+    greedy: bool,
     /// The last tokens that it was given, including those that the session does not list yet. Used
     /// only where draft tokens come from its text.
     unlisted_tokens: Vec<u32>,
@@ -249,6 +255,7 @@ impl One {
             wanted: None,
             shares: None,
             own_text: false,
+            greedy: false,
             unlisted_tokens: vec![],
             has: 0,
             own: 0,
@@ -296,6 +303,7 @@ impl One {
             groups,
             emitted_tokens,
             own_text,
+            greedy,
             // What belonged to the run.
             root: _,
             prompt: _,
@@ -356,6 +364,7 @@ impl One {
             groups: groups.clone(),
             emitted_tokens: emitted_tokens.clone(),
             own_text: *own_text,
+            greedy: *greedy,
             ..waits
         }
     }
@@ -468,6 +477,9 @@ pub struct BatchScheduler<S: BatchExecutor> {
     knobs: Knobs,
     /// What the target decides of each batch.
     policy: Box<dyn SchedulingPolicy>,
+    /// By plan, its lists of rows, as the session says them when it is opened. `None`, or no entry:
+    /// it has room for any split of its rows.
+    row_lists: Vec<Option<RowListsWire>>,
     /// The times of the batches. `None`: batches are not timed.
     batch_times: Option<BatchTimes>,
     /// The most requests in one batch.
@@ -559,7 +571,9 @@ pub struct BatchScheduler<S: BatchExecutor> {
     /// decoding.
     passes: Option<Passes>,
     /// Which requests asked for draft tokens from their own text alone. `None`: nobody can ask.
-    own_text: Option<OwnTextOnly>,
+    own_text: Option<RequestNotes>,
+    /// The second plans of some sizes, for greedy requests alone. `None`: there is none.
+    greedy: Option<GreedyTwins>,
     /// The copies to host memory and back.
     transfers: host_offload::Transfers,
     /// How many pages are copied in one iteration.
@@ -624,18 +638,13 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 knobs.depth
             ));
         }
-        // The pages set apart in such a store are enough for one batch.
-        if knobs.depth > 1 && knobs.window.is_some() {
-            return Err(
-                "a batch scheduler has one batch on its way beside a store behind a window".into(),
-            );
-        }
         let n = usize::from(slots);
         Ok(BatchScheduler {
             events: SchedulerEvents::new(knobs.pages, knobs.window.map_or(0, |w| w.pages), &plans),
             plans,
             knobs,
             policy: Box::new(ByArrival),
+            row_lists: vec![],
             batch_times: None,
             most_requests: n,
             slots,
@@ -676,6 +685,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             reports: Reports::default(),
             passes: None,
             own_text: None,
+            greedy: None,
             transfers: host_offload::Transfers::default(),
             pace: pace::Pace::default(),
             ordered_at: Moment::default(),
@@ -704,7 +714,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     /// answers.
     fn dealing(&self) -> Dealing {
         Dealing {
-            most_beside_answers: self.policy.most_beside_answers(),
+            most_beside_answers: self.policy.most_beside_answers(self.writing()),
             long_prompts: self.policy.long_prompts(),
             ..self.knobs.into()
         }
@@ -719,7 +729,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     /// Requests that `own` names get draft tokens from their own text alone, and none of their
     /// answers are tried for others, where the answers of all are searched
     /// ([`Self::drafting_from_all_answers`]).
-    pub fn own_text_only(mut self, own: OwnTextOnly) -> Self {
+    pub fn own_text_only(mut self, own: RequestNotes) -> Self {
         self.own_text = Some(own);
         self
     }
@@ -792,8 +802,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         Ok(self)
     }
 
-    /// Creates the request slots, unless they exist, and reads from the session's step schema which
-    /// stores the model has.
+    /// Creates the request slots, unless they exist. Reads from the session's step schema which
+    /// stores the model has, and from its plans how many groups of rows a batch may have.
     fn open(&mut self, h: &mut S) -> Result<(), String> {
         if self.request_slots.is_some() {
             return Ok(());
@@ -807,6 +817,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 "coral: plan {plan}: {facts} facts of its block follow from no law of the engine and are worked out at every step"
             ));
         }
+        self.go_by(h.row_lists()?)?;
         let g = h.shape().ok_or("the session gave no step schema")?;
         self.stores = g.stores;
         self.open_windowed_stores()?;
@@ -860,6 +871,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             groups,
             arrived_at: self.pace.now(),
             own_text: self.own_text.as_ref().is_some_and(|o| o.take(req.number)),
+            greedy: self.takes_greedy_note(req.number),
             ..One::queued(req, root, (prompt, places.unwrap_or(0)), (most, input))
         };
         // A request that the whole pool cannot hold would wait forever, and block those behind it.
@@ -1017,6 +1029,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 &mut dealt,
             ),
         };
+        row_lists::keep_to(&self.row_lists, plan, &mut dealt, ask, k.knobs);
         self.shares.clear();
         self.shares.resize(n, 0);
         order
@@ -1264,6 +1277,12 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         none
     }
 
+    /// The oldest batch in flight ends the prompt of a request, and another batch is behind it.
+    fn brings_a_first_token(&self) -> bool {
+        let oldest = self.oldest();
+        self.out.len() > 1 && self.ones.iter().flatten().any(|o| o.prompt_ended == oldest)
+    }
+
     /// Prepares the next batch ([`Self::next`]) with its pages while the devices work, as if
     /// nothing changes until the oldest batch is over, and reserves pages for the first requests in
     /// line. So nothing of this is left to do before the launch.
@@ -1275,6 +1294,11 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         self.next = None;
         let mut in_time = false;
         self.marks.lacks_none();
+        // A first token goes to its client before the next launch, which would hold it up. The
+        // batch behind this one is under way, so the devices do not wait for that launch.
+        if self.brings_a_first_token() {
+            return Ok(());
+        }
         // A value that is not ready yet goes first, once there is room for a batch.
         if self.look_for_values(h) {
             return Ok(());
@@ -1304,7 +1328,9 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         let short =
             self.missing_pages && (comes_free || !without || self.marks.lacks_windowed_pages());
         let suspected = self.ones.iter().flatten().any(|o| o.suspect);
-        self.next = plan.filter(|_| !waits && !suspected && !short && self.passes.is_none());
+        self.next = plan
+            .filter(|_| !waits && !suspected && !short && self.passes.is_none())
+            .map(|plan| self.or_greedy_twin(plan));
         // Only this thread fills a client's room, and the token in flight already has its place. So
         // a client with room for one more token now has it at the launch too, unless it leaves.
         if self.next.is_some() && !self.clients_read(h, false) {

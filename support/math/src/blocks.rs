@@ -7,14 +7,17 @@
 //! With `k == 1` each place is its own block.
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::div_mod::{
-    lemma_fundamental_div_mod, lemma_fundamental_div_mod_converse, lemma_mod_bound,
+    lemma_div_is_ordered, lemma_div_pos_is_pos, lemma_fundamental_div_mod,
+    lemma_fundamental_div_mod_converse, lemma_mod_bound,
 };
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::mul::{
-    lemma_mul_inequality, lemma_mul_is_associative, lemma_mul_is_commutative,
-    lemma_mul_is_distributive_add, lemma_mul_nonnegative, lemma_mul_strict_inequality,
-    lemma_mul_unary_negation,
+    lemma_mul_basics, lemma_mul_inequality, lemma_mul_is_associative, lemma_mul_is_commutative,
+    lemma_mul_is_distributive_add, lemma_mul_is_distributive_sub, lemma_mul_nonnegative,
+    lemma_mul_strict_inequality, lemma_mul_strictly_positive, lemma_mul_unary_negation,
 };
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::kernel_contract::extended_item;
 use vstd::prelude::*;
 
 verus! {
@@ -153,6 +156,72 @@ pub proof fn lemma_closed_count(k: int, n: int, c: int)
 {
     lemma_mul_is_commutative(k, c);
     lemma_fundamental_div_mod_converse(n, k, c, n - k * c);
+}
+
+/// How many whole blocks of `k` places `m` places have. There are none where `m` is below 0, as
+/// where a window begins behind the places that are kept.
+// verus-lint: allow(no-new-open-spec): one quotient, not below 0
+pub open spec fn held_members(k: int, m: int) -> int {
+    if m <= 0 {
+        0
+    } else {
+        m / k
+    }
+}
+
+/// **Two bounds say how many whole blocks there are**: `h` of them, in `m` places.
+pub proof fn lemma_held_count(k: int, m: int, h: int)
+    requires
+        k >= 1 && h >= 0,
+        m < k * h + k,
+        h >= 1 ==> k * h <= m,
+    ensures
+        h == held_members(k, m),
+{
+    if h == 0 {
+        lemma_mul_basics(k);
+        assert(k * h == 0);
+        if m > 0 {
+            lemma_closed_count(k, m, h);
+        }
+    } else {
+        lemma_mul_strictly_positive(k, h);
+        lemma_closed_count(k, m, h);
+    }
+}
+
+/// **Where the place that closes block `j` lies, of `m` places, the first `had` of them kept**: it
+/// is among the kept ones exactly when block `j` is one of theirs, and their blocks are among all.
+pub proof fn lemma_held_in_read(k: int, had: int, m: int, j: int)
+    requires
+        k >= 1 && had < m && m >= 1 && j >= 0,
+    ensures
+        0 <= held_members(k, had) <= m / k,
+        closing_place(k, j) >= 0,
+        j < m / k <==> closing_place(k, j) < m,
+        j < held_members(k, had) <==> closing_place(k, j) < had,
+{
+    lemma_mul_nonnegative(k, j);
+    lemma_div_pos_is_pos(m, k);
+    lemma_closed_below(k, m, j);
+    if had > 0 {
+        lemma_div_pos_is_pos(had, k);
+        lemma_div_is_ordered(had, m, k);
+        lemma_closed_below(k, had, j);
+    }
+}
+
+/// **The item of member `j` of `n`, counted back from the last by `k`, closes block `j`** of those
+/// that begin at item `base`, where the last member is of the item that closes block `n - 1`.
+pub proof fn lemma_item_of_member(base: int, k: nat, n: int, j: int)
+    ensures
+        extended_item(base + k * n - 1, k, n, j) == base + closing_place(k as int, j),
+{
+    let i = n - 1 - j;
+    lemma_mul_is_distributive_sub(k as int, n, i);
+    lemma_mul_is_distributive_add(k as int, j, 1);
+    assert(n - i == j + 1);
+    assert(k * n - k * i == k * j + k);
 }
 
 /// **Later blocks close at later places.**

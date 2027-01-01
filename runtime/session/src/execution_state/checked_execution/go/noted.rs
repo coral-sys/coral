@@ -389,15 +389,14 @@ pub(super) fn note_batched_requests(
                 out,
             };
             room.requests.push(w);
-            if c.form.words && line.old >= line.prompt && active_requests[s].last_token.is_none() {
-                active_requests[s].by_gpu = true;
-            }
+            let on_device = !c.form.apart && c.form.words && line.old >= line.prompt
+                && active_requests[s].last_token.is_none();
             let ends = c.form.apart && line.old < line.prompt && line.prompt - line.old == n;
             note_one(
                 &mut active_requests[s],
                 new,
                 &w,
-                (n > 1 && line.old >= line.prompt, ends),
+                (n > 1 && line.old >= line.prompt, ends, on_device),
                 c,
                 &mut room.gone,
                 &mut room.ends,

@@ -1,0 +1,26 @@
+# Control: of equal scores the last of eight parts wins: its places stand first in the cut, and
+# are put back behind it. Verus refuses the cut.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-tie-to-the-last-part"]
+site = "std/lowerings/stablehlo/src/emit/chosen.rs::chosen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-tie-to-the-last-part".edit]]
+file = "std/lowerings/stablehlo/src/emit/chosen.rs"
+fn = "chosen"
+replace = 'let bits = b.bits_as(score, Element::U32)?;'
+with = '''
+let (places, part) = (shape[1], shape[1] / 8);
+    let last = b.slice(score, 1, places - part, places)?;
+    let rest = b.slice(score, 1, 0, places - part)?;
+    let score = b.concatenate(&[last, rest], 1)?;
+    let last = b.slice(seen, 1, places - part, places)?;
+    let rest = b.slice(seen, 1, 0, places - part)?;
+    let seen = b.concatenate(&[last, rest], 1)?;
+    let bits = b.bits_as(score, Element::U32)?;'''
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-tie-to-the-last-part".edit]]
+file = "std/lowerings/stablehlo/src/emit/chosen.rs"
+fn = "chosen"
+replace = 'let on = b.front(key, 32, seen, one, most)?;'
+with = '''
+let on = b.front(key, 32, seen, one, most)?;
+    let last = b.slice(on, 1, 0, part)?;
+    let rest = b.slice(on, 1, part, places)?;
+    let on = b.concatenate(&[rest, last], 1)?;'''

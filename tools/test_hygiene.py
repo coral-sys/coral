@@ -788,10 +788,10 @@ class HygieneControls(unittest.TestCase):
         """A link into a folder that no card owns passes, and one within a card; one planted link into the other card's folder is refused."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            for at in ("release/replays/h100", "release/replays/mi210", "std/kernels/stand-ins", "std/kernels/h100-rows", "std/kernels/h100/a", "std/kernels/mi210/src"):
+            for at in ("std/devices/h100", "std/devices/mi210", "std/kernels/stand-ins", "std/kernels/h100-rows", "std/kernels/h100/a", "std/kernels/mi210/src"):
                 (root / at).mkdir(parents=True)
             for card in ("h100", "mi210"):
-                (root / f"release/replays/{card}/vendor.toml").write_text('vendor = "x"\n')
+                (root / f"std/devices/{card}/vendor.toml").write_text('vendor = "x"\n')
             for at in ("std/kernels/stand-ins/shim.py", "std/kernels/h100-rows/own.py", "std/kernels/mi210/src/theirs.py"):
                 (root / at).write_text("")
             (root / "std/kernels/h100/a/shim.py").symlink_to("../../stand-ins/shim.py")
@@ -821,13 +821,13 @@ class HygieneControls(unittest.TestCase):
                     name = "serve-boot" if at == "server/startup" else f"serve-{name}" if at.startswith("server/devices/") else f"{at.split('/')[1]}-{name}" if at.startswith("engines/") else name
                     (root / at / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n[{kind}]\n' + "".join(f'{x} = {{ path = "x" }}\n' for x in on if x not in ("dev", "unix")))
                 for t, v in vendors:
-                    (root / f"release/replays/{t}").mkdir(parents=True, exist_ok=True)
-                    (root / f"release/replays/{t}/vendor.toml").write_text(f'vendor = "{v}"\n')
+                    (root / f"std/devices/{t}").mkdir(parents=True, exist_ok=True)
+                    (root / f"std/devices/{t}/vendor.toml").write_text(f'vendor = "{v}"\n')
                 return hygiene.check_own_vendor(root)
         self.assertEqual(tree({}), [])  # pass control
         self.assertEqual(tree({"std/devices/mi210": ["dev", "cuda"]}), [])  # a test's dependency is in no server
         self.assertEqual(tree({"std/backends/other": ["gpu"], "std/devices/other": ["other"], "server/devices/other": ["other"], "engines/one/other": ["serve-other"]}, (*both, ("other", "other"))), [])  # a third vendor edits nothing
-        says = "and release/replays/mi210/vendor.toml says `hip`"
+        says = "and std/devices/mi210/vendor.toml says `hip`"
         for case, more, way in (("by itself", {"std/devices/mi210": ["hip", "cuda"]}, "std/backends/cuda <- std/devices/mi210"), ("the driver", {"std/devices/mi210": ["hip", "cuda-ffi"]}, "std/drivers/cuda <- std/devices/mi210"),
                                 ("on one system", {"std/devices/mi210": ["unix", "cuda"]}, "std/backends/cuda <- std/devices/mi210"),
                                 ("two steps down", {"std/devices/mi210": ["hip", "part"], "std/ops/part": ["more"], "std/ops/more": ["cuda"]}, "std/backends/cuda <- std/ops/more <- std/ops/part <- std/devices/mi210")):
@@ -845,7 +845,7 @@ class HygieneControls(unittest.TestCase):
         # A card's crate that takes the other card's startup, and the boot, which is for every card, that takes one.
         self.assertEqual(heads(tree({"server/devices/mi210": ["shared-mi210", "h100"]})), ["engines/one/mi210 holds `cuda`'s code", "server/devices/mi210 holds `cuda`'s code"])
         errs = [e for e in tree({"server/startup": ["h100"]}) if e.startswith("own-vendor: server/startup ")]
-        self.assertEqual(errs, ["own-vendor: server/startup holds `cuda`'s code (std/backends/cuda <- std/devices/h100 <- server/startup), and no release/replays/startup/vendor.toml says whose GPU it opens"])
+        self.assertEqual(errs, ["own-vendor: server/startup holds `cuda`'s code (std/backends/cuda <- std/devices/h100 <- server/startup), and no std/devices/startup/vendor.toml says whose GPU it opens"])
         # The shared backend brings no vendor's driver to the other.
         self.assertEqual(heads(tree({"std/backends/gpu": ["ffi", "hip-ffi"]})), [f"{at} holds `hip`'s code" for at in ("engines/one/h100", "server/devices/h100", "std/backends/cuda", "std/devices/h100")])
         # a simulated device holds no vendor's code, and neither do the plugins that its tests serve
@@ -853,22 +853,43 @@ class HygieneControls(unittest.TestCase):
             self.assertEqual(heads(tree({at: ["hip-ffi"]})), [f"{at} holds `hip`'s code"])
         # nor does the shared startup
         self.assertEqual(heads(tree({"std/backends/gpu-init": ["gpu", "hip-ffi"]})), ["std/backends/gpu-init holds `hip`'s code"])
+        # A backend over the two parts that no vendor owns passes; with another vendor's driver, or in another card's opening, it is refused.
+        compiled = {"std/drivers/pjrt": [], "std/backends/compiled": [], "std/backends/pjrt": ["compiled", "pjrt-ffi"]}
+        self.assertEqual(tree(compiled), [])
+        self.assertEqual(heads(tree({**compiled, "std/backends/pjrt": ["compiled", "pjrt-ffi", "hip-ffi"]})), ["std/backends/pjrt holds `hip`'s code"])
+        self.assertEqual(heads(tree({**compiled, "std/backends/compiled": ["hip-ffi"]})), ["std/backends/pjrt holds `hip`'s code"])
+        self.assertIn("std/devices/mi210 holds `tpu`'s code", heads(tree({**compiled, "std/devices/mi210": ["hip", "pjrt"]})))
         # a vendor's crate is judged from its first day, before a startup uses it
         self.assertEqual(tree({"std/drivers/other": ["gpu", "cuda-ffi"]}), ["own-vendor: std/drivers/other holds `cuda`'s code (std/drivers/cuda <- std/drivers/other), and stands among `other`'s crates"])
+        # a GPU's card without its vendor.toml; `tree({})` above is the same tree with it
         errs = tree({}, (("h100", "cuda"),))
         self.assertEqual(heads(errs), [f"{at} holds `hip`'s code" for at in ("engines/one/mi210", "engines/shared/mi210", "server/devices/mi210", "std/devices/mi210")])
-        self.assertTrue(all("no release/replays/mi210/vendor.toml says whose GPU it opens" in e for e in errs[1:]), errs)
-        # No vendor.toml at all, as after a move of the replays: the rule says that it can judge nothing.
-        self.assertIn("own-vendor: no release/replays/<card>/vendor.toml says whose GPU a card is, so no opening and no application can be judged", tree({}, ()))
+        self.assertTrue(all("no std/devices/mi210/vendor.toml says whose GPU it opens" in e for e in errs[1:]), errs)
+        self.assertEqual(errs[-1], "own-vendor: std/devices/mi210 holds `hip`'s code (std/backends/hip <- std/devices/mi210), and no std/devices/mi210/vendor.toml says whose GPU it opens")
+        # A TPU (`mesh` here, since a crate's name is its folder's): compiled programs in the place of a GPU's kernels, and no captured graph. It is asked for its vendor as a GPU is.
+        tpu = {"std/backends/compiled": [], "std/drivers/pjrt": [], "std/backends/pjrt": ["compiled", "pjrt-ffi"], "std/devices/mesh": ["pjrt"], "server/devices/mesh": ["mesh", "serve-boot"], "engines/one/mesh": ["serve-mesh"]}
+        three, way = (*both, ("mesh", "tpu")), "std/drivers/cuda <- std/devices/mesh"
+        self.assertEqual(tree(tpu, three), [])
+        # What is proved of any device of compiled programs is nobody's; a crate beside it under a name that the rule does not have is a vendor's.
+        beside = lambda name: tree({**tpu, f"std/backends/{name}": [], "std/backends/pjrt": ["compiled", name, "pjrt-ffi"]}, three)  # noqa: E731
+        self.assertEqual(beside("compiled-model"), [])
+        self.assertIn("own-vendor: std/backends/pjrt holds `compiled-other`'s code (std/backends/compiled-other <- std/backends/pjrt), and stands among `tpu`'s crates", beside("compiled-other"))
+        says = "and std/devices/mesh/vendor.toml says `tpu`"
+        self.assertEqual(tree({**tpu, "std/devices/mesh": ["pjrt", "cuda-ffi"]}, three), [f"own-vendor: engines/one/mesh holds `cuda`'s code ({way} <- server/devices/mesh <- engines/one/mesh), {says}",
+                         f"own-vendor: server/devices/mesh holds `cuda`'s code ({way} <- server/devices/mesh), {says}", f"own-vendor: std/devices/mesh holds `cuda`'s code ({way}), {says}"])
+        self.assertEqual(tree(tpu)[-1], "own-vendor: std/devices/mesh holds `tpu`'s code (std/backends/pjrt <- std/devices/mesh), and no std/devices/mesh/vendor.toml says whose GPU it opens")
+        # No vendor.toml at all, as after a move of the startups: the rule says that it can judge nothing.
+        self.assertIn("own-vendor: no std/devices/<card>/vendor.toml says whose GPU a card is, so no opening and no application can be judged", tree({}, ()))
 
     def test_every_real_card_and_application_is_asked_for_its_vendor(self):
         """On the real files: a rule that finds no card or no application would judge nothing, and pass."""
-        cards = sorted(p.parent.name for p in (WS / "release/replays").glob("*/vendor.toml"))
-        self.assertEqual(cards, ["h100", "mi210"])
+        cards = sorted(p.parent.name for p in (WS / "std/devices").glob("*/vendor.toml"))
+        self.assertEqual(cards, sorted(p.parent.name for p in (WS / "std/devices").glob("*/Cargo.toml")))  # each startup says its vendor, and no folder is one by its vendor alone
+        self.assertLessEqual({"h100", "mi210"}, set(cards))
         apps = sorted(p.parent.relative_to(WS).as_posix() for p in (WS / "engines").glob("*/*/Cargo.toml"))
         self.assertGreaterEqual(len(apps), 6)
         self.assertEqual(hygiene.check_own_vendor(WS), [])
-        load, other = hygiene._load_toml, {"h100": "hip", "mi210": "cuda"}
+        load, other = hygiene._load_toml, {**dict.fromkeys(cards, "cuda"), "h100": "hip"}
         with mock.patch.object(hygiene, "_load_toml", lambda p: {"vendor": other[Path(p).parent.name]} if Path(p).name == "vendor.toml" else load(p)):
             asked = {e.split()[1] for e in hygiene.check_own_vendor(WS)}
         # What a model decides, by itself, and its servers' lists of kernels: they use no card, so no vendor is wrong for them. Of the lists the crate's layer names the one card whose kernels they are.
@@ -1569,6 +1590,33 @@ pub open spec fn sixth(t: T) -> bool {
                '["std/drivers/**", "core/tcb/http/**"]\ntests = true\nreason = "outside std/drivers and core/tcb/http"\n')
         errs = hygiene.check_trust_lists_text("tcb-external-body.toml", old)
         self.assertTrue(any("one entry per line" in e for e in errs) and any("names listed paths" in e for e in errs), errs)
+
+    def test_trust_lists_watched_negative_controls(self):  # a file left out of the trusted count is looked at by all three rules
+        def rules(**change) -> dict[str, dict]:
+            return {"tcb-inventory": {"include": ["a/**"], "exclude": ["a/p.rs", "a/q.rs"]}, "tcb-test-inventory": {"include": ["t/**"]},
+                    "uncounted-is-verified": {"include": change.get("include", ["a/p.rs", "a/q.rs"])},
+                    "plain-beside-trusted": {"uncounted": change.get("uncounted", ["a/p.rs", "a/q.rs"]), "counted": change.get("counted", ["a/**", "t/**"])},
+                    "plain-exec-fns": {"uncounted": change.get("listed", ["a/p.rs", "a/q.rs"]), "counted": change.get("held", ["a/**", "t/**"])}}
+
+        self.assertEqual(hygiene.check_trust_lists_watched(rules()), [])
+        for word, key, file, have, said in (
+                ("include", "include", "uncounted-is-verified", ["a/p.rs"], "1 file(s) that do not stand there ['a/q.rs']"),
+                ("uncounted", "uncounted", "plain-beside-trusted", ["a/p.rs"], "1 file(s) that do not stand there ['a/q.rs']"),
+                ("uncounted", "uncounted", "plain-beside-trusted", ["a/p.rs", "a/q.rs", "a/r.rs"], "1 that the inventory does not name ['a/r.rs']"),
+                ("counted", "counted", "plain-beside-trusted", ["a/**"], "1 file(s) that do not stand there ['t/**']"),
+                ("listed", "uncounted", "plain-exec-fns", ["a/p.rs"], "1 file(s) that do not stand there ['a/q.rs']"),
+                ("held", "counted", "plain-exec-fns", ["a/**"], "1 file(s) that do not stand there ['t/**']")):
+            errs = hygiene.check_trust_lists_watched(rules(**{word: have}))
+            self.assertEqual([(f"{file}.toml: `{key}`" in e, said in e) for e in errs], [(True, True)], (word, have, errs))
+        gone = rules()
+        del gone["uncounted-is-verified"]  # a rule that is gone looks at no file
+        self.assertEqual(len(hygiene.check_trust_lists_watched(gone)), 1)
+        gone = rules()
+        del gone["tcb-inventory"]  # without the inventory all three are refused; a tree that has none of the four passes
+        self.assertEqual(["no rule tcb-inventory" in e for e in hygiene.check_trust_lists_watched(gone)], [True, True, True])
+        self.assertEqual(hygiene.check_trust_lists_watched({}), [])
+        # The tree itself: the check reads the lists of the files, not of a fixture alone.
+        self.assertEqual([e for e in hygiene.check_trust_lists(hygiene.CORAL) if "not tcb-inventory" in e], [])
 
     def _scratch(self) -> Path:
         td = tempfile.TemporaryDirectory()

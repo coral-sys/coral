@@ -1,0 +1,8 @@
+# Control: a copy may name a port whose value the unit hands on. Verus refuses the function that finds the number.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-of-a-value-inside"]
+site = "plan/devices/src/declared/joining_next.rs::find_copied"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-copy-of-a-value-inside".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "find_copied"
+replace = ' || handed[of as usize]'
+with = ''

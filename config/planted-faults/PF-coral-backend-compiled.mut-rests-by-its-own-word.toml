@@ -1,0 +1,15 @@
+# Control: The device is said to rest without a question to the owner.
+[planted_features.expect."PF-coral-backend-compiled.mut-rests-by-its-own-word"]
+site = "std/backends/compiled/src/seam/ends.rs::CompiledDevice::all_drained"
+[[planted_features.expect."PF-coral-backend-compiled.mut-rests-by-its-own-word".edit]]
+file = "std/backends/compiled/src/seam/ends.rs"
+fn = "all_drained"
+replace = '''
+        let gave = match told(self.story.ask().drain()) {
+            Ok(waited) => in_time(waited),
+            Err(why) => Err(why),
+        };
+'''
+with = '''
+        let gave: Result<bool, CallStopped> = Ok(true);
+'''

@@ -1,0 +1,8 @@
+# Control: An argument names a slot that the launch does not have.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-argument-of-no-slot"]
+site = "std/backends/compiled-fit/src/slots.rs::check_slots"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-argument-of-no-slot".edit]]
+file = "std/backends/compiled-fit/src/slots.rs"
+fn = "check_slots"
+replace = 'if w.takes[i].slot as usize >= l.args.len() {'
+with = 'if false && w.takes[i].slot as usize >= l.args.len() {'

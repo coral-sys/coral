@@ -298,7 +298,7 @@ pub proof fn lemma_b1_cites(k: KernelContract, ix: Seq<(int, int)>, ox: Seq<(int
     requires
         k.items.words.len() == 0,
         forall|n: int| 0 <= n < k.body.len() ==> (#[trigger] k.body[n]).len.words.len() == 0,
-        takes_no_carry(k),
+        takes_no_other_item(k),
         ix.len() == k.inputs.len(),
         forall|p: int|
             0 <= p < k.inputs.len() ==> {
@@ -404,7 +404,7 @@ pub proof fn lemma_b1_dense_ok(k: KernelContract, n: nat, r: nat, reads: Seq<Vie
         k.events == seq![b1_event(n, r, reads, seq![w], Seq::empty())],
         k.items == b1_one(),
         forall|bn: int| 0 <= bn < k.body.len() ==> (#[trigger] k.body[bn]).len.words.len() == 0,
-        takes_no_carry(k),
+        takes_no_other_item(k),
         k.inputs.len() == reads.len(),
         forall|p: int| 0 <= p < reads.len() ==> #[trigger] k.inputs[p] == b1_port(reads[p]),
         k.outputs.len() == 1,

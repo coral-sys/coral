@@ -10,6 +10,7 @@ use coral_spec::optimization::preservation::*;
 use coral_spec::model::graph::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::optimization::rewrite::*;
+use crate::places::*;
 use crate::derive_parts::*;
 use crate::derived::*;
 use coral_graph_ir::parts::*;
@@ -1413,6 +1414,22 @@ pub(crate) fn build_slice_or_gap(
     }
 }
 
+/// The length of base `b`'s own values.
+pub(crate) fn own_len(g: &GraphData, b: usize) -> (full: u64)
+    ensures
+        full == if b < g.lens@.len() {
+            g.lens@[b as int]
+        } else {
+            0
+        },
+{
+    if b < g.lens.len() {
+        g.lens[b]
+    } else {
+        0
+    }
+}
+
 /// **The slice expansions of base `b`**, whatever its rewrite, appended after its own
 /// `rewrite_sub_count + 1` subs: for each slice op up to the last one some consumer reads, its
 /// slice node (or `None` where none reads it) and its length.
@@ -1421,50 +1438,45 @@ pub(crate) fn append_slices(
     c: &[RewriteData],
     t: &[NodeFractions],
     b: usize,
-    expansion: &mut Vec<Option<NodeData>>,
-    lens: &mut Vec<u64>,
-) -> (r: Result<(), GraphRefusal>)
+    expansion: Places<Option<NodeData>>,
+    lens: Places<u64>,
+) -> (r: Result<(Places<Option<NodeData>>, Places<u64>), GraphRefusal>)
     requires
         slice_table_ok(*g, c@, t@),
         admissible_data(g.den(), cert_den(c@)),
         b < g.nodes@.len(),
-        old(expansion)@.len() == rewrite_sub_count(
-            cert_den(c@),
-            GraphNodeId { base: b as nat, sub: 0 },
-        ) + 1,
-        old(lens)@.len() == old(expansion)@.len(),
+        expansion.rest() is None,
+        expansion@.len() == rewrite_sub_count(cert_den(c@), GraphNodeId { base: b as nat, sub: 0 })
+            + 1,
+        lens@.len() == expansion@.len(),
     ensures
-        r is Ok ==> {
-            &&& final(expansion)@.len() >= old(expansion)@.len()
+        r matches Ok(r) ==> {
+            &&& r.0@.len() >= expansion@.len()
             &&& forall|j: int|
-                0 <= j < old(expansion)@.len() ==> final(expansion)@[j] == old(expansion)@[j]
-                    && final(lens)@[j] == old(lens)@[j]
+                0 <= j < expansion@.len() ==> r.0@[j] == expansion@[j] && r.1@[j] == lens@[j]
             &&& expansion_ok(
                 g.den(),
                 cert_den(c@),
                 b as nat,
-                final(expansion)@,
-                final(lens)@,
-                old(expansion)@.len() as nat,
-                final(expansion)@.len() as nat,
+                r.0@,
+                r.1@,
+                expansion@.len() as nat,
+                r.0@.len() as nat,
             )
-            &&& expansion_end(g.den(), cert_den(c@), b as nat, final(expansion)@.len() as nat)
+            &&& expansion_end(g.den(), cert_den(c@), b as nat, r.0@.len() as nat)
         },
 {
     let ghost (g1, cert) = (g.den(), cert_den(c@));
     let ghost n = GraphNodeId { base: b as nat, sub: 0 };
     let ghost (expansion0, lens0) = (expansion@, lens@);
+    let (mut expansion, mut lens) = (expansion, lens);
     let bn = NodeIdData { base: NodeIx(b as u64), sub: 0 };
     assert(bn.den() == n && n == reference_node_id(b as u64));
     let bc = count_rewrite_subs(c, &bn);
-    if bc == u64::MAX || expansion.len() as u64 != bc + 1 {
+    if bc == u64::MAX || expansion.len() != bc + 1 {
         return Err(fail(GraphRule::InputBounds, CAUSE_LEN_FITS, b as u64));
     }
-    let full: u64 = if b < g.lens.len() {
-        g.lens[b]
-    } else {
-        0
-    };
+    let full = own_len(g, b);
     assert forall|t2: StepId| (g1.lens)(ValueId { step: t2, node: n }) == full as nat by {
         lemma_g_lens(*g, ValueId { step: t2, node: n });
     }
@@ -1472,6 +1484,7 @@ pub(crate) fn append_slices(
     let mut o: usize = 0;
     while o < tb.len()
         invariant
+            expansion.rest() is None,
             slice_table_ok(*g, c@, t@),
             admissible_data(g1, cert),
             b < g.nodes@.len(),
@@ -1505,8 +1518,20 @@ pub(crate) fn append_slices(
                 return Err(e);
             },
         };
-        expansion.push(ent);
-        lens.push(len);
+        // A sub without a node is counted and not kept.
+        let kept = match ent {
+            Some(x) => expansion.push(Some(x)),
+            None => expansion.skip(),
+        };
+        let told = if len == lens.usual() {
+            lens.skip()
+        } else {
+            lens.push(len)
+        };
+        let (Some(kept), Some(told)) = (kept, told) else {
+            return Err(fail(GraphRule::InputBounds, CAUSE_LEN_FITS, b as u64));
+        };
+        (expansion, lens) = (kept, told);
         proof {
             assert(expansion@[j as int] == ent && lens@[j as int] == len);
             assert(expansion_at_ok(g1, cert, b as nat, expansion@, lens@, j));
@@ -1557,7 +1582,7 @@ pub(crate) fn append_slices(
             expansion@.len() as nat,
         );
     }
-    Ok(())
+    Ok((expansion, lens))
 }
 
 } // verus!

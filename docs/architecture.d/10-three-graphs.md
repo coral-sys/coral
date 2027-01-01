@@ -98,6 +98,10 @@ way to submit G3. That each replay is of the launches that the plan names is pro
 acts as those launches, and that the capture and the log recorded what was captured and sent, is trusted (assumptions `graph-faithful-replay`, `simt-capture-replay`,
 `record-capture`, `graph-edges`, `record-replay`), and it is believed of a graph of any length: a card has to compare the longest plan of each number of GPUs with its launches, and the lists in `release/replays/*` name the plans that were compared.
 
+**A device that runs compiled programs has the same three graphs.** On a TPU a unit is one launch of one compiled program, and its contract may be that of several kernels, one after the other: a value that passes from one to the next is a node of the
+body and lies nowhere in memory. The chips of one host are one device of the plan. The cut over them is a cut of G2 as over several GPUs, with one rank for each chip, but one program computes all ranks, so the plan has no collective and no second device. On which chip an array lies stands in the
+program's data, and the start holds that against the contract of every launch ([the design](../designs/compiled-steps.md)).
+
 **The limits of the chain.**
 
 - G1 is written by hand and trusted. An error in it is an error in the specification, and no proof sees it.

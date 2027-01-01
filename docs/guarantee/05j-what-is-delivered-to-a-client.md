@@ -56,8 +56,9 @@ that they allow the same answers.
 faulted or missed, nothing is said of those, and each other output of the same response keeps its
 explanation. One tainted output excuses no other. A later output that was computed from a tainted value
 is tainted too. One whose step got the earlier output from the host does not count as computed from it: it can be clean, and
-is explained on the outputs before it as they were, right or wrong. (Where the next step takes the output on the GPU,
-it counts as computed from it. No served model does that.) The client is not told which outputs are tainted.
+is explained on the outputs before it as they were, right or wrong. (It is the same where the next step
+took the output on the device, as `tpu-v6e` does, once the host has read that token. Until then the step counts as
+computed from it, and no client is given a token that the host has not read.) The client is not told which outputs are tainted.
 
 **An answer none of whose outputs is tainted.** `outputs_untainted` (`core/spec/src/serving/response.rs`)
 says of all outputs of an answer, those that the client is not shown too: no value that one of them

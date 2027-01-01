@@ -12,7 +12,8 @@ has a trust assumption that states what it is trusted to do. Outside the crates 
 | `std/drivers/ffi` | the vendor-neutral GPU runtime calls, device memory, graphs, signals | [assumptions/std/drivers/ffi.md](assumptions/std/drivers/ffi.md) |
 | `std/drivers/cuda` | the CUDA driver and runtime libraries | [assumptions/std/drivers/cuda.md](assumptions/std/drivers/cuda.md) |
 | `std/drivers/hip` | the HIP runtime and ROCm libraries | [assumptions/std/drivers/hip.md](assumptions/std/drivers/hip.md) |
-| `support/real-axioms` | nothing: the real functions that operator meanings name, with the three facts assumed of them | [assumptions/support/real-axioms.md](assumptions/support/real-axioms.md) |
+| `std/drivers/pjrt` | the PJRT C interface, by which a device takes compiled programs (TPU) | [assumptions/std/drivers/pjrt.md](assumptions/std/drivers/pjrt.md) |
+| `support/real-axioms` | nothing: the real functions that operator meanings name, with the six facts assumed of them | [assumptions/support/real-axioms.md](assumptions/support/real-axioms.md) |
 
 ## Trust assumptions
 

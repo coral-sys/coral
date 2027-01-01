@@ -22,6 +22,23 @@ pub struct Stored {
     pub longest: u64,
     /// The requests that the table of pages has room for.
     pub requests: u64,
+    /// Whether the host counts each row's closed blocks, in a column a size of a block, and no
+    /// launch does in front of what reads them.
+    pub host_counts: bool,
+    /// Where the rows of chips that share a program lie, if the plan is for such.
+    pub chips: Option<ChipRows>,
+}
+
+/// The arrays of chips that share a program: the codes of a row with their scales behind them in
+/// one, the turned numbers in another; of an entry of the index the codes in one and the scales in
+/// another.
+#[derive(Clone, Default)]
+pub struct ChipRows {
+    /// Bytes from a row of codes to the next.
+    pub coded: u64,
+    /// The raw rows, by the length of their values: the first byte, and the bytes from a row to the
+    /// next.
+    pub raw: Vec<(u64, u64, u64)>,
 }
 
 /// The setting. It is the process's and not a thread's, since the planner asks the contracts of
@@ -76,6 +93,9 @@ pub(crate) struct Place {
     pub(crate) stride: u64,
     /// The format of a number.
     pub(crate) format: Format,
+    /// Whether they have an array of their own: on chips that share a program the turned numbers,
+    /// and the scales of the index's entries.
+    pub(crate) alone: bool,
 }
 
 impl Place {
@@ -85,6 +105,7 @@ impl Place {
             base,
             stride: 4 * len,
             format: Format::F32,
+            alone: false,
         }
     }
 
@@ -105,6 +126,24 @@ fn scale_bytes(scales: u64) -> u64 {
 /// row by row, and the scales behind all of them.
 fn part(s: &Stored, part: usize, rows: u64, block: u64) -> Place {
     let [codes, scales, turned] = s.kept;
+    if let Some(chips) = &s.chips {
+        let coded = |base, format| Place {
+            base,
+            stride: chips.coded,
+            format,
+            alone: false,
+        };
+        return match part {
+            0 => coded(0, Format::Fp8),
+            1 => coded(codes, Format::Scales),
+            _ => Place {
+                base: 0,
+                stride: 2 * turned,
+                format: Format::Bf16,
+                alone: true,
+            },
+        };
+    }
     let (row, packed) = (codes + 2 * turned, rows / block.max(1));
     let first = if block > 1 && !s.apart {
         (row + scale_bytes(scales)) * rows
@@ -116,16 +155,19 @@ fn part(s: &Stored, part: usize, rows: u64, block: u64) -> Place {
             base: first,
             stride: row,
             format: Format::Fp8,
+            alone: false,
         },
         1 => Place {
             base: first + row * packed,
             stride: scale_bytes(scales),
             format: Format::Scales,
+            alone: false,
         },
         _ => Place {
             base: first + codes,
             stride: row,
             format: Format::Bf16,
+            alone: false,
         },
     }
 }
@@ -143,6 +185,11 @@ pub(crate) fn place_of(s: &Stored, own: [u64; 3], at: usize, rows: u64, block: u
             base: 0,
             stride: codes,
             format: Format::Fp8,
+            alone: false,
+        },
+        _ if s.chips.is_some() => Place {
+            alone: true,
+            ..Place::dense(0, scales)
         },
         _ => Place::dense(codes * (rows / block.max(1)), scales),
     }
@@ -150,11 +197,17 @@ pub(crate) fn place_of(s: &Stored, own: [u64; 3], at: usize, rows: u64, block: u
 
 /// The places of a value and its gate of `len` numbers each, kept side by side.
 pub(crate) fn raw(len: u64) -> Option<[Place; 2]> {
-    ask(|_| {
-        [0, 4 * len].map(|base| Place {
-            base,
-            stride: 8 * len,
-            format: Format::F32,
-        })
-    })
+    let (base, stride) = ask(|s| {
+        let of = s
+            .chips
+            .as_ref()
+            .and_then(|c| c.raw.iter().find(|r| r.0 == len));
+        of.map_or((0, 8 * len), |r| (r.1, r.2))
+    })?;
+    Some([0, 4 * len].map(|gate| Place {
+        base: base + gate,
+        stride,
+        format: Format::F32,
+        alone: false,
+    }))
 }

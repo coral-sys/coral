@@ -33,7 +33,7 @@ pub open spec fn with_name(b: Binding, q: nat) -> Binding {
 /// Port `q` can be mirrored: an ordinary port without a pin or zero points that every body node
 /// reads. No operand reads the item before it.
 pub open spec fn can_mirror(k: KernelContract, q: nat) -> bool {
-    &&& crate::plain::takes_no_carry(k)
+    &&& crate::plain::takes_no_other_item(k)
     &&& q < k.inputs.len()
     &&& k.inputs[q as int].mirror is None && k.inputs[q as int].pin.get() is None
         && k.inputs[q as int].zero.len() == 0
@@ -542,7 +542,7 @@ proof fn lemma_reads_body(k: KernelContract, k2: KernelContract, bi: int, r: nat
     if 0 <= bi < k.body.len() {
         assert forall|a: int|
             0 <= a < k.body[bi].args.len() implies match #[trigger] k.body[bi].args[a] {
-            Operand::Input(_) | Operand::Carry { .. } => true,
+            Operand::Input(_) | Operand::Carry { .. } | Operand::Extended { .. } => true,
             Operand::Body(c) => c < bi ==> body_reads(k2, c as int, r) == body_reads(
                 k,
                 c as int,
@@ -641,13 +641,14 @@ proof fn lemma_mirror_operand(
         b.inputs.len() == k.inputs.len(),
         forall|o: int| 0 <= o < k.outputs.len() ==> (#[trigger] k.outputs[o]).source is Body,
         operand_follows(w.operator_graph, k, b, bi, a),
-        !(k.body[bi].args[a] is Carry),
+        !(k.body[bi].args[a] is Carry) && !(k.body[bi].args[a] is Extended),
     ensures
         operand_follows(w.operator_graph, with_mirror(k, v, q), with_name(b, q), bi, a),
         forall|i: int| #[trigger]
             members_exact(w, with_mirror(k, v, q), with_name(b, q), args, names, m, i, bi, a)
                 == members_exact(w, k, b, args, names, m, i, bi, a),
 {
+    reveal(operand_follows);
     lemma_mirror_fields(k, b, v, q);
     lemma_mirror_places(k, b, v, q, args, names, m);
     if let Operand::Input(p) = k.body[bi].args[a] {
@@ -678,6 +679,7 @@ proof fn lemma_mirror_graph(
             &&& zero_points_ok(w, k2, b2, args, names, m)
         }),
 {
+    reveal(operand_follows);
     let (k2, b2, n) = (with_mirror(k, v, q), with_name(b, q), k.inputs.len() as int);
     lemma_mirror_fields(k, b, v, q);
     lemma_mirror_places(k, b, v, q, args, names, m);
@@ -691,8 +693,8 @@ proof fn lemma_mirror_graph(
             bi,
             a,
         ) by {
-            assert(operand_follows(w.operator_graph, k, b, bi, a) && !(
-            k.body[bi].args[a] is Carry));
+            assert(operand_follows(w.operator_graph, k, b, bi, a) && !(k.body[bi].args[a] is Carry)
+                && !(k.body[bi].args[a] is Extended));
             lemma_mirror_operand(w, k, b, v, q, args, names, m, bi, a);
         }
         assert forall|p: int| 0 <= p < k2.inputs.len() implies #[trigger] b2.inputs[p].element
@@ -711,8 +713,11 @@ proof fn lemma_mirror_graph(
             assert(k.outputs[o].source is Body);
             assert(output_follows(k, b, o));
         }
-        assert forall|bi: int| 0 <= bi < k2.body.len() implies {
-            &&& w.operator_graph.nodes.contains_key(#[trigger] b2.body_nodes[bi])
+        assert forall|bi: int|
+            #![trigger b2.body_nodes[bi]]
+            #![trigger k2.body[bi]]
+            0 <= bi < k2.body.len() implies {
+            &&& w.operator_graph.nodes.contains_key(b2.body_nodes[bi])
             &&& w.operator_graph.nodes[b2.body_nodes[bi]].op == k2.body[bi].op
             &&& w.operator_graph.kinds.contains_key(k2.body[bi].op)
             &&& (w.operator_graph.kinds[k2.body[bi].op] is Continuous
@@ -720,6 +725,7 @@ proof fn lemma_mirror_graph(
             &&& w.operator_graph.nodes[b2.body_nodes[bi]].inputs.len() == k2.body[bi].args.len()
         } by {
             assert(b2.body_nodes[bi] == b.body_nodes[bi] && k2.body[bi] == k.body[bi]);
+            assert(w.operator_graph.nodes.contains_key(b.body_nodes[bi]));
         }
         lemma_clause_graph(w, k2, b2, args, names, m, item_count(m, args, k));
     }
@@ -737,8 +743,8 @@ proof fn lemma_mirror_graph(
             bi,
             a,
         ) by {
-            assert(operand_follows(w.operator_graph, k, b, bi, a) && !(
-            k.body[bi].args[a] is Carry));
+            assert(operand_follows(w.operator_graph, k, b, bi, a) && !(k.body[bi].args[a] is Carry)
+                && !(k.body[bi].args[a] is Extended));
             lemma_mirror_operand(w, k, b, v, q, args, names, m, bi, a);
             assert(members_exact(w, k, b, args, names, m, i, bi, a));
         }

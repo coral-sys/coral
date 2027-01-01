@@ -64,5 +64,10 @@ class ControlSelectionMutateMatrix:
         spec = importlib.util.spec_from_file_location("mutate_shard", HERE / "mutate_shard.py")
         ms = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ms)
-        cost = [sum(ms.MANUAL_S[p] for p in x) for x in ms.assign(ms.MANUAL_S, int(m.group(1)))]
+        n = int(m.group(1))
+        load = ms.manual_loads([{"package": p} for p in ms.MANUAL_S for _ in range(9)], list(ms.MANUAL_S), n)
+        cost = [sum(load[p] for p in x) for x in ms.assign(load, n)]
+        # a job has 600 s, and the one with the small checks runs the format check too, 170 s at most. A shard took up to 1.33 times the sum of its seconds on a build machine.
+        self.assertLess(1.33 * max(cost), 600, cost)
+        self.assertLess(1.33 * min(cost) + 170, 600, cost)
         self.assertEqual(set(re.findall(r"matrix\.shard == (\d+)", job)), {str(cost.index(min(cost)) + 1)}, cost)

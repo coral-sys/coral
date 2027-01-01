@@ -1,0 +1,8 @@
+# Control: the entries of a step with more of them are kept behind the last one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-old-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/entries.rs::write_entries"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-entries-old-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/entries.rs"
+fn = "write_entries"
+replace = 'fill(b, c, e, c.n, -1);'
+with = ''

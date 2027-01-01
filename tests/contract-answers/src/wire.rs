@@ -247,6 +247,20 @@ fn operand(o: &OperandData) -> OperandWire {
             body: *body,
             cont: affine(cont),
         },
+        OperandData::Extended {
+            init,
+            body,
+            count,
+            own,
+        } => OperandWire::Extended {
+            init: *init,
+            body: *body,
+            count: affine(count),
+            own: OwnItemsWire {
+                last: affine(&own.last),
+                every: own.every,
+            },
+        },
     }
 }
 

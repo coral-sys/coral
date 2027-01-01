@@ -1,0 +1,8 @@
+# Control: an expert below 0 becomes expert 0, so that a dead row has one. Verus refuses in_order; the list's cases refuse it by numbers as well.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-zero-for-nobody"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::in_order"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-zero-for-nobody".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "in_order"
+replace = 'BinaryOperation::Maximum, named, -1)'
+with = 'BinaryOperation::Maximum, named, 0)'

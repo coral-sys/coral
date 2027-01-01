@@ -1,0 +1,8 @@
+# Control: The queries by heads beside entries need not be another shape of those that the contract names. Verus refuses check_laid.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-queries-of-any-shape"]
+site = "std/lowerings/stablehlo/src/checked/attend_entries.rs::check_laid"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-queries-of-any-shape".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_entries.rs"
+fn = "check_laid"
+replace = 'if !of_the_given {'
+with = 'if !of_the_given && false {'

@@ -19,6 +19,8 @@ use crate::entry_facts::{lemma_next_num, lemma_num_after_push, lemma_ticket_of_e
 pub use crate::entry_facts::{lemma_done_of_entry, lemma_number_after};
 use crate::grants::Grants;
 use crate::in_flight::MaybeRunning;
+use crate::mark::MarkRight;
+use crate::number::SessionNumber;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::communicators::CommPlace;
 #[cfg(verus_keep_ghost)]
@@ -28,6 +30,8 @@ use coral_spec::execution::memory::{DeviceId, Mem};
 use coral_spec::execution::run::{entry_has, entry_num, Know, Wait};
 use coral_spec::execution::run::{EventRef, RecordedGraph, Sent, SessionId, Submission, SubmitLog};
 use vstd::prelude::*;
+use vstd::resource::map::GhostMapAuth;
+use vstd::resource::Loc;
 
 verus! {
 
@@ -576,8 +580,10 @@ pub fn record_capture(c: &mut Captures, id: Ghost<nat>, read: Ghost<RecordedGrap
 /// records asks for it. Linear, and only [`SessionIds::open`] makes one.
 #[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost fields, erased by plain cargo"))]
 pub(crate) tracked struct SessionIds {
-    ghost sid: SessionId,
-    ghost taken: ISet<DeviceId>,
+    /// The session's number, which no other has.
+    tracked number: SessionNumber,
+    /// One line for each of the device ids ([`crate::mark`]).
+    tracked table: GhostMapAuth<DeviceId, Loc>,
 }
 
 /// **The right to make one new record of one device id.** Only [`SessionIds::fresh`] makes one, and
@@ -601,14 +607,20 @@ impl RecordsPermit {
 }
 
 impl SessionIds {
+    /// The table is the one that the session's number names.
+    #[verifier::type_invariant]
+    closed spec fn inv(&self) -> bool {
+        self.table.id() == self.number.table()
+    }
+
     /// The session.
     pub(crate) closed spec fn sid(&self) -> SessionId {
-        self.sid
+        self.number.sid()
     }
 
     /// The device ids that have their records.
     pub(crate) closed spec fn taken(&self) -> ISet<DeviceId> {
-        self.taken
+        ISet::new(|d: DeviceId| self.table@.contains_key(d))
     }
 
     /// A new session, in which no device id has records.
@@ -618,15 +630,20 @@ impl SessionIds {
         ensures
             u@.taken() == ISet::<DeviceId>::empty(),
     {
-        Tracked(SessionIds { sid: arbitrary(), taken: ISet::empty() })
+        let tracked (table, _) = GhostMapAuth::<DeviceId, Loc>::new(Map::empty());
+        let tracked u = SessionIds { number: SessionNumber::fresh(table.id()), table };
+        assert(u.taken() =~= ISet::<DeviceId>::empty());
+        Tracked(u)
     }
 
-    /// The four records of device id `dev`, all empty. It asks that the device id had none.
+    /// The four records of device id `dev`, all empty, and the right to say which handle it has. It
+    /// asks that the device id had none.
     pub(crate) fn fresh(u: Tracked<&mut SessionIds>, dev: Ghost<DeviceId>) -> (r: (
         Log,
         Captures,
         Grants,
         MaybeRunning,
+        Tracked<MarkRight>,
     ))
         requires
             !old(u@).taken().contains(dev@),
@@ -643,12 +660,20 @@ impl SessionIds {
             r.2.sid() == old(u@).sid() && r.2.dev() == dev@,
             r.3.entries() == Seq::<Submission>::empty(),
             r.3.sid() == old(u@).sid() && r.3.dev() == dev@,
+            r.4@.sid() == old(u@).sid() && r.4@.dev() == dev@,
         no_unwind
     {
         let tracked u = u.get();
-        let ghost sid = u.sid;
+        let ghost (sid, before) = (u.sid(), u.taken());
         proof {
-            u.taken = u.taken.insert(dev@);
+            use_type_invariant(&*u);
+        }
+        let tracked right = MarkRight::of(&u.number, &mut u.table, dev@);
+        assert(u.taken() =~= before.insert(dev@)) by {
+            assert forall|d: DeviceId|
+                u.table@.contains_key(d) <==> before.contains(d) || d == dev@ by {
+                assert(u.table@.dom().contains(d) <==> before.contains(d) || d == dev@);
+            }
         }
         let tracked new = RecordsPermit { sid, dev: dev@ };
         (
@@ -656,6 +681,7 @@ impl SessionIds {
             Captures { graphs: Ghost(IMap::empty()), sid: Ghost(sid), dev },
             Grants::new(Tracked(&new)),
             MaybeRunning::new(Tracked(&new)),
+            Tracked(right),
         )
     }
 }

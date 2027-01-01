@@ -1,0 +1,8 @@
+# Control: A table's word says what is read, and the argument is a part of the buffer.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-part-of-a-paged-buffer"]
+site = "std/backends/compiled-fit/src/reads.rs::check_cell_held"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-part-of-a-paged-buffer".edit]]
+file = "std/backends/compiled-fit/src/reads.rs"
+fn = "check_cell_held"
+replace = 'if !fits || !check_whole(f, ps, c.buffer.0, steps) {'
+with = 'if !fits {'

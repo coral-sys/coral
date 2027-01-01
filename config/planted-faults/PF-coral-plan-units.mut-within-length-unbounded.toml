@@ -1,0 +1,8 @@
+# Control: a request may have fewer rows than its tokens of the step (expected refusal: check_count_said).
+[planted_features.expect."PF-coral-plan-units.mut-within-length-unbounded"]
+site = "plan/units/src/operands_within.rs::check_count_said"
+[[planted_features.expect."PF-coral-plan-units.mut-within-length-unbounded".edit]]
+file = "plan/units/src/operands_within.rs"
+fn = "check_count_said"
+replace = '!plain_fact_in(pre, Some(param_data(1, x.s)), old, steps)'
+with = 'false'

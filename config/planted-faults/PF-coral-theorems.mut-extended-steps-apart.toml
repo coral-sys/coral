@@ -1,0 +1,8 @@
+# Control: an edge that reads every step may be met by items that stand apart (lemma_control_apart).
+[planted_features.expect."PF-coral-theorems.mut-extended-steps-apart"]
+site = "core/theorems/src/execution/kernel_contract/extended_blocks.rs::lemma_control_apart"
+[[planted_features.expect."PF-coral-theorems.mut-extended-steps-apart".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_follows"
+replace = 'Pick::Each => own.every == 1'
+with = 'Pick::Each => true'

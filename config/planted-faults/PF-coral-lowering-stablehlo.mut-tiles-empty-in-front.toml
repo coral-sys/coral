@@ -1,0 +1,8 @@
+# Control: the tiles without places stand before those that have some. Verus refuses which_is_used.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-empty-in-front"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::which_is_used"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-empty-in-front".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "which_is_used"
+replace = 'b.compare(Order::Lt, number, end)?'
+with = 'b.compare(Order::Ge, number, end)?'

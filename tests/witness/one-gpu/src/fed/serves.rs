@@ -36,12 +36,12 @@ pub open spec fn took_on_gpu(r: Run) -> bool {
     &&& r.invocations[2].names.contains_key(kept_key()) && r.invocations[2].names[kept_key()]
         == StepId(1)
     &&& made.step == 1 && made.unit == 3 && looked.step == 2 && looked.unit == 2
-    &&& made.event.stores == slot_bytes(17) && forall|x: Addr| #[trigger]
-        in_slot(x, 17) ==> looked.event.loads.contains(x) && looked.event.m0.bytes[x]
+    &&& made.event.stores == slot_bytes(18) && forall|x: Addr| #[trigger]
+        in_slot(x, 18) ==> looked.event.loads.contains(x) && looked.event.m0.bytes[x]
             == made.event.m1.bytes[x]
-    &&& block_there(looked.event.m0, 18, 2)
-    &&& looked.event.m0.bytes[addr_plus(slot_addr(18), 8)] != made.event.m1.bytes[addr_plus(
-        slot_addr(17),
+    &&& block_there(looked.event.m0, 17, 2)
+    &&& looked.event.m0.bytes[addr_plus(slot_addr(17), 8)] != made.event.m1.bytes[addr_plus(
+        slot_addr(18),
         0,
     )]
 }
@@ -58,14 +58,14 @@ proof fn lemma_took_on_gpu(r: Run)
     lemma_op_event(i);
     lemma_op_event(j);
     lemma_run_decides(j);
-    assert forall|x: Addr| #[trigger] in_slot(x, 17) implies step_event(j).loads.contains(x)
+    assert forall|x: Addr| #[trigger] in_slot(x, 18) implies step_event(j).loads.contains(x)
         && run_mem(j).bytes[x] == run_mem(i + 1).bytes[x] by {
         lemma_run_mem(j, x);
         lemma_run_mem(i + 1, x);
-        assert(reads_slot(j, 17));
+        assert(reads_slot(j, 18));
     }
-    lemma_slot_byte(j, 18, 8);
-    lemma_slot_byte(i + 1, 17, 0);
+    lemma_slot_byte(j, 17, 8);
+    lemma_slot_byte(i + 1, 18, 0);
 }
 
 /// **A run that serves and feeds**: a load record and two records of one step each, every op of

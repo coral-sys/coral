@@ -1,0 +1,12 @@
+# Control: An array that lies on another chip is an argument of this one's part.
+[planted_features.expect."PF-coral-backend-pjrt.mut-takes-an-array-of-another-chip"]
+site = "std/backends/pjrt/src/objects/checks.rs::own_wrong"
+[[planted_features.expect."PF-coral-backend-pjrt.mut-takes-an-array-of-another-chip".edit]]
+file = "std/backends/pjrt/src/objects/checks.rs"
+fn = "own_wrong"
+replace = '''
+if array.chip != chip {
+'''
+with = '''
+if false && array.chip != chip {
+'''

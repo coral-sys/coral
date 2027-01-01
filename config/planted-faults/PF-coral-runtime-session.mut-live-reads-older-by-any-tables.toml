@@ -1,0 +1,8 @@
+# Control: a read of older blocks may count by other tables than those of the store whose cell it reads (lemma_older_tables).
+[planted_features.expect."PF-coral-runtime-session.mut-live-reads-older-by-any-tables"]
+site = "runtime/session/src/execution_state/proved/live_reads.rs::lemma_older_tables"
+[[planted_features.expect."PF-coral-runtime-session.mut-live-reads-older-by-any-tables".edit]]
+file = "runtime/session/src/execution_state/proved/live_reads.rs"
+fn = "lemma_older_tables"
+replace = 'stored_port(o.kd, p) && cut_over(o.kd, o.bd, p, o.there),'
+with = 'stored_port(o.kd, p),'

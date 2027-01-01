@@ -1,0 +1,12 @@
+# Control: the first part's count is taken for every part's. Verus refuses which places have an
+# entry.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-first-count-for-all"]
+site = "std/lowerings/stablehlo/src/emit/lists.rs::lists_at_home"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-search-first-count-for-all".edit]]
+file = "std/lowerings/stablehlo/src/emit/lists.rs"
+fn = "lists_at_home"
+replace = 'let many = b.broadcast(many, &laid, &[0, 1])?;'
+with = '''
+let many = b.slice(many, 1, 0, 1)?;
+    let many = b.reshape(many, &[own])?;
+    let many = b.broadcast(many, &laid, &[0])?;'''

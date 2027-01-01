@@ -237,7 +237,7 @@ pub(super) const BLOCK_ROWS: Code = code!(
         "../../../tools/operator-values/src/math",
         "../../../tools/operator-values/src/lib"
     ],
-    "a6b0fa1b00ebe0ee3ba41df87d6181a120af05d6c5783fdfe9afa08d9ec04120"
+    "a193f4001961b2271d15de5a2c4acf4cbbcb933ca09f0cb739440dd4181dd6f8"
 );
 pub(super) const BLOCK_READS: Code = code!(
     "block_reads",
@@ -247,7 +247,7 @@ pub(super) const BLOCK_READS: Code = code!(
         "../../../tools/operator-values/src/lib",
         "pages"
     ],
-    "01f31bc725bd853983a3f00d001f0bc3f0867c2f9bfa4d12796a5f9570973183"
+    "b52eea7c626d6fe8ebefb499db9457621febabe521864a79847ac169cadb976c"
 );
 pub(super) const CLOSED_BLOCKS: Code = code!(
     "closed_blocks",

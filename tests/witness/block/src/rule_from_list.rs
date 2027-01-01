@@ -24,7 +24,7 @@ use coral_plan_ir::data::DeploymentData;
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::data::{cert_den, GraphData};
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::derived_links::{output_kept, words_kept};
+use coral_plan_ir::derived_links::{links_at_bases, output_kept, words_kept};
 use coral_plan_ir::plugin::decode::DecodeSpec;
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::plugin::law::operator_semantics_of;
@@ -326,8 +326,9 @@ pub proof fn lemma_rule_checked(dd: DeploymentData, rule: BlockRule)
     assert(<BlockRule as DecodeSpec<BlockOps>>::links(w) == rule_links());
     assert(<BlockRule as DecodeSpec<BlockOps>>::matches_deployment(w, dd));
     reveal(rule_checked);
-    // The rule has no feed edge.
+    // The rule has no feed edge, and its links name nodes of the reference graph.
     reveal(words_kept);
+    reveal(links_at_bases);
     assert(dd.den() == block_d());
 }
 

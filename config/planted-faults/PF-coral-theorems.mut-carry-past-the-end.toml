@@ -1,6 +1,6 @@
-# Control: a carry operand may name a body node the contract does not have (lemma_takes_value).
+# Control: a carry operand may name a body node the contract does not have (lemma_takes_carry).
 [planted_features.expect."PF-coral-theorems.mut-carry-past-the-end"]
-site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_takes_value"
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_takes_carry"
 [[planted_features.expect."PF-coral-theorems.mut-carry-past-the-end".edit]]
 file = "core/spec/src/execution/kernel_contract.rs"
 fn = "carry_follows"

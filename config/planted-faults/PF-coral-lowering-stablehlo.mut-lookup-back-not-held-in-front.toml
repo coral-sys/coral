@@ -1,0 +1,8 @@
+# Control: a position before the first row of the table names a row in front of it. Verus refuses row_further_back.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-back-not-held-in-front"]
+site = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs::row_further_back"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-lookup-back-not-held-in-front".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/block_rows.rs"
+fn = "row_further_back"
+replace = 'let from = b.binary(BinaryOperation::Maximum, x, first)?;'
+with = 'let from = x;'

@@ -1,0 +1,8 @@
+# Control: A runtime of two files, or of none, is taken.
+[planted_features.expect."PF-coral-device-tpu.mut-files-runtime-uncounted"]
+site = "std/devices/tpu/src/target.rs::MeshTarget::check"
+[[planted_features.expect."PF-coral-device-tpu.mut-files-runtime-uncounted".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "MeshTarget::check"
+replace = 'if runtime.len() != 1 {'
+with = 'if false && runtime.len() != 1 {'

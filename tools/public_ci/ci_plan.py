@@ -32,7 +32,7 @@ AVERAGE = (12.0, 18.0, 14.0)
 EXAMPLES = 1.0  # the documented examples of a crate: cargo starts a program for them in every crate, 65 s for 113 on GitHub
 # verify_plan.py cannot list what these read, for a name is put together or a build script asks. Read by hand: all of it is in the crate's folder, or behind a link of it, or said in its text as `../..`.
 # A crate that is not here and whose reads it cannot list is asked for every change.
-READ_BY_HAND = {"cargo-coral", "coral-cpu-kernels", "coral-fake-driver", "coral-server-command", "coral-test-plans", "coral-test-planted-texts"}
+READ_BY_HAND = {"cargo-coral", "coral-cpu-kernels", "coral-emitter-as-listed", "coral-fake-driver", "coral-server-command", "coral-test-plans", "coral-test-planted-texts"}
 # Its `../..` stands behind a device's folder of kernels that it is given, never behind its own.
 BEHIND = {"coral-contract-scaffold": "std/kernels"}
 ABOVE = re.compile(r'"/?((?:\.\./)*\.\.(?:/[^"\\\n]*)?)"')

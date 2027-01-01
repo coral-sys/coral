@@ -1,0 +1,8 @@
+# Control: Any operator joins the parts of the chips.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-by-any-operator"]
+site = "std/backends/compiled-fit/src/chips.rs::is_joined"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-join-by-any-operator".edit]]
+file = "std/backends/compiled-fit/src/chips.rs"
+fn = "is_joined"
+replace = 'if !(same_text(id, "coral/add") || same_text(id, "coral/concat") || same_text( id, "coral/choice-by-scores", )) {'
+with = 'if false && !(same_text(id, "coral/add") || same_text(id, "coral/concat")) {'

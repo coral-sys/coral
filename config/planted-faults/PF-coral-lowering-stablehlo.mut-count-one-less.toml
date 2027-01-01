@@ -1,0 +1,8 @@
+# Control: a part's count is said to be one entry less than it has. Verus refuses lemma_counts_its_share.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-one-less"]
+site = "std/lowerings/stablehlo/src/proofs/part_counted.rs::lemma_counts_its_share"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-one-less".edit]]
+file = "std/lowerings/stablehlo/src/proofs/part_counted.rs"
+fn = "lemma_counts_its_share"
+replace = 'share as real,'
+with = '(share - 1) as real,'

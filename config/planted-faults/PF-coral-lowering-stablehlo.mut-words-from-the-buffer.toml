@@ -1,0 +1,8 @@
+# Control: an item's word is looked up from the buffer's first byte, and the table begins further in. Verus refuses lemma_words_taken.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-from-the-buffer"]
+site = "std/lowerings/stablehlo/src/proofs/picked.rs::lemma_words_taken"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-words-from-the-buffer".edit]]
+file = "std/lowerings/stablehlo/src/proofs/picked.rs"
+fn = "word_of"
+replace = 'at.table.begins(args)'
+with = 'args.base[at.table.buffer]'

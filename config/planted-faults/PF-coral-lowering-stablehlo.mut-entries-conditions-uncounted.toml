@@ -1,0 +1,8 @@
+# Control: A port over entries is taken with fewer conditions than the five, so it may show a row the entries of another request. Verus refuses are_conditions.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-conditions-uncounted"]
+site = "std/lowerings/stablehlo/src/checked/entries.rs::are_conditions"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-entries-conditions-uncounted".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries.rs"
+fn = "are_conditions"
+replace = 'gs.len() as u64 != n'
+with = 'gs.len() as u64 > n'

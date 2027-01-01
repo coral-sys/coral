@@ -74,7 +74,7 @@ fn start(target: &Application, dir: &Path, more: &[&str]) -> String {
     let at = dir.display().to_string();
     let mut words = vec!["serve", target.name, &at, "127.0.0.1:0", FLAG];
     // Only a target on several GPUs has the last two.
-    let several = target.config.world.gpus > 1;
+    let several = target.config.world.devices > 1;
     let options = [
         "--kernels",
         "--objects",

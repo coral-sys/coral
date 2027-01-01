@@ -1,0 +1,8 @@
+# Control: What the vendor says of another program is taken for this one.
+[planted_features.expect."PF-coral-device-tpu.mut-wire-of-another-text"]
+site = "std/devices/tpu/src/programs.rs::data_of_text"
+[[planted_features.expect."PF-coral-device-tpu.mut-wire-of-another-text".edit]]
+file = "std/devices/tpu/src/programs.rs"
+fn = "data_of_text"
+replace = 'if same_bytes(wire.text_sha256.as_slice(), digest.as_slice()) {'
+with = 'if true || same_bytes(wire.text_sha256.as_slice(), digest.as_slice()) {'

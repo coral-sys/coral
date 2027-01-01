@@ -1,0 +1,12 @@
+# Control: the parts of a merged unit may be written for other buffers than the plan has. check_join must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-other-frame"]
+site = "plan/devices/src/declared.rs::check_join"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-other-frame".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_join"
+replace = '''
+    if !check_frame_within(now, &o.was) {
+'''
+with = '''
+    if false {
+'''

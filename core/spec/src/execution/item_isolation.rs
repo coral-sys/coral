@@ -16,9 +16,9 @@ use crate::execution::plan_verifier::{
 use crate::execution::kernel_contract::KernelContract;
 #[cfg(verus_keep_ghost)]
 use crate::execution::kernel_contract::{
-    AtomicEvent, ContractId, Launch, Operand, UnitEvent, carry_eval, entry, ints_hold, item_count,
-    item_inputs, item_reads, operand_words, view_index_words, views_index_words, views_write_bytes,
-    zero_words,
+    AtomicEvent, ContractId, Launch, Operand, UnitEvent, carry_eval, entry, extended_item,
+    ints_hold, item_count, item_inputs, item_reads, member_count, operand_defined, operand_words,
+    view_index_words, views_index_words, views_write_bytes, zero_words,
 };
 use crate::model::eval::Tensor;
 #[cfg(verus_keep_ghost)]
@@ -102,34 +102,90 @@ pub open spec fn kernel_may_compute(
 }
 
 // ---------------------------------------------------------------- What an item needs
-/// Item `i` takes a value that the item before it computed.
+/// **The items that operand `o` takes values of, at item `i`, are of the call, and none is behind
+/// item `i`.** What it evaluates has a value there (`operand_defined`). A carry operand that goes
+/// on has an item before it. An extended operand with members past its port's names its first one
+/// at item 0 or later and its last one at `i` at most, and the others stand between the two.
 #[verifier::opaque]
-pub open spec fn item_continues_previous(c: KernelContract, args: Args, m: Mem, i: int) -> bool {
-    exists|b: int, a: int|
+pub open spec fn operand_within(c: KernelContract, args: Args, m: Mem, o: Operand, i: int) -> bool {
+    operand_defined(m, args, c, o, i) && match o {
+        Operand::Input(_) | Operand::Body(_) => true,
+        Operand::Carry { init, cont, .. } => carry_eval(m, args, c, init, cont, i)->Some_0 >= 0
+            ==> 1 <= i,
+        Operand::Extended { init, count, own, .. } => {
+            let had = member_count(m, args, c.inputs[init as int], i);
+            let n = carry_eval(m, args, c, init, count, i)->Some_0;
+            let last = carry_eval(m, args, c, init, own.last, i)->Some_0;
+            had < n ==> 0 <= extended_item(last, own.every, n, had) && last <= i
+        },
+    }
+}
+
+/// **No operand takes a value of an item that `item_takes_from` does not name**, in any call that
+/// `run_can_call` allows (`operand_within`).
+///
+/// It is asked of a deployment for the sake of what is believed of a kernel that keeps its items
+/// apart (`contract_items_isolated`). That speaks of every memory in which the contract's own facts
+/// hold, and not only of those that a run has. If in one of them a word of a table named an item
+/// behind the reader, or one that the call has not, a right kernel would take a value that
+/// `item_takes_from` does not name: it would count as another item's, what is believed would be
+/// false, and a claim that rests on it would say nothing. The bindings do not see it
+/// (`bindings_static_ok`): they speak of invocations with their names and with the plan's entry
+/// facts. So a word that says where an operand's items stand has its bounds among the facts of the
+/// contract itself.
+#[verifier::opaque]
+pub open spec fn operands_within(d: Deployment) -> bool {
+    forall|at: (nat, ContractId), args: Args, m: Mem, i: int, b: int, a: int|
+        #![trigger run_can_call(d, at, args, m, i), d.contracts[at.1].body[b].args[a]]
+        at.0 < d.plans.len() && run_can_call(d, at, args, m, i) && 0 <= b
+            < d.contracts[at.1].body.len() && 0 <= a < d.contracts[at.1].body[b].args.len()
+            ==> operand_within(d.contracts[at.1], args, m, d.contracts[at.1].body[b].args[a], i)
+}
+
+/// Item `i` takes a value that item `h`, one before it, computed in this call: the item before it
+/// by a carry operand, or one of those that an extended operand names (`extended_item`).
+#[verifier::opaque]
+pub open spec fn item_takes_from(c: KernelContract, args: Args, m: Mem, i: int, h: int) -> bool {
+    0 <= h < i && exists|b: int, a: int|
         0 <= b < c.body.len() && 0 <= a < c.body[b].args.len()
             && match #[trigger] c.body[b].args[a] {
-            Operand::Carry { init, cont, .. } => carry_eval(m, args, c, init, cont, i) matches Some(
-                v,
-            ) && v >= 0,
+            Operand::Carry { init, cont, .. } => (carry_eval(
+                m,
+                args,
+                c,
+                init,
+                cont,
+                i,
+            ) matches Some(v) && v >= 0) && h == i - 1,
+            Operand::Extended { init, count, own, .. } => carry_eval(
+                m,
+                args,
+                c,
+                init,
+                count,
+                i,
+            ) matches Some(n) && carry_eval(m, args, c, init, own.last, i) matches Some(last)
+                && exists|j: int|
+                member_count(m, args, c.inputs[init as int], i) <= j < n && h
+                    == #[trigger] extended_item(last, own.every, n, j),
             Operand::Input(_) | Operand::Body(_) => false,
         }
 }
 
-/// The first of the items that item `i` goes on from, one after the other; `i` itself if it goes on
-/// from none.
-pub open spec fn first_item_of_chain(c: KernelContract, args: Args, m: Mem, i: int) -> int
+/// Item `j` is `i`, or one that `i` takes a value from, or one that such an item takes a value
+/// from, and so on.
+#[verifier::opaque]
+pub open spec fn in_item_chain(c: KernelContract, args: Args, m: Mem, i: int, j: int) -> bool
     decreases i,
 {
-    if i > 0 && item_continues_previous(c, args, m, i) {
-        first_item_of_chain(c, args, m, i - 1)
-    } else {
-        i
-    }
-}
-
-/// Item `j` is `i` or one that `i` goes on from.
-pub open spec fn in_item_chain(c: KernelContract, args: Args, m: Mem, i: int, j: int) -> bool {
-    first_item_of_chain(c, args, m, i) <= j <= i
+    j == i || exists|h: int|
+        0 <= h < i && #[trigger] item_takes_from(c, args, m, i, h) && in_item_chain(
+            c,
+            args,
+            m,
+            h,
+            j,
+        )
 }
 
 /// The cells of item `j` at the ports `ps`.
@@ -390,8 +446,32 @@ pub open spec fn surely_written_before(c: KernelContract, args: Args, e: int, x:
     exists|j: int| 0 <= j < e && #[trigger] writes_always(c.events[j], args, x)
 }
 
+/// Byte `x` is where a live item stores a value that this call goes on from itself: an extended
+/// operand takes it from the body, so the call needs nothing of what lay there before.
+#[verifier::opaque]
+pub open spec fn under_a_value_gone_on_from(
+    c: KernelContract,
+    args: Args,
+    m: Mem,
+    x: Addr,
+) -> bool {
+    exists|o: int, n: int, a: int, pt: Point|
+        #![trigger c.body[n].args[a], point_ok(m, args, c.outputs[o].view, pt)]
+        0 <= o < c.outputs.len() && 0 <= n < c.body.len() && 0 <= a < c.body[n].args.len() && (
+        c.body[n].args[a] matches Operand::Extended { body, .. } && c.outputs[o].source
+            == Operand::Body(body)) && point_ok(m, args, c.outputs[o].view, pt) && pt.len() >= 1
+            && 0 <= pt[0] < item_count(m, args, c) && cells_bytes(
+            m,
+            args,
+            pt,
+            c.outputs[o].view.cells,
+        ).contains(x)
+}
+
 /// The bytes that a launch may read as they stood when the call began, and that are nobody's input:
-/// a flag, or a table that the contract names in its reads alone.
+/// a flag, or a table that the contract names in its reads alone. Nor what lay at the place of a
+/// value that the call stores and goes on from itself: a kernel that reads there before it stores
+/// takes another call's number.
 #[verifier::opaque]
 pub open spec fn unnamed_reads(c: KernelContract, args: Args, m: Mem) -> ISet<Addr> {
     ISet::new(
@@ -409,6 +489,7 @@ pub open spec fn unnamed_reads(c: KernelContract, args: Args, m: Mem) -> ISet<Ad
                         all_ports(c),
                         j,
                     ).contains(x)
+                &&& !under_a_value_gone_on_from(c, args, m, x)
             },
     )
 }
@@ -458,11 +539,12 @@ pub open spec fn table_words(c: KernelContract, args: Args, m: Mem) -> ISet<Addr
 /// one, and the inputs that place other items. So those two may differ, and what no launch reads.
 ///
 /// **Held fixed, though it may be another request's**: what a launch may read and no port names for
-/// a live item (`unnamed_reads`). That is what stood in a scratch buffer, unless an earlier launch
-/// of the call writes it from whatever memory it may start; the stale items of a buffer that no
-/// port shows, or whose port has a guard that does not hold there; and numbers of this very step,
-/// such as the keys outside an attention's window. A kernel that takes such a number for its own is
-/// not refused by what follows.
+/// a live item (`unnamed_reads`) but for the places of a value that the call stores and goes on
+/// from itself. That is what stood in a scratch buffer, unless an earlier launch of the call writes
+/// it from whatever memory it may start; the stale items of a buffer that no port shows, or whose
+/// port has a guard that does not hold there; and numbers of this very step, such as the keys
+/// outside an attention's window. A kernel that takes such a number for its own is not refused by
+/// what follows.
 #[verifier::opaque]
 pub open spec fn needs(c: KernelContract, args: Args, m: Mem, places: ISet<int>, i: int) -> ISet<
     Addr,

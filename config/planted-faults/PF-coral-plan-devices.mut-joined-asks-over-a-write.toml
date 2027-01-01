@@ -1,0 +1,8 @@
+# Control: a fact that an earlier part asks for too is passed over before anyone asks whether that part writes the number. take_asks must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joined-asks-over-a-write"]
+site = "plan/devices/src/declared/joining_next.rs::take_asks"
+[[planted_features.expect."PF-coral-plan-devices.mut-joined-asks-over-a-write".edit]]
+file = "plan/devices/src/declared/joining_next.rs"
+fn = "take_asks"
+replace = 'if !check_leaves_it(j, f) {'
+with = 'if !check_leaves_it(j, f) && !check_asks_it(j, f) {'

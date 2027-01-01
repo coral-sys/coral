@@ -1,0 +1,8 @@
+# Control: a number below 0 is rounded to one above it. Verus refuses counted.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-sign-lost"]
+site = "std/lowerings/stablehlo/src/emit/rounding.rs::counted"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-sign-lost".edit]]
+file = "std/lowerings/stablehlo/src/emit/rounding.rs"
+fn = "counted"
+replace = 'let mut unit = b.select(below, minus, plus)?;'
+with = 'let mut unit = b.select(below, plus, plus)?;'

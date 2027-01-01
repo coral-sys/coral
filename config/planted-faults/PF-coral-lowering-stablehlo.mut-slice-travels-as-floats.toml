@@ -1,0 +1,8 @@
+# Control: a slice of the bits of numbers takes them as floats and gives back their bits: every number is right, and a copy of bits it is not. Verus refuses slice.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-slice-travels-as-floats"]
+site = "std/lowerings/stablehlo/src/emit/dense/moves.rs::slice"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-slice-travels-as-floats".edit]]
+file = "std/lowerings/stablehlo/src/emit/dense/moves.rs"
+fn = "slice"
+replace = 'let part = b.slice(in_lines, 1, first, end)?;'
+with = 'let bits = matches!(b.element(in_lines), Element::U16); let floats = if bits { b.bits_as(in_lines, Element::Bf16)? } else { in_lines }; let part = b.slice(floats, 1, first, end)?; let part = if bits { b.bits_as(part, Element::U16)? } else { part };'

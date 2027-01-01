@@ -1,0 +1,8 @@
+# Control: A result of floats may come back in the place of its argument.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-in-place-of-floats"]
+site = "std/backends/compiled-fit/src/plans.rs::check_in_place"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-in-place-of-floats".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_in_place"
+replace = 'if !is_whole_number(w.gives[r].array.element) {'
+with = 'if false && !is_whole_number(w.gives[r].array.element) {'

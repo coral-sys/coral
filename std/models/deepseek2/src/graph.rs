@@ -26,10 +26,14 @@
 //! other. The latent is cut off and normalized before that. The authors do these in another order,
 //! on the same values.
 //!
+//! A target may take the cosines and sines from a table instead ([`Angles::Table`]): then the step
+//! looks them up once, in front of its layers, and all layers read them. The numbers are the
+//! authors', the angles of the exact frequencies in 32 bits.
+//!
 //! What the authors compute in 32 bits is stored in 32 bits here: the experts' scores and weights
 //! (424-428, 657-661). So are the cosines and sines, which the authors compute in 32 bits (314-327)
 //! and then round to the model's format: a kernel that rotates by them does not store them.
-use crate::config::DeepSeekConfig;
+use crate::config::{Angles, DeepSeekConfig};
 use coral_plan_schema::config::{ConfigReader, ConfigValue, ModelError, ModelSpec};
 use coral_plan_schema::data::RegisteredSpecWire;
 use coral_plan_schema::experts::RoutedExperts;
@@ -37,7 +41,7 @@ use coral_plan_schema::halves::DeviceOpSplit;
 use coral_plan_schema::graph::{Kind, ModelGraph, Reach};
 use coral_plan_schema::ids::NodeIxWire;
 use coral_plan_schema::model::{ModelWire, ReferenceModelWire, CheckpointTensorWire, WeightSourceWire};
-use coral_plan_schema::token_step::{elements, ops, slot, TokenStep, SETTINGS_WORDS};
+use coral_plan_schema::token_step::{elements, ops, slot, TokenStep, ROPE_TABLE, SETTINGS_WORDS};
 use std::collections::BTreeMap;
 
 /// The op ids of this model that a dense decoder does not have.
@@ -125,7 +129,8 @@ pub struct DeepSeekLayer {
     pub latent_and_key: NodeIxWire,
     /// The latent, normalized. Kept: later steps read it.
     pub latent: NodeIxWire,
-    /// The cosines and the sines of the position.
+    /// The cosines and the sines of the position. All layers have the same two nodes if they come
+    /// from a table.
     pub angles: [NodeIxWire; 2],
     /// Every head's part with position, rotated.
     pub query_rope: NodeIxWire,
@@ -274,7 +279,10 @@ pub fn tensors(c: &DeepSeekConfig) -> Vec<LeafTensors> {
     }
     w.push(t("model.norm.weight".into(), vec![h]));
     w.push(t("lm_head.weight".into(), vec![c.vocab, h]));
-    w.push(t(FREQUENCIES.into(), vec![c.rope_dim / 2]));
+    w.push(match c.angles {
+        Angles::Computed => t(FREQUENCIES.into(), vec![c.rope_dim / 2]),
+        Angles::Table { positions } => t(ROPE_TABLE.into(), vec![positions, c.rope_dim]),
+    });
     w
 }
 
@@ -430,12 +438,34 @@ impl Builder<'_> {
         })
     }
 
+    /// The cosines and sines of `position`, each half a head's part with position wide, as a layer
+    /// computes them.
+    fn computed_angles(&mut self, position: NodeIxWire) -> Result<[NodeIxWire; 2], String> {
+        let (frequencies, half) = (self.weight(FREQUENCIES)?, self.c.rope_dim / 2);
+        let mut of = |id| self.node(id, &[1, half, F32], &[position, frequencies], half);
+        Ok([of(own::TURN_COS)?, of(own::TURN_SIN)?])
+    }
+
+    /// The same two rows out of the table: its row at `position`, then each half of it.
+    fn angles_of_table(
+        &mut self,
+        position: NodeIxWire,
+        positions: u64,
+    ) -> Result<[NodeIxWire; 2], String> {
+        let (table, rope) = (self.weight(ROPE_TABLE)?, self.c.rope_dim);
+        let half = rope / 2;
+        let row = self.node(ops::LOOKUP, &[1, positions, rope], &[position, table], rope)?;
+        let mut of = |from| self.node(ops::REPEAT_SLICE, &[rope, from, half, 1], &[row], half);
+        Ok([of(0)?, of(half)?])
+    }
+
     /// `DeepseekV2DecoderLayer` (1223-1273) with `DeepseekV2Attention` (806-912).
     fn layer(
         &mut self,
         l: u64,
         h: NodeIxWire,
         position: NodeIxWire,
+        looked_up: Option<[NodeIxWire; 2]>,
     ) -> Result<DeepSeekLayer, String> {
         let c = self.c;
         let (heads, nope, rope, latent, value, f) = (
@@ -477,19 +507,10 @@ impl Builder<'_> {
 
         // The angles (854). The query is split in each head (826-829), its second part is rotated
         // (856), and both parts are joined in one row again (858-860).
-        let (frequencies, half) = (self.weight(FREQUENCIES)?, rope / 2);
-        let cos = self.node(
-            own::TURN_COS,
-            &[1, half, F32],
-            &[position, frequencies],
-            half,
-        )?;
-        let sin = self.node(
-            own::TURN_SIN,
-            &[1, half, F32],
-            &[position, frequencies],
-            half,
-        )?;
+        let [cos, sin] = match looked_up {
+            Some(angles) => angles,
+            None => self.computed_angles(position)?,
+        };
         let first = self.slice(query, heads, head, 0, nope)?;
         let part = self.slice(query, heads, head, nope, rope)?;
         let query_rope = self.node(
@@ -639,10 +660,14 @@ impl DeepSeekModel {
             c.hidden,
         )?;
 
+        let looked_up = match c.angles {
+            Angles::Computed => None,
+            Angles::Table { positions } => Some(b.angles_of_table(position, positions)?),
+        };
         let mut h = embed;
         let mut layers = vec![];
         for l in 0..c.layers {
-            let nodes = b.layer(l, h, position)?;
+            let nodes = b.layer(l, h, position, looked_up)?;
             h = nodes.sum_ffn;
             layers.push(nodes);
         }
@@ -704,10 +729,12 @@ impl DeepSeekModel {
 
     /// The tensors of each weight leaf: their names, the shape of each as stored, its dtype as the
     /// file writes it, and its number format. The model fixes these; a plan builder never names a
-    /// tensor. The frequencies are 32-bit floats whatever the checkpoint's format is.
+    /// tensor. The frequencies, or the table of angles, are 32-bit floats whatever the checkpoint's
+    /// format is.
     pub fn weight_sources(&self) -> Vec<WeightSourceWire> {
         let row = |(t, node): (LeafTensors, &NodeIxWire)| {
-            let wide = self.config.format == F32 || t.names == [FREQUENCIES];
+            let wide =
+                self.config.format == F32 || t.names == [FREQUENCIES] || t.names == [ROPE_TABLE];
             let (dtype, codec) = if wide {
                 ("F32", "coral/f32")
             } else {
@@ -739,6 +766,34 @@ fn codec_spec(id: &str) -> RegisteredSpecWire {
 /// The model family DeepSeek-V2, in the form of DeepSeek-V2-Lite.
 pub struct DeepSeek;
 
+/// **The same family with its cosines and sines from a table** of so many positions
+/// ([`Angles::Table`]).
+// verus-lint: allow(newtypes-at-home): a model family with its one setting, no number of another kind
+pub struct DeepSeekByTable {
+    /// How many positions the table has.
+    pub positions: u64,
+}
+
+impl ModelSpec for DeepSeekByTable {
+    fn name(&self) -> &'static str {
+        DeepSeek.name()
+    }
+
+    fn model_types(&self) -> &'static [&'static str] {
+        DeepSeek.model_types()
+    }
+
+    fn reference(&self, config: &mut ConfigReader) -> Result<ReferenceModelWire, ModelError> {
+        reference_model(DeepSeekConfig::read(config)?.by_table(self.positions)?)
+    }
+}
+
+fn reference_model(config: DeepSeekConfig) -> Result<ReferenceModelWire, ModelError> {
+    DeepSeekModel::new(config)
+        .and_then(|m| m.reference())
+        .map_err(|why| ModelError::Unsupported(why, ConfigValue::Null))
+}
+
 impl ModelSpec for DeepSeek {
     fn name(&self) -> &'static str {
         "DeepSeek-V2"
@@ -749,8 +804,6 @@ impl ModelSpec for DeepSeek {
     }
 
     fn reference(&self, config: &mut ConfigReader) -> Result<ReferenceModelWire, ModelError> {
-        let refused = |why: String| ModelError::Unsupported(why, ConfigValue::Null);
-        let m = DeepSeekModel::new(DeepSeekConfig::read(config)?).map_err(refused)?;
-        m.reference().map_err(refused)
+        reference_model(DeepSeekConfig::read(config)?)
     }
 }

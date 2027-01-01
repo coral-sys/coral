@@ -1,0 +1,8 @@
+# Control: a unit may store the value of a body node under the name of another node; output_ok must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-out-other-value"]
+site = "plan/units/src/bindings.rs::output_ok"
+[[planted_features.expect."PF-coral-plan-units.mut-out-other-value".edit]]
+file = "plan/units/src/bindings.rs"
+fn = "output_ok"
+replace = 'node_eq(&t.node, &b.body_nodes[bi as usize])'
+with = 't.node.sub == b.body_nodes[bi as usize].sub'

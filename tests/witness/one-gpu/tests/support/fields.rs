@@ -114,6 +114,7 @@ fields! {
     LinearData { constant, terms, stride_terms }
     WordData { buffer, index, kind }
     AffineData { linear, words }
+    OwnItemsData { last, every }
     CellData { buffer, offset, width }
     ViewData { rank, bounds, guards, cells, write_units, codec, lane }
     PinData { guards, count }
@@ -162,7 +163,7 @@ cases! {
         Apart { left, right }
     }
     ArgData { Ptr { buffer, offset }, Scalar { value, width }, Null }
-    OperandData { Input(n), Body(n), Carry { init, body, cont } }
+    OperandData { Input(n), Body(n), Carry { init, body, cont }, Extended { init, body, count, own } }
     SrcData { Entry(n), Args, Post { unit, event, index } }
     ValSrcData { Entry(n), Out { unit, output } }
     ProofHint { Pieces { unit, port, guards, pieces } }

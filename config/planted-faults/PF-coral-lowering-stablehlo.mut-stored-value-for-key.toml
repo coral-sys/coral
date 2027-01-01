@@ -1,0 +1,8 @@
+# Control: What a unit leaves has the values where the keys belong. Verus refuses pool_left.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-value-for-key"]
+site = "std/lowerings/stablehlo/src/emit/pages.rs::pool_left"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-stored-value-for-key".edit]]
+file = "std/lowerings/stablehlo/src/emit/pages.rs"
+fn = "pool_left"
+replace = 'keep(b, pool, slots, (keys, values), once)'
+with = 'keep(b, pool, slots, (values, keys), once)'

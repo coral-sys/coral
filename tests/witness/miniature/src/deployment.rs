@@ -18,6 +18,8 @@ use coral_spec::execution::memory::View;
 use coral_spec::execution::kernel_contract::*;
 use coral_spec::execution::plan_verifier::*;
 #[cfg(verus_keep_ghost)]
+use coral_spec::execution::item_isolation::{operand_within, operands_within, plan_runs, run_can_call};
+#[cfg(verus_keep_ghost)]
 use crate::terms::{lin, aff};
 use crate::model::*;
 use crate::layout::*;
@@ -356,6 +358,107 @@ pub proof fn lemma_b1_contract_preds_back(n: nat)
         lemma_b1_k_readback();
     } else {
         lemma_b1_k_host_read();
+    }
+}
+
+/// No contract of the miniature has an operand that takes a value of another item.
+proof fn lemma_b1_contract_takes_no_other_item(n: nat)
+    requires
+        n < b1_n_contracts(),
+    ensures
+        takes_no_other_item(b1_contract_of(n)),
+{
+    reveal(b1_copy);
+    reveal(b1_contract_of);
+    if n == 0 {
+        lemma_b1_k_table();
+    } else if n == 1 {
+        lemma_b1_k_norm(0);
+    } else if n == 2 {
+        lemma_b1_k_norm(1);
+    } else if n == 3 {
+        lemma_b1_k_kv();
+    } else if n == 4 {
+        lemma_b1_k_q();
+    } else if n == 5 {
+        lemma_b1_k_copy_q();
+    } else if n == 6 {
+        lemma_b1_k_attn();
+    } else if n == 7 {
+        lemma_b1_k_fused();
+    } else if n == 8 {
+        lemma_b1_k_copy_act();
+    } else if n == 9 {
+        lemma_b1_k_mlp_part(0);
+    } else if n == 10 {
+        lemma_b1_k_mlp_part(1);
+    } else if n == 11 {
+        lemma_b1_k_allreduce();
+    } else if n == 12 {
+        lemma_b1_k_logits();
+    } else if n == 13 {
+        lemma_b1_k_next();
+    } else if n == 14 {
+        lemma_b1_k_pt();
+    } else if n == 15 {
+        lemma_b1_k_readback();
+    } else {
+        lemma_b1_k_host_read();
+    }
+}
+
+/// The contract that a plan runs is one that the deployment has.
+proof fn lemma_runs_one_of_its_contracts(d: Deployment, q: nat, c: ContractId)
+    requires
+        plans_have_contracts(d) && q < d.plans.len() && plan_runs(d, (q, c)),
+    ensures
+        d.contracts.contains_key(c),
+{
+    reveal(plan_runs);
+    let u = choose|u: int|
+        0 <= u < d.plans[q as int].units.len() && (#[trigger] plan_unit(d, q, u)).contract == c;
+    assert(0 <= u < d.plans[q as int].units.len() && d.plans[q as int].units[u].contract == c);
+}
+
+/// An operand that is a port or a body value of the item itself names no other item.
+proof fn lemma_plain_within(k: KernelContract, args: Args, m: Mem, i: int, (b, a): (int, int))
+    requires
+        takes_no_other_item(k) && 0 <= b < k.body.len() && 0 <= a < k.body[b].args.len(),
+    ensures
+        operand_within(k, args, m, k.body[b].args[a], i),
+{
+    reveal(operand_within);
+    assert(!(k.body[b].args[a] is Carry) && !(k.body[b].args[a] is Extended));
+}
+
+/// **No operand of the miniature takes a value of an item that the core's words do not name**
+/// (`seal`'s `operands_within`): each is a port or a value of its own item.
+pub proof fn lemma_b1_operands_within()
+    ensures
+        operands_within(b1_deployment()),
+{
+    lemma_b1_deployment();
+    lemma_b1_plans_have_contracts();
+    let d = b1_deployment();
+    reveal(operands_within);
+    assert forall|at: (nat, ContractId), args: Args, m: Mem, i: int, b: int, a: int|
+        #![trigger run_can_call(d, at, args, m, i), d.contracts[at.1].body[b].args[a]]
+        at.0 < d.plans.len() && run_can_call(d, at, args, m, i) && 0 <= b
+            < d.contracts[at.1].body.len() && 0 <= a
+            < d.contracts[at.1].body[b].args.len() implies operand_within(
+        d.contracts[at.1],
+        args,
+        m,
+        d.contracts[at.1].body[b].args[a],
+        i,
+    ) by {
+        reveal(run_can_call);
+        let (q, c) = at;
+        assert(plan_runs(d, (q, c)));
+        lemma_runs_one_of_its_contracts(d, q, c);
+        assert(d.contracts[at.1] == b1_contract_of(at.1.0));
+        lemma_b1_contract_takes_no_other_item(at.1.0);
+        lemma_plain_within(d.contracts[at.1], args, m, i, (b, a));
     }
 }
 

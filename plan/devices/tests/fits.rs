@@ -93,6 +93,7 @@ fn given(roles: Vec<RoleData>, places: Vec<RolePlace>) -> (DeclaredKernel, Origi
         codecs: vec![],
         cards: vec![(0, 1), (1, 2)],
         values: true,
+        join: None,
     };
     (x, o)
 }

@@ -1,0 +1,12 @@
+# Control: A read-back that failed is told as one that ended well.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-failed-read-has-ended"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-failed-read-has-ended".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "over"
+replace = '''
+                What::Read => Err(OwnerEnd::ReadFailed(why)),
+'''
+with = '''
+                What::Read => Ok(true),
+'''

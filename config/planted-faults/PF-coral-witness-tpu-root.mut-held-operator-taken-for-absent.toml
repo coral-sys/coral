@@ -1,0 +1,8 @@
+# Control: an operator that V4's list has, coral/rms-norm, is taken for one that it has not. Its name has the mark of one of the list's, and Verus refuses lemma_no_row_is_anothers.
+[planted_features.expect."PF-coral-witness-tpu-root.mut-held-operator-taken-for-absent"]
+site = "tests/witness/tpu-root/src/deepseek4.rs::lemma_no_row_is_anothers"
+[[planted_features.expect."PF-coral-witness-tpu-root.mut-held-operator-taken-for-absent".edit]]
+file = "tests/witness/tpu-root/src/deepseek4.rs"
+fn = "lemma_no_row_is_anothers"
+replace = 'lemma_list_lacks(name_mark("coral/scale"@));'
+with = 'lemma_list_lacks(name_mark("coral/scale"@)); reveal_strlit("coral/rms-norm"); lemma_list_lacks(name_mark("coral/rms-norm"@));'

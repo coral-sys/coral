@@ -1,0 +1,8 @@
+# Control: an index array that a store left in another shape is taken only where the shapes are one. Verus refuses store_under.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-another-shape"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs::store_under"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-index-behind-another-shape".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/behind.rs"
+fn = "store_under"
+replace = '!same_shape(&from.shape, &to.shape)'
+with = 'same_shape(&from.shape, &to.shape)'

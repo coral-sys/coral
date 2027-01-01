@@ -1,0 +1,8 @@
+# Control: "every chip takes the same kinds of arrays" is said of the first chip alone. Then the example says yes to a program whose chips take different arrays, and Verus refuses lemma_kinds_meant: there is no one list of kinds for its file.
+[planted_features.expect."PF-coral-backend-compiled-texts.mut-kinds-of-the-first-chip-alone"]
+site = "std/backends/compiled-texts/src/kinds_alike.rs::lemma_kinds_meant"
+[[planted_features.expect."PF-coral-backend-compiled-texts.mut-kinds-of-the-first-chip-alone".edit]]
+file = "std/backends/compiled-texts/src/kinds_alike.rs"
+fn = "takes_alike"
+replace = '0 <= c < wire.mesh'
+with = '0 <= c < 1'

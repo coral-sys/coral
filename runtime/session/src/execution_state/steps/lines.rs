@@ -87,6 +87,8 @@ use coral_plan_dataflow::kept_picks::picks_followed;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::premises::rule_checked;
 #[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::startup::fed_token::fed_token_ok;
+#[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::producer::{
     emissions_backed, open_rules, plans_accepted, ran_physical,
 };
@@ -163,6 +165,13 @@ pub(in crate::execution_state) open spec fn startup_facts<
     // since no earlier record leaves one (`open_rule`).
     &&& s.links().feed is None ==> no_last_picks(
         v.raw(),
+    )
+    // Under a rule with one, a step that takes its token on the device takes the one that the host
+    // reads, and no other value sees where it came from (`check_fed_token`).
+    &&& fed_token_ok(
+        v.pe().codecs,
+        v.d(),
+        s.links(),
     )
     // Where the answers are blocks that rounds write, a row of its record names every value of a
     // state, so the state's source is the same whether its request is told by its rounds or by its

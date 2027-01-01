@@ -1,0 +1,8 @@
+# Control: Codes that stand without scales are taken to read as the 8-bit floats by any codec that is of a format. Verus refuses find_alone.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-alone-in-another-format"]
+site = "std/lowerings/stablehlo/src/checked/outputs/coded.rs::find_alone"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-coded-alone-in-another-format".edit]]
+file = "std/lowerings/stablehlo/src/checked/outputs/coded.rs"
+fn = "find_alone"
+replace = 'Some(Element::F8E4M3Fn)'
+with = 'Some(_)'

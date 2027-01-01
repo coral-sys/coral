@@ -1,0 +1,15 @@
+# engines/deepseek2/tpu (coral-deepseek2-tpu): DeepSeek-V2-Lite on 16-bit weights, on a mesh of eight TPU v6e chips. Plain Rust: its kernels are that mesh's, and no other model's application is in reach, nor the H100's of this model.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "engines/deepseek2/tpu"
+dir = "engines/deepseek2/tpu"
+may_depend_on = [
+  "plan/schema",
+  "server/devices/tpu",
+  "server/startup",
+  "std/kernels/tpu",
+  "std/models",
+  "std/planners",
+]
+external_allow = []
+external_build = true

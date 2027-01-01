@@ -258,7 +258,7 @@ fn every_pointer(target: &Application, config: &str) {
     println!(
         "POINTERS {} on {} GPUs: {} pairs of launches in order, {} pointers of {} launches in {} plans; a hidden read is found: {hidden}",
         target.name,
-        target.config.world.gpus,
+        target.config.world.devices,
         all.pairs,
         all.pointers,
         all.launches,

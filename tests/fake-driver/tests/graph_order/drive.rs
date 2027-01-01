@@ -243,7 +243,7 @@ impl ServeTarget for Drive {
 fn built(json: &[u8], pages: Vec<u64>, page_rows: u64, gpus: usize) -> Result<Plans, String> {
     let (fixed, card) = (fixed(), gpu::card());
     let world = Some(&card.config.world)
-        .filter(|w| w.gpus == gpus)
+        .filter(|w| w.devices == gpus)
         .ok_or("no pair for so many GPUs")?;
     let placed = Placement {
         device_kind: fixed.device_kind,
@@ -484,7 +484,7 @@ fn drive(checkpoint: &Pinned, options: &Options<'_>, tell: &mut Say<'_>) -> Resu
     // As many as the target serves on: its own list of them has refused any other number.
     let gpus = config.devices.len();
     let world = Some(&gpu::card().config.world)
-        .filter(|w| w.gpus == gpus)
+        .filter(|w| w.devices == gpus)
         .ok_or(format!("the target has no configuration for {gpus} GPUs"))?;
     let cells = u32::try_from(batching.page_rows).map_err(said("a page"))?;
     let (regions, blocks) = (

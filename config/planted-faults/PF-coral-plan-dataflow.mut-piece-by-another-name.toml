@@ -1,0 +1,8 @@
+# Control: nobody asks whether a read has the name of the source that its hint names: another weight passes as this one.
+[planted_features.expect."PF-coral-plan-dataflow.mut-piece-by-another-name"]
+site = "plan/dataflow/src/reach_reindex.rs::check_reindex"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-piece-by-another-name".edit]]
+file = "plan/dataflow/src/reach_reindex.rs"
+fn = "check_reindex"
+replace = 'if !check_targets_match_in_frame(ta, tb, &rx.sig, ra, rb, np) {'
+with = 'if false && !check_targets_match_in_frame(ta, tb, &rx.sig, ra, rb, np) {'

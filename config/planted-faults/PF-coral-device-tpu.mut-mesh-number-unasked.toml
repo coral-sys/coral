@@ -1,0 +1,8 @@
+# Control: Several devices are asked for, and the start goes on with the one mesh.
+[planted_features.expect."PF-coral-device-tpu.mut-mesh-number-unasked"]
+site = "std/devices/tpu/src/target.rs::one_mesh"
+[[planted_features.expect."PF-coral-device-tpu.mut-mesh-number-unasked".edit]]
+file = "std/devices/tpu/src/target.rs"
+fn = "one_mesh"
+replace = 'if at.len() == 1 && at[0] == 0 {'
+with = 'if at.len() >= 1 && at[0] == 0 {'

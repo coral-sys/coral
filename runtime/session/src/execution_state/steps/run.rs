@@ -21,6 +21,8 @@ use super::super::clauses::*;
 #[cfg(verus_keep_ghost)]
 use super::super::proved::slots::lemma_slots_alike;
 #[cfg(verus_keep_ghost)]
+use super::super::proved::learned_kept::lemma_learned_alike;
+#[cfg(verus_keep_ghost)]
 use super::super::proved::requests::lemma_requests_alike;
 #[cfg(verus_keep_ghost)]
 use super::super::proved::records::lemma_records_alike;
@@ -162,6 +164,7 @@ pub(in crate::execution_state) proof fn lemma_holds_from_one<
         lemma_emitted_alike::<B, K>(p, w, b, s.reads.collected());
         lemma_clients_alike::<P, L, R, F, B, K, W>(s, w, b);
         lemma_requests_alike::<L, R>(h, w, b, rule);
+        lemma_learned_alike::<P, L, R, F, B, K, W>(s, w, b);
         lemma_records_alike::<B, K>(s.path.view(), w, b);
         super::super::proved::records_upload::past::lemma_tables_alike::<B, K>(
             s.path.view(),

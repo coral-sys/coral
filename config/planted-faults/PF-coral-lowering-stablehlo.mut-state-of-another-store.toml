@@ -1,0 +1,8 @@
+# Control: the port may show the states of another layer's store. Verus refuses check_view.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-of-another-store"]
+site = "std/lowerings/stablehlo/src/checked/carried/view.rs::check_view"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-state-of-another-store".edit]]
+file = "std/lowerings/stablehlo/src/checked/carried/view.rs"
+fn = "check_view"
+replace = 'if c.buffer.0 != s.at.buffer.0 {'
+with = 'if false {'

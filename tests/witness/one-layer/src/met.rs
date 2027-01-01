@@ -10,6 +10,8 @@ pub use coral_runtime_session::execution_state::serial::can::{idle, unit_from};
 #[cfg(verus_keep_ghost)]
 use coral_theorems::execution::memory::frame_proof::lemma_read_agree;
 use coral_spec::execution::kernel_contract::*;
+#[cfg(verus_keep_ghost)]
+use coral_theorems::execution::kernel_contract::lemma_last_is_reader;
 use coral_spec::execution::memory::View;
 use coral_spec::execution::memory::*;
 #[cfg(verus_keep_ghost)]
@@ -26,8 +28,67 @@ pub open spec fn plain_operand(k: KernelContract, o: Operand, b: int) -> bool {
     match o {
         Operand::Input(p) => p < k.inputs.len(),
         Operand::Body(c) => c < b,
-        Operand::Carry { .. } => false,
+        Operand::Carry { .. } | Operand::Extended { .. } => false,
     }
+}
+
+/// The operand is a plain one; or it goes on: the members of a port, and after them the values that
+/// an operator before `b` made for the items up to this one.
+pub open spec fn body_operand(k: KernelContract, o: Operand, b: int) -> bool {
+    ||| plain_operand(k, o, b)
+    ||| o matches Operand::Extended { init, body, own, .. } && init < k.inputs.len() && body < b
+        && own == up_to_reader()
+}
+
+/// The operand goes on.
+pub open spec fn goes_on(o: Operand) -> bool {
+    o is Extended
+}
+
+/// No operand of the contract goes on.
+#[verifier::opaque]
+pub open spec fn plain_args(k: KernelContract) -> bool {
+    forall|b: int, a: int|
+        0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() ==> !goes_on(
+            #[trigger] k.body[b].args[a],
+        )
+}
+
+/// How many tensors operand `o` of item `i` has, if it goes on.
+pub open spec fn others_count(k: KernelContract, args: Args, g: Mem, i: int, o: Operand) -> Option<
+    int,
+> {
+    match o {
+        Operand::Extended { init, count, .. } => carry_eval(g, args, k, init, count, i),
+        _ => None,
+    }
+}
+
+/// How many tensors an operand has that goes on is a number for each item, 0 or more. It is so
+/// wherever the unit is bound to the graph as a run asks it, `binding_ok`
+/// (`others_there::lemma_others_there`).
+#[verifier::opaque]
+pub open spec fn others_defined(k: KernelContract, args: Args, g: Mem) -> bool {
+    forall|i: int, b: int, a: int|
+        0 <= i < item_count(g, args, k) && 0 <= b < k.body.len() && 0 <= a < k.body[b].args.len()
+            && goes_on(k.body[b].args[a]) ==> (#[trigger] others_count(
+            k,
+            args,
+            g,
+            i,
+            k.body[b].args[a],
+        ) matches Some(n) && n >= 0)
+}
+
+/// A contract without such an operand has it so.
+pub proof fn lemma_plain_defined(k: KernelContract, args: Args, g: Mem)
+    requires
+        plain_args(k),
+    ensures
+        others_defined(k, args, g),
+{
+    reveal(plain_args);
+    reveal(others_defined);
 }
 
 /// Where what is written down for each output goes: the output's own places, or all the rows that
@@ -67,9 +128,9 @@ pub open spec fn plain_read(v: View) -> bool {
     &&& v.lane.constant == 0 && v.lane.terms.len() == 0 && v.lane.stride_terms.len() == 0
 }
 
-/// **The contract has a form for which results can be written down**: no event leaves an integer
-/// fact; each output is stored as `plain` says; no value goes on from the item before; and a
-/// contract that computes copies nothing.
+/// **The contract has a form for which results can be written down**: no event before the last
+/// leaves an integer fact; each output is stored as `plain` says, and one that hands a port on does
+/// so in the port's own format; and no value goes on from the item before.
 #[verifier::opaque]
 pub open spec fn formed(k: KernelContract) -> bool {
     &&& k.events.len() >= 1 && rows_formed(k)
@@ -79,17 +140,22 @@ pub open spec fn formed(k: KernelContract) -> bool {
             let x = #[trigger] k.outputs[o];
             &&& plain(x.view)
             &&& plain_operand(k, x.source, k.body.len() as int)
-            &&& x.source matches Operand::Input(p) ==> k.body.len() == 0 && copied_from(
-                k.inputs[p as int],
-                x.view,
-            )
+            &&& x.source matches Operand::Input(p) ==> copied_from(k.inputs[p as int], x.view)
         }
     &&& forall|b: int, a: int|
-        0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() ==> plain_operand(
+        0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() ==> body_operand(
             k,
             #[trigger] k.body[b].args[a],
             b,
         )
+}
+
+/// **A contract that computes stores its operators' values alone**: no output hands a port on. Then
+/// each number that it stores is one, whatever its inputs held; of a port handed on that holds only
+/// where the port's numbers are numbers.
+pub open spec fn stores_own(k: KernelContract) -> bool {
+    k.body.len() > 0 ==> forall|o: int|
+        0 <= o < k.outputs.len() ==> !((#[trigger] k.outputs[o]).source is Input)
 }
 
 /// All that the contract reads is on the devices `near`, and so is all that says where its bytes
@@ -112,6 +178,14 @@ pub open spec fn contract_on(args: Args, near: ISet<DeviceId>, k: KernelContract
             #[trigger] k.events.last().writes[r],
         )
     &&& affine_on(args, near, k.items)
+    &&& forall|b: int, a: int|
+        0 <= b < k.body.len() && 0 <= a < k.body[b].args.len() ==> (
+        #[trigger] k.body[b].args[a] matches Operand::Extended { init, count, .. } ==> term_on(
+            args,
+            near,
+            k.inputs[init as int].pin,
+            count,
+        ))
     &&& forall|b: int| 0 <= b < k.body.len() ==> affine_on(args, near, (#[trigger] k.body[b]).len)
 }
 
@@ -128,7 +202,7 @@ pub open spec fn point_fits(k: KernelContract, args: Args, g: Mem, x: Output, pt
             pt[0],
             b as int,
         ) matches Some(n) && pt[2] < n),
-        Operand::Carry { .. } => false,
+        Operand::Carry { .. } | Operand::Extended { .. } => false,
     }
 }
 
@@ -226,7 +300,7 @@ pub open spec fn wants_right(
                         seq![b],
                     ) is Finite
                 },
-                Operand::Carry { .. } => true,
+                Operand::Carry { .. } | Operand::Extended { .. } => true,
             }
         }
 }
@@ -261,7 +335,7 @@ proof fn lemma_wants(
                         no_bytes(w)
                     }
                 },
-                Operand::Carry { .. } => no_bytes(w),
+                Operand::Carry { .. } | Operand::Extended { .. } => no_bytes(w),
             }
         };
     assert forall|o: int, pt: Point| 0 <= o < out_views(k).len() implies (#[trigger] want(
@@ -654,6 +728,37 @@ proof fn lemma_event_inside(x: Written, m: Mem)
     }
 }
 
+/// An operand that goes on stands for the same tensors in two units with the same values that count
+/// it alike.
+proof fn lemma_goes_on_alike(
+    k: KernelContract,
+    (ev, ev0): (UnitEvent, UnitEvent),
+    ins: Seq<Seq<Tensor>>,
+    i: int,
+    o: Operand,
+)
+    requires
+        ev.body_values == ev0.body_values,
+        o matches Operand::Extended { init, count, own, .. } && own == up_to_reader() && carry_eval(
+            entry(ev),
+            ev.args,
+            k,
+            init,
+            count,
+            i,
+        ) == carry_eval(entry(ev0), ev0.args, k, init, count, i),
+    ensures
+        extended_vals(k, ev, ins, i, o) == extended_vals(k, ev0, ins, i, o),
+{
+    reveal(extended_vals);
+    let at = (o->Extended_init, o->count);
+    if carry_eval(entry(ev), ev.args, k, at.0, at.1, i) is Some {
+        lemma_last_is_reader(k, ev.args, entry(ev), at, i);
+        lemma_last_is_reader(k, ev0.args, entry(ev0), at, i);
+    }
+    assert(extended_vals(k, ev, ins, i, o) =~= extended_vals(k, ev0, ins, i, o));
+}
+
 /// An item whose inputs are numbers is right.
 proof fn lemma_item_right(x: Written, m: Mem, i: int)
     requires
@@ -699,7 +804,25 @@ proof fn lemma_item_right(x: Written, m: Mem, i: int)
                 i,
                 #[trigger] k.body[b].args[a],
             ) == operand_vals(k, ev0, ins, i, k.body[b].args[a]) by {
-                assert(plain_operand(k, k.body[b].args[a], b));
+                assert(body_operand(k, k.body[b].args[a], b));
+                if let Operand::Extended { init, count, .. } = k.body[b].args[a] {
+                    assert(term_on(args, x.near, k.inputs[init as int].pin, count)) by {
+                        reveal(contract_on);
+                    }
+                    let pin = k.inputs[init as int].pin;
+                    lemma_term_alike(x.g, m, args, x.near, pin, seq![i], count);
+                    assert(carry_eval(entry(ev), args, k, init, count, i) == carry_eval(
+                        entry(ev0),
+                        args,
+                        k,
+                        init,
+                        count,
+                        i,
+                    )) by {
+                        reveal(carry_eval);
+                    }
+                    lemma_goes_on_alike(k, (ev, ev0), ins, i, k.body[b].args[a]);
+                }
             }
         }
     }
@@ -787,15 +910,24 @@ proof fn lemma_output_right(x: Written, m: Mem, i: int, o: int)
                 reveal(wants_right);
                 assert((x.want)(o, pt).len() == out.view.cells[0].dtype.width);
             },
-            Operand::Carry { .. } => {},
+            Operand::Carry { .. } | Operand::Extended { .. } => {},
         }
     }
 }
 
-/// No element that a contract computes is stored as a NaN or an infinity.
+/// **No element of an item whose inputs are numbers is stored as a NaN or an infinity**: neither
+/// one that an operator computes nor one that a port hands on. Where the contract computes and
+/// hands none on, that is so of every item.
 proof fn lemma_all_numbers(x: Written, m: Mem, i: int)
     requires
-        x.right() && alike(x.g, m, x.near) && x.k.body.len() > 0,
+        x.right() && alike(x.g, m, x.near),
+        x.k.body.len() > 0 && stores_own(x.k) || 0 <= i < item_count(m, x.args, x.k) && item_inputs(
+            x.sem.codecs,
+            m,
+            x.args,
+            x.k,
+            i,
+        ) is Some,
     ensures
         !output_nonfinite(x.sem.codecs, x.k, x.unit(m), i),
 {
@@ -810,21 +942,34 @@ proof fn lemma_all_numbers(x: Written, m: Mem, i: int)
             x.args,
             k.outputs[o].view,
             pt,
-        ) implies view_scalar(cx, exit(x.unit(m)), x.args, k.outputs[o].view, pt) != Some(
-        Scalar::NonFinite,
-    ) by {
+        ) && pt[0] == i implies view_scalar(cx, exit(x.unit(m)), x.args, k.outputs[o].view, pt)
+        != Some(Scalar::NonFinite) by {
         lemma_out_point(x, m, o, pt);
         let out = k.outputs[o];
-        assert(plain_operand(k, out.source, k.body.len() as int) && !(out.source is Input)) by {
+        assert(plain_operand(k, out.source, k.body.len() as int)) by {
             reveal(formed);
         }
-        if let Operand::Body(b) = out.source {
-            assert(can_mean(cx, out.view.codec, out.view.cells[0].dtype.width, 0real)) by {
-                reveal(values_right);
-                assert(k.outputs[o].source == Operand::Body(b));
-            }
-            reveal(wants_right);
-            assert((x.want)(o, pt).len() == out.view.cells[0].dtype.width);
+        match out.source {
+            Operand::Input(p) => {
+                assert(k.outputs[o].source is Input);
+                let q = k.inputs[p as int];
+                assert(port_on(x.args, x.near, q)) by {
+                    reveal(contract_on);
+                }
+                lemma_port_alike(cx, x.g, m, x.args, x.near, q, i);
+                assert(port_tensors(cx, m, x.args, q, i) is Some);
+                assert(member_tensor(cx, m, x.args, q, i, pt[1]) is Some);
+                lemma_copied(x, m, o, p, pt);
+            },
+            Operand::Body(b) => {
+                assert(can_mean(cx, out.view.codec, out.view.cells[0].dtype.width, 0real)) by {
+                    reveal(values_right);
+                    assert(k.outputs[o].source == Operand::Body(b));
+                }
+                reveal(wants_right);
+                assert((x.want)(o, pt).len() == out.view.cells[0].dtype.width);
+            },
+            Operand::Carry { .. } | Operand::Extended { .. } => {},
         }
     }
 }
@@ -839,7 +984,8 @@ pub proof fn lemma_met(x: Written, m: Mem)
         x.event().loads.subset_of(views_footprint(m, x.args, x.k.events.last().reads)),
         x.event().stores.subset_of(views_write_bytes(m, x.args, x.k.events.last().writes)),
         same_outside(m, x.after(m), x.event().stores),
-        x.k.body.len() > 0 ==> forall|i: int|
+        numbers_stay(x.sem, x.k, x.unit(m)),
+        x.k.body.len() > 0 && stores_own(x.k) ==> forall|i: int|
             !#[trigger] output_nonfinite(x.sem.codecs, x.k, x.unit(m), i),
 {
     assert(x.k.events.len() >= 1) by {
@@ -915,8 +1061,16 @@ pub proof fn lemma_met(x: Written, m: Mem)
     ) by {
         lemma_item_right(x, m, i);
     }
-    if k.body.len() > 0 {
+    if k.body.len() > 0 && stores_own(k) {
         assert forall|i: int| !#[trigger] output_nonfinite(cx, k, ev, i) by {
+            lemma_all_numbers(x, m, i);
+        }
+    }
+    assert(numbers_stay(x.sem, k, ev)) by {
+        reveal(numbers_stay);
+        assert forall|i: int|
+            0 <= i < item_count(m, args, k) && item_inputs(cx, m, args, k, i) is Some implies !(
+        #[trigger] output_nonfinite(cx, k, ev, i)) by {
             lemma_all_numbers(x, m, i);
         }
     }

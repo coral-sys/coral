@@ -1,0 +1,8 @@
+# Control: a node that rounds is taken for right also of a number that no float holds. Verus refuses lemma_row_fits.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-row-by-its-own-word"]
+site = "std/lowerings/stablehlo/src/proofs/rounded_node.rs::lemma_row_fits"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-rounded-row-by-its-own-word".edit]]
+file = "std/lowerings/stablehlo/src/proofs/rounded_node.rs"
+fn = "lemma_row_fits"
+replace = 'may_be_asked(u.exact(), u.ops, u.k, u.unit(r), i, b),'
+with = 'true,'

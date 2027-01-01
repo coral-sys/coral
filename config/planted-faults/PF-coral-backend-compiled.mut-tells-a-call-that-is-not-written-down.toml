@@ -1,0 +1,8 @@
+# Control: the device tells all calls of its driver, also those after a fault, which nobody wrote down; the story is not right by them.
+[planted_features.expect."PF-coral-backend-compiled.mut-tells-a-call-that-is-not-written-down"]
+site = "std/backends/compiled/src/seam/tells.rs::CompiledDevice::lemma_told"
+[[planted_features.expect."PF-coral-backend-compiled.mut-tells-a-call-that-is-not-written-down".edit]]
+file = "std/backends/compiled/src/seam/tells.rs"
+fn = "CompiledDevice::told"
+replace = 'self.story.calls().take(self.story.good_calls())'
+with = 'self.story.calls()'

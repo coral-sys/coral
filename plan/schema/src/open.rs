@@ -167,6 +167,10 @@ pub struct StoreConfigWire {
     /// The first `reserved_pages` of them are given to no request, 0 or 1: a kernel of the plans
     /// loads them whatever its list says.
     pub reserved_pages: u64,
+    /// In how many equal parts their memory lies, a part on each chip of a mesh: pages are given
+    /// out from each part in turn, so that a step reads as many on one chip as on another. 1: it is
+    /// one piece. The checked start refuses units that are no multiple of it.
+    pub parts: u64,
     /// The cells of a unit: the rows of a page.
     pub cells_per_unit: u64,
     /// The block table by which the GPU finds a request's units, if it looks them up. The checked

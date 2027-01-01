@@ -18,10 +18,12 @@
 #![forbid(unsafe_code)]
 
 mod boot;
+mod chips;
 mod config;
 pub mod drafts;
 pub mod files;
 mod host;
+mod inside;
 mod draft_tokens;
 mod lacking;
 mod live;
@@ -52,7 +54,10 @@ pub use web::{PictureForm, PicturesOf, PictureSize};
 pub use web::{openai_frontend, HttpFrontend, ListeningFrontend, ReadFile};
 pub use live::{longest, longest_told, piece, request_slots, serve_requests, states_aside, Batching};
 pub use picture_form::{picture_form, PictureTokens};
-pub use placement::{check_placement, load_takes, LoadTakes, PlannedMemory, RING_BYTES};
+pub use chips::{check_chips, BesideArrays, ChipMemory};
+pub use placement::{
+    check_placement, load_held, load_takes, LoadHolds, LoadTakes, PlannedMemory, RING_BYTES,
+};
 pub use points::{check_points, points_allowed, points_of_plans, Dearest};
 pub use uses::{check_uses, sizes, step_size};
 pub use values::value_plans;
@@ -67,8 +72,8 @@ pub mod policy {
     pub use coral_server_scheduling_policy::{
         as_long_as_reading, by_class_then_arrival, describe_most_cached_first, fewest_unread_first,
         most_cached_first, short_first, waited_long, ArrivalOrder, ByArrival, CachedTokens,
-        InputsTogether, Knobs, Mix, Moment, NextStep, SchedulingPolicy, UnreadTokens,
-        WaitingPrompt, GUARD,
+        InputsTogether, Knobs, Mix, Moment, NextStep, SchedulingPolicy, ShortPromptsFirst,
+        UnreadTokens, WaitingPrompt, Window, WindowPoolSizing, GUARD,
     };
     pub use coral_server_worker::wire::PlanLimits;
 
@@ -162,6 +167,9 @@ pub type PlansOf = fn(
 pub struct Card {
     /// What a sentence calls the device, without an article.
     pub device_noun: &'static str,
+    /// The most ranks that one device takes ([`WorldConfig::ranks`]): 1 for a GPU, and as many as
+    /// it has chips for a mesh of chips that is one device.
+    pub most_ranks: usize,
     /// The GPUs that the vendor's driver lists. Refused: none of the card's kind is there. It reads
     /// no file of the checkpoint or of an option.
     pub gpus: fn() -> Result<Listed, String>,
@@ -192,6 +200,20 @@ pub struct Card {
     /// trusts it of every card. Where none did, a start that asks for places in the host's memory
     /// says so.
     pub host_copies_seen: bool,
+    /// Whether more than one batch may be in flight beside a store behind a window. False for a
+    /// card on which no run has shown that to be right: a start that asks for it is refused by
+    /// name, whatever its model.
+    pub several_beside_a_window: bool,
+    /// The same beside the recurrent states that a model keeps, which each step overwrites. What
+    /// turns it is a run on that card which shows the states themselves with two steps under way,
+    /// not one that merely had two: whoever writes true names the run here. No card has one yet.
+    pub several_beside_states: bool,
+    /// **What its driver holds of a load in the host's memory**, where it takes each weight as a
+    /// copy of its own. `None`: the weights go through pinned memory, and a start counts that.
+    pub load_holds: Option<LoadHolds>,
+    /// The chips that one device of the card is made of, whose memory a start asks one by one
+    /// ([`check_chips`]). `None`: the device is one chip.
+    pub chips: Option<ChipMemory>,
     /// Its serving root.
     pub root: Root,
 }
@@ -285,9 +307,15 @@ pub struct Measured {
     pub side_by_side_tokens: u64,
 }
 
-/// How a root opens: the config, the session's settings, and who is told what it opened with.
-pub type OpenRoot =
-    fn(OpenConfig, SessionConfig, &mut dyn FnMut(OpenedWith)) -> Result<LoadedSession, NoSession>;
+/// How a root opens: the config, the session's settings, what the load takes of the host's memory
+/// at once where the card's driver says it ([`Card::load_holds`]; the runtime compares that in
+/// place of its own sum of the load plan), and who is told what it opened with.
+pub type OpenRoot = fn(
+    OpenConfig,
+    SessionConfig,
+    Option<u64>,
+    &mut dyn FnMut(OpenedWith),
+) -> Result<LoadedSession, NoSession>;
 
 /// The functions of the target's serving root, a checked crate.
 #[derive(Clone, Copy)]

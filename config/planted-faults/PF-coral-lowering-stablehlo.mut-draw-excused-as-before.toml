@@ -1,0 +1,9 @@
+# Control: the statement excuses every drawn token that the operator does not accept, not those of a tiny temperature alone. Verus refuses that a wrong draw is refused.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-excused-as-before"]
+site = "std/lowerings/stablehlo/src/proofs/cases/requests.rs::a_wrong_draw_is_refused"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-draw-excused-as-before".edit]]
+file = "std/lowerings/stablehlo/src/meaning/requests.rs"
+fn = "choice_allowed"
+replace = '''    ||| !has_tiny_temperature(ins)
+'''
+with = ''

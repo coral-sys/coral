@@ -44,7 +44,7 @@ const NO_GPU: Application = Application {
         nodes_memory: || None,
         card_memory: || None,
         root: Root {
-            open: |_, _, _| Err(NoSession::Stopped),
+            open: |_, _, _, _| Err(NoSession::Stopped),
             ..CARD.root
         },
         ..CARD
@@ -252,7 +252,8 @@ fn two_targets_on_one_card_have_pages_of_their_own() -> Result<(), std::io::Erro
         catalog: wide,
         config: BootConfig {
             world: WorldConfig {
-                gpus: 1,
+                devices: 1,
+                ranks: 1,
                 max_pages: Some(5_264),
                 page_rows: 64,
                 max_in_flight_batches: 1,
@@ -304,6 +305,7 @@ fn two_targets_on_one_card_have_pages_of_their_own() -> Result<(), std::io::Erro
 fn other_opens(
     config: OpenConfig,
     session: SessionConfig,
+    _: Option<u64>,
     _: &mut dyn FnMut(OpenedWith),
 ) -> Result<LoadedSession, NoSession> {
     let files: Vec<(&str, Vec<&str>)> = config
@@ -373,6 +375,7 @@ fn another_target_boots_by_its_value_alone() -> Result<(), std::io::Error> {
         name: "other",
         card: Card {
             device_noun: "Other",
+            most_ranks: 1,
             gpus: || Ok(coral_server_startup::Listed { own: 1, all: 2 }),
             host_memory: || Some(1 << 40),
             nodes_memory: || {
@@ -398,6 +401,10 @@ fn another_target_boots_by_its_value_alone() -> Result<(), std::io::Error> {
             }],
             several: None,
             host_copies_seen: true,
+            several_beside_a_window: false,
+            several_beside_states: false,
+            load_holds: None,
+            chips: None,
             root: Root {
                 runtime: || [9; 32],
                 open: other_opens,
@@ -411,7 +418,8 @@ fn another_target_boots_by_its_value_alone() -> Result<(), std::io::Error> {
         stand_ins: &[],
         config: BootConfig {
             world: WorldConfig {
-                gpus: 1,
+                devices: 1,
+                ranks: 1,
                 max_pages: Some(21_056),
                 page_rows: 16,
                 max_in_flight_batches: 1,

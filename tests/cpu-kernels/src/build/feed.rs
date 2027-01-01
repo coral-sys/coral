@@ -42,7 +42,14 @@ pub(crate) fn word(
         .into();
     args.extend(consts(&[vocab]));
     let inputs = [slot("leaf", Format::I32), slot("last_picks", Format::I64)];
-    let mut built = contract(need, code, &inputs, &[slot("tok", Format::I64)], args)?;
+    // The same list says it that the token's readers ask.
+    let token = row_numbers(need, &op(need, 0)?.0.node)?;
+    let kind = if token == Format::I32 {
+        WordKindWire::I32
+    } else {
+        WordKindWire::I64
+    };
+    let mut built = contract(need, code, &inputs, &[slot("tok", token)], args)?;
 
     // Row `t` of a table, and the facts about it. Each is `>= 0`.
     let at = |table, sign| (sign, i32_at(table, linear(0, vec![(1, VarWire::Dim(0))])));
@@ -60,7 +67,7 @@ pub(crate) fn word(
     };
     port.members = of(0, HAS, 1);
     port.view.guards = vec![fed.clone(), entry.clone(), written.clone()];
-    port.view.cells[0].offset = place(vec![(width, VarWire::Dim(2))]);
+    port.view.cells[0].offset = place(vec![]);
     let name = &mut built.binding.inputs[1];
     (name.group, name.index) = (plain(linear(KEPT, vec![])), entry.clone());
 
@@ -116,7 +123,7 @@ pub(crate) fn word(
             WordWire {
                 buffer: TOK,
                 index,
-                kind: WordKindWire::I64,
+                kind,
             },
         )
     };
@@ -135,4 +142,51 @@ pub(crate) fn word(
     built.buffers[1].bytes = Some(ROOM * Format::I64.width());
     built.buffers.extend([table(HAS, "has"), table(SRC, "src")]);
     Ok(built)
+}
+
+/// **In a plan whose steps may take their token from the step before**, the sampler's contract also
+/// says of each row's token that it is a word of the vocabulary, or the one word that `sample::run`
+/// stores for logits that are not finite. So the token is there, whatever the logits were
+/// (`check_fed_outputs_promised`). The launch stores one for every row of its size, the rows that
+/// no request uses too. In any other plan the contract stays as it is: nobody asks for the promise.
+///
+/// A promise is read of a word that is placed by the row alone, so the token is written in that
+/// form, and [`word`] reads it in the same one.
+pub(crate) fn promise_token(need: &NeedWire<'_>, k: &mut ContractWire, vocab: u64) {
+    if need.param("prev").is_none() {
+        return;
+    }
+    let (Some(out), Some(event)) = (k.outputs.first_mut(), k.events.last_mut()) else {
+        return;
+    };
+    let width = Format::I64.width() as i64;
+    for v in std::iter::once(&mut out.view).chain(event.writes.first_mut()) {
+        for c in v.cells.iter_mut().chain(&mut v.write_units) {
+            c.offset = affine(linear(0, vec![(width, VarWire::Dim(0))]), vec![]);
+        }
+    }
+    let emitting = need.ops.iter().any(|o| o.steps == StepsWire::Emitting);
+    let rows = if emitting {
+        need.max_picked_tokens
+    } else {
+        need.bucket.tokens
+    };
+    let token = |sign| {
+        let word = WordWire {
+            buffer: out.view.cells[0].buffer,
+            index: linear(0, vec![(1, VarWire::Dim(0))]),
+            kind: WordKindWire::I64,
+        };
+        (sign, word)
+    };
+    let of = |constant, sign| AssertWire::AllHold {
+        rank: 1,
+        bounds: vec![linear(rows as i64, vec![])],
+        guards: vec![],
+        conclusion: affine(linear(constant, vec![]), vec![token(sign)]),
+    };
+    let last = vocab as i64 - 1;
+    event
+        .int_post
+        .extend([of(-crate::sample::NOT_FINITE, 1), of(last, -1)]);
 }

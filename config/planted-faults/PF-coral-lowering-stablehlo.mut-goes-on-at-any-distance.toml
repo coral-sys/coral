@@ -1,0 +1,8 @@
+# Control: The rows that made two entries may stand any number of rows apart. Verus refuses check_goes_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-goes-on-at-any-distance"]
+site = "std/lowerings/stablehlo/src/checked/entries/before.rs::check_goes_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-goes-on-at-any-distance".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/before.rs"
+fn = "check_goes_on"
+replace = 'own.every != b.block'
+with = 'own.every == 0'

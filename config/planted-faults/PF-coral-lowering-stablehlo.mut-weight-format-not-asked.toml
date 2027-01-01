@@ -1,0 +1,8 @@
+# Control: a port of two cells is taken whatever its numbers' format is. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-format-not-asked"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-format-not-asked".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = '!is_weight_format(&asked.codecs[codec as usize])'
+with = 'false'

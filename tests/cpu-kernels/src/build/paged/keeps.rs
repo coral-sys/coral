@@ -307,6 +307,32 @@ pub(crate) fn keep_of_blocks(
     keep_each(need, code, &lens, slides(need), longest_of_blocks())
 }
 
+/// The write of one of the two values of a raw row, the covered one: its values (`part` 0) or its
+/// gates (1), which have as many numbers. Each lies where [`keep_of_blocks`] of both puts it.
+pub(crate) fn keep_raw(
+    need: &NeedWire<'_>,
+    code: &Code,
+    part: usize,
+) -> Result<BuiltWire, &'static str> {
+    let (value, _) = op(need, 0)?;
+    let rows = need
+        .state_layout
+        .ok_or("the need does not say how earlier places are kept")?
+        .cells_per_unit;
+    let len = value.len;
+    let dense = [Place::dense(0, len), Place::dense(4 * len * rows, len)];
+    let at = stored::raw(len).unwrap_or(dense)[part];
+    keep_from(
+        need,
+        code,
+        &[len],
+        slides(need),
+        longest_of_blocks(),
+        1,
+        [at; 2],
+    )
+}
+
 /// How many numbers each of the three parts of a kept row has: the numbers of a small format, their
 /// scales, and the numbers that have none.
 pub(crate) struct KeptWidths {

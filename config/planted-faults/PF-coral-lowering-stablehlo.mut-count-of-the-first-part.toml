@@ -1,0 +1,8 @@
+# Control: the count's words are held against part 0's on every chip. Verus refuses check_count.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-the-first-part"]
+site = "std/lowerings/stablehlo/src/checked/part_scores/count.rs::check_count"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-count-of-the-first-part".edit]]
+file = "std/lowerings/stablehlo/src/checked/part_scores/count.rs"
+fn = "check_count"
+replace = 'let words = [n.of.each, n.of.parts, chip, n.of.places];'
+with = 'let words = [n.of.each, n.of.parts, 0, n.of.places];'

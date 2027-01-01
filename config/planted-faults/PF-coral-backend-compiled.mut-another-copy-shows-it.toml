@@ -1,0 +1,12 @@
+# Control: The host lets its bytes of a value go because another copy than the value's own has arrived.
+[planted_features.expect."PF-coral-backend-compiled.mut-another-copy-shows-it"]
+site = "std/backends/compiled/src/own/held/arrive.rs::OwnerHeld::has_come"
+[[planted_features.expect."PF-coral-backend-compiled.mut-another-copy-shows-it".edit]]
+file = "std/backends/compiled/src/own/held/arrive.rs"
+fn = "has_come"
+replace = '''
+                *nth < self.seen
+'''
+with = '''
+                0 < self.seen
+'''

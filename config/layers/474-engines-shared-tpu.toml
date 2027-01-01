@@ -1,0 +1,24 @@
+# The root of dense language models on a mesh of TPU chips, as 474-engines-shared-h100.toml says of the H100's.
+[[layer]]
+name = "engines/shared/tpu"
+dir = "engines/shared/tpu"
+report_unused = false
+may_depend_on = [
+  "plan/dataflow",
+  "plan/ir",
+  "plan/schema",
+  "runtime/executor",
+  "runtime/requests",
+  "runtime/root-session",
+  "runtime/serving",
+  "std/decode",
+  "std/devices/tpu",
+  "std/devices/tpu-vendor",
+  "std/formats",
+  "std/kernels",
+  "std/ops",
+  "std/policies",
+  "std/rewrites",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

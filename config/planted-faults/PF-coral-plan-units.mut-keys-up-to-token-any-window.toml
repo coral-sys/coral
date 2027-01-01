@@ -1,0 +1,8 @@
+# Control: an operand that goes on behind a window may take away another first position than its port does (expected refusal: check_up_to_token).
+[planted_features.expect."PF-coral-plan-units.mut-keys-up-to-token-any-window"]
+site = "plan/units/src/before_record.rs::check_up_to_token"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-up-to-token-any-window".edit]]
+file = "plan/units/src/before_record.rs"
+fn = "check_up_to_token"
+replace = '''if n == 4 && !check_same_word(&a.words[2], &before.words[3]) {'''
+with = '''if false {'''

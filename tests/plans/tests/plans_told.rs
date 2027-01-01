@@ -17,9 +17,11 @@
 mod as_started;
 
 use as_started::{quick, started, AsStarted, TARGETS};
-use coral_plan_schema::data::UnitWire;
-use coral_plan_schema::ids::ContractIxWire;
-use coral_planner_lm::plan::PlanRole;
+use coral_plan_schema::contract_form::as_one_launch;
+use coral_plan_schema::data::{LaunchWire, UnitWire};
+use coral_plan_schema::ids::{BufferIxWire, ContractIxWire};
+use coral_planner_lm::merge::{merge, Merging};
+use coral_planner_lm::plan::{PlanRole, Plans};
 use coral_tcb::digest::sha256;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -96,7 +98,7 @@ fn each_target_tells_its_plans() {
                 s.spawn(move || {
                     let text = quick(text).expect("the model's config");
                     let plans = started(t, &text).expect("the target's plans");
-                    let name = format!("{} on {}", t.name, t.config.world.gpus);
+                    let name = format!("{} on {}", t.name, t.config.world.devices);
                     (name, parts(&plans))
                 })
             })
@@ -105,13 +107,67 @@ fn each_target_tells_its_plans() {
             .map(|t| t.join().expect("a target's plans"))
             .collect::<Vec<_>>()
     });
+    say(&told);
+    assert_eq!(told.len(), TARGETS.len());
+}
+
+/// `plans` with neighbouring units merged, whose launches have no digest.
+fn merged_by(plans: Plans, far: &dyn Fn(&PlanRole) -> Merging) -> Plans {
+    let one = |all: &[LaunchWire], inside: &BTreeSet<BufferIxWire>| {
+        as_one_launch(all, inside).unwrap_or_else(|| all[0].clone())
+    };
+    merge(plans, far, &one).expect("a merged plan").plans
+}
+
+/// Prints the lines of `told`.
+fn say(told: &[(String, Vec<(String, String)>)]) {
     let mut names = BTreeSet::new();
-    for (target, parts) in &told {
+    for (target, parts) in told {
         assert!(parts.len() > 5, "{target}: no plan");
         for (part, sum) in parts {
             assert!(names.insert((target, part)), "{target}: {part} twice");
             println!("TOLD {target}: {part}: {sum}");
         }
     }
-    assert_eq!(told.len(), TARGETS.len());
+}
+
+/// **Gemma 3 27B on the mesh, with pictures**, which no list of targets has: its plans with a unit
+/// an operator, and merged as the target has them merged. No program is asked for.
+#[test]
+fn gemma_with_pictures_on_the_mesh_tells_its_plans() {
+    use coral_gemma3_tpu::pictures::{
+        kernels_without_picture, picture_merging, picture_plans, PICTURE_PAGES,
+    };
+    use coral_gemma3_tpu::{KIND, PAGE_ROWS, PARTS, REQUESTS};
+    use coral_plan_schema::planned::Placement;
+    use coral_plan_schema::token_step::TokenFamily;
+    let read = || {
+        let text = coral_test_plans::gemma3_27b::TWENTY_SEVEN_B;
+        coral_test_plans::config(text).expect("the model's config")
+    };
+    let of = coral_model_gemma3::pictures::Gemma3Pictures.read(read());
+    let model = of.expect("the model");
+    let at = Placement {
+        device_kind: coral_kernel_tpu::catalog::TARGET_V6E.into(),
+        backend: KIND.target().into(),
+        devices: vec![1; PARTS],
+        rows_per_page: PAGE_ROWS,
+        pages: PICTURE_PAGES.to_vec(),
+        slots: REQUESTS,
+        recurrent_states: None,
+        copy_digest: vec![0; 32],
+        host_copy_digest: vec![1; 32],
+        host_read_digest: vec![2; 32],
+        host_slice_digest: vec![6; 32],
+    };
+    let kernels = kernels_without_picture();
+    let single = picture_plans(read(), &model, &kernels, &at).expect("a unit an operator");
+    let merged = picture_plans(read(), &model, &kernels, &at).expect("a unit an operator");
+    let merged = merged_by(merged, &picture_merging);
+    let told = [("a unit an operator", single), ("merged", merged)].map(|(how, plans)| {
+        let model = model.reference.data.clone();
+        let name = format!("tpu-gemma3-pictures, {how}");
+        (name, parts(&AsStarted { model, plans }))
+    });
+    say(&told);
 }

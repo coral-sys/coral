@@ -1,0 +1,12 @@
+# Control: The last program is not asked whether it is covered.
+[planted_features.expect."PF-coral-backend-compiled.mut-skips-the-last-program"]
+site = "std/backends/compiled/src/seam/life.rs::covers_all"
+[[planted_features.expect."PF-coral-backend-compiled.mut-skips-the-last-program".edit]]
+file = "std/backends/compiled/src/seam/life.rs"
+fn = "covers_all"
+replace = '''
+    while i < files.len()
+'''
+with = '''
+    while i + 1 < files.len()
+'''

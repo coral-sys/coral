@@ -1,0 +1,8 @@
+# Control: a choice by the own chip of each row is taken where not every chip has the scores. Verus refuses the check.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-of-scores-that-differ"]
+site = "std/lowerings/stablehlo/src/checked/experts.rs::check_experts"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-shared-of-scores-that-differ".edit]]
+file = "std/lowerings/stablehlo/src/checked/experts.rs"
+fn = "check_experts"
+replace = '        said?;'
+with = '        let _ = said;'

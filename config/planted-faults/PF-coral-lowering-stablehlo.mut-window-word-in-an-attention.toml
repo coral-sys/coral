@@ -1,0 +1,8 @@
+# Control: An attention takes a port that counts its old rows by a word of the host, though a window may then begin behind them and its rows need not stand together. Verus refuses window_seen.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-word-in-an-attention"]
+site = "std/lowerings/stablehlo/src/checked/attended.rs::window_seen"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-word-in-an-attention".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended.rs"
+fn = "window_seen"
+replace = 'Some(own) if own.size == size && own.had.is_none() => Ok(Some(own)),'
+with = 'Some(own) if own.size == size => Ok(Some(own)),'

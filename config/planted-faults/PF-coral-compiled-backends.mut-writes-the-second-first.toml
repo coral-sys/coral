@@ -1,0 +1,36 @@
+# Control: A backend runs two programs, and writes the second call down before the first.
+[planted_features.expect."PF-coral-compiled-backends.mut-writes-the-second-first"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::launch"
+[[planted_features.expect."PF-coral-compiled-backends.mut-writes-the-second-first".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = '''
+        match self.story.ask().driver.execute(&self.program, inputs) {
+'''
+with = '''
+        let mut again = Vec::new();
+        again.push(ProgramArgument::Borrowed(&self.now));
+        let mut more = Vec::new();
+        more.push(ChipArguments { arguments: again });
+        let driver = self.story.ask();
+        let _ = driver.driver.execute(&self.program, more);
+        match driver.driver.execute(&self.program, inputs) {
+'''
+[[planted_features.expect."PF-coral-compiled-backends.mut-writes-the-second-first".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = '''
+                    call: calls.len() as int,
+'''
+with = '''
+                    call: self.story.calls().len() - 1,
+'''
+[[planted_features.expect."PF-coral-compiled-backends.mut-writes-the-second-first".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = '''
+                    assert(self.story.calls().drop_last() =~= calls);
+'''
+with = '''
+                    assert(self.story.calls().last() is RanFile);
+'''

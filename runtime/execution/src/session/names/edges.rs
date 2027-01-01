@@ -32,6 +32,8 @@ use coral_plan_ir::plugin::links::{links_ok, load_input_ok, weights_loaded};
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::links::LinksV;
 #[cfg(verus_keep_ghost)]
+use coral_plan_units::before_record::extends;
+#[cfg(verus_keep_ghost)]
 use coral_plan_units::{
     bind_graph::{body_ok, graph_ok, operand_ok},
     key_forms::{
@@ -190,6 +192,14 @@ pub open spec fn unit_reads(
                     gi.window.edge,
                 )
             },
+            // It starts from port `init`, and what it takes from the unit's own items after the
+            // port's members it reads over the same edge.
+            Operand::Extended { init, .. } => {
+                let gi = ns[b.body_nodes[bi]].inputs[a];
+                looks_back(gi) ==> earlier_step_edge(e, kind, b.inputs[init as int].group) == Some(
+                    gi.window.edge,
+                )
+            },
         }
 }
 
@@ -241,9 +251,9 @@ pub open spec fn edges_fit(d: Deployment, n: KeyParts, l: LinksV, load: int) -> 
 }
 
 // ---------------------------------------------------------------- What the check gives
-/// For an operand at port `p`, or one that starts from it (`Operand::Carry`), the edge that the
-/// form of the port's key gives. The unit fits a record of kind `kind`, which is not the load
-/// plan's.
+/// For an operand at port `p`, or one that starts from it (`Operand::Carry`, `Operand::Extended`),
+/// the edge that the form of the port's key gives. The unit fits a record of kind `kind`, which is
+/// not the load plan's.
 proof fn lemma_port_reads(
     ns: IMap<GraphNodeId, GraphNode>,
     n: KeyParts,
@@ -260,6 +270,7 @@ proof fn lemma_port_reads(
             &&& items_fit_any(n, k, b, kind) && ports_fit(b, kind) && ports_on_edges(n, l, k, b)
             &&& 0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() && 0 <= p < b.inputs.len()
             &&& k.body[bi].args[a] == Operand::Input(p as nat) || starts_from(k.body[bi].args[a], p)
+                || extends(k.body[bi].args[a], p)
         }),
         !(kind is Load),
         looks_back(ns[u.1.body_nodes[at.0]].inputs[at.1]),
@@ -279,7 +290,8 @@ proof fn lemma_port_reads(
     reveal(earlier_step_edge);
     let g = b.inputs[p].group;
     assert(group_edge_ok(n, l, g));
-    assert(k.body[bi].args[a] == Operand::Input(p as nat) || starts_from(k.body[bi].args[a], p));
+    assert(k.body[bi].args[a] == Operand::Input(p as nat) || starts_from(k.body[bi].args[a], p)
+        || extends(k.body[bi].args[a], p));
 }
 
 /// What `items_fit` says of the item's group, without the plan's frame.
@@ -326,6 +338,7 @@ proof fn lemma_unit_reads_rows(
             kind,
         ),
 {
+    reveal(coral_spec::execution::kernel_contract::operand_follows);
     let (k, b, ns) = (
         contract_of(d, at.0, at.1),
         plan_unit(d, at.0, at.1).binding,
@@ -355,10 +368,16 @@ proof fn lemma_unit_reads_rows(
             looks_back(gi) ==> earlier_step_edge(key_edges(l), kind, b.inputs[init as int].group)
                 == Some(gi.window.edge)
         },
+        Operand::Extended { init, .. } => {
+            let gi = ns[b.body_nodes[bi]].inputs[a];
+            looks_back(gi) ==> earlier_step_edge(key_edges(l), kind, b.inputs[init as int].group)
+                == Some(gi.window.edge)
+        },
     } by {
         let port = match k.body[bi].args[a] {
             Operand::Input(p) => Some(p),
             Operand::Carry { init, .. } => Some(init),
+            Operand::Extended { init, .. } => Some(init),
             Operand::Body(_) => None,
         };
         if let Some(p) = port {
@@ -368,6 +387,7 @@ proof fn lemma_unit_reads_rows(
                     reveal(body_ok);
                     reveal(operand_ok);
                     reveal(coral_spec::execution::kernel_contract::carry_follows);
+                    reveal(coral_spec::execution::kernel_contract::extended_follows);
                     assert(body_ok(ns, optimized_graph(d).kinds, k, b, bi));
                     assert(operand_ok(ns, k, b, bi, a));
                 }
@@ -385,9 +405,10 @@ proof fn lemma_unit_reads_rows(
 
 /// `unit_reads` of a unit of the load plan: it computes only nodes of the load stage, and these
 /// read only their own step.
-proof fn lemma_unit_reads_load(d: Deployment, l: LinksV, k: KernelContract, b: Binding)
+proof fn lemma_unit_reads_load(d: Deployment, n: KeyParts, l: LinksV, k: KernelContract, b: Binding)
     requires
         graph_ok(optimized_graph(d).nodes, optimized_graph(d).kinds, k, b),
+        unit_keys_ok(optimized_graph(d).nodes, n, k, b),
         unit_in_stage(optimized_graph(d).stages[l.load_stage], k, b, Use::Load),
         is_const(b.item_group, -1) || k.body.len() == 0,
         b.body_nodes.len() == k.body.len(),
@@ -467,25 +488,23 @@ pub proof fn lemma_unit_reads(
         reveal(plan_takes);
     }
     reveal(key_forms_ok);
+    assert(unit_keys_ok(optimized_graph(d).nodes, f.parts, k, b)) by {
+        assert(plan_keys_ok(d, f.parts, q));
+        reveal(plan_keys_ok);
+    }
     if kind is Load {
         assert(unit_in_stage(optimized_graph(d).stages[l.load_stage], k, b, Use::Load)) by {
             assert(plan_in_stage(d, q, l.load_stage.0, Use::Load));
             reveal(plan_in_stage);
         }
         assert(is_const(b.item_group, -1) || k.body.len() == 0) by {
-            assert(plan_keys_ok(d, f.parts, q));
-            reveal(plan_keys_ok);
             reveal(unit_keys_ok);
             reveal(item_key_ok);
             reveal(items_fit);
             lemma_range_count(f.parts, k.items);
         }
-        lemma_unit_reads_load(d, l, k, b);
+        lemma_unit_reads_load(d, f.parts, l, k, b);
     } else {
-        assert(unit_keys_ok(optimized_graph(d).nodes, f.parts, k, b)) by {
-            assert(plan_keys_ok(d, f.parts, q));
-            reveal(plan_keys_ok);
-        }
         assert(ports_on_edges(f.parts, l, k, b)) by {
             reveal(edges_fit);
             assert(plan_on_edges(d, f.parts, l, q));

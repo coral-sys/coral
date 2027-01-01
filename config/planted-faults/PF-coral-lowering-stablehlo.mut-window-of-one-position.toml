@@ -1,0 +1,8 @@
+# Control: Rows that read their own position alone are taken for tied, though no row takes from another. Verus refuses check_near.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-of-one-position"]
+site = "std/lowerings/stablehlo/src/checked/attend_window.rs::check_near"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-window-of-one-position".edit]]
+file = "std/lowerings/stablehlo/src/checked/attend_window.rs"
+fn = "check_near"
+replace = 'if n.window < 2 {'
+with = 'if n.window < 1 {'

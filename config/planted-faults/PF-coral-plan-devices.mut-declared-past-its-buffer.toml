@@ -5,7 +5,7 @@ site = "plan/devices/src/declared.rs::check_instance"
 file = "plan/devices/src/declared.rs"
 fn = "check_instance"
 replace = '''
-    if !check_places_inside(x, &d.plans[p].frame, o) {
+    if !check_places_inside(x, f, o) {
 '''
 with = '''
     if false {

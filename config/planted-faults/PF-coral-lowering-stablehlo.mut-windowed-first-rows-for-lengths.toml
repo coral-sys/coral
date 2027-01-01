@@ -1,0 +1,8 @@
+# Control: The check holds the first rows of the requests against the contract where the call is given their lengths. Verus refuses check_windowed.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-first-rows-for-lengths"]
+site = "std/lowerings/stablehlo/src/checked/attended/windowed.rs::check_windowed"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-windowed-first-rows-for-lengths".edit]]
+file = "std/lowerings/stablehlo/src/checked/attended/windowed.rs"
+fn = "check_windowed"
+replace = '(n.queries, n.pool, n.pages, n.lens, n.starts)'
+with = '(n.queries, n.pool, n.pages, n.starts, n.starts)'

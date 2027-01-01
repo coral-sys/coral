@@ -1,0 +1,12 @@
+# Control: Of the values of an array that is no longer laid, only the first is freed.
+[planted_features.expect."PF-coral-backend-compiled.mut-frees-the-first-alone"]
+site = "std/backends/compiled/src/seam/memory/settle.rs::free"
+[[planted_features.expect."PF-coral-backend-compiled.mut-frees-the-first-alone".edit]]
+file = "std/backends/compiled/src/seam/memory/settle.rs"
+fn = "free"
+replace = '''
+    while i < values.len()
+'''
+with = '''
+    while i < values.len() && i < 1
+'''

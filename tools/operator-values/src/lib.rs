@@ -131,16 +131,18 @@ pub fn value(id: &str, w: &[u64], ins: &[Rows]) -> Option<WideNumbers> {
         "coral/repeat-slice" => (0..k(2) * k(3)).map(|i| one(0)[k(1) + i % k(2)]).collect(),
         "coral/matmul" if w[0] == 1 => linear(one(1), one(0)),
         "coral/rms-norm" if w[0] == 1 => rms_norm(one(0), one(1), over(2)),
-        // The sum of what one card made alone.
-        "coral/add" if w[1] == 1 => one(0).to_vec(),
-        "coral/add" if w[1] == 2 => one(0).iter().zip(one(1)).map(|(a, b)| a + b).collect(),
+        // The sum of what the cards made, or of what one made alone.
+        "coral/add" => (1..k(1)).fold(one(0).to_vec(), |sum, part| {
+            sum.iter().zip(one(part)).map(|(a, b)| a + b).collect()
+        }),
         "coral/slice" => one(0)
             .chunks_exact(k(1))
             .flat_map(|r| r[k(2)..k(2) + k(3)].to_vec())
             .collect(),
         "coral/concat" => {
-            let rows = one(0).chunks_exact(k(1)).zip(one(1).chunks_exact(k(2)));
-            rows.flat_map(|(a, b)| [a, b].concat()).collect()
+            let part = |r: usize, i: usize| &one(i)[r * k(i + 1)..(r + 1) * k(i + 1)];
+            let row = |r| (0..w.len() - 1).flat_map(move |i| part(r, i).to_vec());
+            (0..k(0)).flat_map(row).collect()
         }
         "coral/lookup-back" => lookup_back(one(0)[0], one(1), k(1), k(2)),
         "coral/lookup-in-block" => lookup_in_block(one(0)[0], one(1), k(0), k(1)),
@@ -179,6 +181,30 @@ pub fn value(id: &str, w: &[u64], ins: &[Rows]) -> Option<WideNumbers> {
             } else {
                 block_choice_part(one(0), one(1), &entries, k(3), [k(5), k(6), k(7)])
             }
+        }
+        "coral/block-scores" => {
+            let parts = ins[2].iter().zip(&ins[3]);
+            let entries: Vec<WideNumbers> = parts
+                .map(|(codes, scales)| joined(codes, scales, &[], k(3)))
+                .collect();
+            let entries: Rows = entries.iter().map(|e| &e[..]).collect();
+            block_scores_part(one(0), one(1), &entries, k(7), [k(4), k(5), k(6)])?
+        }
+        "coral/entries-of-part" => entries_of_part(ins[0].len(), k(3), [k(0), k(1), k(2)])?,
+        "coral/choice-by-scores" => {
+            choice_by_scores(&(0..k(0)).map(one).collect::<Rows>(), k(1), k(2))
+        }
+        "coral/attend-taken-blocks" => {
+            let names = taken_by(one(8), ins[5].len());
+            let rows = if names.is_empty() {
+                whole(ins, 2, k(4), k(3))
+            } else {
+                let mut named = ins.to_vec();
+                named[8] = vec![&names];
+                attended_rows(w, &named)
+            };
+            let read: Rows = rows.iter().map(|r| &r[..]).collect();
+            attend([one(0), one(1)], &read)
         }
         "coral/choice-of-parts" => choice_of_parts(&(0..k(0)).map(one).collect::<Rows>(), k(1)),
         "coral/attend-blocks" => {

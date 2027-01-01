@@ -650,6 +650,7 @@ pub fn planned(places: u64, early: bool, pages: u64) -> Result<Planned, String> 
         StoreConfigWire {
             units: s.units,
             reserved_pages: s.reserved_pages,
+            parts: 1,
             cells_per_unit: s.cells,
             table: Some(table),
             steps_read: s.back,

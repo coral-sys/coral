@@ -184,6 +184,7 @@ proof fn lemma_calm_quiet<
         reveal(engine_right);
     }
     lemma_path_same(p, old.path.startup().served().d());
+    super::learned_kept::lemma_learned_same(t.old, t.new.handle.steps(), t.w);
     assert(quiet(t)) by {
         reveal(quiet);
         reveal(quiet_beside);

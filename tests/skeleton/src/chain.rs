@@ -13,6 +13,12 @@ use coral_spec::model::value::{TensorDataV, WordKindData};
 use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::plugin::decode::DecodeSpec;
 use coral_plan_ir::plugin::links::{LinkedLeaf, Links};
+#[cfg(verus_keep_ghost)]
+use coral_plan_ir::plugin::links::feeds;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::{Deployment, SemanticsEnv};
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::eval::Tensor;
 use coral_spec::serving::links::LeafDependence;
 #[cfg(verus_keep_ghost)]
 use coral_spec::serving::links::LinksV;
@@ -1487,6 +1493,19 @@ impl<O: OpList> StepRule<O> for OneByOne {
         cx: coral_spec::model::eval::CodecEnv,
         j: int,
     ) {
+    }
+
+    proof fn lemma_join_either(
+        &self,
+        pe: SemanticsEnv,
+        d: Deployment,
+        join: GraphNodeId,
+        x: Tensor,
+        y: Tensor,
+        v: Tensor,
+    ) {
+        reveal(feeds);
+        reveal(chain_links);
     }
 
     fn feed_check(

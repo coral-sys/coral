@@ -1,0 +1,8 @@
+# Control: Nobody asks the number formats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-formats-unasked"]
+site = "std/backends/compiled-fit/src/plans.rs::check_program"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-formats-unasked".edit]]
+file = "std/backends/compiled-fit/src/plans.rs"
+fn = "check_program"
+replace = 'check_formats(d, q, c, w)?;'
+with = ''

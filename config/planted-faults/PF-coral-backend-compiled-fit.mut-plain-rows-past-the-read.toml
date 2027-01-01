@@ -1,0 +1,8 @@
+# Control: A copied port that is a plain row may go past the rows that the event reads.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-plain-rows-past-the-read"]
+site = "std/backends/compiled-fit/src/named.rs::check_first_read"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-plain-rows-past-the-read".edit]]
+file = "std/backends/compiled-fit/src/named.rs"
+fn = "check_first_read"
+replace = '        Some(limit) if limit <= rows => {},'
+with = '        Some(limit) => {},'

@@ -53,7 +53,8 @@ from pathlib import Path
 
 # What is read. A folder that is not there yet holds nothing. The three crates of tests/ hold proofs and trusted code: the simulated device, its backend and the block-diffusion plugins.
 DIRS = ("coral/core", "coral/std", "coral/support", "coral/graph", "coral/plan", "coral/runtime", "coral/server", "coral/engines",
-        "coral/tests/block-diffusion-plugins", "coral/tests/simulated-backend", "coral/tests/simulated-driver")
+        "coral/tests/block-diffusion-plugins", "coral/tests/simulated-backend", "coral/tests/simulated-driver",
+        "coral/tests/witness/tpu-root")  # the last: the theorems whose `requires` is what is believed of a mesh (claim_roots.toml, `believed`)
 WORKSPACE = "coral/Cargo.toml"  # may give a crate another name
 TRUST_ASSUMPTIONS = "coral/trust/assumptions/"
 ROWS = "coral/core/spec/premises/"  # one row per premise of the claim
@@ -117,8 +118,8 @@ VIS = r"[ \t]*(?:pub(?:\([^)]*\))?\s+)?"
 DATA = (re.compile(r"\b(struct|enum|union|type|const)\s+(?!(?:fn|unsafe|async|extern)\b)([A-Za-z]\w*)"),  # a `const fn` is no const
         re.compile(VIS + r"(?:(?:open|closed|uninterp|broadcast|ghost|tracked|spec|exec|proof)\s+)*"))
 BLOCK = re.compile(r"\b(impl|trait|mod)\b((?:[^][{};]|\[(?:[^][]|\[[^][]*\])*\])*)\{"), re.compile(VIS + r"(?:unsafe\s+)?")
-NAME = re.compile(r"((?<!\.)\.\s*)?(?<!\w)([A-Za-z_]\w*(?:\s*::\s*(?:<[^()]*?>\s*::\s*)?[A-Za-z_]\w*)*)(\s*(?:::\s*<[^()]*?>)?\s*\()?|(@)")
-EXTERNAL = {"vstd", "std", "core", "alloc", "builtin", "verus_builtin"}
+NAME = re.compile(r"((?<!\.)\.\s*)?(?<![\w'])([A-Za-z_]\w*(?:\s*::\s*(?:<[^()]*?>\s*::\s*)?[A-Za-z_]\w*)*)(\s*(?:::\s*<[^()]*?>)?\s*\()?|(@)")
+EXTERNAL = {"vstd", "std", "core", "alloc", "builtin", "verus_builtin", "clippy"}  # `clippy`: whose lints an attribute on a field names; a module of ours by that name is found first
 NO_GHOST = re.compile(r"#\[cfg\((?:not\(verus_keep_ghost\)|all\(feature = \"mutant\", coral_mut = \"mut-[^\"]*\"\))\)\]\s*\Z")
 # The start of a cfg that only a planted control turns on, with or without spaces: `cfg(not(..))` marks clean code.
 CONTROL = r'cfg\((?:any\(|all\()?\s*all\(\s*feature\s*=\s*"mutant",\s*coral_mut\s*=\s*"mut-'
@@ -129,6 +130,9 @@ MACRO = re.compile(r"^[ \t]*macro_rules!\s*(\w+)\s*\{", re.M)
 AS = re.compile(r"\sas\s")
 ANY_USE = re.compile(r"\buse\s[^;]*;")  # a `use` wherever it stands: in a macro's text too
 RENAME = re.compile(r"\b(\w+)\s+as\s+(\w+)")
+ARM = re.compile(r"[\s;]*([(\[{])")  # the pattern of a macro's arm, and what it writes
+WRITES = re.compile(r"\s*=>\s*([(\[{])")
+KIND = re.compile(r"(\$\s*\w+\s*:\s*)(block|expr|expr_2021|ident|item|lifetime|literal|meta|pat|pat_param|path|stmt|tt|ty|vis)\b")
 MACRO_CALL = re.compile(r"^[ \t]*(\w+)!\s*[({\[]", re.M)
 MACRO_USE = re.compile(r"\b(\w+)!\s*[({\[]")
 CALLED = re.compile(r"(?<![\w$:])(?:::\s*)?((?:\$?\w+\s*::\s*)*)(\w+)\s*!\s*(?=[({\[])")  # a macro's call by any path, up to its bracket
@@ -811,6 +815,21 @@ def conditions(new: str, lost: Counter, mods: bool = False) -> list[str]:
 
 
 @lru_cache(maxsize=None)
+def without_kinds(text: str) -> str:
+    """The text of a macro (between its outer braces, comments blanked) without the kind of each fragment in the patterns of its arms: the `ident` of `($x:ident) => { .. }` is a
+    word of the language and names no definition. What an arm writes stays whole: there `$x: ident` is a type."""
+    pairs, opened, at = {}, [], 0
+    for m in re.finditer(r"[][(){}]", STRING.sub(lambda m: '"' + " " * (len(m[0]) - 2) + '"', text)):
+        if m[0] in "([{":
+            opened.append(m.start())
+        elif opened:
+            pairs[opened.pop()] = m.start()
+    while (arm := ARM.match(text, at)) and (end := pairs.get(arm.start(1))) and (to := WRITES.match(text, end + 1)) and to.start(1) in pairs:
+        text = text[:arm.end()] + KIND.sub(lambda m: m[1] + " " * len(m[2]), text[arm.end():end]) + text[end:]
+        at = pairs[to.start(1)] + 1
+    return text
+
+
 def uses(text: str) -> list[tuple[bool, tuple[str, ...], bool, int, bool]]:
     """Each name a definition's `text` uses, once per place: (after a `.`, its path, called, offset, of a type its text does not name). `x@` is a call of `.view`."""
     text = STRING.sub(lambda m: '"' + " " * (len(m[0]) - 2) + '"', text) if '"' in text else text  # `#[doc = "The line's offset."]`
@@ -1100,6 +1119,14 @@ class Tree:
                 return "::".join((f, *q))
         return frozenset("::".join(g) for g in globs if g[0] in EXTERNAL) or None
 
+    def _by_other_name(self, q: tuple, at: tuple) -> str | None:
+        """The definition that `q` means where a `pub use` gives it a name that none has: itself, or the enum of a variant."""
+        to = self.meaning(q, at)
+        for k, rest in ((to, ()), (to.rpartition("::")[0], q[-1:])) if isinstance(to, str) else ():
+            if k in self.defs and k.rpartition("::")[2] not in q and (not rest or rest[0] in self.enums.get(k, ())):
+                return k
+        return None
+
     def stands(self, dot: bool, q: tuple, at: tuple) -> str | frozenset[str] | None:
         """What a name of a definition's text stands for: `meaning`, but of a method the traits it may be of, and of a word that may be a
         local or a field only what defines or imports it by name."""
@@ -1292,6 +1319,7 @@ class Tree:
         macro = key.endswith("!")
         for mod, inner, ty, own in self.reads[key]:
             at = (*mod, *inner)
+            own = without_kinds(own) if macro else own
             names = self.names.get(at, {})
             head = (self.owner.get(key) or ("",))[-1]
             if key.rpartition("::")[0] in self.traits:  # `trait Go<S: Rule>`; but the `S` of `impl Go<S> for T` is a type
@@ -1305,7 +1333,7 @@ class Tree:
                         out.add(k)
                         if k not in seen and not macro:
                             seen.add(k)
-                            texts += [(r[3], (*r[0], *r[1])) for r in self.reads[k]]
+                            texts += [(without_kinds(r[3]), (*r[0], *r[1])) for r in self.reads[k]]
                 for dot, q, call, start, qualified in uses(text):
                     name = q[-1]
                     if dot:
@@ -1330,9 +1358,11 @@ class Tree:
                             continue
                         qualified = True
                     if qualified:  # `<S as Rule>::ok`: the types before it are names of their own
-                        if some := self._any(name, mod[0], "path"):
+                        if some := self._any(name, mod[0], "method" if q[0] in hidden else "path"):  # `T::held` of a type parameter `T` is a block's fn, never a free one
                             self.loose.add(name)
                             out.update(some)
+                        elif q[0] not in hidden and (named := self._by_other_name(q, at)):  # `const F: Kind = ..` has the look of `Rule<State = S>`
+                            out.add(named)
                         elif not macro and not self._known(q, name, call, at, text, start):
                             self.unknown[name].add(key)
                         continue
@@ -1350,11 +1380,17 @@ class Tree:
                         out.add(owner)  # `call_ensures(Owner::open, ..)`: what that fn promises; another `Owner` is another type's
                         continue
                     if name not in self.by_name:
+                        if named := self._by_other_name(q, at):
+                            out.add(named)
+                            continue
                         if not macro and not self._known(q, name, call, at, text, start) and (home == at or not self._known(q, name, call, home, text, start)):
                             self.unknown[name].add(key)
                         continue
                     first = names.get(q[0], q)
                     if (self._absolute(first, at) or first)[0] in EXTERNAL:
+                        continue
+                    if len(q) > 1 and q[0] in names and q[-2] not in self.by_name and (named := self._by_other_name(q, at)):  # `Kind::Row`: a variant, and no `Row` from elsewhere
+                        out.add(named)
                         continue
                     hit = self._here(q, at)
                     if not hit and not local and q[0] in names and self._lost(names[q[0]], at):
@@ -1396,6 +1432,27 @@ class Tree:
                     self.reads[key] = [(tuple(path[:i]), tuple(path[i:len(path) - bool(ty)]), ty, got)]
                     return True
         return False
+
+    def add_requires(self, key: str) -> bool:
+        """Take what the exec or proof fn `key` asks as a definition: its head and its `requires`, not what it promises. Of a theorem whose `requires` is all that is
+        believed of a machine, this is the belief. False when there is none here."""
+        if not self.add_contract(key):
+            return False
+        (module, place, ty, got), *_ = self.reads[key]
+        head = re.split(r"\b(?:ensures|returns|decreases|opens_invariants|no_unwind)\b", got, maxsplit=1)[0]
+        cut = plain(got)
+        self.defs[key] = self.defs[key].removesuffix(cut) + plain(head)
+        self.reads[key] = [(module, place, ty, head)]
+        return True
+
+    def claims(self, crate: str, word: str) -> list[str]:
+        """Every `pub fn` of `crate`, in any of its files, that promises `word` by name."""
+        out = []
+        for mod, (_, text) in self.text.items():
+            if mod[0] == crate and word in text:
+                public = set(re.findall(r"\bpub\s+(?:[a-z]+\s+)*fn\s+(\w+)", blank(text)))
+                out += ["::".join((*mod, *at, name)) for at, name, got, *_ in fns(text) if name in public and re.search(rf"\bensures\b.*\b{word}\b", got, re.S)]
+        return sorted(out)
 
     def shown(self) -> list[str]:
         """**What a server's root shows**: every `pub fn` with a contract of each crate of ROOTS, in every file that the crate compiles (one by `#[path]` too), at

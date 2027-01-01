@@ -20,6 +20,7 @@ fn reserved_pages_checked(p: &ReadPlans) -> (Vec<u64>, Result<(), ReservedPagesR
     let shape = |units: u64, reserved_pages: u64| StoreShape {
         units: units as u32,
         reserved_pages: reserved_pages as u32,
+        parts: 1,
         rows: 1,
         width: 1,
         cells: 1,

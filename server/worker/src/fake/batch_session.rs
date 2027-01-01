@@ -34,6 +34,8 @@ struct InFlight {
     /// How many tokens it gives, if every draft token is accepted.
     gives: u32,
     draft_tokens: Vec<u32>,
+    /// The first page that its list had in each store.
+    first: [u32; 2],
 }
 
 /// The request slots, beside the session's own state.
@@ -197,25 +199,30 @@ static NUMBERS: [u32; 1 << 17] = [0; 1 << 17];
 impl ActiveRequest {
     /// Called when a batch is over: the pages that no later step reads leave the request's list,
     /// in each store with a sliding window. They return to the pool at once, or, if `in_flight`
-    /// batches that may list them are still in flight, when those are over (`owed`).
+    /// batches that may list them are still in flight, when those are over (`owed`). `at`: the
+    /// steps that no batch in flight runs.
     fn passes(
         &mut self,
         request_slot: RequestSlot,
         w: &mut World,
-        in_flight: usize,
+        (at, in_flight): (u32, usize),
         owed: &mut Vec<(usize, [u32; 2])>,
     ) {
         let mut left = [0; 2];
         for (i, store) in STORES.into_iter().enumerate() {
             let Some(steps) = w.windows[i] else { continue };
-            let gone = self.at.saturating_sub(steps) / PAGE - self.first[i];
+            let gone = at.saturating_sub(steps) / PAGE - self.first[i];
             self.first[i] += gone;
             self.pages[i] -= gone;
             left[i] = gone;
             w.listed
                 .insert((store, request_slot), self.pages[i] as usize);
         }
-        if in_flight > 0 {
+        let wait = if w.gives_on_early { 0 } else { in_flight };
+        if let Some(numbers) = &mut w.numbers {
+            numbers.leave(request_slot, left, wait);
+        }
+        if wait > 0 {
             owed.push((in_flight, left));
         } else {
             w.free.iter_mut().zip(left).for_each(|(n, gone)| *n += gone);
@@ -249,14 +256,34 @@ impl FakeActiveRequests {
             .lock()
             .listed
             .retain(|(_, of), _| *of != request_slot);
+        if let Some(numbers) = &mut self.s.lock().numbers {
+            numbers.leave(request_slot, o.pages, self.in_flight.len());
+        }
         self.owed.push((self.in_flight.len(), o.pages));
         self.gives_back(0);
         true
     }
 
+    /// Counts the pages behind a window that somebody has got while a batch in flight had them in
+    /// its list: more are listed, now or by such a batch, than are taken.
+    fn counts_pages_given_early(&self, w: &mut World) {
+        for i in (0..2).filter(|i| w.windows[*i].is_some()) {
+            let of = |o: &ActiveRequest| {
+                let sent = self.in_flight.iter().flatten();
+                let first = sent.filter(|x| x.request == o.request).map(|x| x.first[i]);
+                o.first[i] + o.pages[i] - first.min().unwrap_or(o.first[i]).min(o.first[i])
+            };
+            let listed: u32 = self.active_requests.iter().flatten().map(of).sum();
+            w.given_while_listed += listed.saturating_sub(w.size[i] - w.free[i]);
+        }
+    }
+
     /// `back` more batches are over: returns the pages that waited only for them.
     fn gives_back(&mut self, back: usize) {
         let mut w = self.s.lock();
+        if let Some(numbers) = &mut w.numbers {
+            numbers.come_back(back);
+        }
         self.owed.retain_mut(|(wait, pages)| {
             *wait = wait.saturating_sub(back);
             if *wait == 0 {
@@ -269,6 +296,10 @@ impl FakeActiveRequests {
 
 impl BatchExecutor for Fake {
     type ActiveRequests = FakeActiveRequests;
+
+    fn row_lists(&self) -> Result<Vec<Option<RowListsWire>>, &'static str> {
+        Ok(self.lock().row_lists.clone())
+    }
 
     fn new_active_requests(
         &self,
@@ -346,6 +377,7 @@ impl BatchExecutor for Fake {
             from,
             gives,
             draft_tokens,
+            first: _,
         } in requests
         {
             let mut x = BatchedRequestResultWire {
@@ -388,7 +420,12 @@ impl BatchExecutor for Fake {
                     .extend(stay.into_iter().map(|token| (request_slot, token)));
             }
             if x.ended.is_none() {
-                o.passes(request_slot, &mut w, s.in_flight.len(), &mut s.owed);
+                // With one batch in flight at most, the one that was sent as this one ended counts
+                // as over too. With more, as in the engine, only what is judged.
+                let later = s.in_flight.iter().flatten().filter(|x| x.request == q);
+                let at = later.map(|x| x.from).min().filter(|_| s.depth > 1);
+                let at = (at.unwrap_or(o.at), s.in_flight.len());
+                o.passes(request_slot, &mut w, at, &mut s.owed);
             }
             js.push(x);
         }
@@ -501,6 +538,7 @@ impl BatchExecutor for Fake {
                 from: o.at,
                 gives,
                 draft_tokens: o.draft_tokens.clone(),
+                first: o.first,
             });
         }
         let mut why = why.or_else(|| {
@@ -700,10 +738,14 @@ impl BatchExecutor for Fake {
         }
         for i in at {
             w.free[i] -= n;
+            if let Some(numbers) = &mut w.numbers {
+                numbers.take(i, request_slot, n);
+            }
             o.pages[i] += n;
             w.listed
                 .insert((STORES[i], request_slot), o.pages[i] as usize);
         }
+        s.counts_pages_given_early(&mut w);
         Some(n)
     }
 
@@ -793,7 +835,14 @@ impl BatchExecutor for Fake {
     }
 
     fn request_pages(&self, store: StoreIdWire, request_slot: RequestSlot) -> &[u32] {
-        let n = self.lock().listed.get(&(store.0, request_slot)).copied();
+        let w = self.lock();
+        if let Some(numbers) = &w.numbers {
+            let i = STORES.iter().position(|x| *x == store.0).expect("a store");
+            let listed = numbers.listed.get(&(i, request_slot));
+            // The lists change behind the lock, and a test reads few of them.
+            return listed.cloned().unwrap_or_default().leak();
+        }
+        let n = w.listed.get(&(store.0, request_slot)).copied();
         &NUMBERS[..n.unwrap_or(0)]
     }
 

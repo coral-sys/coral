@@ -1,0 +1,11 @@
+# Control: A new result is not laid: its range keeps the array that lay there before.
+[planted_features.expect."PF-coral-backend-compiled.mut-leaves-the-old-bytes-under-a-result"]
+site = "std/backends/compiled/src/seam/memory/settle/after.rs::RangeContents::lay_new"
+[[planted_features.expect."PF-coral-backend-compiled.mut-leaves-the-old-bytes-under-a-result".edit]]
+file = "std/backends/compiled/src/seam/memory/settle/after.rs"
+fn = "lay_new"
+replace = '''
+                self.lay(owner, results[i], Laid::Array(array))?;
+'''
+with = '''
+'''

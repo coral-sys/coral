@@ -1,0 +1,8 @@
+# Control: the port of an extended operand names only what it shows, not the members that the launch computes (lemma_right_of_exact, by which lemma_control_names_stop goes).
+[planted_features.expect."PF-coral-theorems.mut-extended-names-stop"]
+site = "core/theorems/src/execution/kernel_contract/extended_controls.rs::lemma_right_of_exact"
+[[planted_features.expect."PF-coral-theorems.mut-extended-names-stop".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "extended_members_exact"
+replace = '0 <= j < n ==>'
+with = '0 <= j < had ==>'

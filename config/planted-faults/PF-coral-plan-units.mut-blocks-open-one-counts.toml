@@ -1,0 +1,14 @@
+# Control: the word that says how many blocks are closed at a row may count its open one (expected refusal: check_by_blocks_own).
+[planted_features.expect."PF-coral-plan-units.mut-blocks-open-one-counts"]
+site = "plan/units/src/counted_rows.rs::check_by_blocks_own"
+[[planted_features.expect."PF-coral-plan-units.mut-blocks-open-one-counts".edit]]
+file = "plan/units/src/counted_rows.rs"
+fn = "check_by_blocks_own"
+replace = '''
+whole, steps)
+        &&
+'''
+with = '''
+whole, steps) | true
+        &&
+'''

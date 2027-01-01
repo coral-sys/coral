@@ -114,6 +114,7 @@ fn keeps_at(served: (i64, i64), bytes: &[Option<u64>], events: Vec<EventData>) -
         codecs: vec![],
         cards: vec![],
         values: true,
+        join: None,
     };
     check_lengths_kept(&x, &plan, &of)
 }

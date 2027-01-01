@@ -16,6 +16,7 @@ use super::super::clauses::*;
 use super::super::proved::{
     handed::lemma_delivery_later,
     host_quiet::lemma_quiet_sources,
+    learned_kept::lemma_learned_turn,
     names::lemma_quiet_names,
     path::lemma_path_of_run,
     records::lemma_quiet_records,
@@ -352,6 +353,7 @@ pub(super) proof fn lemma_preempt_run<
         reveal(quiet_beside);
         reveal(same_steps_run);
     }
+    lemma_learned_turn::<P, L, R, F, B, K, W>(t);
     lemma_quiet_goes_on::<P, L, R, F, B, K, W>(t);
     lemma_turn_kept::<P, L, R, F, B, K, W>(t);
     lemma_quiet_names::<P, L, R, F, B, K, W>(t);

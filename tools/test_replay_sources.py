@@ -25,11 +25,16 @@ def plan(size: int, commit: str, job: str = "5") -> str:
     return f"{size} {size} 9 {size:064x} compared {job} {commit}\n"
 
 
-SAYS, SAYS2 = AT + "vendor.toml", AT2 + "vendor.toml"
+SAYS, SAYS2 = "std/devices/mi210/vendor.toml", "std/devices/h100/vendor.toml"
+OPENS, OPENS2 = AT + "runtime-files.toml", AT2 + "runtime-files.toml"
 
 
-def vendor(name: str, runtime: str) -> str:
-    return f'# words\nvendor = "{name}"\nruntime_files = "{runtime}"\n'
+def vendor(name: str) -> str:
+    return f'# words\nvendor = "{name}"\n'
+
+
+def opens(runtime: str) -> str:
+    return f'# words\nruntime_files = "{runtime}"\n'
 
 
 class ReplaySources(unittest.TestCase):
@@ -38,7 +43,7 @@ class ReplaySources(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.d = Path(t.name)
         self.files = {GRAPH: "fn end() { hip_end() } // ends it\n", DEVICE: "fn go() {\n    launch()\n}\n", ROCM: "libamdhip64.so 0a\n",
-                      SAYS: vendor("hip", ROCM), SAYS2: vendor("cuda", CLOSURE),
+                      SAYS: vendor("hip"), SAYS2: vendor("cuda"), OPENS: opens(ROCM), OPENS2: opens(CLOSURE),
                       AT + "one.txt": "# one\ngpus 1\n" + plan(1, A) + plan(8, A, "6")}
         self.was, self.runtime = self.now(self.files)
         self.files[AT + "programs.txt"] = f"# words\nprogram {A} sources {self.was} runtime {self.runtime}\n"
@@ -57,7 +62,7 @@ class ReplaySources(unittest.TestCase):
     @staticmethod
     def read(files: dict[str, str], target: str) -> tuple[str, str, list[str]]:
         both = {t: r.Vendor(v, tuple(h.format(v) for h in r.HOMES), "coral/" + f) for t, v, f in (("mi210", "hip", ROCM), ("h100", "cuda", CLOSURE))}
-        return r.digests(target, (("coral/" + f, t) for f, t in files.items() if r.needs_sign.REPLAY_PATHS.search("coral/" + f)), both)
+        return r.digests(target, (("coral/" + f, t) for f, t in files.items() if r.is_asked("coral/" + f)), both)
 
     def judged(self, files: dict[str, str], *paths: str, by: str = "core-m1: #1: the name alone") -> str:
         """The lines that say of each of `paths` that this one of `files` is as good as the compared one."""
@@ -232,7 +237,7 @@ class ReplaySources(unittest.TestCase):
     def test_the_collectives_count_for_a_list_of_more_gpus_and_for_none_of_one(self):
         coll, bands = "std/backends/cuda/src/nccl.rs", "std/drivers/cuda/src/nccl/env.rs"
         base = {GRAPH: "fn hip() {}\n", CUDA: "fn end() {}\n", coll: "const TWO: u8 = 2;\n", bands: "const ENV: u8 = 0;\n", ROCM: "libamdhip64.so 0a\n", CLOSURE: "libcuda.so 0b\n",
-                SAYS: vendor("hip", ROCM), SAYS2: vendor("cuda", CLOSURE)}
+                SAYS: vendor("hip"), SAYS2: vendor("cuda"), OPENS: opens(ROCM), OPENS2: opens(CLOSURE)}
         sources, runtime = self.now(base, "h100")
         rows, two_gpus = "gpus 1\n" + plan(1, A), "gpus 2\n" + plan(1, A)
         kept = {AT2 + "programs.txt": f"program {A} sources {sources} runtime {runtime}\n", AT2 + f"compared/{sources}.txt": self.lines(base, "h100")}
@@ -447,9 +452,11 @@ class ReplaySources(unittest.TestCase):
             ("other compared files", {self.kept: "coral/x " + "0" * 64 + "\n"}, "not its name"),
             ("a line that nobody can read", {name: r.NOTE + "\nowed something\n"}, "a line of another form"),
             ("not text", {AT + "one.txt": b"\xff"}, "utf-8"),
-            ("no vendor", {SAYS: gone}, "no vendor.toml that can be read"),
-            ("a vendor of another form", {SAYS: "vendor = 1\n"}, "it has two lines"),
-            ("no record at all", {f: gone for f in (SAYS, SAYS2, AT + "one.txt", AT + "programs.txt", self.kept)}, "no card has a record"),
+            ("no vendor", {SAYS: gone}, "no std/devices/mi210/vendor.toml that can be read"),
+            ("no list of runtime files", {OPENS: gone}, "or no runtime-files.toml beside its lists"),
+            ("a vendor of another form", {SAYS: "vendor = 1\n"}, "it has one line, `vendor`"),
+            ("a list of runtime files of another form", {OPENS: "runtime_files = 1\n"}, "it has one line, `runtime_files`"),
+            ("no record at all", {f: gone for f in (SAYS, SAYS2, OPENS, OPENS2, AT + "one.txt", AT + "programs.txt", self.kept)}, "no card has a record"),
         ):
             with self.subTest(case):
                 root = self.repository()
@@ -505,7 +512,7 @@ class ReplaySources(unittest.TestCase):
 
     def test_a_file_that_was_compared_in_two_versions_keeps_both_judgements_when_it_moves(self):
         root, to = self.repository(), "std/drivers/hip/src/graph/end.rs"
-        second = {**{f: t for f, t in self.files.items() if not f.startswith(AT) or f == SAYS}, GRAPH: "fn end() { hip_end_second() }\n"}
+        second = {**{f: t for f, t in self.files.items() if not f.startswith(AT) or f == OPENS}, GRAPH: "fn end() { hip_end_second() }\n"}
         sources, _ = self.now(second)
         self.write(root, {AT + "two.txt": "gpus 2\n" + plan(1, "b" * 40), AT + f"compared/{sources}.txt": self.lines(second), GRAPH: "fn end() { hip_end_other() }\n",
                           AT + "programs.txt": self.files[AT + "programs.txt"] + f"program {'b' * 40} sources {sources} runtime {self.runtime}\n"})
@@ -603,49 +610,67 @@ class ReplaySources(unittest.TestCase):
                 self.assertEqual(self.now({**files, f: "fn other() {}\n"}, target), now, f)
 
     def vendor_faults(self, files: dict[str, str]) -> list[str]:
-        """What is found of a vendor.toml, without its own path."""
-        return [g.split("replay-sources: ", 1)[1] for g in self.check(files) if "vendor.toml: " in g or "no vendor.toml" in g]
+        """What is found of a vendor.toml or a runtime-files.toml, without its own path."""
+        return [g.split("replay-sources: ", 1)[1] for g in self.check(files) if "/vendor.toml: " in g or "/runtime-files.toml: " in g]
 
     def test_control_lists_without_a_vendor_toml_are_refused(self):
         without = {f: t for f, t in self.files.items() if f != SAYS}
-        self.assertEqual(self.check(without), [f"{AT[:-1]}: replay-sources: no vendor.toml beside the lists says which vendor's GPU the target mi210 is"])
+        self.assertEqual(self.check(without), [f"{AT[:-1]}: replay-sources: no std/devices/mi210/vendor.toml says which vendor's GPU the target mi210 is"])
+
+    def test_control_lists_without_their_list_of_runtime_files_are_refused(self):
+        self.assertEqual(self.check(self.files), [])  # pass control
+        (self.d / OPENS).unlink()
+        without = {f: t for f, t in self.files.items() if f != OPENS}
+        self.assertEqual(self.check(without), [f"{AT[:-1]}: replay-sources: no runtime-files.toml beside the lists says which runtime files the target mi210 opens"])
+
+    def test_a_card_without_compared_replays_is_asked_for_none_and_claims_nothing(self):
+        """A TPU has no captured graph, so its vendor.toml stands alone. Its form is read all the same."""
+        third, driver = "std/devices/tpu/vendor.toml", "std/backends/pjrt/src/lib.rs"
+        self.assertEqual(self.check({**self.files, third: vendor("tpu")}), [])
+        self.assertEqual(self.check({**self.files, third: vendor("pjrt")}), [f"{third}: replay-sources: `pjrt` is no vendor"])
+        got = self.check({**self.files, third: vendor("tpu"), driver: "fn open() {}\n"})
+        self.assertEqual([f"with coral/{driver} none, " in g for g in got], [True], got)
 
     def test_control_a_vendor_toml_that_names_what_nobody_compares_is_refused(self):
         """Another vendor or list than the device initialization's own is that crate's test (std/devices/mi210/tests/pins.rs)."""
         second = "std/kernels/mi210/closure-files"
-        self.assertEqual(self.vendor_faults({**self.files, SAYS: vendor("sycl", ROCM)}), ["no file that is compared (REPLAY_PATHS of needs_sign.py) is of the vendor sycl"])
-        self.assertEqual(self.vendor_faults({**self.files, second: self.files[ROCM], SAYS: vendor("hip", second)}),
+        self.assertEqual(self.vendor_faults({**self.files, SAYS: vendor("sycl")}), ["no file that is compared (REPLAY_PATHS of needs_sign.py) is of the vendor sycl"])
+        self.assertEqual(self.vendor_faults({**self.files, second: self.files[ROCM], OPENS: opens(second)}),
                          [f"coral/{second} is not there, or on no list of what is compared (REPLAY_PATHS of needs_sign.py)"])
 
     def test_control_a_vendor_toml_takes_nothing_out_of_another_targets_digests_but_a_vendors_own(self):
         """The H100's file, which stands without lists: with the shared backend as its vendor, or a shared source as its list, a change of them would be seen by nobody."""
         other = {DEVICE: "fn go() {\n    launch_other()\n}\n"}
-        for case, text, why in (("the shared backend", vendor("gpu", CLOSURE), "`gpu` is no vendor"), ("the shared driver", vendor("ffi", CLOSURE), "`ffi` is no vendor"),
-                                ("a way out of the folder", vendor("../simt", CLOSURE), "`../simt` is no vendor"), ("a source", vendor("cuda", DEVICE), f"`{DEVICE}` is no list of runtime files"),
-                                ("another target's list", vendor("cuda", ROCM), f"`{ROCM}` is no list of runtime files of this card"),
-                                ("a list by a way round", vendor("cuda", "std/kernels/h100/../mi210/closure-files"), "is no list of runtime files of this card"),
-                                ("one line", 'vendor = "cuda"\n', "it has two lines"), ("a line more", vendor("cuda", CLOSURE) + 'also = "x"\n', "it has two lines"),
-                                ("no text", 'vendor = 1\nruntime_files = "x"\n', "it has two lines"), ("no TOML", "vendor cuda\n", "no TOML")):
+        for case, at, text, why in (("the shared backend", SAYS2, vendor("gpu"), "`gpu` is no vendor"), ("the shared driver", SAYS2, vendor("ffi"), "`ffi` is no vendor"),
+                                    ("a way out of the folder", SAYS2, vendor("../simt"), "`../simt` is no vendor"), ("a source", OPENS2, opens(DEVICE), f"`{DEVICE}` is no list of runtime files"),
+                                    ("another target's list", OPENS2, opens(ROCM), f"`{ROCM}` is no list of runtime files of this card"),
+                                    ("a list by a way round", OPENS2, opens("std/kernels/h100/../mi210/closure-files"), "is no list of runtime files of this card"),
+                                    ("no line", SAYS2, "# words\n", "it has one line, `vendor`, a word"), ("both in one file", SAYS2, vendor("cuda") + opens(CLOSURE), "it has one line, `vendor`, a word"),
+                                    ("a line more", OPENS2, opens(CLOSURE) + 'also = "x"\n', "it has one line, `runtime_files`, a path"),
+                                    ("no text", SAYS2, "vendor = 1\n", "it has one line, `vendor`, a word"), ("no TOML", SAYS2, "vendor cuda\n", "no TOML")):
             with self.subTest(case):
-                got = self.vendor_faults({**self.files, SAYS2: text})
+                got = self.vendor_faults({**self.files, at: text})
                 self.assertEqual([why in g for g in got], [True], got)
-                self.assertTrue(any(f"with coral/{DEVICE} " in g for g in self.check({**self.files, **other, SAYS2: text})))
+                self.assertTrue(any(f"with coral/{DEVICE} " in g for g in self.check({**self.files, **other, at: text})))
 
     def test_control_replays_stand_with_their_card_and_nowhere_else(self):
         """An application has none of its own: its evidence is its card's. Files that no rule would read are refused by their place, at the old places too."""
         old, older = "server/devices/mi210/replays/", "std/" + "targets/mi210/replays/"
-        for case, more in (("an application's vendor", {"engines/qwen36/h100-fp8/replays/vendor.toml": vendor("cuda", CLOSURE)}), ("an application's list", {"engines/llama31/mi210/replays/one.txt": "gpus 1\n" + plan(1, A)}),
-                           ("the old place", {old + "vendor.toml": vendor("hip", ROCM)}), ("a judged line at the old place", {old + "judged.d/x.txt": r.NOTE + "\n"}),
-                           ("a list at the old place", {old + "one.txt": self.files[AT + "one.txt"]}), ("the place before", {older + "vendor.toml": vendor("hip", ROCM)}), ("no card", {"release/replays/one.txt": self.files[AT + "one.txt"]})):
+        for case, more in (("an application's runtime files", {"engines/qwen36/h100-fp8/replays/runtime-files.toml": opens(CLOSURE)}), ("an application's list", {"engines/llama31/mi210/replays/one.txt": "gpus 1\n" + plan(1, A)}),
+                           ("the old place", {old + "runtime-files.toml": opens(ROCM)}), ("a judged line at the old place", {old + "judged.d/x.txt": r.NOTE + "\n"}),
+                           ("a list at the old place", {old + "one.txt": self.files[AT + "one.txt"]}), ("the place before", {older + "runtime-files.toml": opens(ROCM)}), ("no card", {"release/replays/one.txt": self.files[AT + "one.txt"]})):
             with self.subTest(case):
                 (rel, _), = more.items()
                 got = self.check({**self.files, **more})
                 self.assertEqual(got, [f"{rel}: replay-sources: compared replays stand with their card, release/replays/<card>: no rule reads them here"])
+        for rel in ("engines/qwen36/h100-fp8/replays/vendor.toml", old + "vendor.toml", AT + "vendor.toml"):
+            with self.subTest(rel):
+                self.assertEqual(self.check({**self.files, rel: vendor("hip")}), [f"{rel}: replay-sources: a card's vendor stands with its startup, std/devices/<card>/vendor.toml: no rule reads it here"])
 
-    def test_control_a_tree_where_no_card_says_its_vendor_is_refused(self):
+    def test_control_a_tree_where_no_card_has_its_replays_is_refused(self):
         """After a move of the replays alone the rule would read nothing, and find nothing."""
         got = self.check({f: t for f, t in self.files.items() if not f.startswith((AT, AT2))})
-        self.assertEqual(got, [f"release/replays: replay-sources: no release/replays/<card>/vendor.toml, though {ROCM} is there: nothing was held against the compared replays"])
+        self.assertEqual(got, [f"release/replays: replay-sources: no release/replays/<card>/runtime-files.toml, though {ROCM} is there: nothing was held against the compared replays"])
 
     # The comparisons of each card, by name. A new one takes its name here; one that goes takes it out, in the reader's sight.
     COMPARED = {"h100": ("four-gpus", "one-gpu"), "mi210": ("drafter-two-gpus", "gemma3-pictures-two-gpus", "gemma3-two-gpus", "one-gpu", "two-gpus")}
@@ -685,26 +710,66 @@ class ReplaySources(unittest.TestCase):
             vendors, out = r.vendors_of(files)[0], {}
             for card in ("h100", "mi210"):
                 plans = [x for f, p in files.items() if f"/replays/{card}/" in f and (m := r.LISTS.match(f)) and not m[2] and not f.endswith("/programs.txt") for x in r.said(p.read_text())[1:]]
-                lines = r.digests(card, [("coral/" + f, p.read_bytes().decode()) for f, p in files.items() if r.needs_sign.REPLAY_PATHS.search("coral/" + f)], vendors)[2] if card in vendors else []
+                lines = r.digests(card, [("coral/" + f, p.read_bytes().decode()) for f, p in files.items() if r.is_asked("coral/" + f)], vendors)[2] if card in vendors else []
                 out[card] = (len(plans), len(lines), any("/drivers/ffi/" in x for x in lines) and any("/backends/gpu/" in x for x in lines))
             return out
         now = judged(given)
         for card, (plans, files, shared) in now.items():
             self.assertTrue(plans > 0 and files > 30 and shared, (card, now[card]))
+        self.assertEqual(self.of_other_cards(given), {"h100": [], "mi210": []})
+        # planted: with no manifest nobody knows what a card is built with, and each file counts for both
+        blind = self.of_other_cards({f: p for f, p in given.items() if not f.endswith("/Cargo.toml")})
+        self.assertTrue(all(any("/backends/compiled/" in x for x in lines) for lines in blind.values()), blind)
         none = judged({f: p for f, p in given.items() if "/replays/" not in f})  # planted: the lists went elsewhere
         self.assertEqual(none, {"h100": (0, 0, False), "mi210": (0, 0, False)})
         with unittest.mock.patch.object(r.needs_sign, "REPLAY_PATHS", r.re.compile(r.needs_sign.REPLAY_PATHS.pattern.replace("std/drivers/ffi/", "std/drivers/ffi-old/"))):
             self.assertEqual([shared for *_, shared in judged(given).values()], [False, False])  # planted: the pattern kept an old place
 
+    @staticmethod
+    def of_other_cards(given: dict[str, Path]) -> dict[str, list[str]]:
+        """What the digest of each GPU has of the parts that only devices of compiled programs are built with."""
+        vendors = r.vendors_of(given)[0]
+        texts = [("coral/" + f, p.read_bytes().decode()) for f, p in given.items() if r.is_asked("coral/" + f)]
+        return {card: [x for x in r.digests(card, texts, vendors)[2] if re.match(r"coral/std/(backends/(compiled|tpu)|drivers/pjrt)/", x)] for card in ("h100", "mi210")}
+
+    @staticmethod
+    def crates(more: dict[str, str] | None = None) -> dict[str, str]:
+        """The manifests of a small tree: each crate, by the last folder of its path, and what it is built with; `-x` is for its tests alone."""
+        on = {"std/devices/mi210": "hip", "std/backends/hip": "gpu hip-ffi", "std/drivers/hip": "", "std/backends/gpu": "", "std/backends/compiled": "", "std/devices/tpu": "compiled", "engines/shared/mi210": "mi210",
+              "engines/one/mi210-session": "", **(more or {})}
+        name = lambda at: at.rsplit("/", 1)[1] + ("-ffi" if "/drivers/" in at else "-root" if at.startswith("engines/") else "")  # noqa: E731
+        dep = lambda x: f'[dev-dependencies.{x[1:]}]\npath = "x"\n' if x[0] == "-" else f'[dependencies.{x}]\npath = "x"\n'  # noqa: E731
+        return {f"{at}/Cargo.toml": f'[package]\nname = "{name(at)}"\n' + "".join(map(dep, names.split())) for at, names in on.items()}
+
+    def test_a_card_rests_on_the_crates_that_it_is_built_with_and_on_no_other(self):
+        """The GPU's driver and the shared backend are asked for when they change; a backend that nothing of the card is built with is not, until something is."""
+        other, gpu, crates = "std/backends/compiled/src/driver.rs", "std/backends/gpu", self.crates
+        tree = {**self.files, **crates(), other: "fn load() {}\n"}
+        self.assertEqual(self.check(tree), [])
+        self.assertEqual(self.check({**tree, **crates({gpu: "-compiled"})}), [])  # for its tests alone
+        for f in (GRAPH, DEVICE):  # planted: a changed file of the GPU's driver, and one of the shared backend
+            with self.subTest(f):
+                got = self.check({**tree, f: "fn other() {}\n"})
+                self.assertEqual([f"with coral/{f} " in g for g in got], [True], got)
+        root, two = "engines/one/mi210-session/Cargo.toml", '[package]\nname = "two"\n'
+        for case, manifests in (("through the shared backend", crates({gpu: "compiled"})),
+                                ("a session's root, as it is built", {**crates(), root: '[package]\nname = "s"\n[build-dependencies]\ncompiled = {}\n'}),
+                                ("under another name, on one system", {**crates(), root: '[package]\nname = "s"\n[target.\'cfg(unix)\'.dependencies]\nx = { package = "compiled" }\n'}),
+                                ("by one of two crates of a name", {**crates({"std/devices/mi210": "hip two"}), "std/ops/two/Cargo.toml": two, "tests/two/Cargo.toml": two + "[dependencies]\ncompiled = {}\n"}),
+                                ("no crate of the card", {f: t for f, t in crates().items() if "mi210" not in f}), ("a file of no crate", {f: t for f, t in crates().items() if "/compiled/" not in f}),
+                                ("a manifest that nobody can read", {**crates(), "std/ops/x/Cargo.toml": "[package\n"})):
+            with self.subTest(case):
+                got = self.check({**self.files, **manifests, other: "fn load() {}\n"})
+                self.assertEqual([f"with coral/{other} none, " in g for g in got], [True], got)
+
     def test_a_driver_that_no_target_claims_counts_for_every_target(self):
-        both = {**{f: t for f, t in self.files.items() if f != SAYS2}, CUDA: "fn end() { cuda_end() }\n"}
-        (self.d / SAYS2).unlink(missing_ok=True)
+        both = {**{f: t for f, t in self.files.items() if f not in (SAYS2, OPENS2)}, CUDA: "fn end() { cuda_end() }\n"}
         got = self.check(both)
         self.assertEqual([f"with coral/{CUDA} none, " in g for g in got], [True], got)
 
     def test_two_targets_of_one_vendor_share_its_driver(self):
         """A second AMD GPU: its file edits no tool, and a change of the driver asks for the MI210's lists as before."""
-        second = {**self.files, "release/replays/mi300/vendor.toml": vendor("hip", "std/kernels/mi300/kernels/rocm/closure-files")}
+        second = {**self.files, "std/devices/mi300/vendor.toml": vendor("hip"), "release/replays/mi300/runtime-files.toml": opens("std/kernels/mi300/kernels/rocm/closure-files")}
         self.assertEqual(self.check(second), [])
         got = self.check({**second, GRAPH: "fn end() { hip_end_other() }\n"})
         self.assertEqual([f"with coral/{GRAPH} " in g for g in got], [True], got)

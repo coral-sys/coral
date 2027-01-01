@@ -1,0 +1,8 @@
+# Control: the walk by the index takes it that every unit stores inside its buffers, also when the index found one that does not.
+[planted_features.expect."PF-coral-plan-dataflow.mut-all-units-said-to-stay"]
+site = "plan/dataflow/src/values_index.rs::check_all_stay"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-all-units-said-to-stay".edit]]
+file = "plan/dataflow/src/values_index.rs"
+fn = "check_all_stay"
+replace = 'let none = ix.always.is_empty();'
+with = 'let none = true;'

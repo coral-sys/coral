@@ -1,0 +1,8 @@
+# Control: A text gets a compiled file that no manifest names for it.
+[planted_features.expect."PF-coral-device-tpu.mut-text-joined-unasked"]
+site = "std/devices/tpu/src/programs.rs::compiled_of"
+[[planted_features.expect."PF-coral-device-tpu.mut-text-joined-unasked".edit]]
+file = "std/devices/tpu/src/programs.rs"
+fn = "compiled_of"
+replace = 'if check_joins(manifests[j].1.as_slice(), text, &compiled[k].2) {'
+with = 'if true || check_joins(manifests[j].1.as_slice(), text, &compiled[k].2) {'

@@ -72,6 +72,86 @@ pub open spec fn unit_shown(
     &&& unit_static_ok(ns.den(), kinds_den(d.reference_graph.kinds@), t, p.frame, k, x.binding)
     &&& can_be_met(sem, k.den(), p.frame.params@)
     &&& on_gpus(k.den(), p.frame.den(), d.den().devices)
+    &&& plain_args(k.den()) && stores_own(k.den())
+}
+
+/// `stores_own`. The session wants of each unit that it stores numbers whatever the memory holds.
+fn check_stores_own(k: &ContractData) -> (r: bool)
+    ensures
+        r ==> stores_own(k.den()),
+{
+    if k.body.is_empty() {
+        proof {
+            reveal(ContractData::den);
+        }
+        return true;
+    }
+    let mut o: usize = 0;
+    while o < k.outputs.len()
+        invariant
+            o <= k.outputs@.len(),
+            forall|x: int| 0 <= x < o ==> !((#[trigger] k.outputs@[x]).source is Input),
+        decreases k.outputs@.len() - o,
+    {
+        if matches!(k.outputs[o].source, OperandData::Input(_)) {
+            return false;
+        }
+        o += 1;
+    }
+    proof {
+        reveal(ContractData::den);
+        assert forall|x: int| 0 <= x < k.den().outputs.len() implies !((
+        #[trigger] k.den().outputs[x]).source is Input) by {
+            assert(k.den().outputs[x] == k.outputs@[x].den());
+            assert(!(k.outputs@[x].source is Input));
+        }
+    }
+    true
+}
+
+/// `plain_args`. A unit with an operand that goes on is none of the walk's: it would have to take
+/// from the plan verifier that the operand's count is a number.
+fn check_plain_args(k: &ContractData) -> (r: bool)
+    ensures
+        r ==> plain_args(k.den()),
+{
+    let mut b: usize = 0;
+    while b < k.body.len()
+        invariant
+            b <= k.body@.len(),
+            forall|y: int, x: int|
+                0 <= y < b && 0 <= x < k.body@[y].args@.len() ==> !(
+                #[trigger] k.body@[y].args@[x] is Extended),
+        decreases k.body@.len() - b,
+    {
+        let args = &k.body[b].args;
+        let mut a: usize = 0;
+        while a < args.len()
+            invariant
+                a <= args@.len(),
+                forall|x: int| 0 <= x < a ==> !(#[trigger] args@[x] is Extended),
+            decreases args@.len() - a,
+        {
+            if matches!(args[a], OperandData::Extended { .. }) {
+                return false;
+            }
+            a += 1;
+        }
+        b += 1;
+    }
+    proof {
+        reveal(ContractData::den);
+        reveal(plain_args);
+        let kd = k.den();
+        assert forall|y: int, x: int|
+            0 <= y < kd.body.len() && 0 <= x < kd.body[y].args.len() implies !goes_on(
+            #[trigger] kd.body[y].args[x],
+        ) by {
+            assert(kd.body[y].args[x] == k.body@[y].args@[x].den());
+            assert(!(k.body@[y].args@[x] is Extended));
+        }
+    }
+    true
 }
 
 /// A graph with these nodes and kinds, and a unit there: what `lemma_unit_starts` speaks of. It
@@ -200,7 +280,7 @@ pub proof fn lemma_shown_form(
             &&& k == d.contracts@[d.plans@[q].units@[u].contract.0 as int].den()
             &&& k.events.len() >= 1 && k.events.last().launches.len() <= 1
             &&& k.events.len() > 1 ==> k.events.last().int_post.len() == 0
-            &&& formed(k) && can_be_met(sem, k, ps) && params_in(args, ps)
+            &&& formed(k) && can_be_met(sem, k, ps) && params_in(args, ps) && stores_own(k)
             &&& contract_on(args, gpus(d.den().devices), k) && rows_placed(k, args)
         }),
 {
@@ -277,6 +357,7 @@ pub proof fn lemma_shown_starts(
         reveal(last_writes);
     }
     lemma_starts_right(h, l, p.frame.params@);
+    lemma_plain_defined(k, args, m0);
     (h, l)
 }
 
@@ -284,7 +365,7 @@ pub proof fn lemma_shown_starts(
 pub proof fn lemma_written_good(d: Deployment, x: Written, m0: Mem, g: Mem)
     requires
         x.right() && x.g == m0 && x.near == gpus(d.devices) && gpus_hold(d, m0, g),
-        x.k.events.len() >= 1 && x.k.events.last().launches.len() <= 1,
+        x.k.events.len() >= 1 && x.k.events.last().launches.len() <= 1 && stores_own(x.k),
     ensures
         forall|m: Mem| #[trigger]
             gpus_hold(d, m, g) ==> one_is_good(x.sem, x.k, x.args, x.event(), x.vals, m) && alike(
@@ -588,7 +669,8 @@ fn check_one<O, C, J, I>(
         return false;
     }
     let e = &k.events[k.events.len() - 1];
-    if e.launches.len() > 1 || k.events.len() > 1 && !e.int_post.is_empty() {
+    if e.launches.len() > 1 || k.events.len() > 1 && !e.int_post.is_empty() || !check_plain_args(k)
+        || !check_stores_own(k) {
         return false;
     }
     let tables = UnitTables {

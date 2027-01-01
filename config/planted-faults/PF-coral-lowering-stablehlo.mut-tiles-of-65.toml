@@ -1,0 +1,8 @@
+# Control: a tile of the experts' list takes up to 65 places, one more than the kernel has room for. Verus refuses size_of_each: its numbers are not those that the proof speaks of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-of-65"]
+site = "std/lowerings/stablehlo/src/emit/experts/tiles.rs::size_of_each"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiles-of-65".edit]]
+file = "std/lowerings/stablehlo/src/emit/experts/tiles.rs"
+fn = "size_of_each"
+replace = 'BinaryOperation::Minimum, left, s.tile as i64)'
+with = 'BinaryOperation::Minimum, left, 65)'

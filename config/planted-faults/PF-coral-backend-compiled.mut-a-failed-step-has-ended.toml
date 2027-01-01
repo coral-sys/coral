@@ -1,0 +1,12 @@
+# Control: A step whose end failed is told as one that ended well.
+[planted_features.expect."PF-coral-backend-compiled.mut-a-failed-step-has-ended"]
+site = "std/backends/compiled/src/own/calls.rs::Calls::over"
+[[planted_features.expect."PF-coral-backend-compiled.mut-a-failed-step-has-ended".edit]]
+file = "std/backends/compiled/src/own/calls.rs"
+fn = "over"
+replace = '''
+                What::Step { .. } => Err(OwnerEnd::StepFailed(why)),
+'''
+with = '''
+                What::Step { .. } => Ok(true),
+'''

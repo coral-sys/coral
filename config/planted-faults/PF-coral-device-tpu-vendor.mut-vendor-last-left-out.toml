@@ -1,0 +1,12 @@
+# Control: The opener has all programs that it was given but the last.
+[planted_features.expect."PF-coral-device-tpu-vendor.mut-vendor-last-left-out"]
+site = "std/devices/tpu-vendor/src/lib.rs::program_files"
+[[planted_features.expect."PF-coral-device-tpu-vendor.mut-vendor-last-left-out".edit]]
+file = "std/devices/tpu-vendor/src/lib.rs"
+fn = "program_files"
+replace = '''
+while programs.len() > 0
+'''
+with = '''
+while programs.len() > 1
+'''

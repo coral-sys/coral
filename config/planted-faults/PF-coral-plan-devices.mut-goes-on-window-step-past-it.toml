@@ -1,0 +1,8 @@
+# Control: a step may have one row more than the window has positions. Verus refuses the lemma that says in bytes why the port may go on.
+[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-step-past-it"]
+site = "plan/devices/src/declared/goes_on_true.rs::lemma_all_said"
+[[planted_features.expect."PF-coral-plan-devices.mut-goes-on-window-step-past-it".edit]]
+file = "plan/devices/src/declared/goes_on.rs"
+fn = "slid_asks"
+replace = 'rows <= s.window &&'
+with = 'rows <= s.window + 1 &&'

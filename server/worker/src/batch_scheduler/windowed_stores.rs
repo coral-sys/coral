@@ -1,8 +1,9 @@
 //! **Sliding-window stores in the batch scheduler.** Some layers read only the last steps of a
-//! request. In their stores the session takes a page back once no later step reads it. So a request
-//! holds no more pages there than its window and one batch need, however long it gets
-//! ([`Window::costs`]). A request slot is assigned only while the pool has that many for every
-//! request with a slot, so none of them waits forever for a page there.
+//! request. In their stores the session takes a page back once no later step reads it, and it is
+//! free once every batch in flight that may read it is over. So a request holds no more pages there
+//! than its window and one batch need, however long it gets ([`Window::costs`]). A request slot is
+//! assigned only while the pool has that many for every request with a slot, so none of them waits
+//! forever for a page there.
 //!
 //! A page there is taken for the next batch only, never beyond it. **A prompt takes the pages of
 //! its whole piece or none**, and none without those of the other stores. It keeps them if the
@@ -14,7 +15,7 @@
 use super::{One, BatchScheduler};
 use crate::BatchExecutor;
 use coral_server_scheduling_policy::Window;
-use coral_runtime_requests::{RequestSlot, StoreIdWire, StoreSchema};
+use coral_runtime_requests::{InvocationIdWire, RequestSlot, StoreIdWire, StoreSchema};
 
 /// The sliding-window stores, treated as one store with the longest window.
 pub(super) struct WindowedStores {
@@ -40,7 +41,7 @@ impl WindowedStores {
         self.window.pages
     }
 
-    /// The pages set apart for the prompt tokens of one batch.
+    /// The pages set apart for the prompt tokens of the batches in flight.
     pub(super) fn apart(&self) -> u32 {
         self.window.pages - self.whole
     }
@@ -96,7 +97,10 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             .map(|p| p.max_steps)
             .max()
             .unwrap_or(0);
-        let apart = window.apart(u32::try_from(steps).unwrap_or(u32::MAX));
+        let apart = window.apart(
+            u32::try_from(steps).unwrap_or(u32::MAX),
+            self.knobs.batches(),
+        );
         let longest = windowed_stores
             .iter()
             .max_by_key(|s| s.window)
@@ -109,7 +113,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             all,
             longest,
             window,
-            ahead: self.knobs.steps_per_batch,
+            ahead: self.knobs.ahead(),
             whole,
         });
         Ok(())
@@ -290,6 +294,24 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 .unwrap_or(u32::MAX)
         };
         self.windowed_stores.as_ref().map_or(0, of)
+    }
+
+    /// Writes into the record log, if there is one, which pages the requests of batch `invocation`,
+    /// which was just submitted, have in each sliding-window store.
+    pub(super) fn log_window_pages(&self, h: &S, invocation: InvocationIdWire) {
+        let (Some(log), Some(all)) = (self.events.record_log(), &self.windowed_stores) else {
+            return;
+        };
+        for s in &all.stores {
+            let pages = |(request_slot, _): (&RequestSlot, &u32)| {
+                let o = self.ones[request_slot.index()].as_ref()?;
+                Some((o.req.number, h.request_pages(s.store, *request_slot)))
+            };
+            let batched = self.order.iter().zip(&self.takes);
+            let batched = batched.filter(|(_, take)| **take > 0);
+            let store = (all.stores.len() > 1).then_some(s.store);
+            log.window_pages(invocation, store, batched.filter_map(pages));
+        }
     }
 
     /// After a launch: reports the free pages.

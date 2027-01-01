@@ -1,0 +1,8 @@
+# Control: No array is asked for its format.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-cell-format-unasked"]
+site = "std/backends/compiled-fit/src/pieces.rs::Wanted::is_met"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-cell-format-unasked".edit]]
+file = "std/backends/compiled-fit/src/pieces.rs"
+fn = "is_met"
+replace = 'Wanted::Number(d, codec, k, width) => is_format_allowed(d, *codec, *k, *width, e),'
+with = 'Wanted::Number(..) => true,'

@@ -45,6 +45,7 @@ pub mod reads;
 pub mod seen;
 pub mod stitch;
 pub mod client_output;
+pub mod as_read;
 #[cfg(verus_keep_ghost)]
 use chains::{lemma_first_run_chain, lemma_run_chain, lemma_runs_follow};
 #[cfg(verus_keep_ghost)]

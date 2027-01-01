@@ -1,0 +1,8 @@
+# Control: the names tell a port with the positions from before the record by how many words its count has, so one that counts by the host's word had[t] is taken for a read that shows the token's own position (expected refusal: lemma_port_back).
+[planted_features.expect."PF-coral-runtime-execution.mut-names-kind-by-the-count"]
+site = "runtime/execution/src/session/names/own_tokens.rs::lemma_port_back"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-kind-by-the-count".edit]]
+file = "runtime/execution/src/session/names/windows.rs"
+fn = "counted_apart"
+replace = 'counts_before(port.view, port.members) &&'
+with = 'before_record(port.members) &&'

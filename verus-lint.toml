@@ -18,5 +18,5 @@ include = ["config/lint-rules"]
 # to every rule until it is listed here.
 test_files = [
     "*/**/tests/**", "tests/control-evidence/**", "tests/ffi-fakes/**", "tests/fixtures/**", "tests/hardware/**",
-    "tests/premise-checker/**", "**/tests.rs", "**/*_tests.rs",
+    "tests/premise-checker/**", "tests/simulated-programs/**", "tests/tpu-sim/**", "**/tests.rs", "**/*_tests.rs",
 ]

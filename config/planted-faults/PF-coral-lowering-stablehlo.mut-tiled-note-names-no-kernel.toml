@@ -1,0 +1,8 @@
+# Control: the check passes over the kernel that the note of V4's experts names, so a note may name one that the module does not call. Verus refuses stranger; a test of the crate has a note with another digest.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-note-names-no-kernel"]
+site = "std/lowerings/stablehlo/src/checked/unit/text.rs::stranger"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-tiled-note-names-no-kernel".edit]]
+file = "std/lowerings/stablehlo/src/checked/unit/text.rs"
+fn = "stranger"
+replace = 'LoweringNote::Tiled(n) => Some(&n.call)'
+with = 'LoweringNote::Tiled(_) => None'

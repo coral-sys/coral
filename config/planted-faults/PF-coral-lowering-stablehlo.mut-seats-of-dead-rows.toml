@@ -1,0 +1,8 @@
+# Control: A row that is not live may have a seat, so it counts in a group and what it reads would have to be numbers. Verus refuses asks_seats.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-seats-of-dead-rows"]
+site = "std/lowerings/stablehlo/src/checked/seats.rs::asks_seats"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-seats-of-dead-rows".edit]]
+file = "std/lowerings/stablehlo/src/checked/seats.rs"
+fn = "asks_seats"
+replace = 'if !asks_line(facts, with(s.rows as i64, -1, t.rows), past) {'
+with = 'if false {'

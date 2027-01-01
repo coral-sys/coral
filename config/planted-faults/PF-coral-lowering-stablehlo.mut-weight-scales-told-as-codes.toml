@@ -1,0 +1,8 @@
+# Control: the scales of a weight are read as codes. Verus refuses check_weight.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-told-as-codes"]
+site = "std/lowerings/stablehlo/src/checked/ports/weighed.rs::check_weight"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-weight-scales-told-as-codes".edit]]
+file = "std/lowerings/stablehlo/src/checked/ports/weighed.rs"
+fn = "check_weight"
+replace = '(scales, chip), Element::F32)'
+with = '(scales, chip), Element::F8E4M3Fn)'

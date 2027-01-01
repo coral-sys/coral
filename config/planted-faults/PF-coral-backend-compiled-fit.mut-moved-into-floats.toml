@@ -1,0 +1,8 @@
+# Control: An operator that only moves numbers gives floats.
+[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-into-floats"]
+site = "std/backends/compiled-fit/src/copies.rs::check_output_followed"
+[[planted_features.expect."PF-coral-backend-compiled-fit.mut-moved-into-floats".edit]]
+file = "std/backends/compiled-fit/src/copies.rs"
+fn = "check_output_followed"
+replace = 'check_stored_whole(w, l, o)'
+with = 'true'

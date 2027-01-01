@@ -75,6 +75,27 @@ exclude = [
   "runtime/plugin/src/plugin/tensor.rs",
   "std/formats/**",
   "std/policies/**",
+  # The first lines of a program's text, byte for byte.
+  "plan/program-head/src/head.rs",
+  # What the bytes of a program's arguments and results say of its values.
+  "std/lowerings/stablehlo/src/meaning/believed.rs",
+  "std/lowerings/stablehlo/src/meaning/border.rs",
+  # The bytes of the ranges and arrays that a device holds.
+  "std/backends/compiled/src/own.rs",
+  "std/backends/compiled/src/own/view.rs",
+  "std/backends/compiled/src/seam/memory/copies.rs",
+  "std/backends/compiled/src/seam/memory/copy_moves.rs",
+  "std/backends/compiled/src/seam/memory/given_up.rs",
+  "std/backends/compiled/src/seam/memory/launch/deals.rs",
+  "std/backends/compiled/src/seam/memory/launch/fresh.rs",
+  "std/backends/compiled/src/seam/memory/launch/grown.rs",
+  "std/backends/compiled/src/seam/memory/launch/kept.rs",
+  "std/backends/compiled/src/seam/memory/launch/noted.rs",
+  "std/backends/compiled/src/seam/memory/launch/send.rs",
+  "std/backends/compiled/src/seam/memory/settle/results.rs",
+  "std/backends/compiled/src/seam/memory/settle/sent.rs",
+  "std/backends/compiled/src/seam/memory/view.rs",
+  "std/backends/compiled/src/seam/spread.rs",
 ]
 report_unused_exclude = true
 overridable = true

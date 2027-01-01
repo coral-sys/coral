@@ -1,0 +1,8 @@
+# Control: The row behind the closing one is taken for the maker of the last entry. Verus refuses check_goes_on.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-goes-on-from-the-row-behind"]
+site = "std/lowerings/stablehlo/src/checked/entries/before.rs::check_goes_on"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-goes-on-from-the-row-behind".edit]]
+file = "std/lowerings/stablehlo/src/checked/entries/before.rs"
+fn = "check_goes_on"
+replace = 'constant: -1'
+with = 'constant: 0'

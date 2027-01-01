@@ -1,9 +1,9 @@
 # Control: a port's key is taken whatever window the graph reads its node through; check_read_with must
 # not verify.
 [planted_features.expect."PF-coral-plan-units.mut-plan-keys-any-window"]
-site = "plan/units/src/key_forms.rs::check_read_with"
+site = "plan/units/src/key_reads.rs::check_read_with"
 [[planted_features.expect."PF-coral-plan-units.mut-plan-keys-any-window".edit]]
-file = "plan/units/src/key_forms.rs"
+file = "plan/units/src/key_reads.rs"
 fn = "check_read_with"
 replace = '''
                     if !fits {

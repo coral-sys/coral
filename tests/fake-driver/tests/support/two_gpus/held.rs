@@ -312,6 +312,7 @@ pub fn sizes(small: &Small, depth: usize) -> Result<PathSizes, String> {
     let store = StoreShape {
         units: pages,
         reserved_pages: 0,
+        parts: 1,
         rows: TABLE_ROWS,
         width,
         cells: 16,

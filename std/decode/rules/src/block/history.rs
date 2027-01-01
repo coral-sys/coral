@@ -13,7 +13,7 @@ use coral_runtime_plugin::plugin::*;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::plugin::links::names_edge;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::request_map::{request_map_ok, request_ok};
+use coral_runtime_plugin::plugin::request_map::starts_placed;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::request_map::reach::{
     kept::{
@@ -287,7 +287,7 @@ proof fn lemma_count(h: Deliveries<()>, q: ReqId)
 proof fn lemma_round_goes_on(p: BlockParams, w: Served, h: Deliveries<()>, q: ReqId, n: int)
     requires
         history_ok(w, p, h),
-        request_map_ok(w, block_shape(p).links),
+        starts_placed(w, block_shape(p).links),
         w.m.contains_key(q),
         0 <= n < of(h, q).len(),
     ensures
@@ -306,10 +306,8 @@ proof fn lemma_round_goes_on(p: BlockParams, w: Served, h: Deliveries<()>, q: Re
     assert(request_history_ok(w, p, w.m[q], ds));
     assert(round_delivered(w, p, w.m[q], ds, n));
     if n == 0 {
-        reveal(request_map_ok);
-        reveal(request_ok);
+        reveal(starts_placed);
         reveal(round_links);
-        assert(request_ok(w, block_shape(p).links, w.m[q]));
     } else {
         lemma_round_goes_on(p, w, h, q, n - 1);
         assert(round_delivered(w, p, w.m[q], ds, n - 1));
@@ -324,7 +322,7 @@ proof fn lemma_round_goes_on(p: BlockParams, w: Served, h: Deliveries<()>, q: Re
 pub proof fn lemma_rounds_closed(p: BlockParams, w: Served, h: Deliveries<()>)
     requires
         history_ok(w, p, h),
-        request_map_ok(w, block_shape(p).links),
+        starts_placed(w, block_shape(p).links),
     ensures
         committed_closed(w, block_shape(p).links, h),
 {

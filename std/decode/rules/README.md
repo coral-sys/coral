@@ -8,7 +8,8 @@ Coral's decode rules, one module each.
 
 The token step rules: how a left-to-right token request advances, and what its client is told. `SampleOne` is the token rule. A record adds one step to a request, fed
 the token committed before it, always kept. It admits a request with good parameters whose prompt is tokens of its vocabulary (`params_check`,
-`prompt_check`), so a prompt token past the vocabulary is refused as invalid whatever frontend sent it. The cut (`shared::token_cut`) ends a request
+`prompt_check`), so a prompt token past the vocabulary is refused as invalid whatever frontend sent it, and so is a positive temperature or min-p
+below 2^-126, the smallest normal f32 (0 is taken: greedy, or no min-p). The cut (`shared::token_cut`) ends a request
 at one of its stop tokens or once its budget of new tokens is spent; a step after that sends nothing and ends the request as `Failed`. A client of a server with one step a record gets
 one token a chunk (`cut::one_by_one`); every client is told that its answer is whole exactly when it is (`cut::done_when_whole`). `SampleOne::lemma_answer_read` says each
 clean token of an answer (nothing it was computed from faulted or missed) is a result the `Sample` op (`coral-op-dense`) accepts on that step's logits,

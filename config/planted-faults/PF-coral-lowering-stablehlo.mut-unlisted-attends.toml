@@ -1,0 +1,8 @@
+# Control: the statement about an attention that reads speaks of a kernel that is not listed. Verus refuses the lemma that it says nothing of one.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-unlisted-attends"]
+site = "std/lowerings/stablehlo/src/proofs/attention_stores.rs::lemma_of_an_unlisted_kernel_nothing_is_said"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-unlisted-attends".edit]]
+file = "std/lowerings/stablehlo/src/proofs/attention.rs"
+fn = "kernel_attends"
+replace = 'is_listed_with(call.kernel(), x.z.dim)'
+with = 'true'

@@ -1,0 +1,11 @@
+# Control: After a step that the device took no new result is laid, and that is said to be right.
+[planted_features.expect."PF-coral-backend-compiled.mut-leaves-out-the-new-results"]
+site = "std/backends/compiled/src/seam/memory/settle/after.rs::RangeContents::settle"
+[[planted_features.expect."PF-coral-backend-compiled.mut-leaves-out-the-new-results".edit]]
+file = "std/backends/compiled/src/seam/memory/settle/after.rs"
+fn = "settle"
+replace = '''
+        self.lay_new(owner, program, launch.results.as_slice(), values, Ghost(s), Ghost(w.came()))?;
+'''
+with = '''
+'''

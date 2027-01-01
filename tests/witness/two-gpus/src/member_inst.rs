@@ -32,7 +32,7 @@ pub open spec fn inputs_in(w: EvaluationContext, st: PlanInvocation) -> bool {
 
 /// Every output of `k` stores a body value, and no operand reads the item before it.
 pub open spec fn body_outs(k: KernelContract) -> bool {
-    &&& crate::plain::takes_no_carry(k)
+    &&& crate::plain::takes_no_other_item(k)
     &&& forall|o: int| 0 <= o < k.outputs.len() ==> (#[trigger] k.outputs[o]).source is Body
 }
 

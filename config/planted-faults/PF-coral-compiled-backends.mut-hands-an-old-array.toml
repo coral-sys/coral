@@ -1,0 +1,8 @@
+# Control: A backend hands the program an older array of the range that it reads. Its bytes are not the memory's.
+[planted_features.expect."PF-coral-compiled-backends.mut-hands-an-old-array"]
+site = "tests/compiled-backends/src/small.rs::SmallDevice::launch"
+[[planted_features.expect."PF-coral-compiled-backends.mut-hands-an-old-array".edit]]
+file = "tests/compiled-backends/src/small.rs"
+fn = "launch"
+replace = 'ProgramArgument::Borrowed(&self.now)'
+with = 'ProgramArgument::Borrowed(&self.before)'

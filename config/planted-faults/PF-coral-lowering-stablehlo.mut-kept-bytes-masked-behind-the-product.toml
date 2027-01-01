@@ -1,0 +1,8 @@
+# Control: the byte of no power goes into the product that spreads the powers, and only the row's mark behind it says so. Verus refuses scales_of.
+[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-masked-behind-the-product"]
+site = "std/lowerings/stablehlo/src/emit/blocks/codes.rs::scales_of"
+[[planted_features.expect."PF-coral-lowering-stablehlo.mut-kept-bytes-masked-behind-the-product".edit]]
+file = "std/lowerings/stablehlo/src/emit/blocks/codes.rs"
+fn = "scales_of"
+replace = 'let power = powers_there(b, power)?;'
+with = ''

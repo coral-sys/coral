@@ -26,6 +26,12 @@
 //! token's first position added where it reads the last few steps of the chain, and so on
 //! (`port_key_ok`).
 //!
+//! A unit that runs the whole step computes itself what its tokens add to a request's chain. A port
+//! of it with the stored positions of a request has those from before the record alone
+//! (`before_record_port`): all of them, or through a window those from the first position that the
+//! token reads (`read_before_record`). Only an operand that goes on with the unit's own values
+//! reads such a port (`Operand::Extended`), up to the token's own position (`up_to_token`).
+//!
 //! A unit that reads whole groups has the same members for every place of one, so its members do
 //! not say which place reads. It names one port more, the token's own step, by two words of the
 //! token, its request and position (`place_key`): that port is what ties `(-2, t)` to a position.
@@ -50,8 +56,13 @@
 //! - for a unit of tokens that are each alone in their group: that they are;
 //! - for the keys one step back and before the record: that the count parameter is the number of
 //!   steps there.
+use crate::before_record::*;
+use crate::counted_rows::*;
 use crate::bind_graph::*;
+use crate::key_reads::check_read_with;
+use crate::port_readers::PortReaders;
 use crate::key_ranges::*;
+use crate::key_uses::*;
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
 #[cfg(verus_keep_ghost)]
@@ -74,6 +85,13 @@ use vstd::prelude::*;
 use vstd::view::View as _;
 use coral_spec::model::value::WordKindData;
 // the trait behind `@`, which `execution::memory::View` hides
+
+pub(crate) mod marks;
+#[cfg(verus_keep_ghost)]
+pub use marks::marked;
+#[cfg(verus_keep_ghost)]
+pub(crate) use marks::lemma_marked;
+pub(crate) use marks::mark_stage_members;
 
 verus! {
 
@@ -362,6 +380,59 @@ pub enum PortReach {
     /// not have. An operand that goes on from the token ahead does, and it reads no other port
     /// (`read_with`).
     Piece,
+    /// At every step of the request's chain before the record's first token of the request. No
+    /// operand that reads the port alone does so (`reaches` is false): the graph's window goes up
+    /// to the token's own step, which the record computes. An operand that has the record's own
+    /// values after the port's members does (`Operand::Extended`), and it reads no other port
+    /// (`read_with`).
+    ///
+    /// The whole chain, or through a window the last `window` steps up to the token's own: the port
+    /// has those of them that are before the record (`goes_on_reach`).
+    ///
+    /// **What a window claims less, which is allowed all the same.** Where one unit computes a
+    /// whole step, a token whose result is no number takes the values of the request's later tokens
+    /// in that step out of the claim with it, the first layers' too. Where some layer reads the
+    /// whole chain no further token is lost by that, since whoever reads a later token reads the
+    /// lost one. In a model with window layers alone some are lost newly: a token far behind reads
+    /// the later one alone. The claim stays true there and says less, and that is no reason to
+    /// refuse.
+    BeforeRecord {
+        /// How many steps, the token's own included; `None` reads back to the first.
+        window: Option<u64>,
+        /// How many positions a member of the port stands for: 1, or the length of the blocks whose
+        /// ends the graph reads. A port of longer blocks has no window.
+        block: u64,
+    },
+}
+
+/// How far back the graph reads for an operand that goes on with the unit's own values, from a port
+/// of reach `r`: at every step of the chain up to the token's own, or at the last ones where the
+/// port is behind a window (`PortReach::BeforeRecord`).
+// verus-lint: allow(no-new-open-spec): the names proof computes the window's steps from it
+pub open spec fn goes_on_reach(r: PortReach) -> PortReach {
+    match r {
+        PortReach::BeforeRecord { window: Some(window), .. } => PortReach::Window { window },
+        PortReach::BeforeRecord { window: None, block } => PortReach::Chain { block },
+        _ => PortReach::Chain { block: 1 },
+    }
+}
+
+/// How the graph reads for an operand that goes on with the unit's own values, from a port of reach
+/// `r`: as a model of text alone is read (`goes_on_reach`), or, in a unit whose tokens are each
+/// alone in their group, over the reader's group too. Then the group adds no step to the port's
+/// window, and the token's own step is the last one (`PortReach::Alone`).
+///
+/// **`steps_alone` is needed, and it is more than the core asks.** The core takes such an operand
+/// wherever the reader ends its group (`extended_members_exact`). A token of text does, since the
+/// template makes it a group of its own. So does the last place of a picture; but a step that holds
+/// that place alone is none for a unit with `steps_alone` either, because its group has other
+/// places. Without the clause nothing would keep a picture's places out of such a unit: whoever
+/// widens it has to say what does.
+// verus-lint: allow(no-new-open-spec): the names proof computes the window's steps from it
+pub open spec fn goes_on_window(n: KeyParts, b: Binding, r: PortReach, w: DepWindow) -> bool {
+    ||| reaches(n, goes_on_reach(r), w)
+    ||| steps_alone(b) && (r matches PortReach::BeforeRecord { window, block } && block == 1
+        && reaches(n, PortReach::Alone { window }, w))
 }
 
 /// The pick takes, of the steps in its range, those that each end a block of `block`: every one
@@ -421,7 +492,11 @@ pub open spec fn reaches_step(n: KeyParts, r: PortReach, w: DepWindow) -> bool {
 /// before (`Operand::Carry`) starts from the state before the request's piece and from no other
 /// port, and the graph reads it one step back, on the edge of the step before a token. It goes on
 /// from the piece's second token on, by the very word that the port's name has for the piece's
-/// first token (`later_token`).
+/// first token (`later_token`). One that has values of the unit's own items after the port's
+/// members (`Operand::Extended`) starts from the positions before the record and from no other
+/// port, the graph reads it at every step of the chain up to the token's own, or at the last ones
+/// (`goes_on_window`), and it has as many members as there are of these, by the port's own tables
+/// (`counted_rows::goes_on_from`).
 #[verifier::opaque]
 pub open spec fn read_with(
     ns: IMap<GraphNodeId, GraphNode>,
@@ -449,6 +524,15 @@ pub open spec fn read_with(
             PortReach::Back,
             ns[b.body_nodes[bi]].inputs[a].window,
         ) && k.body[bi].args[a]->Carry_cont == later_token(b.inputs[p].index)
+    &&& forall|bi: int, a: int|
+        #![trigger k.body[bi].args[a]]
+        0 <= bi < k.body.len() && 0 <= a < k.body[bi].args.len() && extends(k.body[bi].args[a], p)
+            ==> r is BeforeRecord && a < ns[b.body_nodes[bi]].inputs.len() && goes_on_window(
+            n,
+            b,
+            r,
+            ns[b.body_nodes[bi]].inputs[a].window,
+        ) && goes_on_from(k, p, k.body[bi].args[a]->Extended_count, k.body[bi].args[a]->own)
 }
 
 /// `t - w - 1`, for the word `w` of the term `first`: how many tokens token `t` lies after the one
@@ -459,7 +543,7 @@ pub open spec fn later_token(first: Affine) -> Affine {
 }
 
 /// `later_token`, soundly.
-fn later_token_x(a: &AffineData, first: &AffineData) -> (ok: bool)
+pub(crate) fn later_token_x(a: &AffineData, first: &AffineData) -> (ok: bool)
     ensures
         ok ==> a.den() == later_token(first.den()),
 {
@@ -499,7 +583,8 @@ pub open spec fn read_window(
 
 /// Member `j` of the port is the position that ends block `j`, and the graph reads its node at the
 /// steps of the chain that end one: the port's own number of positions a block is the graph's. The
-/// token's own position is one of those that the port counts.
+/// token's own position is one of those that the port counts, and so is every other of the record's
+/// before it.
 // verus-lint: allow(no-new-open-spec): the names proof takes the block's length from it
 pub open spec fn read_ends(
     ns: IMap<GraphNodeId, GraphNode>,
@@ -510,7 +595,70 @@ pub open spec fn read_ends(
     block: u64,
 ) -> bool {
     block >= 1 && block_end(b.inputs[p].index, block as int) && !before_own(k.inputs[p].members)
-        && read_with(ns, n, k, b, p, PortReach::Chain { block })
+        && !before_record(k.inputs[p].members) && !counts_before(
+        k.inputs[p].view,
+        k.inputs[p].members,
+    ) && read_with(ns, n, k, b, p, PortReach::Chain { block })
+}
+
+/// The port has the positions of its request before the record, for operands that go on with the
+/// unit's own values, and it counts them rightly (`counted_rows::word_said`). Without a window
+/// member `j` is position `j`, or the last one of block `j`, of `block` positions. With one it is
+/// `low[t] + j`: the name's word is the very word that the count takes away, and the port's own
+/// number, the bound of its members, is the graph's window.
+// verus-lint: allow(no-new-open-spec): the names proof takes the window's length from it
+pub open spec fn read_before_record(
+    ns: IMap<GraphNodeId, GraphNode>,
+    n: KeyParts,
+    k: KernelContract,
+    b: Binding,
+    p: int,
+    of: (Option<u64>, u64),
+) -> bool {
+    let (index, port, (window, block)) = (b.inputs[p].index, k.inputs[p], of);
+    let cut = port_cut(port.view);
+    &&& before_record_port(port) && word_said(k, p) && member_block(port.view) == block
+    &&& match window {
+        None => block_end(index, block as int) && cut.words.len() == 3,
+        Some(w) => from_token_word(index) && cut.words.len() == 4 && cut.words[3].1
+            == index.words[0].1 && w >= 1 && port.view.bounds.len() >= 2 && port.view.bounds[1]
+            == lin_c(w as int) && block == 1,
+    }
+    &&& read_with(ns, n, k, b, p, PortReach::BeforeRecord { window, block })
+}
+
+/// **At a port that an operand goes on from, a name with a word of the token means a window.** So
+/// `before_record::members_to_own`, which asks for the word of the window beside the form, is there
+/// `up_to_token` wherever the count has the form `before_record`.
+///
+/// Of a port that no operand goes on from this is not said: the key rule takes a count of three
+/// words without a number, named from a word of the token and read alone, as a read through a
+/// window. `members_to_own` leaves that port its own count, and the record's check judges it.
+pub proof fn lemma_goes_on_through_window(
+    ns: IMap<GraphNodeId, GraphNode>,
+    n: KeyParts,
+    k: KernelContract,
+    b: Binding,
+    at: (int, int, int),
+)
+    requires
+        port_key_ok(ns, n, k, b, at.0),
+        0 <= at.1 < k.body.len() && 0 <= at.2 < k.body[at.1].args.len(),
+        extends(k.body[at.1].args[at.2], at.0),
+        from_token_word(b.inputs[at.0].index),
+    ensures
+        counts_before(k.inputs[at.0].view, k.inputs[at.0].members),
+        members_to_own(k.inputs[at.0].view, k.inputs[at.0].members) == up_to_token(
+            port_cut(k.inputs[at.0].view),
+        ),
+{
+    reveal(port_key_ok);
+    reveal(read_with);
+    let (p, index) = (at.0, b.inputs[at.0].index);
+    assert(extends(k.body[at.1].args[at.2], p));
+    assert(exists|of: (Option<u64>, u64)| #[trigger] read_before_record(ns, n, k, b, p, of));
+    let of = choose|of: (Option<u64>, u64)| #[trigger] read_before_record(ns, n, k, b, p, of);
+    assert(index.words.len() == 1);
 }
 
 /// The port counts its members from a word of the token, and the graph reads its node at the
@@ -555,6 +703,7 @@ pub open spec fn steps_alone(b: Binding) -> bool {
 /// the reader's whole group and at the steps before it that the window reaches: the same steps for
 /// a token alone in its group.
 // verus-lint: allow(no-new-open-spec): the names proof takes the window's length from it
+// verus-lint: allow(closed-by-default-owed): heavy, and each proof that uses it reads its body
 pub open spec fn read_alone(
     ns: IMap<GraphNodeId, GraphNode>,
     n: KeyParts,
@@ -565,7 +714,11 @@ pub open spec fn read_alone(
 ) -> bool {
     &&& !by_place(b)
     &&& match window {
-        None => block_end(b.inputs[p].index, 1) && !before_own(k.inputs[p].members),
+        None => block_end(b.inputs[p].index, 1) && !before_own(k.inputs[p].members)
+            && !before_record(k.inputs[p].members) && !counts_before(
+            k.inputs[p].view,
+            k.inputs[p].members,
+        ),
         Some(w) => from_token_word(b.inputs[p].index) && w >= 1 && k.inputs[p].view.bounds.len()
             >= 2 && k.inputs[p].view.bounds[1] == lin_c(w as int) && k.inputs[p].members.words.len()
             == 3,
@@ -658,6 +811,20 @@ pub open spec fn port_key_ok(
             p,
             PortReach::Earlier,
         )
+        // A unit that runs the whole step has the request's stored positions from before the record
+        // here, and computes the others itself.
+        ||| is_var(t.group, Var::Dim(DimId(3))) && t.pin.get() is Some && batch_token_key(
+            b.item_group,
+            b.item_index,
+        ) && exists|of: (Option<u64>, u64)| #[trigger]
+            read_before_record(
+                ns,
+                n,
+                k,
+                b,
+                p,
+                of,
+            )
         // Every place of a group reads the same members, so none of them says which place reads. A
         // unit with such a port names one more by the token's place: read at the item's own step,
         // it is what ties the item to its position.
@@ -869,7 +1036,7 @@ fn check_one_word_by(a: &AffineData, d: u64) -> (r: bool)
 }
 
 /// The term has no constant, coordinate or stride.
-fn check_no_linear_part(a: &AffineData) -> (r: bool)
+pub(crate) fn check_no_linear_part(a: &AffineData) -> (r: bool)
     ensures
         r == (a.den().linear.constant == 0 && a.den().linear.terms.len() == 0
             && a.den().linear.stride_terms.len() == 0),
@@ -1046,169 +1213,6 @@ fn check_item_key(n: &KeyParts, k: &ContractData, b: &BindingData) -> (r: bool)
         || (check_range_key(g, x, 0) && check_range_count(n, &k.items))
 }
 
-/// `takes_ends`, decided.
-fn check_takes_ends(p: &PickData, block: u64) -> (r: bool)
-    ensures
-        r == takes_ends(p.den(), block),
-{
-    match p {
-        PickData::Each => block == 1,
-        PickData::Group => false,
-        PickData::Ends(k) => *k == block && block >= 1,
-    }
-}
-
-/// `reaches`, soundly.
-fn check_reaches(n: &KeyParts, r: &PortReach, w: &InputData) -> (ok: bool)
-    ensures
-        ok ==> reaches(*n, *r, w.den().window),
-{
-    match r {
-        PortReach::Same => w.lo == 0 && w.hi == Some(1u64) && w.pick.is_each(),
-        PortReach::Load => w.edge == n.load && w.lo == 1 && w.hi == Some(2u64) && w.pick.is_each(),
-        PortReach::Chain { block } => w.edge == n.chain && w.lo == 0 && w.hi.is_none()
-            && check_takes_ends(&w.pick, *block),
-        PortReach::Window { window } => w.edge == n.chain && w.lo == 0 && w.hi == Some(*window)
-            && w.pick.is_each(),
-        PortReach::Group { window } | PortReach::Alone { window } => w.edge == n.chain && w.lo == 0
-            && matches!(w.pick, PickData::Group) && w.hi == *window,
-        PortReach::Back => w.edge == n.back.edge && w.lo == 1 && w.hi == Some(2u64)
-            && w.pick.is_each(),
-        PortReach::Earlier => w.edge == n.chain && w.lo == 1 && w.hi.is_none() && w.pick.is_each(),
-        PortReach::Past => w.edge == n.past.edge && w.lo == 1 && w.hi.is_none() && w.pick.is_each(),
-        PortReach::Feed => w.edge == n.feed && w.lo == 1 && w.hi == Some(2u64) && w.pick.is_each(),
-        PortReach::Value { kind } => w.edge >= n.value && w.edge - n.value == *kind && w.lo == 1
-            && w.hi == Some(2u64) && w.pick.is_each(),
-        PortReach::Piece => false,
-    }
-}
-
-/// `read_with` at port `p`: linear in the unit's operands.
-fn check_read_with(
-    ns: &NodesData,
-    n: &KeyParts,
-    u: (&ContractData, &BindingData),
-    p: usize,
-    r: PortReach,
-    steps: &mut u64,
-) -> (ok: bool)
-    ensures
-        ok ==> read_with(ns.den(), *n, u.0.den(), u.1.den(), p as int, r),
-{
-    let (k, b) = u;
-    let ghost (dk, db, dn) = (k.den(), b.den(), ns.den());
-    proof {
-        reveal(ContractData::den);
-    }
-    if b.body_nodes.len() != k.body.len() || p >= b.inputs.len() {
-        return false;
-    }
-    let mut bi: usize = 0;
-    while bi < k.body.len()
-        invariant
-            bi <= k.body@.len() == b.body_nodes@.len(),
-            p < b.inputs@.len(),
-            dk == k.den(),
-            db == b.den(),
-            dn == ns.den(),
-            dk.body.len() == k.body@.len(),
-            forall|x: int, a: int|
-                #![trigger dk.body[x].args[a]]
-                0 <= x < bi && 0 <= a < dk.body[x].args.len() && dk.body[x].args[a]
-                    == Operand::Input(p as nat) ==> a < dn[db.body_nodes[x]].inputs.len()
-                    && reaches(*n, r, dn[db.body_nodes[x]].inputs[a].window),
-            forall|x: int, a: int|
-                #![trigger dk.body[x].args[a]]
-                0 <= x < bi && 0 <= a < dk.body[x].args.len() && starts_from(
-                    dk.body[x].args[a],
-                    p as int,
-                ) ==> r is Piece && a < dn[db.body_nodes[x]].inputs.len() && reaches(
-                    *n,
-                    PortReach::Back,
-                    dn[db.body_nodes[x]].inputs[a].window,
-                ) && dk.body[x].args[a]->Carry_cont == later_token(db.inputs[p as int].index),
-        decreases k.body@.len() - bi,
-    {
-        proof {
-            reveal(ContractData::den);
-        }
-        let args = &k.body[bi].args;
-        assert(dk.body[bi as int] == k.body@[bi as int].den());
-        assert(db.body_nodes[bi as int] == b.body_nodes@[bi as int].den());
-        let node = node_at(ns, &b.body_nodes[bi]);
-        let mut a: usize = 0;
-        while a < args.len()
-            invariant
-                a <= args@.len(),
-                p < b.inputs@.len(),
-                db == b.den(),
-                bi < k.body@.len(),
-                args == &k.body@[bi as int].args,
-                dk.body[bi as int] == k.body@[bi as int].den(),
-                node matches Some(x) ==> x.den() == dn[db.body_nodes[bi as int]],
-                forall|y: int|
-                    #![trigger dk.body[bi as int].args[y]]
-                    0 <= y < a && dk.body[bi as int].args[y] == Operand::Input(p as nat) ==> y
-                        < dn[db.body_nodes[bi as int]].inputs.len() && reaches(
-                        *n,
-                        r,
-                        dn[db.body_nodes[bi as int]].inputs[y].window,
-                    ),
-                forall|y: int|
-                    #![trigger dk.body[bi as int].args[y]]
-                    0 <= y < a && starts_from(dk.body[bi as int].args[y], p as int) ==> r is Piece
-                        && y < dn[db.body_nodes[bi as int]].inputs.len() && reaches(
-                        *n,
-                        PortReach::Back,
-                        dn[db.body_nodes[bi as int]].inputs[y].window,
-                    ) && dk.body[bi as int].args[y]->Carry_cont == later_token(
-                        db.inputs[p as int].index,
-                    ),
-            decreases args@.len() - a,
-        {
-            count(steps, 1);
-            assert(dk.body[bi as int].args[a as int] == args@[a as int].den());
-            // The port that the operand reads, and how far back: a carry operand has a reach of its
-            // own.
-            let (port, reach) = match &args[a] {
-                OperandData::Input(q) => (Some(*q), &r),
-                OperandData::Carry { init, .. } => (Some(*init), &PortReach::Back),
-                OperandData::Body(_) => (None, &r),
-            };
-            if let Some(q) = port {
-                if q == p as u64 {
-                    if let OperandData::Carry { cont, .. } = &args[a] {
-                        if !matches!(r, PortReach::Piece) || !later_token_x(
-                            cont,
-                            &b.inputs[p].index,
-                        ) {
-                            return false;
-                        }
-                        assert(db.inputs[p as int] == b.inputs@[p as int].den());
-                    }
-                    let Some(x) = node else {
-                        return false;
-                    };
-                    if a >= x.inputs.len() {
-                        return false;
-                    }
-                    let fits = check_reaches(n, reach, &x.inputs[a]);
-                    if !fits {
-                        return false;
-                    }
-                    assert(x.den().inputs[a as int] == x.inputs@[a as int].den());
-                }
-            }
-            a += 1;
-        }
-        bi += 1;
-    }
-    proof {
-        reveal(read_with);
-    }
-    true
-}
-
 /// `has_group`, soundly: linear in the inputs of the unit's nodes.
 fn check_has_group(ns: &NodesData, b: &BindingData, steps: &mut u64) -> (ok: bool)
     ensures
@@ -1313,12 +1317,13 @@ pub fn check_steps_alone(b: &BindingData) -> (r: bool)
 fn check_position_port_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> {
             let (t, b) = (u.1.inputs@[p as int].den(), u.1.den());
@@ -1339,12 +1344,13 @@ fn check_position_port_key(
 fn check_same_step_or_load_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> {
             let (t, b) = (u.1.inputs@[p as int].den(), u.1.den());
@@ -1382,12 +1388,13 @@ fn check_same_step_or_load_key(
 fn check_previous_step_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> {
             let (t, port, b) = (
@@ -1405,7 +1412,7 @@ fn check_previous_step_key(
             &&& read_with(ns.den(), *n, u.0.den(), b, p as int, PortReach::Back)
         },
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let (t, port) = (&b.inputs[p], &k.inputs[p]);
     let counted = check_is_variable(&port.members, &VarData::Param(ParamIx(n.back.count)))
         || token_flag_x(&port.members);
@@ -1420,25 +1427,23 @@ fn check_previous_step_key(
 fn check_ends_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> exists|block: u64| #[trigger]
             read_ends(ns.den(), *n, u.0.den(), u.1.den(), p as int, block),
 {
     let Some(block) = find_block_size(&u.1.inputs[p].index) else { return false };
-    let ok = !check_before_own(&u.0.inputs[p].members) && check_read_with(
-        ns,
-        n,
-        u,
-        p,
-        PortReach::Chain { block },
-        steps,
-    );
+    let members = &u.0.inputs[p].members;
+    let ok = !check_before_own(members) && !check_before_record(members) && find_member_block(
+        &u.0.inputs[p].view,
+        members,
+    ).is_none() && check_read_with(ns, n, u, p, PortReach::Chain { block }, steps);
     proof {
         reveal(ContractData::den);
         assert(u.0.den().inputs[p as int] == u.0.inputs@[p as int].den());
@@ -1455,12 +1460,13 @@ fn check_ends_key(
 fn check_earlier_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> block_end(u.1.inputs@[p as int].index.den(), 1) && before_own(
             u.0.inputs@[p as int].members.den(),
@@ -1471,19 +1477,70 @@ fn check_earlier_key(
     ) && check_read_with(ns, n, u, p, PortReach::Earlier, steps)
 }
 
-/// How many members the port's own bound says, where it is a number from 1 on and the port counts
-/// them to the end of its token's own window: by three words (`window_read`). A port that counts to
-/// the end of its token's group does so by two words (`group_read`).
-fn member_bound(k: &ContractData, p: usize) -> (r: Option<u64>)
+/// The form of a port that has the positions of its request from before the record, for operands
+/// that go on with the unit's own values.
+fn check_before_record_key(
+    ns: &NodesData,
+    n: &KeyParts,
+    u: (&ContractData, &BindingData, &PortReaders),
+    p: usize,
+    steps: &mut u64,
+) -> (ok: bool)
+    requires
+        p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
+    ensures
+        ok ==> exists|of: (Option<u64>, u64)| #[trigger]
+            read_before_record(ns.den(), *n, u.0.den(), u.1.den(), p as int, of),
+{
+    let (k, b) = (u.0, u.1);
+    let (port, index) = (&k.inputs[p], &b.inputs[p].index);
+    proof {
+        reveal(ContractData::den);
+        reveal(ViewData::den);
+        assert(k.den().inputs[p as int] == port.den());
+        assert(b.den().inputs[p as int].index == index.den());
+    }
+    if !check_before_record_port(port) || !check_word_said(k, p, steps) {
+        return false;
+    }
+    let Some(block) = find_member_block(&port.view, &port.members) else { return false };
+    let cut = &port.view.guards[2].words;
+    let window = if cut.len() == 3 {
+        if find_block_size(index) != Some(block) {
+            return false;
+        }
+        None
+    } else {
+        if block != 1 || !from_token_word_x(index) || !word_eq(&cut[3].1, &index.words[0].1) {
+            return false;
+        }
+        let Some(w) = number_bound(k, p) else { return false };
+        Some(w)
+    };
+    let ok = check_read_with(ns, n, u, p, PortReach::BeforeRecord { window, block }, steps);
+    proof {
+        if window is Some {
+            assert(port_cut(port.den().view).words[3].1 == cut@[3].1.den());
+            assert(index.den().words[0].1 == index.words@[0].1.den());
+        }
+        if ok {
+            assert(read_before_record(ns.den(), *n, k.den(), b.den(), p as int, (window, block)));
+        }
+    }
+    ok
+}
+
+/// How many members the port's own bound says, where it is a number from 1 on.
+fn number_bound(k: &ContractData, p: usize) -> (r: Option<u64>)
     requires
         p < k.inputs@.len(),
     ensures
         r matches Some(w) ==> w >= 1 && k.den().inputs[p as int].view.bounds.len() >= 2
-            && k.den().inputs[p as int].view.bounds[1] == lin_c(w as int)
-            && k.den().inputs[p as int].members.words.len() == 3,
+            && k.den().inputs[p as int].view.bounds[1] == lin_c(w as int),
 {
     let v = &k.inputs[p].view;
-    if v.bounds.len() < 2 || v.bounds[1].constant < 1 || k.inputs[p].members.words.len() != 3 {
+    if v.bounds.len() < 2 || v.bounds[1].constant < 1 {
         return None;
     }
     let window = v.bounds[1].constant as u64;
@@ -1498,22 +1555,43 @@ fn member_bound(k: &ContractData, p: usize) -> (r: Option<u64>)
     Some(window)
 }
 
+/// `number_bound` of a port that counts its members to the end of its token's own window: by three
+/// words (`window_read`). A port that counts to the end of its token's group does so by two words
+/// (`group_read`).
+fn member_bound(k: &ContractData, p: usize) -> (r: Option<u64>)
+    requires
+        p < k.inputs@.len(),
+    ensures
+        r matches Some(w) ==> w >= 1 && k.den().inputs[p as int].view.bounds.len() >= 2
+            && k.den().inputs[p as int].view.bounds[1] == lin_c(w as int)
+            && k.den().inputs[p as int].members.words.len() == 3,
+{
+    if k.inputs[p].members.words.len() != 3 {
+        return None;
+    }
+    proof {
+        reveal(ContractData::den);
+    }
+    number_bound(k, p)
+}
+
 /// The form of a port that reads the last steps of the request's chain: a window as long as the
 /// bound of its members.
 fn check_window_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> from_token_word(u.1.inputs@[p as int].den().index) && exists|window: u64| #[trigger]
             read_window(ns.den(), *n, u.0.den(), u.1.den(), p as int, window),
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     if !from_token_word_x(&b.inputs[p].index) {
         return false;
     }
@@ -1532,21 +1610,23 @@ fn check_window_key(
 fn check_alone_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> exists|window: Option<u64>| #[trigger]
             read_alone(ns.den(), *n, u.0.den(), u.1.den(), p as int, window),
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let index = &b.inputs[p].index;
     assert(b.den().inputs[p as int] == b.inputs@[p as int].den());
     let window = if block_end_is(index, 1) {
-        if check_before_own(&k.inputs[p].members) {
+        if check_before_own(&k.inputs[p].members) || check_before_record(&k.inputs[p].members)
+            || find_member_block(&k.inputs[p].view, &k.inputs[p].members).is_some() {
             return false;
         }
         None
@@ -1603,12 +1683,13 @@ fn group_reach(ns: &NodesData, b: &BindingData) -> (r: Option<Option<u64>>) {
 fn check_group_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> from_token_word(u.1.inputs@[p as int].den().index) && exists|window: Option<u64>|
          #[trigger]
@@ -1632,12 +1713,13 @@ fn check_group_key(
 fn check_past_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> {
             let (t, port, b) = (
@@ -1656,7 +1738,7 @@ fn check_past_key(
             )
         },
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let (t, port) = (&b.inputs[p], &k.inputs[p]);
     check_is_constant(&t.group, 0) && check_is_variable(&t.index, &VarData::Dim(1))
         && check_is_variable(&port.members, &VarData::Param(ParamIx(n.past.count)))
@@ -1667,12 +1749,13 @@ fn check_past_key(
 fn check_feed_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> {
             let (t, port, b) = (
@@ -1694,7 +1777,7 @@ fn check_feed_key(
             )
         },
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let (t, port) = (&b.inputs[p], &k.inputs[p]);
     let one_word = token_word_x(&port.members);
     check_is_constant(&t.group, -4) && token_word_x(&t.index) && batch_token_key_x(
@@ -1738,12 +1821,13 @@ fn keyed_by_token_words_x(index: &AffineData, members: &AffineData) -> (r: bool)
 fn find_aux_input_kind(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (r: Option<u64>)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         r matches Some(kind) ==> {
             let (k, b) = (u.0.den(), u.1.den());
@@ -1754,7 +1838,7 @@ fn find_aux_input_kind(
             &&& read_value(ns.den(), *n, k, b, p as int, kind)
         },
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let (t, port) = (&b.inputs[p], &k.inputs[p]);
     proof {
         reveal(ContractData::den);
@@ -1775,12 +1859,13 @@ fn find_aux_input_kind(
 fn check_piece_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> {
             let (t, port) = (u.1.inputs@[p as int].den(), u.0.inputs@[p as int].den());
@@ -1788,7 +1873,7 @@ fn check_piece_key(
             &&& read_with(ns.den(), *n, u.0.den(), u.1.den(), p as int, PortReach::Piece)
         },
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let (t, port) = (&b.inputs[p], &k.inputs[p]);
     let flagged = check_pinned_flag(&port.members);
     check_is_constant(&t.group, -3) && check_pinned_word(&t.index) && flagged && check_read_with(
@@ -1806,17 +1891,18 @@ fn check_piece_key(
 fn check_pinned_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
         u.0.inputs@[p as int].zero@.len() == 0,
     ensures
         ok ==> port_key_ok(ns.den(), *n, u.0.den(), u.1.den(), p as int),
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     let (t, port) = (&b.inputs[p], &k.inputs[p]);
     let Some(pin) = &t.pin else { return false };
     proof {
@@ -1839,20 +1925,21 @@ fn check_pinned_key(
         u,
         p,
         steps,
-    ) || check_alone_key(ns, n, u, p, steps) || check_earlier_key(ns, n, u, p, steps))
-        || check_piece_key(ns, n, u, p, steps))
+    ) || check_alone_key(ns, n, u, p, steps) || check_earlier_key(ns, n, u, p, steps)
+        || check_before_record_key(ns, n, u, p, steps)) || check_piece_key(ns, n, u, p, steps))
 }
 
 /// The form of a copy's port whose members are the rows from a number on.
 fn check_rows_port(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> u.0.den().body.len() == 0 && is_range_count(*n, u.0.inputs@[p as int].den().members)
             && read_with(ns.den(), *n, u.0.den(), u.1.den(), p as int, PortReach::Same),
@@ -1873,16 +1960,17 @@ fn check_rows_port(
 fn check_port_key(
     ns: &NodesData,
     n: &KeyParts,
-    u: (&ContractData, &BindingData),
+    u: (&ContractData, &BindingData, &PortReaders),
     p: usize,
     steps: &mut u64,
 ) -> (ok: bool)
     requires
         p < u.0.inputs@.len() == u.1.inputs@.len(),
+        u.2.lists(u.0.den()),
     ensures
         ok ==> port_key_ok(ns.den(), *n, u.0.den(), u.1.den(), p as int),
 {
-    let (k, b) = u;
+    let (k, b) = (u.0, u.1);
     proof {
         reveal(port_key_ok);
         reveal(ContractData::den);
@@ -1944,15 +2032,17 @@ pub fn check_unit_keys(
     if !check_item_key(n, k, b) {
         return Err((ITEM_KEY, None));
     }
+    let readers = PortReaders::of(k, steps);
     let mut p: usize = 0;
     while p < k.inputs.len()
         invariant
             p <= k.inputs@.len() == b.inputs@.len(),
+            readers.lists(k.den()),
             forall|x: int| 0 <= x < p ==> #[trigger] port_key_ok(ns.den(), *n, k.den(), b.den(), x),
         decreases k.inputs@.len() - p,
     {
         count(steps, 1);
-        if !check_port_key(ns, n, (k, b), p, steps) {
+        if !check_port_key(ns, n, (k, b, &readers), p, steps) {
             return Err((PORT_KEY, Some(p)));
         }
         p += 1;
@@ -2097,127 +2187,6 @@ impl StageUses {
     }
 }
 
-/// The entries of `r` are the uses that the key `(g, x)` is of.
-#[verifier::opaque]
-spec fn key_uses(b: Binding, g: Affine, x: Affine, r: StageUses) -> bool {
-    forall|w: Use| #[trigger] r.at(w) == names_step_as(b, g, x, w)
-}
-
-/// Each use at which port `p` may read its node (`port_step_as`) is an entry of `r`.
-#[verifier::opaque]
-spec fn port_uses(k: KernelContract, b: Binding, p: int, r: StageUses) -> bool {
-    forall|w: Use| #[trigger] port_step_as(k, b, p, w) ==> r.at(w)
-}
-
-/// Which uses the key `(g, x)` is of.
-fn find_key_uses(g: &AffineData, x: &AffineData, b: Ghost<Binding>) -> (r: StageUses)
-    ensures
-        key_uses(b@, g.den(), x.den(), r),
-{
-    proof {
-        reveal(key_uses);
-    }
-    let token = check_by_number(g, x);
-    let place = token_word_x(g) && token_word_x(x);
-    StageUses {
-        batch_token: token || place,
-        pick: check_is_constant(g, -2) && !token,
-        load: check_is_constant(g, -1),
-        kept: check_is_variable(g, &VarData::Dim(3)) || check_is_param(g),
-        older: false,
-        back: check_is_constant(g, -3),
-        past: check_is_constant(g, 0),
-        feed: check_is_constant(g, -4),
-        value: value_kind(g).is_some(),
-    }
-}
-
-/// `leaves_own_out`, soundly.
-fn check_leaves_own_out(t: &TargetData, members: &AffineData) -> (r: bool)
-    ensures
-        r ==> leaves_own_out(t.den(), members.den()),
-{
-    check_is_variable(&t.group, &VarData::Dim(3)) && matches!(find_block_size(&t.index), Some(1))
-        && check_before_own(members)
-}
-
-/// A port that leaves the token's own position out has the key of a position.
-proof fn lemma_leaves_own_out(b: Binding, t: TargetName, members: Affine)
-    ensures
-        leaves_own_out(t, members) ==> names_step_as(b, t.group, t.index, Use::Kept),
-{
-}
-
-/// The uses `r` have each that `port_step_as` says of port `p`, where `base` are its key's and
-/// `older` says that it was seen to leave the token's own position out.
-proof fn lemma_port_uses(
-    k: KernelContract,
-    b: Binding,
-    p: int,
-    base: StageUses,
-    older: bool,
-    r: StageUses,
-)
-    requires
-        key_uses(b, b.inputs[p].group, b.inputs[p].index, base),
-        own_seen(k, b, p, older),
-        r == (StageUses { older: older || base.kept, kept: base.kept && !older, ..base }),
-    ensures
-        port_uses(k, b, p, r),
-{
-    reveal(key_uses);
-    reveal(own_seen);
-    reveal(port_uses);
-    let t = b.inputs[p];
-    lemma_leaves_own_out(b, t, k.inputs[p].members);
-    assert(base.at(Use::Kept) == names_step_as(b, t.group, t.index, Use::Kept));
-    assert forall|w: Use| #[trigger] port_step_as(k, b, p, w) implies r.at(w) by {
-        assert(base.at(w) == names_step_as(b, t.group, t.index, w));
-    }
-}
-
-/// `older` is seen of port `p` only where it leaves the token's own position out.
-#[verifier::opaque]
-spec fn own_seen(k: KernelContract, b: Binding, p: int, older: bool) -> bool {
-    older ==> leaves_own_out(b.inputs[p], k.inputs[p].members)
-}
-
-/// Whether port `p` is seen to leave the token's own position out.
-fn check_own_left_out(k: &ContractData, b: &BindingData, p: usize) -> (r: bool)
-    requires
-        p < b.inputs@.len(),
-    ensures
-        own_seen(k.den(), b.den(), p as int, r),
-{
-    proof {
-        reveal(own_seen);
-        reveal(ContractData::den);
-    }
-    p < k.inputs.len() && check_leaves_own_out(&b.inputs[p], &k.inputs[p].members)
-}
-
-/// The uses by which port `p` may read its node: all that `port_step_as` says, and where the port
-/// is not seen to leave the token's own position out, both uses of a position.
-fn find_port_uses(k: &ContractData, b: &BindingData, p: usize) -> (r: StageUses)
-    requires
-        p < b.inputs@.len(),
-    ensures
-        port_uses(k.den(), b.den(), p as int, r),
-{
-    let t = &b.inputs[p];
-    let ghost db = b.den();
-    assert(db.inputs[p as int] == t.den());
-    let base = find_key_uses(&t.group, &t.index, Ghost(db));
-    let older = check_own_left_out(k, b, p);
-    let mut r = base;
-    r.older = older || base.kept;
-    r.kept = base.kept && !older;
-    proof {
-        lemma_port_uses(k.den(), db, p as int, base, older, r);
-    }
-    r
-}
-
 /// `a` without the uses of `b`.
 fn without(a: StageUses, b: StageUses) -> (r: StageUses)
     ensures
@@ -2234,79 +2203,6 @@ fn without(a: StageUses, b: StageUses) -> (r: StageUses)
         feed: a.feed && !b.feed,
         value: a.value && !b.value,
     }
-}
-
-/// The marked bases are in the graph's stage `s`, so a node of the derived graph over a marked base
-/// is in its stage `s` too.
-pub closed spec fn marked(g1: GraphData, s: int, mark: Seq<bool>) -> bool {
-    forall|x: int|
-        0 <= x < mark.len() && #[trigger] mark[x] ==> exists|j: int|
-            0 <= j < g1.stages@[s].nodes@.len() && #[trigger] g1.stages@[s].nodes@[j] == x
-}
-
-/// A marked base is in the graph's stage.
-pub(crate) proof fn lemma_marked(g1: GraphData, s: int, mark: Seq<bool>, b: int)
-    requires
-        0 <= s < g1.stages@.len(),
-        marked(g1, s, mark),
-        0 <= b < mark.len() && b <= u64::MAX,
-        mark[b],
-    ensures
-        g1.den().stages[StageId(s as nat)].contains(reference_node_id(b as u64)),
-{
-    reveal(GraphData::den);
-    let j = choose|j: int|
-        0 <= j < g1.stages@[s].nodes@.len() && #[trigger] g1.stages@[s].nodes@[j] == b;
-    assert(reference_node_id(g1.stages@[s].nodes@[j]) == reference_node_id(b as u64));
-}
-
-/// The members of stage `s`, one mark a base.
-pub(crate) fn mark_stage_members(g1: &GraphData, s: usize, steps: &mut u64) -> (mark: Vec<bool>)
-    requires
-        s < g1.stages@.len(),
-    ensures
-        marked(*g1, s as int, mark@),
-{
-    let n = g1.nodes.len();
-    let mut mark: Vec<bool> = Vec::new();
-    while mark.len() < n
-        invariant
-            mark@.len() <= n,
-            forall|x: int| 0 <= x < mark@.len() ==> !#[trigger] mark@[x],
-        decreases n - mark@.len(),
-    {
-        mark.push(false);
-    }
-    let st = &g1.stages[s];
-    let mut j: usize = 0;
-    while j < st.nodes.len()
-        invariant
-            j <= st.nodes@.len(),
-            s < g1.stages@.len(),
-            *st == g1.stages@[s as int],
-            mark@.len() == n,
-            marked(*g1, s as int, mark@),
-        decreases st.nodes@.len() - j,
-    {
-        count(steps, 1);
-        let b = st.nodes[j];
-        if b < n as u64 {
-            let ghost was = mark@;
-            mark.set(b as usize, true);
-            assert forall|x: int| 0 <= x < mark@.len() && #[trigger] mark@[x] implies exists|j: int|
-
-                0 <= j < g1.stages@[s as int].nodes@.len()
-                    && #[trigger] g1.stages@[s as int].nodes@[j] == x by {
-                if x == b {
-                    assert(g1.stages@[s as int].nodes@[j as int] == x);
-                } else {
-                    assert(was[x]);
-                }
-            }
-        }
-        j += 1;
-    }
-    mark
 }
 
 /// Node `n` of the derived graph is of the marked stage.
