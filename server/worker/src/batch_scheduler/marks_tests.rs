@@ -234,6 +234,10 @@ struct Made {
     /// The requests that the last batch ran and no pass wrote for, and those of all batches before
     /// it.
     no_pass: [BTreeSet<u64>; 2],
+    /// How many pages the cache may still give up: a text leaves only with its copy, and each copy
+    /// that is over ([`host_offload::Host::rests`]) adds its pages. `None`: as many as are asked
+    /// for.
+    gives_up: Option<usize>,
     /// What it has in host memory. By default nothing, and then the scheduler asks for no copies.
     host: host_offload::Host,
     /// Ranges of prompt tokens that must go in together, as those of a picture, by request: from
@@ -518,6 +522,7 @@ impl Made {
             parts: vec![],
             unmade: 0,
             no_pass: Default::default(),
+            gives_up: None,
             host: host_offload::Host::default(),
             groups: BTreeMap::new(),
             unlaid: 0,
@@ -1754,6 +1759,7 @@ impl BatchExecutor for Made {
         // one.
         let may = self.window.is_none() || self.host.has_copies();
         while may
+            && self.gives_up != Some(0)
             && (self.comes_to(s, 0) < want || self.window.is_none() && self.comes_to(s, 1) < want)
         {
             let leaf = |t: &[u32]| {
@@ -1770,6 +1776,7 @@ impl BatchExecutor for Made {
             else {
                 break;
             };
+            self.gives_up = self.gives_up.map(|n| n - 1);
             self.loses(&t);
             m.into_iter()
                 .enumerate()

@@ -243,7 +243,7 @@ pub(super) struct Host {
     /// The requests whose copy fails.
     fails: BTreeSet<u64>,
     /// How many resting pages have no copy there, and how many of them the copy in flight has.
-    rests: u32,
+    pub(super) rests: u32,
     offloading: u32,
     /// By the session's count there is room, so a copy goes out only for a caller that asks for one
     /// whatever that count says.
@@ -446,6 +446,7 @@ impl Made {
         } else {
             self.host.copies[1] += u64::from(self.host.offloading > 0);
             self.host.pages_over[0] += u64::from(self.host.offloading);
+            self.gives_up = self.gives_up.map(|n| n + self.host.offloading as usize);
             self.host.rests -= std::mem::take(&mut self.host.offloading);
             if let Some(c) = s.comes.iter_mut().find(|c| c.flies > 0) {
                 let over = if self.host.quick { c.flies } else { 1 };

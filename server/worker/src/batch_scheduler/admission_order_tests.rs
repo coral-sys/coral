@@ -4,7 +4,7 @@ use super::deep::Dice;
 use super::*;
 use crate::batch_scheduler::admission_order::says_who_passed;
 use crate::recorded_load_tests::sizes_of_plays;
-use crate::policies_for_tests::{BegunFirst, MostCached, Order};
+use crate::policies_for_tests::{AsFp8, BegunFirst, MostCached, Order};
 use coral_server_scheduling_policy::{SchedulingPolicy, UnreadTokens};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
@@ -1218,6 +1218,156 @@ fn many_behind_a_window_of_one_page_all_end() {
         assert!(
             moved > 80,
             "draft passes {passes}: the order changed in {moved} loads"
+        );
+    }
+}
+
+/// Prompts of so many tokens as `longs` says come at once, and beside them `others` clients that
+/// each send short questions one behind the other, without an end. The cache has filled the pool,
+/// and a page of it is free only once it has a copy: `copied` go at once. An iteration takes a
+/// second. Of the long ones, the longest wait for a first token and the longest time in a request
+/// slot before it; and the longest wait of a short question.
+fn long_beside_short_ones(
+    rule: impl SchedulingPolicy + 'static,
+    others: usize,
+    copied: u32,
+    longs: &[u32],
+) -> [usize; 3] {
+    let mut h = Made {
+        gives_up: Some(0),
+        longest: 160,
+        ..Made::new(60)
+    };
+    (h.host.most, h.host.rests) = (copied, u32::MAX);
+    let now = Arc::new(AtomicU64::new(0));
+    let clock = || {
+        let now = Arc::clone(&now);
+        move || Duration::from_secs(now.load(Relaxed))
+    };
+    let mut scheduler = h
+        .scheduler()
+        .with_request_slots(ROOMY)
+        .with_policy(Box::new(rule))
+        .timing(clock())
+        .paced_by(clock(), FIRST_COPIES);
+    let clients = Clients::default();
+    let (mut waits, mut longest) = (BTreeMap::new(), 0);
+    // Each long one that has no first token yet, and for how long it has had a request slot.
+    let (mut long, mut most) = (BTreeMap::new(), 0);
+    // The pool is full of old texts by then.
+    let comes = 100;
+    for t in 0..1_000 {
+        now.store(t as u64, Relaxed);
+        let mut new = vec![];
+        for n in longs.iter().filter(|_| t == comes) {
+            let q = h.ask(tokens(9_000 + 1_000 * long.len() as u32, *n), 2);
+            long.insert(q, 0);
+            new.push(root(q));
+        }
+        waits.retain(|q, came| {
+            if h.asked[q].heard.is_empty() {
+                return true;
+            }
+            longest = longest.max(t - *came);
+            false
+        });
+        while waits.len() < others {
+            let q = h.ask(tokens(100_000 + 100 * h.asked.len() as u32, 12), 2);
+            waits.insert(q, t);
+            new.push(root(q));
+        }
+        scheduler
+            .schedule(&mut h, &clients, new, &[])
+            .expect("the session goes on");
+        counts_no_page_too_many(&h, &scheduler, "long ones beside short ones");
+        let ended = h
+            .asked
+            .values()
+            .filter(|a| !matches!(a.ended, None | Some(EndWire::Done)));
+        assert_eq!(ended.count(), 0, "iteration {t}: somebody was given up");
+        for o in scheduler.ones.iter().flatten() {
+            if let Some(had_slot) = long.get_mut(&o.req.number) {
+                *had_slot += 1;
+                most = most.max(*had_slot);
+            }
+        }
+        long.retain(|q, _| h.asked[q].heard.is_empty());
+        if t >= comes && long.is_empty() {
+            return [t - comes, most, longest];
+        }
+    }
+    [usize::MAX, most, longest]
+}
+
+/// **Whoever has waited for the policy's limit is passed by nobody in the taking of pages**: a long
+/// prompt that has a request slot reads its next piece with eight pages, and each copy that is over
+/// frees fewer. Once it has its slot it has its first token within the limit and the time in which
+/// the copies free its text's 15 pages twice, with a copy in two iterations. So it is where the
+/// shortest are read first and where all go by arrival. Without the limit the short questions
+/// behind it, with three pages each, take what comes free for as long as such come.
+#[test]
+fn who_waited_long_gets_its_pages_beside_endless_short_ones() {
+    for (beyond, limit) in [(0, 30), (usize::MAX, 30), (0, 300), (usize::MAX, 300)] {
+        let rule = Order {
+            beyond,
+            max_wait: Duration::from_secs(limit as u64),
+            ..ALWAYS
+        };
+        for (others, copied) in [(4, 1), (6, 1), (12, 1), (12, 2), (24, 2)] {
+            let [long, had_slot, short] = long_beside_short_ones(rule, others, copied, &[60]);
+            println!("WAITS limit {limit} s, by arrival {}, beside {others}, {copied} pages a copy: the long one {long} s, {had_slot} of them with a request slot, a short one {short} s at most", beyond > 0);
+            assert!(
+                long < usize::MAX && had_slot <= limit + 2 * 2 * 15 / copied as usize,
+                "limit {limit} s, by arrival {}, beside {others}, {copied} pages a copy: the first token behind {had_slot} s in its request slot",
+                beyond > 0
+            );
+        }
+    }
+}
+
+/// **The same with the rule of Qwen3.6 on FP8 weights with draft tokens** ([`AsFp8`]): beside few
+/// short questions, which go by arrival and ride in the answers' turns, and beside many, of which
+/// the shortest is read first. In the answers' turns nothing of the long one is read, so it may
+/// take twice the time.
+#[test]
+fn who_waited_long_gets_its_pages_in_the_order_of_fp8() {
+    let limit = AsFp8::MAX_WAIT.as_secs() as usize;
+    for rides in [0, 12] {
+        for (others, copied) in [(4, 1), (6, 1), (12, 1), (12, 2), (24, 2)] {
+            let [long, had_slot, short] =
+                long_beside_short_ones(AsFp8 { rides }, others, copied, &[60]);
+            println!("WAITS as FP8, {rides} ride, beside {others}, {copied} pages a copy: the long one {long} s, {had_slot} of them with a request slot, a short one {short} s at most");
+            assert!(
+                long < usize::MAX && had_slot <= limit + 2 * 2 * 2 * 15 / copied as usize,
+                "{rides} ride, beside {others}, {copied} pages a copy: the first token behind {had_slot} s in its request slot"
+            );
+        }
+    }
+}
+
+/// **Several that waited for the limit at once all get their pages**, each a part at first: three
+/// of 18 pages, of which all have a request slot at once in a pool of 60, and three of 36, of which
+/// no two fit. The oldest takes first what comes free, and who has a slot counts with its whole
+/// text, so what the others hold leaves enough for it.
+#[test]
+fn several_who_waited_long_all_get_their_pages() {
+    let rule = Order {
+        max_wait: Duration::from_secs(30),
+        ..ALWAYS
+    };
+    for (longs, others, copied) in [
+        ([72; 3], 12, 1),
+        ([72; 3], 12, 2),
+        ([144; 3], 0, 1),
+        ([144; 3], 12, 1),
+        ([144; 3], 12, 2),
+        ([144, 72, 144], 24, 2),
+    ] {
+        let [long, had_slot, short] = long_beside_short_ones(rule, others, copied, &longs);
+        println!("WAITS {longs:?} at once beside {others}, {copied} pages a copy: the last long one {long} s, {had_slot} s at most in a request slot, a short one {short} s at most");
+        assert!(
+            long < usize::MAX,
+            "{longs:?} beside {others}, {copied} pages a copy: one has no first token"
         );
     }
 }

@@ -3,7 +3,9 @@
 use super::*;
 use coral_qwen36_h100::H100_QWEN36;
 use crate::policy::Fp8DraftsPolicy;
-use coral_server_startup::policy::{Moment, SchedulingPolicy};
+use coral_server_startup::policy::{
+    ArrivalOrder, CachedTokens, Moment, SchedulingPolicy, UnreadTokens, WaitingPrompt,
+};
 use coral_server_startup::Listed;
 use std::time::Duration;
 use coral_model_qwen36::with_drafter::WithDrafter;
@@ -594,4 +596,44 @@ fn who_has_waited_long_stops_the_ride() {
         [29_999, 30_000, 300_000].map(|ms| rides(2, 2, ms)),
         [2_048, 0, 0]
     );
+}
+
+/// **A long prompt goes before all from 30 s on, and not before**, whatever number waits: then the
+/// scheduler gives it the free pages first. Up to 7 that wait go by arrival, and of more the short
+/// ones are read first until then. The scheduler's own test of its pages goes by these numbers
+/// (`who_waited_long_gets_its_pages_in_the_order_of_fp8` of `coral-server-worker`).
+#[test]
+fn a_long_prompt_goes_before_all_from_its_limit_on() {
+    let waits = |number: u64, unread: u32, ms: u64| WaitingPrompt {
+        unread_tokens: UnreadTokens(unread),
+        cached_tokens: CachedTokens(0),
+        waited: Duration::from_millis(ms),
+        resumes_answer: false,
+        had_slot: false,
+        begun: false,
+        arrival: ArrivalOrder(number),
+    };
+    for waiting_prompts in [1, 7, 8, 40] {
+        let now = Moment {
+            waiting_prompts,
+            ..Moment::default()
+        };
+        let many = waiting_prompts > 7;
+        assert_eq!(Fp8DraftsPolicy.reorders(&now), many, "{waiting_prompts}");
+        for (ms, before_all) in [(29_999, false), (30_000, true)] {
+            let long = waits(1, 47_020, ms);
+            assert_eq!(
+                Fp8DraftsPolicy.goes_before_all(&long, &now),
+                before_all,
+                "{waiting_prompts} wait, {ms} ms"
+            );
+            let mut line = [long, waits(2, 500, 10), waits(3, 300, 5)];
+            Fp8DraftsPolicy.order(&now, &mut line);
+            assert_eq!(
+                line.map(|p| p.arrival.0),
+                if before_all { [1, 3, 2] } else { [3, 2, 1] },
+                "{waiting_prompts} wait, {ms} ms"
+            );
+        }
+    }
 }

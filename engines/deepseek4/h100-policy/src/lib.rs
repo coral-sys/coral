@@ -91,8 +91,9 @@ impl SchedulingPolicy for DeepSeek4Policy {
     fn reorders(&self, now: &Moment) -> bool {
         now.waiting_prompts > 0
     }
-    /// A late prompt keeps at least half of each step from the short ones. They may keep it from
-    /// its pages: that ends at [`GUARD`], and never begins for one whose answer was cut off.
+    /// A late prompt keeps at least half of each step from the short ones, and takes the free
+    /// pages for its piece before those that came after it. From [`GUARD`] on it is read before the
+    /// short ones too, and one whose answer was cut off is so at once.
     fn order(&self, now: &Moment, waiting: &mut [WaitingPrompt]) {
         let before_all = |p: &WaitingPrompt| waited_long(p, GUARD);
         let is_late = |p: &WaitingPrompt| self.goes_before_all(p, now);

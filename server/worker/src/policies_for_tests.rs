@@ -47,6 +47,46 @@ impl SchedulingPolicy for Order {
     }
 }
 
+/// The rule of Qwen3.6 on FP8 weights with draft tokens, with its own numbers
+/// (`Fp8DraftsPolicy` of `coral-qwen36-h100-fp8`, whose tests hold that policy to them): by arrival
+/// while at most 7 prompts wait, else the fewest unread tokens first; answers get as much time as
+/// reading; and in their turn short prompts ride along, until somebody has waited for 30 s. What a
+/// ride holds is the test's, whose steps are smaller.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct AsFp8 {
+    pub(crate) rides: u32,
+}
+
+impl AsFp8 {
+    pub(crate) const MAX_WAIT: Duration = Duration::from_secs(30);
+}
+
+impl SchedulingPolicy for AsFp8 {
+    fn describe(&self) -> Vec<String> {
+        vec![format!("{self:?}")]
+    }
+    fn reorders(&self, now: &Moment) -> bool {
+        now.waiting_prompts > 7
+    }
+    fn order(&self, now: &Moment, waiting: &mut [WaitingPrompt]) {
+        fewest_unread_first(waiting, |p| self.goes_before_all(p, now));
+    }
+    fn goes_before_all(&self, prompt: &WaitingPrompt, _: &Moment) -> bool {
+        waited_long(prompt, Self::MAX_WAIT)
+    }
+    fn answers_alone(&self, now: &Moment) -> bool {
+        as_long_as_reading(now)
+    }
+    fn rides_along(&self, now: &Moment) -> u32 {
+        let few = now.waiting_prompts <= 5 && now.writing <= 6;
+        if few && now.longest_wait < Self::MAX_WAIT {
+            self.rides
+        } else {
+            0
+        }
+    }
+}
+
 /// Prompts are cut by the times of the steps that went.
 pub(crate) struct CutByTimes(ByTimes);
 
