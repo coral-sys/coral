@@ -26,7 +26,6 @@
 use std::collections::BTreeSet;
 use std::ffi::{c_int, c_void};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use coral_backend_hip::{HipBackend, HipGpu};
@@ -119,6 +118,14 @@ fn asked(calls: &[Call]) -> Vec<i32> {
     gpus
 }
 
+/// Waits until both communicators were asked to abort: each abort runs on a thread of its own, and
+/// a busy machine may let it run late. [`within`] has the limit.
+fn both_were_asked() {
+    while ends(&calls_so_far()).len() < 2 {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// GPU `gpu`'s half alone, waited for: what the wait gave and how long it took, and the close,
 /// which began once both aborts were asked for.
 fn a_hung_step(gpu: usize) -> (Result<(), Says>, Duration, Closed) {
@@ -128,10 +135,7 @@ fn a_hung_step(gpu: usize) -> (Result<(), Says>, Duration, Closed) {
         let start = Instant::now();
         let got = wait(&mut s, gpu, 0);
         let took = start.elapsed();
-        // The other rank's abort runs on a thread of its own.
-        while ends(&calls_so_far()).len() < 2 && start.elapsed() < took + ABORTS {
-            std::thread::sleep(Duration::from_millis(1));
-        }
+        both_were_asked();
         (got, took, s.closed(the_teardown))
     })
 }
@@ -236,25 +240,13 @@ fn opened_within_the_limit(edit: fn(&mut CoreSyms)) -> Option<Session> {
     let refused = why
         .downcast_ref::<String>()
         .is_some_and(|w| w.contains(says(REFUSED_ABORTED).1));
-    let start = Instant::now();
-    while refused && ends(&calls_so_far()).len() < 2 && start.elapsed() < ABORTS {
-        std::thread::sleep(Duration::from_millis(1));
+    if refused {
+        both_were_asked();
     }
     if !refused || asked(&take_calls()) != [0, 1] {
         std::panic::resume_unwind(why);
     }
     None
-}
-
-/// The fake's own launch of a graph, behind [`late_launch`].
-static LAUNCH: OnceLock<unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int> = OnceLock::new();
-
-/// A launch of a graph that takes longer than the limit, as on a machine that is busy with others.
-extern "C" fn late_launch(graph: *mut c_void, stream: *mut c_void) -> c_int {
-    std::thread::sleep(BRIEF * 3);
-    let launch = LAUNCH.get().expect("the fake's own");
-    // SAFETY: the arguments are the caller's, given on as they came.
-    unsafe { launch(graph, stream) }
 }
 
 /// **An opening that passes the limit is no wait to judge**, one that fails otherwise is a failure,
@@ -263,12 +255,9 @@ extern "C" fn late_launch(graph: *mut c_void, stream: *mut c_void) -> c_int {
 fn a_late_opening_is_told_from_a_failed_one() {
     let _alone = alone();
     set_step_limit(BRIEF);
-    let late = |c: &mut CoreSyms| {
-        let _set_before = LAUNCH.set(c.graph_launch);
-        c.graph_launch = late_launch;
-    };
-    let opened = within("a late opening", move || {
-        opened_within_the_limit(late).is_some()
+    // Its first launch stands until the watch has ended the session, however late that is.
+    let opened = within("a late opening", || {
+        opened_within_the_limit(|c| c.graph_launch = held_launch).is_some()
     });
     assert!(!opened, "it passed the limit");
     assert_eq!(calls_so_far().len(), 0, "its calls are taken");
@@ -462,9 +451,7 @@ fn a_step_that_never_ends_on_one_gpu_ends_the_process() {
 /// A vendor's launch of a graph that stands still until both communicators were asked to abort, as
 /// behind a full queue.
 extern "C" fn held_launch(_: *mut c_void, _: *mut c_void) -> c_int {
-    while ends(&calls_so_far()).len() < 2 {
-        std::thread::sleep(Duration::from_millis(1));
-    }
+    both_were_asked();
     0
 }
 
