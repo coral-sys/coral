@@ -891,10 +891,16 @@ fn an_abort_that_stands_at_its_limit_is_no_end() {
         );
     });
     within("a refused join whose abort stands", move || {
+        take_calls();
         let (mut gpu, got) = start(false);
         assert_eq!(got.err(), Some(REFUSED_UNTUNED));
         assert_eq!(gpu.drain().map_err(own_code), Err(REFUSED_GIVEN_UP));
         STANDS.store(false, Ordering::SeqCst);
+    });
+    // Nobody waits for the abort of a GPU that was given up. Its call would stand among those of
+    // the next test.
+    until("the abort that stood ended", || {
+        ended(&calls_so_far()) == [0]
     });
 }
 

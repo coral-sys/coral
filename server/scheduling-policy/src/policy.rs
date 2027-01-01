@@ -117,8 +117,11 @@ pub trait SchedulingPolicy: Send {
     }
 
     /// Whether `prompt` goes before all others, whatever [`Self::slot_order`] says: nobody gets a
-    /// request slot before it, whatever it waits for. A policy that lets others pass has to name
-    /// when that ends, or somebody waits for ever.
+    /// request slot before it, whatever it waits for. Once it has a slot, in each step for which
+    /// [`Self::deal`] gives it tokens it takes the free pages for them before every prompt behind
+    /// it that had a slot already, though they are too few. In a step that gives it none the others
+    /// take pages meanwhile. A policy that lets others pass has to name when that ends, or somebody
+    /// waits for ever.
     fn goes_before_all(&self, prompt: &WaitingPrompt, now: &Moment) -> bool {
         let _ = now;
         waited_long(prompt, GUARD)

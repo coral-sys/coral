@@ -40,7 +40,7 @@ impl One {
     }
 
     /// What the rule asks of it at `now`, as one that has a request slot and reads.
-    fn reading_prompt(&self, now: Duration) -> WaitingPrompt {
+    pub(super) fn reading_prompt(&self, now: Duration) -> WaitingPrompt {
         let read = self.pos.min(self.prompt);
         self.prompt_at(
             UnreadTokens(self.prompt.saturating_sub(read)),
