@@ -285,6 +285,10 @@ pub struct Builder {
     pub(crate) masks: bool,
     /// The text says that no launch loads a cell in vain.
     pub(crate) masked_none: bool,
+    /// The facts that a launch asks for the value alone.
+    pub(crate) for_value: Vec<AssertData>,
+    /// Which asks were said so.
+    pub(crate) for_value_at: crate::for_value::Marks,
     /// The builds, and what was said of each.
     pub(crate) known: Vec<Known>,
     /// The list that the row picked a build from first, and the place of that build.
@@ -309,6 +313,8 @@ pub struct BuiltContract {
     pub params: Vec<&'static str>,
     /// The cells that a launch loads and that count for nothing.
     pub masked: Vec<ViewData>,
+    /// The facts that a launch asks for the value alone.
+    pub for_value: Vec<AssertData>,
     /// The inputs whose numbers place other rows.
     pub places: Vec<u64>,
     /// The tables that name the items.
@@ -519,7 +525,7 @@ fn operation(
 }
 
 /// An event that does nothing.
-fn no_event() -> (r: EventData) {
+pub(crate) fn no_event() -> (r: EventData) {
     EventData {
         launches: Vec::new(),
         preds: Vec::new(),
@@ -964,6 +970,7 @@ impl Builder {
             once: self.once as nat,
             masked: views_den(self.masked@),
             none_masked: self.masked_none,
+            for_value: asserts_den(self.for_value@),
             masks: self.masks,
             places: self.places@,
             keyed: self.keyed@,
@@ -1015,6 +1022,8 @@ impl Builder {
             near: Vec::new(),
             masks: false,
             masked_none: false,
+            for_value: Vec::new(),
+            for_value_at: Vec::new(),
             known: Vec::new(),
             list: None,
             ranks: crate::ranks::no_ranks(),
@@ -1025,6 +1034,7 @@ impl Builder {
             reveal(ContractData::den);
             assert(r.said().carries =~= s.carries);
             assert(r.said().masked =~= s.masked);
+            assert(r.said().for_value =~= s.for_value);
             assert(r.said().idle =~= s.idle);
             assert(r.said().contract.events =~= s.contract.events);
             assert(r.said().contract.inputs =~= s.contract.inputs);
@@ -1915,120 +1925,90 @@ impl Builder {
                 },
             ),
             r matches Ok(k) ==> self.found_right(k),
+            r matches Ok(k) ==> (k.for_value@.len() > 0 ==> self.right_without_marks(k.contract)),
     {
         if let Some(why) = first(self.refused, self.unanswered()) {
             return Err(why);
         }
-        if !self.items {
+        let b = if self.for_value.len() > 0 {
+            // It has to hold without what it asks for the value alone.
+            self.holds_without_marks()?
+        } else {
+            self
+        };
+        if !b.items {
             return Err("nothing says how many items the contract has: `items![..]`");
         }
-        if self.contract.events.len() == 0 {
+        if b.contract.events.len() == 0 {
             return Err("the contract has no launch");
         }
-        if self.masks && self.masked.len() == 0 && !self.masked_none {
+        if b.masks && b.masked.len() == 0 && !b.masked_none {
             return Err(
                 "a build that masks is launched, and nothing says which cells it loads and masks: `masked![..]`",
             );
         }
-        if let Some(why) = crate::checks::pools_too_far(
-            &self.contract.events,
-            &self.lives,
-            &self.near,
-        ) {
-            return Err(why);
-        }
-        if let Some(why) = crate::checks::refuses(
-            &self.contract,
-            &self.buffers,
-            self.gpu.of,
-            self.once,
-        ) {
+        if let Some(why) = b.refuses_launches(&b.contract) {
             return Err(why);
         }
         if let Some(why) = first(
-            refuses_sizes(&self.contract, &self.picked),
-            refuses_mirrors(&self.contract, self.gpu.of),
+            refuses_sizes(&b.contract, &b.picked),
+            refuses_mirrors(&b.contract, b.gpu.of),
         ) {
             return Err(why);
         }
-        if let Some(why) = crate::carry::refuses(&self.contract) {
+        if let Some(why) = crate::carry::refuses(&b.contract) {
             return Err(why);
         }
-        if let Some(why) = crate::order::refuses(
-            &self.contract,
-            &self.buffers,
-            (
-                self.gpu.of,
-                if self.ranks.over {
-                    None
-                } else {
-                    Some(self.gpu.this)
-                },
-            ),
-            &self.ranks.idle,
-            &self.once_facts,
-            &self.asked.params,
-        ) {
-            return Err(why);
-        }
-        if self.ranks.over || self.ranks.idle.len() > 0 {
+        if b.ranks.over || b.ranks.idle.len() > 0 {
             if let Some(why) = crate::ranks::refuses(
-                &self.contract,
-                &self.buffers,
-                self.gpu.of,
-                &self.ranks.idle,
+                &b.contract,
+                &b.buffers,
+                b.gpu.of,
+                &b.ranks.idle,
             ) {
                 return Err(why);
             }
         }
-        if let Some(why) = crate::rows_told::refuses(
-            &self.contract,
-            &self.stores,
-            &self.lives,
-            &self.rows_by,
-        ) {
+        if let Some(why) = crate::shape::refuses(&b.contract, &b.ops) {
             return Err(why);
         }
-        if let Some(why) = crate::shape::refuses(&self.contract, &self.ops) {
+        if let Some(why) = crate::used::refuses(&b.contract, &b.buffers, !b.ranks.over) {
             return Err(why);
         }
-        if let Some(why) = crate::used::refuses(&self.contract, &self.buffers, !self.ranks.over) {
+        if let Err(why) = crate::order::check_read(&b.contract.events, &b.contract.inputs) {
             return Err(why);
         }
-        if let Err(why) = crate::order::check_read(&self.contract.events, &self.contract.inputs) {
+        if let Some(why) = refuses_other_rows(&b.contract, &b.stores, b.gpu.of) {
             return Err(why);
         }
-        if let Some(why) = refuses_other_rows(&self.contract, &self.stores, self.gpu.of) {
-            return Err(why);
-        }
-        if let Some(why) = crate::twice::refuses(&self.contract, &self.asked.params, &self.lives) {
+        if let Some(why) = crate::twice::refuses(&b.contract, &b.asked.params, &b.lives) {
             return Err(why);
         }
         if let Err(why) = crate::order::check_uses(
-            &self.contract.events,
-            &self.buffers,
-            self.gpu.of,
-            &self.ranks.idle,
-            if self.ranks.over {
+            &b.contract.events,
+            &b.buffers,
+            b.gpu.of,
+            &b.ranks.idle,
+            if b.ranks.over {
                 None
             } else {
-                Some(self.gpu.this)
+                Some(b.gpu.this)
             },
         ) {
             return Err(why);
         }
-        if let Some(why) = crate::masks::refuses(&self.contract, &self.masked) {
+        if let Some(why) = crate::masks::refuses(&b.contract, &b.masked) {
             return Err(why);
         }
         if let Err(why) = crate::order::check_flags(
-            &self.contract.events,
-            &self.buffers,
-            self.gpu.of,
-            &self.ranks.idle,
-            if self.ranks.over {
+            &b.contract.events,
+            &b.buffers,
+            b.gpu.of,
+            &b.ranks.idle,
+            if b.ranks.over {
                 None
             } else {
-                Some(self.gpu.this)
+                Some(b.gpu.this)
             },
         ) {
             return Err(why);
@@ -2041,6 +2021,7 @@ impl Builder {
             buffers,
             params,
             masked,
+            for_value,
             places,
             keyed,
             once,
@@ -2048,7 +2029,7 @@ impl Builder {
             ranks,
             gpu,
             ..
-        } = self;
+        } = b;
         let together = if ranks.over {
             Some(gpu.of)
         } else {
@@ -2062,6 +2043,7 @@ impl Builder {
             buffers,
             params,
             masked,
+            for_value,
             places,
             keyed,
             once,
@@ -2071,6 +2053,7 @@ impl Builder {
         };
         proof {
             reveal(Builder::found_right);
+            reveal(Builder::launches_right);
         }
         Ok(k)
     }
@@ -2089,6 +2072,7 @@ impl BuiltContract {
         &&& self.params@ == s.params
         &&& self.once == s.once
         &&& views_den(self.masked@) == s.masked
+        &&& asserts_den(self.for_value@) == s.for_value
         &&& self.places@ == s.places
         &&& self.keyed@ == s.keyed
         &&& self.keys@ == s.keys

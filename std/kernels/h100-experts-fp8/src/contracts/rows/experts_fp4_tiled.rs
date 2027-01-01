@@ -4,6 +4,23 @@ use super::experts_fp8::rounding;
 use crate::binaries::code::*;
 use coral_kernel_contract_forms::{kernel_contract, part};
 use coral_kernel_contract_parts::expert_sums::fp4_tiled_experts;
+use coral_plan_contract_builders::{formats, NumFormat};
+use coral_plan_schema::binary::{BinaryFormat, BinaryTensorElem};
+
+/// The scale of an FP4 weight as the card has it: the checkpoint's byte less 117, so 1 to 12, and
+/// no other byte is one. The host makes them so of a file with nothing but scales
+/// (`coral_kernel_host::made`), and a start refuses any other file.
+pub const SCALE_1_TO_12: BinaryFormat = BinaryFormat::new(
+    "scale_1_to_12",
+    8,
+    Some(BinaryTensorElem::U8),
+    Some("coral/u8-within"),
+    None,
+)
+.with_words(&[1, 12]);
+
+/// [`SCALE_1_TO_12`] as the format of a contract's buffer.
+const SCALE: NumFormat = formats::format(SCALE_1_TO_12, formats::u8.word);
 
 /// What every build of an expert's product was compiled for: the weights of `COUNT` experts with a
 /// scale for `CODES` codes, rows of FP8 with one for `GROUP`, blocks of `BLOCK` entries, and a
@@ -48,16 +65,17 @@ const fn factor_bits(shift: i32) -> i32 {
 /// `moe_align_sum_kernels.cu`), but not in the sum, which reads `own` for every number that is not
 /// negative.
 ///
-/// **So nothing is asked of the choices.** Where card 0 chose for all, they came over from it, and
-/// no fact gives the range of a copy between cards. The first launch writes `chosen`: each choice
-/// as it is, and -1 for a number that names no expert, which every kernel behind leaves out. So
-/// such a choice adds nothing, as the operation says, and the address stays inside.
+/// **So the choices are asked to be experts' numbers**, 0 to `EXPERTS - 1`, of the first launch,
+/// which alone reads them, by whoever states the value. A token in use whose choices all name no
+/// expert has no value, by the operation itself (`names_some`, `coral-op-quant`): the sum leaves
+/// such a row unwritten (`if any_valid == 0: return`, vLLM's `moe_fused_mul_sum.py:54`), so its
+/// result has what an earlier step left in `routed`. The router names experts alone, and so does
+/// the table (`rows::router_root_softplus::expert_to_255`).
 ///
-/// **A token in use whose choices all name no expert has no value**, by the operation itself
-/// (`names_some`, `coral-op-quant`), and nothing is said of it: the sum leaves such a row unwritten
-/// (`if any_valid == 0: return`, vLLM's `moe_fused_mul_sum.py:54`), so its result has what an
-/// earlier step left in `routed`. One choice that names an expert is enough, another GPU's too. The
-/// router names experts alone, and so does the table (`rows::router_root_softplus::expert_to_255`).
+/// **A plan that states no value does not ask it**: the passes of the drafter, where card 0 chose
+/// for all and no fact gives the range of a copy between cards. The first launch writes `chosen`:
+/// each choice as it is, and -1 for a number that names no expert, which every kernel behind leaves
+/// out.
 ///
 /// **A token that no request has chooses no expert**, as in vLLM: from `starts[REQS]` on, the first
 /// token behind those in use, each choice is -1. Such a row holds what an earlier step left. Its
@@ -77,16 +95,15 @@ const fn factor_bits(shift: i32) -> i32 {
 ///
 /// `FACTOR` are the bits of the f32 by which each number of an expert is multiplied:
 /// `2^(SHIFT - 127)`, one number for all experts. **The products are tested, not proved, and only
-/// for stored scales of 1 to 12**: at 13 the largest code leaves the range of FP8. No fact here can
-/// ask that of a scale, since it is a value and no index. The operation has no number for any other
-/// scale (`is_scale`, `coral-op-quant`), and a server looks at each stored scale as it starts and
-/// refuses any other. Several blocks may add to one tile of a product's result, each its part of
-/// the sum, rounded to 16 bits. A word of `locks` orders them, 0 before a launch and 0 behind it:
-/// up to three parts are added one behind the other. **Of four parts and more the first is stored
-/// and the others are added in the order in which they end** (`gmem_writer.cuh:190`), so the last
-/// bits are not the same twice, for two equal tokens of one step neither. The parts are many where
-/// the step has few tiles: with one or two experts on this GPU 4 or 8, from four tiles on 3 at the
-/// most, but for the last tiles of a step.
+/// for stored scales of 1 to 12**: at 13 the largest code leaves the range of FP8. The format of
+/// their buffers has no other number ([`SCALE_1_TO_12`]), and neither has the operation
+/// (`is_scale`, `coral-op-quant`). Several blocks may add to one tile of a product's result, each
+/// its part of the sum, rounded to 16 bits. A word of `locks` orders them, 0 before a launch and 0
+/// behind it: up to three parts are added one behind the other. **Of four parts and more the first
+/// is stored and the others are added in the order in which they end** (`gmem_writer.cuh:190`), so
+/// the last bits are not the same twice, for two equal tokens of one step neither. The parts are
+/// many where the step has few tiles: with one or two experts on this GPU 4 or 8, from four tiles
+/// on 3 at the most, but for the last tiles of a step.
 ///
 /// Nine variants for each of four GPUs, by the number `FROM` of its first expert, each by a size of
 /// a step: up to 5 tokens; 6 to 16; 32; 48; 128; 192; 512; 1,024; and 2,048. Behind them one more
@@ -185,6 +202,7 @@ pub fn sorted_fp4_experts<
 >(
     io: fp4_tiled_experts::Buffers<
         bf16,
+        SCALE,
         EXPERTS,
         TOP_K,
         HIDDEN,
@@ -506,6 +524,13 @@ pub fn sorted_fp4_experts<
         padded[0] <= PLACES,
     ];
     requires![at lowered: forall |i < LOCKS| locks[i] == 0];
+    // The operation has no value for a row whose choices all name no expert. No address rests on
+    // this ask: with numbers that name no expert the launch still touches only what its views say.
+    // It reads each choice at a place of its own, `ids[t * top_k + k]`, and writes -1 for one that
+    // is out of range (`v4_live_choices.cu`), and all behind it read `chosen`.
+    requires_for_value![at masked:
+        forall |e < ROWS * TOP_K| 0 <= io.ids[e] && io.ids[e] < EXPERTS
+    ];
     fp4_tiled_experts(io);
     // The sort puts the tokens of the call together by expert, so what one token chose moves the
     // place of another.

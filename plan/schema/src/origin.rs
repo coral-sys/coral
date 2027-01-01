@@ -31,6 +31,10 @@ pub struct DeclarationOriginWire {
     /// Whether the plan says what the contract computes. `false`: it has the events of the
     /// declaration and no port, no node and no output, as in a plan whose values nobody states.
     pub states_values: bool,
+    /// What the contract asks for the value alone: each such fact by its event and its place among
+    /// what that event asks. A builder that takes the values out of a plan takes these out too. A
+    /// start does not go by it: it has them from the declaration.
+    pub for_value: Vec<(u64, u64)>,
 }
 
 /// Where a declared buffer begins.

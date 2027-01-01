@@ -89,6 +89,8 @@ struct QuietProbe {
     /// it was made.
     hangs: AtomicBool,
     hanging: AtomicBool,
+    /// While this is set it closes and does not get to the end.
+    closes: AtomicBool,
 }
 
 /// A session without requests.
@@ -159,6 +161,9 @@ impl Executor for Quiet {
     }
 
     fn close(self) -> Result<(), FaultWire> {
+        while self.0.closes.load(Ordering::Acquire) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
         self.0.closed.store(true, Ordering::Release);
         match self.0.stuck.load(Ordering::Acquire) {
             true => Err(LOST),
@@ -339,6 +344,31 @@ fn a_panic_in_a_handler_does_not_end_the_server() {
         server.join().expect("the server's thread"),
         Ok(Stopped::Finished)
     );
+    assert!(probe.closed.load(Ordering::Acquire));
+}
+
+/// **That a server serves no more is told before its session has closed**: here the close goes on
+/// only once it was told, so a server that tells it behind the close never ends.
+#[test]
+fn a_server_tells_that_it_stopped_before_it_has_closed() {
+    let (probe, engine) = quiet();
+    probe.closes.store(true, Ordering::Release);
+    let (desk, asks) = mpsc::channel();
+    let (tx, ended) = mpsc::channel();
+    let of_close = Arc::clone(&probe);
+    std::thread::spawn(move || {
+        let told = |why: &Stopped| {
+            assert_eq!(*why, Stopped::Finished);
+            assert!(!of_close.closed.load(Ordering::Acquire));
+            of_close.closes.store(false, Ordering::Release);
+        };
+        let _told = tx.send(engine.serve_telling(Desk(asks), NOWHERE, told));
+    });
+    drop(desk);
+    let ended = ended.recv_timeout(LONG);
+    // So that the engine's thread ends in any case.
+    probe.closes.store(false, Ordering::Release);
+    assert_eq!(ended, Ok(Ok(Stopped::Finished)));
     assert!(probe.closed.load(Ordering::Acquire));
 }
 

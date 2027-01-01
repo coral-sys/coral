@@ -1176,7 +1176,8 @@ fn family_of(w: FamilyWire) -> (m: FamilyData)
     }
 }
 
-fn assert_of(w: AssertWire) -> (m: AssertData)
+/// The fact `w` as the plan checker reads it.
+pub fn assert_of(w: AssertWire) -> (m: AssertData)
     ensures
         same_assert(w, m),
 {
@@ -1660,8 +1661,7 @@ fn policy_of(w: PolicyWire) -> (m: PolicyData)
     }
 }
 
-/// The plan as the checks read it, proved the same field by field. The texts and the lists of
-/// numbers move.
+/// The plan as the checks read it, proved the same field by field. Texts and number lists move.
 pub fn deployment_of(plan: DeploymentWire) -> (r: DeploymentData)
     ensures
         plan_is(plan, r),
@@ -1687,8 +1687,7 @@ pub fn deployment_of(plan: DeploymentWire) -> (r: DeploymentData)
 }
 
 fn place_of(w: OriginPlaceWire) -> RolePlace {
-    let OriginPlaceWire { buffer, offset: at } = w;
-    RolePlace { buffer: buffer_ix_of(buffer), at: linear_of(at) }
+    RolePlace { buffer: buffer_ix_of(w.buffer), at: linear_of(w.offset) }
 }
 
 fn origin_of(w: DeclarationOriginWire) -> OriginData {
@@ -1702,6 +1701,7 @@ fn origin_of(w: DeclarationOriginWire) -> OriginData {
         codecs,
         rank_devices: cards,
         states_values: values,
+        for_value: _,
     } = w;
     let mut at: Vec<RolePlace> = Vec::new();
     for p in places {

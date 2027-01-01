@@ -1195,6 +1195,11 @@ impl ServeTarget for Application {
         } else {
             loaded.without_files()
         };
+        // Without places for conversations little is pinned, and it goes back at once.
+        let loaded = match host_cache_sizes.pages.iter().any(|n| *n > 0) {
+            true => loaded.with_host_cache(host_cache_sizes.bytes),
+            false => loaded,
+        };
         loaded.serve(batching, &mut |name| checkpoint.read_listed(name))
     }
 }

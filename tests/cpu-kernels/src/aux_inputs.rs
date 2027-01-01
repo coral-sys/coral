@@ -11,7 +11,7 @@ use coral_plan_schema::contract_entry::{
     self, EntryBuffer, EntryBytes, EntryKey, EntryName, EntryPlace, EntryVariant,
 };
 use coral_plan_schema::plan_numbers;
-use coral_plan_schema::data::{AffineWire, AxisWire, ContractWire, PolicyWire};
+use coral_plan_schema::data::{AffineWire, AssertWire, AxisWire, ContractWire, PolicyWire};
 use coral_plan_schema::ids::{BufferIxWire, ParamIxWire};
 use coral_plan_schema::kernel::*;
 
@@ -81,6 +81,7 @@ struct Given {
     keyed: Vec<BufferIxWire>,
     keys: Vec<(usize, Option<AffineWire>, AffineWire)>,
     formats: Vec<BinaryFormat>,
+    for_value: Vec<AssertWire>,
 }
 
 impl Given {
@@ -133,6 +134,7 @@ impl Given {
             keyed,
             keys: self.keys.iter().map(key).collect(),
             formats: self.formats.clone(),
+            for_value: self.for_value.clone(),
         })
     }
 }
@@ -150,6 +152,7 @@ macro_rules! given {
             keyed: row.keyed()?,
             keys: row.keys()?,
             formats: row.formats()?,
+            for_value: row.for_value()?,
         })
     }};
 }

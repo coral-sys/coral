@@ -468,12 +468,13 @@ fn each_scale_is_the_byte_at_its_number() {
     }
 }
 
-/// **Nothing is asked of the choices that come in**, which another card may have made; and each
+/// **The choices that come in are asked to be numbers of experts**, 0 to 255, by the one launch
+/// that reads them: the operation has no value for a row whose choices all name none. And each
 /// number that the launches behind read is one of the 256 experts, or -1 for none. **The rows in
 /// use are those before the start behind the last request's**: the contract asks that they are the
 /// step's rows, so a row of no request has no expert and each row in use keeps its own.
 #[test]
-fn the_choices_are_held_in_range_and_not_asked_for() {
+fn the_choices_are_asked_to_be_experts_and_held_in_range() {
     for rows in [1, 8] {
         let of = unit(2, rows);
         let entries = 6 * rows;
@@ -488,10 +489,19 @@ fn the_choices_are_held_in_range_and_not_asked_for() {
                 of.asks(n)
             );
         }
-        let every: Vec<String> = (0..10).flat_map(|n| of.asks(n)).collect();
+        let came = |by| (by, word(of.buffer("ids"), Int, sum(0, &[(1, Dim(0))])));
+        let expert = |by, least| all(&[size(entries)], &[], with(size(least), &[came(by)]));
+        let experts = sorted(&[expert(1, 0), expert(-1, 255)]);
         assert!(
-            about(&of, &every, "ids").is_empty(),
-            "a fact about the choices as they came: {every:#?}"
+            experts.iter().all(|f| of.asks(0).contains(f)),
+            "{:#?}",
+            of.asks(0)
+        );
+        assert_eq!(about(&of, &of.asks(0), "ids").len(), 2);
+        let behind: Vec<String> = (1..10).flat_map(|n| of.asks(n)).collect();
+        assert!(
+            about(&of, &behind, "ids").is_empty(),
+            "a later launch asks of the choices as they came: {behind:#?}"
         );
         let starts = about(&of, &of.asks(0), "starts");
         assert_eq!(

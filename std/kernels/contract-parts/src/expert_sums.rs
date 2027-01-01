@@ -631,14 +631,15 @@ pub fn rounded_folded_sum<
 /// The weights are bytes with two FP4 codes each, laid in tiles, with a code's sign away from its
 /// size (`FORM`: `coral_op_quant::humming::tiles` says where). So this part names no place for a
 /// code, only that a whole weight is read, as plain bytes. A scale, one for `CODES` codes of a row,
-/// is a byte `b` for the power `2^(b + SHIFT - 127)`: the checkpoint's byte less `SHIFT`. They lie
-/// in the order of the kernels, which the operation reads them in
-/// (`coral_op_quant::humming::card_scales`). The down product's input is rounded with one f32 scale
-/// for `GROUP` numbers, the largest of them over 448, which is no power of two. An expert's share
-/// stands behind that product.
+/// is a byte `b` for the power `2^(b + SHIFT - 127)`: the checkpoint's byte less `SHIFT`, in the
+/// format `S`, in which a byte that is no scale is no number. They lie in the order of the kernels,
+/// which the operation reads them in (`coral_op_quant::humming::card_scales`). The down product's
+/// input is rounded with one f32 scale for `GROUP` numbers, the largest of them over 448, which is
+/// no power of two. An expert's share stands behind that product.
 #[part]
 pub fn fp4_tiled_experts<
     F: Format,
+    S: Format,
     const EXPERTS: usize,
     const TOP_K: usize,
     const HIDDEN: usize,
@@ -661,9 +662,9 @@ pub fn fp4_tiled_experts<
     ids: In![i32; n, TOP_K],
     shares: In![f32; n, TOP_K],
     gate_up: In![u8; COUNT * (INNER + INNER), HIDDEN / HALVES],
-    gate_up_scales: In![u8; COUNT * (INNER + INNER) * (HIDDEN / CODES)],
+    gate_up_scales: In![S; COUNT * (INNER + INNER) * (HIDDEN / CODES)],
     down: In![u8; COUNT * HIDDEN, INNER / HALVES],
-    down_scales: In![u8; COUNT * HIDDEN * (INNER / CODES)],
+    down_scales: In![S; COUNT * HIDDEN * (INNER / CODES)],
     shared_row: In![fp8_e4m3; n, SHARED],
     shared_row_scale: In![f32; SHARED / GROUP, PADDED],
     shared_down: In![fp8_e4m3; HIDDEN, SHARED],

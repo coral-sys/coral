@@ -1201,6 +1201,7 @@ fn declared(need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
         codecs: vec![],
         rank_devices: vec![(0, need.rank)],
         states_values: true,
+        for_value: vec![],
     };
     Ok(BuiltWire {
         origin: Some(origin),

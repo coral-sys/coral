@@ -8,7 +8,7 @@
 mod early;
 pub use early::possible;
 use crate::binary::{codec_place, mixed_up, scaled_with, BinaryFormat, NamedBuilds, FORMATS, SCALED};
-use crate::contract_data::{ContractWire, ViewWire};
+use crate::contract_data::{AssertWire, ContractWire, ViewWire};
 
 /// What stands behind a contract's name in the origin of its first launch, where that runs once in
 /// a step as a contract of its own ([`crate::once`]).
@@ -70,6 +70,11 @@ pub struct DeclaredWire {
     /// The cells that a launch loads and that count for nothing (`masked!`). A start asks that an
     /// event reads each.
     pub masked: Vec<ViewWire>,
+    /// The facts that a launch asks for the value alone (`requires_for_value!`): where one does not
+    /// hold, the launch still touches only what its views say and leaves the facts that it states.
+    /// A plan that states a value of the contract has to ask them, and one that states none has to
+    /// leave them out.
+    pub for_value: Vec<AssertWire>,
     /// How many events, the first ones, may run once in a step, those of all GPUs counted: each is
     /// a launch, or a call that several GPUs make together. Where there is one the variant is two
     /// contracts ([`crate::once`]), and `of_card` gives the one that is asked.

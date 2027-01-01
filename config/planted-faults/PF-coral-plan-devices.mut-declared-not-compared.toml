@@ -5,7 +5,7 @@ site = "plan/devices/src/declared.rs::check_instance"
 file = "plan/devices/src/declared.rs"
 fn = "check_instance"
 replace = '''
-    if !check_contract_placed(o, &said.tokens, k, Ghost(x.contract)) {
+    if !check_contract_placed(o, &said.tokens, k, Ghost(x.contract), Ghost(x.for_value@)) {
 '''
 with = '''
     if false {

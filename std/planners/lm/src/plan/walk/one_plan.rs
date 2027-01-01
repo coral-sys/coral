@@ -895,13 +895,11 @@ impl<'a> Walk<'a> {
                 // source.
                 for e in &mut placed.events {
                     for l in &mut e.launches {
-                        l.kernel = match digests.iter().position(|d| *d == l.digest) {
-                            Some(k) => k as u64,
-                            None => {
-                                digests.push(l.digest.clone());
-                                digests.len() as u64 - 1
-                            }
-                        };
+                        let known = digests.iter().position(|d| *d == l.digest);
+                        l.kernel = known.unwrap_or_else(|| {
+                            digests.push(l.digest.clone());
+                            digests.len() - 1
+                        }) as u64;
                     }
                 }
                 let given = Given::new(placed.events.iter().map(|e| &e.int_post[..]));
@@ -923,6 +921,9 @@ impl<'a> Walk<'a> {
                             .iter()
                             .enumerate()
                             .map(|(i, a)| {
+                                if self.goes_with_the_values(origin.as_ref(), (at, i)) {
+                                    return SrcWire::Args;
+                                }
                                 let key = visit::assert_key(a);
                                 let says = |of: u64| {
                                     Some([units.len(), of as usize, given.place(of, &key)?])
@@ -950,13 +951,11 @@ impl<'a> Walk<'a> {
                                     .and_then(|b| frame.rank_of(*b))
                                     .unwrap_or(runs_on);
                                 let own = &mut facts[owner as usize];
-                                let i = match own.iter().position(|(k, _)| *k == key) {
-                                    Some(i) => i,
-                                    None => {
-                                        own.push((key, a.clone()));
-                                        own.len() - 1
-                                    }
-                                };
+                                let known = own.iter().position(|(k, _)| *k == key);
+                                let i = known.unwrap_or_else(|| {
+                                    own.push((key, a.clone()));
+                                    own.len() - 1
+                                });
                                 // `unit` is the owner's rank and `index` counts its facts until
                                 // uploads are placed.
                                 SrcWire::Post {

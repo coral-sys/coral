@@ -51,6 +51,8 @@ pub ghost struct Said {
     pub masked: Seq<View>,
     /// The text says that there are none.
     pub none_masked: bool,
+    /// The facts that a launch asks for the value alone: no address rests on one.
+    pub for_value: Seq<MemAssert>,
     /// A launch is one of a build that masks: a block of it loads positions that it does not use.
     pub masks: bool,
     /// The inputs whose numbers place other rows.
@@ -91,6 +93,7 @@ pub open spec fn nothing_said(asked: AskedSizes, gpu: OnGpu) -> Said {
         once: 0,
         masked: Seq::empty(),
         none_masked: false,
+        for_value: Seq::empty(),
         masks: false,
         places: Seq::empty(),
         keyed: Seq::empty(),

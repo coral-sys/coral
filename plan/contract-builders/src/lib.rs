@@ -66,6 +66,7 @@ pub mod contract;
 mod declares;
 pub mod fields;
 pub mod finished;
+mod for_value;
 pub mod formats;
 pub mod grid;
 mod halves;

@@ -1,0 +1,12 @@
+# Control: a number that names no entry is told as it is, so 0.5 as 0.5, which no `i32` holds. The contract of the last choice then promises what cannot be.
+[planted_features.expect."PF-coral-op-dense.mut-choice-of-parts-told-as-it-is"]
+site = "std/ops/dense/src/choice_in_parts.rs::lemma_whole_up_to"
+[[planted_features.expect."PF-coral-op-dense.mut-choice-of-parts-told-as-it-is".edit]]
+file = "std/ops/dense/src/choice_in_parts.rs"
+fn = "whole_up_to"
+replace = '''
+        x.floor() as real
+'''
+with = '''
+        x
+'''

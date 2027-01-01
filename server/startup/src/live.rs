@@ -282,6 +282,8 @@ struct Live<Q: RequestQueue> {
     web: HttpFrontend,
     /// The most tokens of one request.
     longest: u64,
+    /// The bytes of the host's memory that conversations rest in: they go back at the end.
+    host_cache_bytes: u64,
 }
 
 impl<Q: RequestQueue> OpenedServer for Live<Q> {
@@ -292,10 +294,19 @@ impl<Q: RequestQueue> OpenedServer for Live<Q> {
         refused(self.engine, why)
     }
     fn serve(self: Box<Self>, at: Listen, say: &mut Say<'_>) -> Result<Stopped, NotServed> {
+        self.serve_telling(at, say, &mut |_, _| {})
+    }
+    fn serve_telling(
+        self: Box<Self>,
+        at: Listen,
+        say: &mut Say<'_>,
+        stopped: &mut dyn FnMut(&Stopped, &mut Say<'_>),
+    ) -> Result<Stopped, NotServed> {
         let Live {
             engine,
             web,
             longest,
+            host_cache_bytes,
         } = *self;
         let reason = engine.stop_reason();
         let web = match web.listen(at) {
@@ -309,19 +320,46 @@ impl<Q: RequestQueue> OpenedServer for Live<Q> {
             web.address()
         ));
         let tally = engine.tally();
+        let mut told = false;
         let ended = engine
-            .serve(web, at)
+            .serve_telling(web, at, |why| {
+                goes_back(host_cache_bytes)
+                    .iter()
+                    .for_each(|line| say(line));
+                say(&tally.line(&match why {
+                    Stopped::Signal(signal) => format!("{signal:?}"),
+                    Stopped::Finished => "Finished".to_string(),
+                }));
+                stopped(why, say);
+                told = true;
+            })
             .map_err(|why| ended(why, &reason, NotServed::Stopped));
-        let end = match &ended {
-            Ok(Stopped::Signal(signal)) => format!("{signal:?}"),
-            Ok(Stopped::Finished) => "Finished".to_string(),
-            Err(NotServed::Refused(why) | NotServed::Stopped(why) | NotServed::NotAtRest(why)) => {
-                why.clone()
-            }
-        };
-        say(&tally.line(&end));
+        // A session that stopped by itself says why in its counts, once it is closed.
+        if let (
+            false,
+            Err(NotServed::Refused(why) | NotServed::Stopped(why) | NotServed::NotAtRest(why)),
+        ) = (told, &ended)
+        {
+            say(&tally.line(why));
+        }
         ended
     }
+}
+
+/// What a server says as it stops that gives back so many bytes of the host's memory. `None`: less
+/// than a GB, which is over at once.
+fn goes_back(bytes: u64) -> Option<String> {
+    let gb = bytes / 1_000_000_000;
+    (gb > 0).then(|| {
+        format!("coral-server: nothing is served any more; {gb} GB of the host's memory go back before the process ends, which can take a minute or two")
+    })
+}
+
+#[test]
+fn a_server_says_how_much_memory_goes_back() {
+    let says = |bytes| goes_back(bytes).unwrap_or_default();
+    assert!(says(161_400_000_000).contains("; 161 GB of the host's memory go back"));
+    assert_eq!([says(0), says(999_999_999)], ["", ""]);
 }
 
 /// Closes `engine` unserved, for `why`.
@@ -442,7 +480,21 @@ pub fn serve_requests<S>(
 where
     S: BatchExecutor + Send + 'static,
 {
-    serve_with(session, how, late, read, |session, how, reports| {
+    serve_keeping(session, how, 0, late, read)
+}
+
+/// [`serve_requests`], where conversations rest in `kept` bytes of the host's memory.
+pub(crate) fn serve_keeping<S>(
+    session: S,
+    how: Batching,
+    kept: u64,
+    late: fn() -> bool,
+    read: &mut ReadFile<'_>,
+) -> Result<Box<dyn OpenedServer>, NotServed>
+where
+    S: BatchExecutor + Send + 'static,
+{
+    serve_with(session, how, kept, late, read, |session, how, reports| {
         let RequestReports {
             log,
             cached,
@@ -529,6 +581,7 @@ type Decides<S> = Box<dyn Scheduler<S> + Send>;
 fn serve_with<S>(
     mut session: S,
     how: Batching,
+    kept: u64,
     late: fn() -> bool,
     read: &mut ReadFile<'_>,
     decides: impl FnOnce(&mut S, Batching, RequestReports) -> Result<Decides<S>, String>,
@@ -574,6 +627,7 @@ where
             engine,
             web: web.holding(max_held),
             longest,
+            host_cache_bytes: kept,
         })),
         Err(why) => Err(ended(engine.refuse(why), &reason, NotServed::Refused)),
     }

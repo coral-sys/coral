@@ -575,3 +575,54 @@ fn a_page_that_is_kept_is_locked_as_it_comes() {
         "an address that no process has"
     );
 }
+
+/// **A runtime that has ended knows none of its host memory any more**, though 40,000 slots of a
+/// host cache still have their owner. So whoever drops them then, in whatever order, searches no
+/// list. Control: while the runtime is open, a copy may name each of them.
+#[test]
+fn a_runtime_that_ended_has_an_empty_list_of_its_host_memory() {
+    const SLOTS: usize = 40_000;
+    static FREED: AtomicUsize = AtomicUsize::new(0);
+    unsafe extern "C" fn alloc(p: *mut Handle, len: usize, _: c_uint) -> c_int {
+        // Addresses only: no byte is read or written here.
+        static NEXT: AtomicUsize = AtomicUsize::new(1 << 41);
+        unsafe { *p = NEXT.fetch_add(len + PAGE, Ordering::SeqCst) as Handle }
+        0
+    }
+    unsafe extern "C" fn free(_: Handle) -> c_int {
+        FREED.fetch_add(1, Ordering::SeqCst);
+        0
+    }
+    let syms = CoreSyms {
+        host_alloc: alloc,
+        host_free: free,
+        ..fake()
+    };
+    let rt = unsafe { DriverRuntime::new(syms, vec![], 0) }.unwrap();
+    let slots: Vec<_> = (0..SLOTS)
+        .map(|_| rt.host_alloc_mapped(PAGE).unwrap())
+        .collect();
+    let owner = rt.device_free();
+    let known = || {
+        let named = |m: &&MappedHostAlloc| owner.live.covers(RawAddr::MappedHost(m.dev_addr()), 1);
+        slots.iter().filter(named).count()
+    };
+    assert_eq!(known(), SLOTS, "control: a copy may name each of them");
+    drop(rt);
+    assert_eq!(known(), 0, "the runtime has ended");
+    assert!(
+        owner
+            .live
+            .wholes()
+            .end_around(true, slots[0].dev_addr())
+            .is_none(),
+        "nor the blocks that they are cut from"
+    );
+    // The blocks are freed all the same, each with its last slot. 7,919 has no factor in common
+    // with the number of slots, so this takes each of them once.
+    let mut slots: Vec<_> = slots.into_iter().map(Some).collect();
+    for i in 0..SLOTS {
+        drop(slots[i * 7_919 % SLOTS].take().expect("each once"));
+    }
+    assert_eq!(FREED.load(Ordering::SeqCst), (SLOTS * PAGE).div_ceil(BLOCK));
+}

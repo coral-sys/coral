@@ -85,6 +85,7 @@ A part takes its launches first (`l: Launch`, or `measured: Launches` for severa
 - Every word past live items that a kernel reads needs its own fact. Never write a store without one.
 - `keyed![w]` (in a facts part) declares that the words of `w` identify the items.
 - `masked![view where ..]` declares positions a block loads and masks; use `masked![none]` if none. Masked positions are not part of any input.
+- `requires_for_value![at l: ..]` asks a fact needed only for the stated result; no memory address may depend on it, and plans that state no values omit it. The builder refuses a contract that asks the same fact both marked and unmarked; a range counts as two facts (its lower and upper bounds), so a marked range and an unmarked range sharing a lower bound are also refused.
 - `once![at l: ..]` allows a launch to run once per step for all callers asking the same.
 - `covers![gather(..)]` names the operator whose stored value this kernel copies when the part does not.
 

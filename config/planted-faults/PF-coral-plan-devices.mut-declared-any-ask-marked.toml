@@ -1,0 +1,12 @@
+# Control: any fact that a launch asks counts as asked for the value alone, so a contract without values may leave it out. check_same_tokens must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-any-ask-marked"]
+site = "plan/devices/src/contract_bytes/for_value.rs::check_same_tokens"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-any-ask-marked".edit]]
+file = "plan/devices/src/contract_bytes/for_value.rs"
+fn = "check_same_tokens"
+replace = '''
+        if !same {
+'''
+with = '''
+        if false {
+'''

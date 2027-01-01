@@ -1,18 +1,12 @@
 //! **What the checks of a finished contract found true of it**: each of them promises its own rule,
 //! and [`Builder::finish`] says them all, by one word.
 #[cfg(verus_keep_ghost)]
-use crate::across::{held_by, launches_fit};
-#[cfg(verus_keep_ghost)]
 use crate::carry::carries_end;
-#[cfg(verus_keep_ghost)]
-use crate::checks::{event_inside, indexes_bounded, is_near};
 use crate::contract::Builder;
 #[allow(unused_imports)]
 use crate::contract::BuiltContract;
 #[cfg(verus_keep_ghost)]
-use crate::order::{all_given, all_read, all_shown, all_written, as_declared, none_spoiled};
-#[cfg(verus_keep_ghost)]
-use crate::rows_told::{list_is_told, rows_are_live};
+use crate::order::{all_read, all_written, as_declared};
 #[cfg(verus_keep_ghost)]
 use crate::shape::is_formed;
 use vstd::prelude::*;
@@ -33,32 +27,10 @@ impl Builder {
     // verus-lint: allow(no-new-open-spec): what the promise of `finish` says, which a reader of a contract reads
     #[verifier::opaque]
     pub open(crate) spec fn found_right(self, k: BuiltContract) -> bool {
-        let (c, es, gpus) = (k.contract, k.contract.events@, self.gpu.of as int);
-        let held = held_by(k.buffers@, gpus, k.idle@);
-        let only = if self.ranks.over {
-            None
-        } else {
-            Some(self.gpu.this)
-        };
-        &&& launches_fit(es, held, self.once_facts@)
-        &&& all_shown(es, held)
-        &&& crate::order::all_used(es, held)
-        &&& all_given(es, k.buffers@, gpus, k.idle@, only)
-        &&& none_spoiled(es, k.buffers@, gpus)
+        let (c, es) = (k.contract, k.contract.events@);
+        &&& self.launches_right(c)
         &&& as_declared(self.asked.params@) ==> all_written(c)
-        &&& indexes_bounded(c, k.once as int)
-        &&& forall|e: int|
-            0 <= e < es.len() ==> event_inside(k.buffers@, self.gpu.of, #[trigger] es[e])
-        &&& forall|i: int|
-            0 <= i < self.near@.len() ==> is_near(#[trigger] self.near@[i], es, self.lives@)
         &&& carries_end(c)
-        &&& rows_are_live(c, self.stores@, self.rows_by@, self.lives@)
-        &&& forall|i: int|
-            0 <= i < self.rows_by@.len() ==> list_is_told(
-                c,
-                #[trigger] self.rows_by@[i],
-                self.lives@,
-            )
         &&& is_formed(c, k.ops@)
         &&& crate::used::all_used(c, k.buffers@, !self.ranks.over)
         &&& all_read(es, c.inputs@)

@@ -132,6 +132,7 @@ pub const FORMS: &[(&str, &str, &str)] = &[
     ("step", "$local", "$1"),
     ("step", "$launch $after+ ;", "{ let at_ = $1; $2 } @launched $launched(1)"),
     ("step", "requires ! [ at $given : $asked* ] ;", "{ let at_ = $1.clone(); $2 }"),
+    ("step", "requires_for_value ! [ at $given : $asked* ] ;", "{ let () = only_a_contract_says_this_; let at_ = $1.clone(); $for_value(2) }"),
     ("step", "ensures ! [ at $given : $asked* ] ;", "{ let at_ = $1.clone(); $left(2) }"),
     ("step", "once ! [ at $given : $asked* ] ;", "{ let at_ = $1.clone(); $once(2) }"),
     ("step", "reads ! [ at $given : $read* ] ;", "{ let at_ = $1.clone(); $2 }"),
@@ -173,7 +174,8 @@ pub const FORMS: &[(&str, &str, &str)] = &[
     ("coordinate", "$name", "$1,"),
     ("placed", "$plain", "b_.places($1);"),
     ("asked", "$fact", "let fact_ = $1; b_.requires_at(at_.clone(), fact_); @left let fact_ = $1; b_.ensures_at(at_.clone(), fact_);
-        @once let fact_ = $1; b_.once(at_.clone(), fact_); @alone let fact_ = $1; b_.requires(fact_);"),
+        @once let fact_ = $1; b_.once(at_.clone(), fact_); @alone let fact_ = $1; b_.requires(fact_);
+        @for_value let fact_ = $1; b_.requires_for_value_at(at_.clone(), fact_);"),
     ("read", "$view", "b_.reads_at(at_.clone(), $1); @written b_.writes_at(at_.clone(), $1); @masked b_.masked($1);"),
     ("check", "$number", "b_.checks($1);"),
     ("whole", "$name ( $listed* )", "b_.port(k_::$1($2)),"),

@@ -74,7 +74,7 @@ On the first start, `./coral`:
 3. Runs `"$CORAL" pin <target> <model-dir>` if `<model-dir>/coral.pins` does not exist.
 4. Prints the exact `coral serve` command and replaces itself (`exec`) with `coral serve`. Signals and exit status come from the server; exit code `2` is also returned when `./coral` or the server refuses to start without serving.
 
-On MI210s, startup to `coral-server: ready, listening on` took 48 to 224 seconds (first starts, which include `coral pin`, took 82 s for `mi210`, 224 s for `mi210-gemma3`, and 128 s for `mi210-gemma3-pictures`; second starts took 48 s, 165 s, and 79 s). Stopping with Ctrl-C took 40 seconds for `mi210-gemma3` (text) and 2 seconds for `mi210` and `mi210-gemma3-pictures`; wait for it to finish.
+On MI210s, startup to `coral-server: ready, listening on` took 48 to 224 seconds (first starts, which include `coral pin`, took 82 s for `mi210`, 224 s for `mi210-gemma3`, and 128 s for `mi210-gemma3-pictures`; second starts took 48 s, 165 s, and 79 s). Stopping with Ctrl-C took 40 seconds for `mi210-gemma3` (text) and 2 seconds for `mi210` and `mi210-gemma3-pictures`; wait for it to finish. Once the last active request finishes, the server prints its host-cache release notice (if the host cache is 1 GB or larger), its counters, and its closing line (such as `coral-server: received SIGINT, closing`). The process exits afterward once the GPUs close and host memory is returned; its exit code reports whether the shutdown succeeded.
 
 Later starts keep the build folder, rebuild only what changed at `HEAD`, and do not re-pin.
 

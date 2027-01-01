@@ -1375,6 +1375,7 @@ control	PF-coral-kernel-host.mut-fill-binds-count	17
 control	PF-coral-kernel-host.mut-fill-binds-len0	17
 control	PF-coral-kernel-host.mut-fill-binds-overlap	14
 control	PF-coral-kernel-host.mut-host-made-any-format	5
+control	PF-coral-kernel-host.mut-host-made-fewer-scales	5
 control	PF-coral-kernel-host.mut-host-made-first-matrices	7
 control	PF-coral-kernel-host.mut-host-run-part-longer	14
 control	PF-coral-kernel-host.mut-host-scaled-whole-line	5
@@ -1785,13 +1786,16 @@ control	PF-coral-plan-devices.mut-copy-reads-longer	21
 control	PF-coral-plan-devices.mut-declared-answer-of-another-name	4
 control	PF-coral-plan-devices.mut-declared-answer-of-another-row	3
 control	PF-coral-plan-devices.mut-declared-any-answer	22
+control	PF-coral-plan-devices.mut-declared-any-ask-marked	5
 control	PF-coral-plan-devices.mut-declared-any-size	4
+control	PF-coral-plan-devices.mut-declared-asks-for-no-value	5
 control	PF-coral-plan-devices.mut-declared-believed-answer	23
 control	PF-coral-plan-devices.mut-declared-buffers-meet	4
 control	PF-coral-plan-devices.mut-declared-columns-of-nothing	3
 control	PF-coral-plan-devices.mut-declared-columns-word-elsewhere	4
 control	PF-coral-plan-devices.mut-declared-first-plan	4
 control	PF-coral-plan-devices.mut-declared-holds-any	23
+control	PF-coral-plan-devices.mut-declared-length-by-the-value	5
 control	PF-coral-plan-devices.mut-declared-no-launch	6
 control	PF-coral-plan-devices.mut-declared-not-aligned	7
 control	PF-coral-plan-devices.mut-declared-not-compared	11

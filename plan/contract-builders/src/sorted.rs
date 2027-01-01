@@ -134,7 +134,7 @@ fn family_eq(a: &FamilyData, b: &FamilyData) -> (r: bool)
 }
 
 /// Equal facts denote one.
-fn fact_eq(a: &AssertData, b: &AssertData) -> (r: bool)
+pub(crate) fn fact_eq(a: &AssertData, b: &AssertData) -> (r: bool)
     ensures
         r ==> a.den() == b.den(),
 {

@@ -4,5 +4,5 @@ site = "std/kernels/host/src/made.rs::means_by"
 [[planted_features.expect."PF-coral-kernel-host.mut-host-made-any-format".edit]]
 file = "std/kernels/host/src/made.rs"
 fn = "means_by"
-replace = '!whole && !reads_a_byte_within::<C, PlaceIn<N, U8Within>>(codecs, u.codec)'
+replace = 'of.is_none() && !reads_a_byte::<C>(codecs, u.codec)'
 with = 'false'

@@ -9,15 +9,15 @@ use crate::legal::range_of;
 #[cfg(verus_keep_ghost)]
 use crate::ranks::fact_of;
 use crate::ranks::is_in_fact;
-use crate::wire::{contract_back, view_back};
+use crate::wire::{asserts_back, contract_back, view_back};
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::BufferIx;
 use coral_plan_schema::binary::BinaryUse;
-use coral_plan_schema::contract_data::ViewWire;
+use coral_plan_schema::contract_data::{AssertWire, ViewWire};
 use coral_plan_schema::declared::{DeclaredBuffer, DeclaredParam, DeclaredWire, DeclaredWords};
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::{
-    from_wire::{same_contract, same_view},
+    from_wire::{same_assert, same_contract, same_view},
     model_wire::same_list,
 };
 use vstd::prelude::*;
@@ -859,7 +859,8 @@ fn views_back(m: Vec<ViewData>) -> (w: Vec<ViewWire>)
 /// **`w` declares what `finish` gave, `k`**: the contract with nothing changed; the build of each
 /// launch; the operations; the formats of its views, by the table `known`; the counts, called
 /// `names`, each in its legal range; the buffers, one for one; and as they are the inputs that
-/// place other rows, the cells that count for nothing, and how many launches run once.
+/// place other rows, the cells that count for nothing, the facts that are asked for the value, and
+/// how many launches run once.
 pub closed spec fn declares(
     k: BuiltContract,
     names: Seq<&'static str>,
@@ -874,6 +875,7 @@ pub closed spec fn declares(
     &&& buffers_told(k, w.buffers@)
     &&& w.placement_ports@ == k.places@
     &&& same_list(w.masked@, k.masked@, |a: ViewWire, b: ViewData| same_view(a, b))
+    &&& same_list(w.for_value@, k.for_value@, |a: AssertWire, b: AssertData| same_assert(a, b))
     &&& w.once_launches == k.once
 }
 
@@ -890,7 +892,7 @@ pub fn declaration_of(
     let buffers = buffers_of(&k)?;
     let codecs = formats_of(&k.contract, known)?;
     let params = counts_of(&k.contract, names);
-    let BuiltContract { contract, builds, ops, masked, places, once, .. } = k;
+    let BuiltContract { contract, builds, ops, masked, for_value, places, once, .. } = k;
     Some(
         DeclaredWire {
             contract: contract_back(contract)?,
@@ -901,6 +903,7 @@ pub fn declaration_of(
             buffers,
             placement_ports: places,
             masked: views_back(masked),
+            for_value: asserts_back(for_value)?,
             once_launches: once,
         },
     )

@@ -306,6 +306,12 @@ fn a_gpu_that_does_not_come_to_rest_does_not_hold_the_end() -> Result<(), Error>
             Some(coral_server_command::NOT_AT_REST),
             "{args:?}: {last}"
         );
+        // A server that served says that it stopped before its devices are closed, which fails
+        // here.
+        let stopped = said
+            .iter()
+            .any(|l| l == "coral-server: received SIGTERM, closing");
+        assert_eq!(stopped, args == ["--stuck", "serving"], "{said:?}");
         let (hung, code) = start_and_stop(args, true)?;
         assert_eq!(code, None, "{args:?}: exit runs the library's code");
         assert_eq!(

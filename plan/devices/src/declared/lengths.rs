@@ -8,10 +8,12 @@
 //! a view inside the plan's buffer, which has both.
 //!
 //! It is asked at every count that the plan serves, and no further, under the facts that each
-//! launch asks for. A declaration may allow a count at which nothing is read and which no plan
-//! serves, such as a record of no rows; the bounds check, which is sound and not exact, would
-//! refuse it for the row before the first. A field of a struct that is passed by value is an
-//! argument like any other: what it points to is told by the same views.
+//! launch asks for, but for those that it asks for the value alone (`DeclaredKernel::for_value`):
+//! so a kernel whose length rests on one of these is refused. A declaration may allow a count at
+//! which nothing is read and which no plan serves, such as a record of no rows; the bounds check,
+//! which is sound and not exact, would refuse it for the row before the first. A field of a struct
+//! that is passed by value is an argument like any other: what it points to is told by the same
+//! views.
 //!
 //! **Not asked**: how far a launch reaches in a buffer whose length is not told, such as the pages
 //! of a pool, for that hangs on the plan. No other buffer of the kernel may lie in the plan's
@@ -20,6 +22,9 @@
 use super::*;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::plugin::kernels::RoleData;
+use crate::contract_bytes::for_value::copy_unmarked;
+#[cfg(verus_keep_ghost)]
+use crate::contract_bytes::for_value::{asked_unmarked, lemma_all_unmarked};
 use coral_plan_analysis::inside::check_range_in_buffer;
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::inside::{cell_fits, fits};
@@ -140,14 +145,18 @@ spec fn views_kept(
     forall|i: int| 0 <= i < vs.len() ==> view_kept(x, f, #[trigger] vs[i], pre)
 }
 
-/// Event `e` reads and writes inside the kernel's buffers of told length.
+/// Event `e` reads and writes inside the kernel's buffers of told length, by what it asks and does
+/// not ask for the value alone.
 spec fn event_kept(x: DeclaredKernel, f: FrameData, e: EventData) -> bool {
-    views_kept(x, f, e.reads@, e.int_pre@) && views_kept(x, f, e.writes@, e.int_pre@)
+    exists|pre: Seq<AssertData>| #[trigger]
+        asked_unmarked(pre, e.int_pre@, x.for_value@) && views_kept(x, f, e.reads@, pre)
+            && views_kept(x, f, e.writes@, pre)
 }
 
 /// **Every launch of kernel `x` reads and writes inside its buffers, each as long as the
 /// declaration states** if it states a length, at every value of the parameters that the plan with
-/// frame `g` serves, where the launch's own facts hold.
+/// frame `g` serves, where the launch's own facts hold. **What it asks for the value alone is not
+/// counted among them**: a plan that states no value does not ask it.
 pub closed spec fn keeps_lengths(x: DeclaredKernel, g: FrameData, o: OriginData) -> bool {
     exists|f: FrameData| #[trigger]
         own_frame(x, g, o, f) && forall|e: int|
@@ -383,6 +392,31 @@ fn check_views_kept(
     true
 }
 
+/// Whether `event_kept` holds of `e`.
+fn check_event_kept(x: &DeclaredKernel, f: &FrameData, e: &EventData) -> (r: bool)
+    ensures
+        r ==> event_kept(*x, *f, *e),
+{
+    let some = if x.for_value.is_empty() {
+        None
+    } else {
+        Some(copy_unmarked(e.int_pre.as_slice(), &x.for_value))
+    };
+    let pre = match &some {
+        None => &e.int_pre,
+        Some(own) => own,
+    };
+    proof {
+        lemma_all_unmarked(e.int_pre@, x.for_value@);
+    }
+    check_views_kept(x, f, e.reads.as_slice(), pre) && check_views_kept(
+        x,
+        f,
+        e.writes.as_slice(),
+        pre,
+    )
+}
+
 /// Whether `keeps_lengths` holds.
 pub fn check_lengths_kept(x: &DeclaredKernel, g: &FrameData, o: &OriginData) -> (r: bool)
     ensures
@@ -401,16 +435,9 @@ pub fn check_lengths_kept(x: &DeclaredKernel, g: &FrameData, o: &OriginData) -> 
             forall|j: int| 0 <= j < e ==> event_kept(*x, f, #[trigger] x.contract.events@[j]),
         decreases events@.len() - e,
     {
-        let ev = &events[e];
-        if !check_views_kept(x, &f, ev.reads.as_slice(), &ev.int_pre) || !check_views_kept(
-            x,
-            &f,
-            ev.writes.as_slice(),
-            &ev.int_pre,
-        ) {
+        if !check_event_kept(x, &f, &events[e]) {
             return false;
         }
-        assert(event_kept(*x, f, x.contract.events@[e as int]));
         e += 1;
     }
     assert(own_frame(*x, *g, *o, f));

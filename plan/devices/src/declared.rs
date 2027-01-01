@@ -150,7 +150,7 @@ pub closed spec fn instance_of<K: KernelDeclarations>(
     x: DeclaredKernel,
 ) -> bool {
     &&& answers::<K>(o, x)
-    &&& placed(o, x.contract, k)
+    &&& placed(o, x.contract, x.for_value@, k)
     &&& ops_named(o.ops@, x.ops@, d.policy.ops@) && codecs_named(
         o.codecs@,
         x.codecs@,
@@ -790,7 +790,7 @@ fn check_instance<'a, K: KernelDeclarations>(
         None => return Err(not_made_for()),
     };
     let x = &said.kernel;
-    if !check_contract_placed(o, &said.tokens, k, Ghost(x.contract)) {
+    if !check_contract_placed(o, &said.tokens, k, Ghost(x.contract), Ghost(x.for_value@)) {
         return Err(not_as_declared());
     }
     if !check_ops_named(o.ops.as_slice(), x.ops.as_slice(), d.policy.ops.as_slice())

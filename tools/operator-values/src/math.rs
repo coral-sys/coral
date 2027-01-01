@@ -335,7 +335,8 @@ pub fn block_choice_part(
 }
 
 /// `coral/choice-of-parts`: of the numbers that the parts tell, each `chosen` numbers and then their scores, those of the `chosen` best scores, and -1 for each that is not there. A place is one of all parts' numbers, one part behind another: of equal
-/// scores the lower place is taken, and the result has the numbers in the order of their places. With the parts of one text it is a `coral/block-choice` of the whole.
+/// scores the lower place is taken, and the result has the numbers in the order of their places, each by its whole part and `i32::MAX` for a larger one. With the
+/// parts of one text it is a `coral/block-choice` of the whole.
 pub fn choice_of_parts(told: &[&[f64]], chosen: usize) -> WideNumbers {
     let places: Vec<(f64, f64)> = told
         .iter()
@@ -346,7 +347,8 @@ pub fn choice_of_parts(told: &[&[f64]], chosen: usize) -> WideNumbers {
     taken.sort_by(|a, b| places[*b].1.total_cmp(&places[*a].1).then(a.cmp(b)));
     taken.truncate(chosen);
     taken.sort_unstable();
-    let mut ids: WideNumbers = taken.into_iter().map(|c| places[c].0).collect();
+    let told = |c: usize| places[c].0.floor().min(f64::from(i32::MAX));
+    let mut ids: WideNumbers = taken.into_iter().map(told).collect();
     ids.resize(chosen, -1.0);
     ids
 }

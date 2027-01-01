@@ -101,6 +101,7 @@ pub fn buffers<F: Format, const K: usize, n: Live<ROWS>, s: Live<REQS>, held: Pa
     if K {
         ensures![at all: x[t][e] == 0, tokens::<K>(x)];
         once![at [a, b]: x[0] % 2 == 0];
+        requires_for_value![at b: 0 <= x[0]];
     }
     requires![apart(|t < n| x[t], |t < n| x[t])];
 }

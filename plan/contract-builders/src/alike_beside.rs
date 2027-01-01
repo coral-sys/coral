@@ -43,7 +43,11 @@ pub open spec fn same_beside(own: BuiltContract, zero: BuiltContract) -> bool {
         0 <= i < own.params@.len() ==> (#[trigger] own.params@[i])@ == zero.params@[i]@
     &&& own.copies@ == zero.copies@ && own.once == zero.once
     &&& own.masked@.len() == 0 && own.places@.len() == 0 && own.keyed@.len() == 0
+    &&& own.for_value@.len() == 0
 }
+
+/// The refusal of a question that no served contract of ranks that are alike has.
+const ASKED_FOR_VALUE: WhyNot = "ranks that are alike ask nothing for the value alone";
 
 /// Whether `a` begins with `b`.
 fn begins_with(a: &Vec<Option<u64>>, b: &Vec<Option<u64>>) -> (r: bool)
@@ -236,6 +240,7 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
         buffers,
         params,
         masked,
+        for_value,
         places,
         keyed,
         once,
@@ -245,6 +250,9 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
     } = zero;
     if masked.len() > 0 || places.len() > 0 || keyed.len() > 0 {
         return Err("ranks that are alike mask no cell, place no row and name no item by a table");
+    }
+    if for_value.len() > 0 {
+        return Err(ASKED_FOR_VALUE);
     }
     let (launches, many, ports) = (builds.len(), buffers.len(), contract.inputs.len());
     let mut contracts: Vec<ContractData> = Vec::new();
@@ -292,6 +300,9 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
             return Err("a contract of ranks that are alike has no rank");
         };
         assert(own == of[g as int]);
+        if own.for_value.len() > 0 {
+            return Err(ASKED_FOR_VALUE);
+        }
         if own.masked.len() > 0 || own.places.len() > 0 || own.keyed.len() > 0 {
             return Err(
                 "ranks that are alike mask no cell, place no row and name no item by a table",
@@ -355,6 +366,7 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
             buffers,
             params,
             masked,
+            for_value,
             places,
             keyed,
             once,

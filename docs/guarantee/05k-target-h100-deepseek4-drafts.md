@@ -75,6 +75,7 @@ than one.
   21 of its 43 layers. The claim takes any 512 that are the best by scores near the exact ones of vLLM's index
   (operator `block-choice`): it rounds queries and entries to FP8, where the authors' code rounds to FP4. So a right server
   may read other entries than the authors' program does. Up to 2,048 tokens every entry is read, and nothing is chosen.
+  Even beyond 2,048 tokens, the value guarantee counts every closed block's entry as an input to later tokens, including entries the index did not choose. A missing, non-finite, or wrong finite number in an unchosen entry therefore makes the value guarantee silent on later tokens of that request and of any later request sharing its cached prefix, though the attention did not read that entry and the tokens are not shown wrong.
   Each card searches a quarter of the entries. The choice is made in two steps: of each of the four parts the best 512, and
   of these the best 512 (proved, `lemma_choice_of_parts`: nothing becomes possible that one search would not allow).
   How near vLLM's pick comes to the authors' over all 43 layers is not shown. A rule written before its run was not
@@ -110,14 +111,24 @@ of draft tokens. A conversation that goes on there may get worse draft tokens, a
   trusted: each GPU's router leaves such numbers, as its contract says, and the message copies them exactly. A start refuses a plan that copies
   such a list without a range of its maker, or writes it in between (`check_copied_lists`). It is a fact of values: no address rests on it.
 - *A batch token whose six choices all name no expert.* There the kernel leaves in the batch token what an earlier step left, where the
-  model has nothing from the experts (vLLM's `moe_fused_mul_sum.py`). The router and the table of the first layers name
-  experts alone: they say so, and that is trusted. In the drafter GPUs 1 to 3 read a copy of the choices, and no check asks the range of
-  that copy. So that this never happens there rests on the message that copies them (`expert_ids_join`).
+  model has nothing from the experts (vLLM's `moe_fused_mul_sum.py`). In every step of the model the experts' contract asks that each of
+  the six numbers be from 0 to 255, and the start refuses a plan unless an earlier launch leaves that fact: each GPU's router, or the
+  kernel that reads the table of the first three layers. That those two leave numbers in range is trusted. In the drafter GPU 0 chooses
+  for all and GPUs 1 to 3 read a copy (`expert_ids_join`); no call over several GPUs states a fact at its end, so nobody checks the
+  copy's range. The drafter's plans state no result of any kernel, so nothing false is promised: the kernel's first launch leaves out a
+  number that names no expert, so no address goes wrong, and any worse guess is judged by the model's own step. One contract serves both the model's steps and
+  the drafter's, with this range ask marked as needed for the stated result alone (`requires_for_value!`). At the start, the server
+  compares each plan with the contract: a plan that states a result must keep the ask, a plan that states none must omit exactly the
+  marked asks, and any other plan or missing unmarked ask is refused; even without the marked asks, the start checks that each view lies
+  inside the buffer length stated by the contract. Trusted: with numbers that name no expert, the launch still touches only what the
+  contract says it touches, and still leaves the whole-number facts that the contract states (`v4_live_choices.cu` writes `-1` for any choice out of range, and every launch behind it reads that list).
 - *The experts' tables.* In the first three layers a table of the model's file names a token's experts. The kernel that
   reads it (`router_by_token`) is right for numbers from 0 to 255 alone. As a server starts it refuses a file with any
   other (number format `i64-within`). In the published one all 2,327,040 are in range (counted on 27 December 2026).
 - *The experts' stored scales.* The products of FP4 weights are right only for scales whose exponent, less 117, is 1 to
-  12. As a server starts it looks at each stored scale and refuses any other.
+  12. At startup, the server checks each stored scale in the model files and refuses any other. The host then writes those
+  scales less 117 for the GPUs: it is proved that for scales passing this check, the host program writes only values from 1 to 12, and the experts read
+  them in a number format that admits no other value.
 - *A tensor map past the end of its tensor.* The projection of the mixing for 33 batch tokens and more and the products of FP8
   weights store boxes that reach past the tensor's last row or number. That the GPU drops
   what lies outside is trusted (assumption `cuda-tensormap-encode`). It was measured on an H100, and NVIDIA's text does not

@@ -1,0 +1,12 @@
+# Control: a contract without values may still ask what the kernel asks for the value alone. put_unmarked must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-asks-for-no-value"]
+site = "plan/devices/src/contract_bytes/for_value.rs::put_unmarked"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-asks-for-no-value".edit]]
+file = "plan/devices/src/contract_bytes/for_value.rs"
+fn = "put_unmarked"
+replace = '''
+        if !check_is_marked(&asks[i], marked) {
+'''
+with = '''
+        if true {
+'''

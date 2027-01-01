@@ -8,6 +8,8 @@
 #[cfg(verus_keep_ghost)]
 use crate::choice::*;
 #[cfg(verus_keep_ghost)]
+use crate::copy::{is_whole, lemma_whole};
+#[cfg(verus_keep_ghost)]
 use crate::experts::choice::distinct_below;
 use crate::places::{lens_are, product};
 #[cfg(verus_keep_ghost)]
@@ -150,15 +152,33 @@ pub open spec fn part_has_entry(part_results: Seq<Seq<Tensor>>, k: nat) -> spec_
     |c: int| part_entry(part_results, k, c) >= 0real
 }
 
-/// The entry numbers in the cells `cells` as a tensor of `k` elements, with -1 in each place that
-/// is left over.
+/// The whole part of `x`, and `top` where that is larger.
+#[verifier::opaque]
+pub open spec fn whole_up_to(x: real, top: int) -> real {
+    if x.floor() <= top {
+        x.floor() as real
+    } else {
+        top as real
+    }
+}
+
+/// The number of an entry as a choice tells it: its whole part, and 2^31 - 1 for a larger one. A
+/// part tells whole numbers far below that (`most_entries`), which stay as they are. Said for
+/// every other number too, so that each choice is one of whole numbers that 32 bits hold.
+#[verifier::opaque]
+pub open spec fn told_entry(x: real) -> real {
+    whole_up_to(x, 0x7fff_ffff)
+}
+
+/// The entry numbers in the cells `cells` as a tensor of `k` elements (`told_entry`), with -1 in
+/// each place that is left over.
 // verus-lint: allow(no-new-open-spec): the layout of a choice's result
 pub open spec fn names_of(part_results: Seq<Seq<Tensor>>, k: nat, cells: Seq<int>) -> Tensor {
     Seq::new(
         k,
         |j: int|
             if j < cells.len() {
-                part_entry(part_results, k, cells[j])
+                told_entry(part_entry(part_results, k, cells[j]))
             } else {
                 -1real
             },
@@ -452,6 +472,74 @@ pub proof fn lemma_choice_among_parts(part_results: Seq<Seq<Tensor>>, k: nat)
 {
     reveal(best_of_parts);
     lemma_taken_cells(part_scores(part_results, k), part_has_entry(part_results, k), k);
+}
+
+/// A whole number from -1 to 2^31 - 1: one that a signed word of 32 bits holds.
+#[verifier::opaque]
+pub open spec fn fits_a_word(x: real) -> bool {
+    is_whole(x, x.floor()) && -1 <= x.floor() <= 0x7fff_ffff
+}
+
+/// The whole number that `whole_up_to` gives for a number of 0 or more.
+proof fn lemma_whole_up_to(x: real, top: int) -> (n: int)
+    requires
+        x >= 0real && top >= 0,
+    ensures
+        is_whole(whole_up_to(x, top), n) && 0 <= n <= top,
+{
+    reveal(whole_up_to);
+    if x.floor() <= top {
+        x.floor()
+    } else {
+        top
+    }
+}
+
+/// A whole number up to `top` stays as it is.
+proof fn lemma_whole_stays(n: int, top: int)
+    requires
+        n <= top,
+    ensures
+        whole_up_to(n as real, top) == n as real,
+{
+    reveal(whole_up_to);
+    lemma_whole(n as real, n);
+}
+
+/// A whole number up to 2^31 - 1 is told as it is.
+pub proof fn lemma_told_as_it_is(n: int)
+    requires
+        n <= 0x7fff_ffff,
+    ensures
+        told_entry(n as real) == n as real,
+{
+    reveal(told_entry);
+    lemma_whole_stays(n, 0x7fff_ffff);
+}
+
+/// **Every number of a choice is whole and from -1 to 2^31 - 1**, whatever numbers and scores the
+/// parts told: a word of 32 bits holds it.
+pub proof fn lemma_choice_fits_a_word(part_results: Seq<Seq<Tensor>>, k: nat)
+    ensures
+        choice_among_parts(part_results, k).len() == k,
+        forall|j: int|
+            0 <= j < k ==> fits_a_word(#[trigger] choice_among_parts(part_results, k)[j]),
+{
+    let (t, there) = (part_scores(part_results, k), part_has_entry(part_results, k));
+    let (cells, out) = (taken_cells(t, there, k), choice_among_parts(part_results, k));
+    reveal(told_entry);
+    reveal(fits_a_word);
+    assert forall|j: int| 0 <= j < k implies fits_a_word(#[trigger] out[j]) by {
+        if j < cells.len() {
+            lemma_taken_ids(t, there, k);
+            assert(cells.contains(cells[j]));
+            assert(there(cells[j]));
+            let n = lemma_whole_up_to(part_entry(part_results, k, cells[j]), 0x7fff_ffff);
+            lemma_whole(out[j], n);
+        } else {
+            lemma_whole(out[j], -1);
+        }
+    }
 }
 
 /// What a slack allows, a larger one allows too.
@@ -857,7 +945,7 @@ impl PartResults {
     /// **The entries in the taken cells are a choice from the whole text.**
     proof fn lemma_whole(self)
         requires
-            self.wf(),
+            self.wf() && self.s.len() <= 0x8000_0000,
         ensures
             chooses(self.s, self.k, self.slack, names_of(self.part_results, self.k, self.cells)),
     {
@@ -902,12 +990,11 @@ impl PartResults {
             }
         }
         assert(names_of(self.part_results, self.k, self.cells) =~= names_in(ids, self.k)) by {
-            assert forall|j: int| 0 <= j < ids.len() implies part_entry(
-                self.part_results,
-                self.k,
-                self.cells[j],
+            assert forall|j: int| 0 <= j < ids.len() implies told_entry(
+                part_entry(self.part_results, self.k, self.cells[j]),
             ) == #[trigger] ids[j] as real by {
                 self.lemma_cell_taken(j);
+                lemma_told_as_it_is(ids[j]);
             }
         }
         reveal(chooses);
@@ -915,7 +1002,8 @@ impl PartResults {
 }
 
 /// **The best of the parts' best is the best of all**, for any scores: the slack of the whole is
-/// that of each part, and is not added up.
+/// that of each part, and is not added up. The text has at most 2^31 entries, so that a choice
+/// tells the number of each as it is.
 pub proof fn lemma_best_of_parts(
     s: Tensor,
     each: nat,
@@ -929,6 +1017,7 @@ pub proof fn lemma_best_of_parts(
         each >= 1,
         parts >= 1,
         k >= 1,
+        s.len() <= 0x8000_0000,
         part_results.len() == parts,
         forall|q: int|
             0 <= q < parts ==> chooses_among(
@@ -1165,8 +1254,10 @@ impl OpSpec for BlockChoicePart {
 /// `coral/choice-of-parts`. Words: parts, chosen. Inputs: the `coral/block-choice-part` result of
 /// each part, in order, twice `chosen` numbers each. The result has `chosen` numbers: the entries
 /// with the best scores, by the scores that the parts returned, in the order of the cells; of equal
-/// scores the lower cells win (`choice_among_parts`); -1 in the places left over. It chooses, so
-/// its kind is discrete, and it has one answer, so its class is `Exact`: nothing else is accepted.
+/// scores the lower cells win (`choice_among_parts`); -1 in the places left over. A number that
+/// names no entry has an answer too, a whole number that 32 bits hold (`told_entry`,
+/// `lemma_choice_fits_a_word`). It chooses, so its kind is discrete, and it has one answer, so its
+/// class is `Exact`: nothing else is accepted.
 pub struct ChoiceOfParts;
 
 /// The inputs are one tensor for each part, each of the length of a part's result.
@@ -1205,38 +1296,38 @@ impl OpSpec for ChoiceOfParts {
 
     fn meaning_exec() -> [u8; 32] {
         [
-            0x4a,
-            0x55,
-            0xf8,
-            0x68,
-            0xd5,
-            0xb7,
-            0xe0,
-            0x34,
-            0x01,
-            0x8b,
-            0x8b,
-            0x44,
-            0x39,
-            0xf1,
-            0xfb,
-            0xbc,
-            0xb2,
-            0x5e,
-            0xb2,
-            0xdd,
-            0xb3,
-            0xb9,
-            0xa7,
-            0x51,
+            0x09,
+            0xb4,
+            0xcb,
             0x7b,
-            0x01,
-            0xe9,
+            0x5a,
+            0xff,
+            0x93,
+            0x63,
+            0x80,
+            0xa3,
+            0xc3,
+            0x71,
+            0xd9,
+            0xf6,
+            0x6f,
+            0xa7,
+            0x54,
             0x97,
-            0xbb,
-            0x2e,
-            0x8e,
-            0xf1,
+            0xa7,
+            0x45,
+            0xe2,
+            0x76,
+            0xbf,
+            0x47,
+            0x22,
+            0x8a,
+            0xaf,
+            0x7b,
+            0x6e,
+            0xd0,
+            0x52,
+            0xf2,
         ]
     }
 
@@ -1371,6 +1462,7 @@ pub proof fn lemma_choice_of_parts(
     }
     assert(whole_words(part_words(w, each, parts, 0)) =~= w);
     assert(BlockChoicePart::decides(part_words(w, each, parts, 0nat), ins, part_results[0][0]));
+    assert(s.len() <= most_entries());
     lemma_choice_among_parts(part_results, w[3]);
     lemma_best_of_parts(s, each, parts, w[3], slack, part_results, out);
 }

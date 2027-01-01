@@ -5,11 +5,11 @@ use coral_graph_ir::data::RegisteredSpec;
 use coral_plan_ir::data::*;
 use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, RoleData};
 use coral_plan_schema::binary::BinaryUse;
-use coral_plan_schema::contract_data::ViewWire;
+use coral_plan_schema::contract_data::{AssertWire, ViewWire};
 use coral_plan_schema::declared::{DeclaredBuffer, DeclaredParam, DeclaredWire, DeclaredWords};
 #[cfg(verus_keep_ghost)]
-use coral_plan_verifier::from_wire::same_view;
-use coral_plan_verifier::from_wire::view_of;
+use coral_plan_verifier::from_wire::{same_assert, same_view};
+use coral_plan_verifier::from_wire::{assert_of, view_of};
 use coral_plan_verifier::own_devices::contract_on_devices;
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::own_devices::contract_placed;
@@ -209,7 +209,7 @@ pub closed spec fn codec_taken(x: (u64, DeclaredWords), k: (u64, RegisteredSpec)
 
 /// **`k` is the kernel that `x` declares**, as the plan checker reads it: the contract with each
 /// launch on the device of its rank, and beside it each operation, number format, range, buffer,
-/// placing input and masked view that `x` has, and no other.
+/// placing input, masked view and fact asked for the value alone that `x` has, and no other.
 pub closed spec fn taken(x: DeclaredWire, k: DeclaredKernel) -> bool {
     &&& contract_placed(x.contract, k.contract)
     &&& k.ops@.len() == x.ops@.len()
@@ -231,6 +231,9 @@ pub closed spec fn taken(x: DeclaredWire, k: DeclaredKernel) -> bool {
     &&& k.places@ == x.placement_ports@
     &&& k.masked@.len() == x.masked@.len()
     &&& forall|i: int| 0 <= i < x.masked@.len() ==> same_view(x.masked@[i], #[trigger] k.masked@[i])
+    &&& k.for_value@.len() == x.for_value@.len()
+    &&& forall|i: int|
+        0 <= i < x.for_value@.len() ==> same_assert(x.for_value@[i], #[trigger] k.for_value@[i])
 }
 
 fn ops_of(all: Vec<DeclaredWords>) -> (r: Vec<DeclaredOp>)
@@ -357,6 +360,23 @@ fn views_of(all: Vec<ViewWire>) -> (r: Vec<ViewData>)
     r
 }
 
+fn asserts_of(all: Vec<AssertWire>) -> (r: Vec<AssertData>)
+    ensures
+        r@.len() == all@.len(),
+        forall|i: int| 0 <= i < all@.len() ==> same_assert(all@[i], #[trigger] r@[i]),
+{
+    let mut r: Vec<AssertData> = Vec::with_capacity(all.len());
+    for x in it: all
+        invariant
+            it.seq() == all@,
+            r@.len() == it.index@,
+            forall|i: int| 0 <= i < r@.len() ==> same_assert(all@[i], #[trigger] r@[i]),
+    {
+        r.push(assert_of(x));
+    }
+    r
+}
+
 /// **The declared kernel `x`, as a start takes it** (`taken`). `None`, so that the kernel has no
 /// declaration, where a parameter's range lacks an end, a word of a format is left open, or a
 /// launch names a device itself.
@@ -374,6 +394,7 @@ pub fn kernel_of(x: DeclaredWire) -> (r: Option<DeclaredKernel>)
         buffers,
         placement_ports: places,
         masked,
+        for_value,
         once_launches: _,
     } = x;
     let placed = contract_on_devices(contract)?;
@@ -387,6 +408,7 @@ pub fn kernel_of(x: DeclaredWire) -> (r: Option<DeclaredKernel>)
             roles,
             places,
             masked: views_of(masked),
+            for_value: asserts_of(for_value),
         },
     )
 }
