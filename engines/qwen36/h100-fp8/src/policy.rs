@@ -5,9 +5,10 @@ use coral_server_startup::policy::{
 use std::time::Duration;
 
 /// While more than [`MANY`] prompts wait the one with the fewest unread tokens is read first, else
-/// each by arrival, and nobody gets a request slot before one that has waited for [`LONG`]. One
-/// that has a slot and lacks a page is still passed in the reading. Answers get as much time as
-/// reading, for its steps with prompts are long.
+/// each by arrival, and nobody gets a request slot before one that has waited for [`LONG`]. With a
+/// slot such a one takes the free pages for its next piece before those behind it, though they are
+/// too few; until then it is passed by those that need fewer. Answers get as much time as reading,
+/// for its steps with prompts are long.
 ///
 /// MEASURED on one H100 with recorded sessions, over vLLM 0.34.0, four starts, where the limit held
 /// with 8 or more waiting alone, at 1, 3, 8, 12, 24 and 32 users: a whole answer 1.11, 0.96, 1.02,

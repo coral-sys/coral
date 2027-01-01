@@ -1115,6 +1115,11 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                     };
                     let all_there = windowed.0;
                     o.runs = all_there;
+                    let prompt = o.reading_prompt(self.pace.now());
+                    if o.has < need && self.policy.goes_before_all(&prompt, &self.ordered_at) {
+                        let slots = self.request_slots.as_mut();
+                        Self::takes_some(h, slots, *request_slot, o, &self.full, want, late);
+                    }
                     if all_there && ends && past > 0 && !self.marks.waits_for_window_pages() {
                         Self::allocate_windowed_pages_for_pass(
                             h,

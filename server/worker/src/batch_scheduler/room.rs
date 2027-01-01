@@ -604,4 +604,29 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         *late |= o.has > had;
         o.has >= least
     }
+
+    /// Takes pages for a prompt that has waited for its policy's limit: what is free, up to `want`,
+    /// though it is too little, and the rest as it comes. Else those behind it that need fewer
+    /// pages take them each time, without an end. They are pages of its input, which count as its
+    /// own already.
+    pub(super) fn takes_some(
+        h: &mut S,
+        request_slots: Option<&mut S::ActiveRequests>,
+        request_slot: RequestSlot,
+        o: &mut One,
+        stores: &[StoreIdWire],
+        want: u32,
+        late: &mut bool,
+    ) {
+        let least = o.has + 1;
+        let _some = Self::more(
+            h,
+            request_slots,
+            request_slot,
+            o,
+            stores,
+            (least, want),
+            late,
+        );
+    }
 }
