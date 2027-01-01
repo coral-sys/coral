@@ -296,6 +296,61 @@ def of_verify_crates(flow: dict, on: dict) -> list[str]:
     return bad
 
 
+NIGHT_IF = "(needs.night.result != 'success' || needs.night.outputs.works != 'false')"
+
+
+def kept(name: str, path: str, **more: str) -> dict:
+    return {"uses": "actions/upload-artifact", "with": {"name": name, "path": path, "if-no-files-found": "error", "overwrite": "true"}, **more}
+
+
+# nightly.yml, each job whole but for the names of its steps and the commits of the actions: a word more behind a command, another shell, or a value written by hand could give a green run with something not asked.
+NIGHTLY_TREE = {"uses": "actions/checkout", "with": TREE}
+NIGHTLY = {
+    "night": ("it reads the runs, says whether this one works, and does nothing else", {
+        "permissions": {"contents": "read", "actions": "read"}, "runs-on": MACHINE, "timeout-minutes": "5",
+        "outputs": {"works": "${{ steps.when.outputs.works }}", "day": "${{ steps.when.outputs.day }}"},
+        "steps": [NIGHTLY_TREE, {"id": "when", "env": {"GITHUB_TOKEN": "${{ github.token }}"},
+                                 "run": 'python3 tools/public_ci/nightly_when.py --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"'}]}),
+    "plan": ("it runs unless night ended well and said works=false, and the seed and the part of the faults go by the night that it named", {
+        "needs": ["night"], "if": f"${{{{ !cancelled() && {NIGHT_IF} }}}}", "runs-on": MACHINE, "timeout-minutes": "15", "outputs": {"shards": "${{ steps.plan.outputs.shards }}"},
+        "steps": [NIGHTLY_TREE, {"uses": "./.github/actions/setup"}, {"run": "python3 tools/public_ci/test_nightly.py"},
+                  {"id": "plan", "env": {"DAY": "${{ needs.night.outputs.day }}"}, "run": 'python3 tools/public_ci/nightly_run.py plan ${DAY:+--day "$DAY"} --out plan.json --github-output "$GITHUB_OUTPUT"'},
+                  kept("plan", "plan.json")]}),
+    "shard": ("it runs when there is a plan, and only then, and asks all of its shard", {
+        "needs": ["plan"], "if": "${{ !cancelled() && needs.plan.result == 'success' }}", "strategy": {"fail-fast": "false", "max-parallel": "6", "matrix": {"shard": "${{ fromJSON(needs.plan.outputs.shards) }}"}},
+        "runs-on": MACHINE, "timeout-minutes": "350",
+        "steps": [NIGHTLY_TREE, {"uses": "./.github/actions/setup", "with": {"verus": "true", "lint-tools": "cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants", "free-disk": "true",
+                                                                            "swap": "${{ startsWith(matrix.shard, 'tests-') || startsWith(matrix.shard, 'gpu-') }}"}},
+                  {"uses": "actions/download-artifact", "with": {"name": "plan"}},
+                  {"env": {"SHARD": "${{ matrix.shard }}"}, "run": 'mkdir -p answers\npython3 tools/public_ci/nightly_run.py run --plan plan.json --shard "$SHARD" --answer "answers/$SHARD.json"'},
+                  kept("answer-${{ matrix.shard }}", "answers", **{"if": "always()"})]}),
+    "summary": ("it holds night, plan and shard to success, is skipped only when night ended well and said works=false, and gives the name `nightly-<commit>` as its last step, to a full green run alone", {
+        "name": "Nightly summary", "needs": ["night", "plan", "shard"], "if": f"${{{{ always() && {NIGHT_IF} }}}}", "runs-on": MACHINE, "timeout-minutes": "10",
+        "steps": [NIGHTLY_TREE, {"uses": "actions/download-artifact", "with": {"name": "plan"}}, {"uses": "actions/download-artifact", "with": {"pattern": "answer-*", "path": "answers", "merge-multiple": "true"}},
+                  {"run": 'python3 tools/public_ci/nightly_run.py verdict --plan plan.json --answers answers --commit "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"'},
+                  {"env": {"NEEDS": "${{ toJSON(needs) }}"}, "run": "python3 tools/public_ci/ci_verdict.py"}, kept("nightly-${{ github.sha }}", "plan.json")]}),
+}
+
+
+def of_nightly(flow: dict, on: dict) -> list[str]:
+    """One full run a night, by whichever of two timers comes; a start that does nothing starts no other job and cannot pass for a full green run."""
+    bad, jobs = [], table(flow.get("jobs"))
+    timers = [str(table(x).get("cron")) for x in on.get("schedule") or [] if set(table(x)) == {"cron"}] if isinstance(on.get("schedule"), list) else []
+    at = [int(m[2]) * 60 + int(m[1]) for t in timers if (m := re.fullmatch(r"(\d{1,2}) (\d{1,2}) \* \* \*", t)) and 5 <= int(m[1]) <= 55]
+    if set(on) != {"schedule", "workflow_dispatch"} or on["workflow_dispatch"] != "" or len(at) != 2 or len(on["schedule"]) != 2 or not 300 <= abs(at[0] - at[1]) <= 1140:
+        bad.append("it is started by hand, without inputs, and by two timers a day, five hours apart or more, and neither near the full hour")
+    if flow.get("concurrency") != {"group": "${{ github.event_name == 'schedule' && 'nightly' || 'nightly-hand' }}", "cancel-in-progress": "false"}:
+        bad.append("concurrency: the timed starts are one group and those by hand another, and none is cut")
+    if set(flow) != {"name", "on", "permissions", "concurrency", "defaults", "jobs"} or flow["defaults"] != {"run": {"shell": "bash"}} or set(jobs) != set(NIGHTLY):
+        bad.append("at the top stand its name, what starts it, the rights, the groups, bash and its four jobs, and nothing else")
+    for k, (why, form) in NIGHTLY.items():
+        j = table(jobs.get(k))
+        steps = [{a: str(b).split("@")[0] if a == "uses" else b for a, b in s.items() if a != "name"} for s in steps_of(j)]
+        if {**j, "steps": steps} != form:
+            bad.append(f"job {k}: it is not in its form, NIGHTLY, word for word: {why}")
+    return bad
+
+
 def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
     """The breaches of these files, NAME -> TEXT."""
     out: list[str] = []
@@ -363,6 +418,8 @@ def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
             say(*(f"job {k}: {b}" for b in of_steps(steps_of(j))))
         if file in REQUIRED:
             say(*of_required(file, flow, on))
+        if file == "nightly.yml":
+            say(*of_nightly(flow, on))
         if file == VERIFY:
             say(*of_verify(flow, on))
         if file == VERIFY_CRATES:

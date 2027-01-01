@@ -1,17 +1,18 @@
-# Once a night, or by hand: the whole proof from nothing at another seed of the solver, a seventh of the planted faults, whether each `requires` can be met, every test, the slow ones too,
+# Once a night via two schedules (GitHub can delay or drop scheduled runs; see tools/public_ci/nightly_when.py), or by manual dispatch: the whole proof from nothing at another seed of the solver, a seventh of the planted faults, whether each `requires` can be met, every test, the slow ones too,
 # the outside crates and the archives of the crates to publish. tools/public_ci/nightly_run.py says what each shard asks. No pull request waits for it.
 name: Nightly
 
 on:
   schedule:
-    - cron: '17 7 * * *'
+    - cron: '37 0 * * *'
+    - cron: '7 8 * * *'  # Backup schedule: runs only if no other run has covered tonight.
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: nightly
+  group: ${{ github.event_name == 'schedule' && 'nightly' || 'nightly-hand' }}  # Separate groups so a scheduled run never displaces a queued manual run.
   cancel-in-progress: false
 
 defaults:
@@ -19,7 +20,28 @@ defaults:
     shell: bash
 
 jobs:
+  night:
+    permissions:
+      contents: read
+      actions: read  # Needed to list this workflow's own runs.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      works: ${{ steps.when.outputs.works }}
+      day: ${{ steps.when.outputs.day }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check whether tonight's Nightly still needs to run
+        id: when
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/public_ci/nightly_when.py --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+
   plan:
+    needs: [night]
+    if: ${{ !cancelled() && (needs.night.result != 'success' || needs.night.outputs.works != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -33,7 +55,9 @@ jobs:
         run: python3 tools/public_ci/test_nightly.py
       - name: What this night asks
         id: plan
-        run: python3 tools/public_ci/nightly_run.py plan --out plan.json --github-output "$GITHUB_OUTPUT"
+        env:
+          DAY: ${{ needs.night.outputs.day }}
+        run: python3 tools/public_ci/nightly_run.py plan ${DAY:+--day "$DAY"} --out plan.json --github-output "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plan
@@ -43,6 +67,7 @@ jobs:
 
   shard:
     needs: [plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}  # Explicit condition so GitHub does not skip this job when `night` fails.
     strategy:
       fail-fast: false
       max-parallel: 6  # out of GitHub's 20 concurrent jobs: two Main pushes take 6, verify.yml 4, folder.yml 1, and a PR 3
@@ -79,8 +104,8 @@ jobs:
 
   summary:
     name: Nightly summary
-    needs: [plan, shard]
-    if: always()
+    needs: [night, plan, shard]
+    if: ${{ always() && (needs.night.result != 'success' || needs.night.outputs.works != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -101,3 +126,10 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: python3 tools/public_ci/ci_verdict.py
+      # The last step: GitHub marks a skipped run as successful too, so only this artifact identifies a full green run.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-${{ github.sha }}
+          path: plan.json
+          if-no-files-found: error
+          overwrite: 'true'
