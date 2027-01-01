@@ -399,7 +399,7 @@ pub(super) proof fn lemma_last_placed<
 {
     let (p, d) = (s.path.view(), s.path.startup().served().d());
     assert(path_state(p, d) && numbers_right(s.reads, p, false)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state_and_numbers();
     }
     reveal(numbers_right);
     lemma_records_whole(p, d);

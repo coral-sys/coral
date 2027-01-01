@@ -40,7 +40,11 @@ use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::page_words::table_word;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::{cells_match, tokens_before};
+use coral_runtime_table_checks::staged_facts::record_states::starts_say;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::record_cells::{
+    cells_at, cells_say, lens_say, words_say, lemma_cells_at, tokens_before,
+};
 use coral_runtime_table_checks::staged_facts::record_cells::{CellTables, BatchPages};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::{
@@ -166,13 +170,18 @@ pub proof fn lemma_batch_read(
     t: CellTables,
 )
     requires
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         f.lens == t.lens && f.r.b == t.starts && t.kind is I32 && f.requests(args) <= t.requests,
     ensures
         batch_read(m, args, f, by.1),
 {
     reveal(batch_read);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(starts_say);
+    by.1.lemma_batch();
+    lemma_cells_at(m, args, t);
     assert forall|s: int| 0 <= s < f.requests(args) implies #[trigger] entry(m, args, f.lens, s)
         == Some(
         if s < by.1.requests@.len() {

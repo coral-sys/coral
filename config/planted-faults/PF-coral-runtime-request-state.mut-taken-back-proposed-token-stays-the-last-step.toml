@@ -1,0 +1,9 @@
+# Control: the proposed tokens that do not count are taken back, and the last of them stays the last step of the request slot.
+# Verus refuses take_back.
+[planted_features.expect."PF-coral-runtime-request-state.mut-taken-back-proposed-token-stays-the-last-step"]
+site = "runtime/request-state/src/request_cells/taken_back.rs::RequestSlotPages::take_back"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-taken-back-proposed-token-stays-the-last-step".edit]]
+file = "runtime/request-state/src/request_cells/taken_back.rs"
+fn = "take_back"
+replace = 'RequestProgress { steps: kept, last, run, ..r }'
+with = 'RequestProgress { steps: kept, run, ..r }'

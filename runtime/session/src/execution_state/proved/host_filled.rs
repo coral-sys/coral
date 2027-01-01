@@ -476,7 +476,10 @@ proof fn lemma_ctx<
     lemma_path(p, d, r);
     s.path.lemma_view_opened();
     assert(seal_physical(d) && plan_facts(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_verified();
+        s.lemma_readout_facts();
+        s.lemma_copies_ok();
+        s.lemma_raw_is_deployment();
         reveal(ExecutionState::is_run);
     }
     reveal(ran_physical);
@@ -520,7 +523,7 @@ pub(in crate::execution_state) proof fn lemma_uploads_filled<
     lemma_listed_number(p.host, p.sides, p.lists, d);
     s.path.lemma_view_opened();
     assert(k < r.invocations.len()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     assert(plans_accepted(h.opened.1.raw, pe)) by {

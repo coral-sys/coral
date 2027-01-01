@@ -12,8 +12,10 @@ use super::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::page_words::table_word;
 #[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::record_states::starts_say;
+#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_cells::{
-    cells_match, tokens_before, BatchPages, CellTables,
+    cells_at, cells_say, lens_say, words_say, lemma_cells_at, tokens_before, BatchPages, CellTables,
 };
 #[cfg(verus_keep_ghost)]
 use coral_math::blocks::lemma_block_quotient;
@@ -79,6 +81,7 @@ proof fn lemma_own_start(m: Mem, args: Args, f: ReadForm, t: int, s: int, a: int
     ensures
         eval_affine(m, args, seq![t, s], f.own_token()[0]) == Some(t - a),
 {
+    hide(word_value);
     let pt: Point = seq![t, s];
     lemma_table_at(m, args, pt, f.r.b, 0, 1);
     lemma_dims_one(args, pt, 0, 1, 0);
@@ -92,6 +95,7 @@ proof fn lemma_own_end(m: Mem, args: Args, f: ReadForm, t: int, s: int, b: int)
     ensures
         eval_affine(m, args, seq![t, s], f.own_token()[1]) == Some(b - 1 - t),
 {
+    hide(word_value);
     let pt: Point = seq![t, s];
     lemma_table_at(m, args, pt, f.r.b, 1, 1);
     lemma_dims_one(args, pt, -1, -1, 0);
@@ -148,6 +152,7 @@ proof fn lemma_token_fact(m: Mem, args: Args, f: ReadForm, c: Affine, t: int, s:
     ensures
         eval_affine(m, args, seq![t, s], c) matches Some(y) && y >= 0,
 {
+    hide(word_value);
     let (a, b) = (entry(m, args, f.r.b, s)->Some_0, entry(m, args, f.r.b, s + 1)->Some_0);
     lemma_own_start(m, args, f, t, s, a);
     lemma_own_end(m, args, f, t, s, b);
@@ -199,6 +204,7 @@ proof fn lemma_whole_end(
             1 + t + n.0 - n.1 - w.block * n.2,
         ),
 {
+    hide(word_value);
     let (pt, k): (Point, int) = (seq![t, s], w.block as int);
     let ws = (table(f.lens, 0, 1), table(f.r.b, 1, 1), table(w.closed, 0, 0));
     lemma_block_words(m, args, f, w, t, s);
@@ -224,6 +230,7 @@ proof fn lemma_more_end(
             w.block - 2 - t - n.0 + n.1 + w.block * n.2,
         ),
 {
+    hide(word_value);
     let (pt, k): (Point, int) = (seq![t, s], w.block as int);
     let ws = (table(f.lens, 0, 1), table(f.r.b, 1, 1), table(w.closed, 0, 0));
     lemma_block_words(m, args, f, w, t, s);
@@ -268,7 +275,7 @@ proof fn lemma_batch_count(
     at: (int, int),
 )
     requires
-        by.1.wf() && cells_match(m, args, by.0, by.1, t),
+        by.1.wf() && cells_say(cells_at(m, args, t), by.0, by.1, t),
         by.1.requests@.len() <= t.requests && blocks_over(f, x, t),
         0 <= at.0 < by.1.requests@.len(),
         0 <= at.1 < by.1.requests@[at.0].count,
@@ -302,7 +309,11 @@ proof fn lemma_batch_count(
         t.kind,
         s + 1,
     ) == Some(tokens_before(bt, s + 1))) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(starts_say);
+        lemma_cells_at(m, args, t);
     }
     lemma_count_at(m, args, f, w, item, s);
     assert(f.own(m, args, item, s) == bt.requests@[s].old + i + 1);
@@ -321,7 +332,7 @@ pub(super) proof fn lemma_pin_blocks_at(
 )
     requires
         by.1.wf(),
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         on.0.pin.get() matches Some(p) && pin_form(p, t) && by.1.requests@.len() <= pin_count(
             args,
             p,
@@ -353,7 +364,10 @@ pub(super) proof fn lemma_pin_blocks_at(
     bt.lemma_batch();
     bt.lemma_start_bounds(s);
     assert(starts_hold(m, args, bt, t)) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(cells_at);
         reveal(starts_hold);
     }
     lemma_batch_token_pin(m, args, bt, t, p, at);

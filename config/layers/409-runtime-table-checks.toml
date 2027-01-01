@@ -9,7 +9,6 @@ may_depend_on = [
   "core/theorems",
   "core/spec",
   "runtime/table-checks",
-  "std/memory/pools",
   "runtime/session-tables",
   "plan/input-tables",
   "graph/ir",

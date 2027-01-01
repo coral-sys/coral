@@ -27,10 +27,6 @@ impl Stores {
             ) && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks(),
             final(self).count() == old(self).count() && final(self).next() == old(self).next(),
-            units_stand(old(self).units(), final(self).units(), -1) && same_states(
-                old(self).units(),
-                final(self).units(),
-            ),
             forall|e: int, x: int|
                 0 <= e < old(self).count() && 0 <= x < old(self).request_slot_holders().len()
                     ==> #[trigger] final(self).store(e).list(x) == old(self).store(e).list(x),
@@ -61,21 +57,8 @@ impl Stores {
         let ghost was = *self;
         self.pages_go(record, Ghost(uses));
         let ghost mid = *self;
-        if let Some(u) = &mut self.units {
-            u.record_without_state(record);
-        }
         self.launched_invocation = record;
         proof {
-            if was.units is Some {
-                let (a, b) = (was.units->0, self.units->0);
-                reveal(RecurrentStatePool::unchanged_except);
-                assert forall|x: int|
-                    0 <= x < was.request_slot_holders@.len() implies #[trigger] b.is_allocated(x)
-                    == (was.request_slot_holders@[x] is Some) by {
-                    assert(a.is_allocated(x) == (was.request_slot_holders@[x] is Some));
-                    assert(b.slot_unchanged(a, x));
-                }
-            }
             self.lemma_sent(was, mid, record, uses);
         }
     }
@@ -85,6 +68,7 @@ impl Stores {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::super::StateUnits;
 
     /// A page of the prefix cache that a record reads is not given to anybody else while the record
     /// runs, though the cache lets it go. It is free when the record is over.
@@ -104,18 +88,24 @@ mod tests {
         assert_eq!(p.take(Ghost::assume_new()), Some(page));
     }
 
-    /// The stores take a record without a batched request, with states and without, and count it
-    /// like any other.
+    /// The stores and the units take a record without a batched request, and count it like any
+    /// other.
     #[test]
     fn a_record_without_a_row_is_counted() {
         for units in [None, Some((5, 0, 0))] {
-            let mut s = Stores::new(&[4], 1, 4, units);
-            assert!(s.try_assign_request_slot(0) && s.grow(0, 0));
+            let mut s = Stores::new(&[4], 1, 4);
+            let mut u = StateUnits::new(1, units);
+            assert!(u.allocate(0, false));
+            s.assign_request_slot(0);
+            assert!(s.grow(0, 0));
             s.launch_reads(3, Ghost::assume_new());
+            u.launch_reads(3);
             // The next record with a batched request has a larger number.
             let mut words = vec![];
-            s.launch(4, &[(0, 7)], &mut words, Ghost::assume_new());
+            s.launch(4, &[(0, 7)], Ghost::assume_new());
+            u.launch(4, &[(0, 7)], &mut words);
             s.finish_invocation_in_stores(4);
+            u.finish(4);
             assert_eq!(s.free_pages_in(0), 3);
         }
     }

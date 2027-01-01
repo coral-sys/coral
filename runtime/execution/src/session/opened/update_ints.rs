@@ -56,7 +56,7 @@ pub proof fn lemma_update_checked(
         run_right(run, of.2.1, words) && words_below(words, of.3),
         params_are(run_ints(of.1[at.0], of.2.1, run.spec_first_row()), args),
         ({
-            let b = BufferId(of.1[at.0].copies@[at.1].table.0 as nat);
+            let b = BufferId(of.1[at.0].copies@[at.1].dst.0 as nat);
             args.base.contains_key(b) && addr_plus(
                 args.base[b],
                 4 * (of.2.1 * run.spec_first_row()),
@@ -81,7 +81,7 @@ pub proof fn lemma_update_checked(
     let e = contract_at(d, u.plan as int, c.upload as int).events@[0];
     let ints = run_ints(u, size.1, run.spec_first_row());
     let place = RunPlace {
-        buffer: c.table,
+        buffer: c.dst,
         first: size.1 * run.spec_first_row(),
         words: size.1 * run.spec_row_count(),
     };

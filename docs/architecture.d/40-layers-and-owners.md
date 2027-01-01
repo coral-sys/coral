@@ -28,7 +28,7 @@ It answers none of these questions: it decides who runs when, and a wrong choice
 |---|---|
 | `requests`, `executor` | **contracts, the small runtime**: the plain data of a request and its output, the traits between a server and what executes, and the standard engine over any executor. An executor of another design needs these two and nothing else of `runtime/` |
 | `submission`, `plugin` | **contracts, the device's side**: the trusted records of what a device was given, and the traits that a device, a decode rule and a weight format implement |
-| `serving`, `session`, `execution`, `runner`, `output-streams`, `session-tables`, `table-checks`, `memory` | **Coral's own verified implementation**, one executor of these contracts: the one that `coral serve` uses. `root-session` closes its types for the serving roots |
+| `serving`, `session`, `execution`, `runner`, `output-streams`, `staged-copies`, `session-tables`, `table-checks`, `request-state`, `memory` | **Coral's own verified implementation**, one executor of these contracts: the one that `coral serve` uses. `root-session` closes its types for the serving roots |
 
 Coral's serving loop and batch scheduler (`server/worker`, `server/scheduling-policy`) stand on `requests` and `executor` alone, so they run an executor of somebody else as well
 (`tests/external/batch-executor`).

@@ -138,7 +138,7 @@ pub(in crate::execution_state) proof fn lemma_back_quiet<
     let p1 = new.path.view();
     lemma_back_same(t, b);
     assert(old.policy.inv(old.handle.name())) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_engine_right();
         reveal(engine_right);
     }
     assert(reqs_later(old.handle.steps().requests(), new.handle.steps().requests())) by {
@@ -149,7 +149,7 @@ pub(in crate::execution_state) proof fn lemma_back_quiet<
     lemma_history_later(old.delivery.history());
     assert(quiet(t)) by {
         // The pages were only told of a wait: what the copies hold is as it was.
-        reveal(coral_runtime_table_checks::request_cells::RequestSlotPages::same_but_completed);
+        reveal(coral_runtime_request_state::request_cells::RequestSlotPages::same_but_completed);
         reveal(quiet);
         reveal(quiet_beside);
     }
@@ -188,7 +188,7 @@ proof fn lemma_back_numbers<
     lemma_back_same(t, b);
     lemma_state(t.new.path.view(), t.new.path.startup().served().d());
     assert(numbers_right(t.old.reads, t.old.path.view(), false)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_numbers_right();
     }
     reveal(numbers_right);
     reveal(submission_collected);
@@ -442,7 +442,7 @@ pub(in crate::execution_state) proof fn lemma_back_state<
     let emit = old.delivery.emitter();
     lemma_back_same(t, b);
     assert(own_state(old)) by {
-        reveal(ExecutionState::state_holds);
+        super::handed::lemma_own_before(old);
     }
     lemma_back_numbers(t, b);
     lemma_back_names(t, b);
@@ -613,7 +613,8 @@ pub(in crate::execution_state) proof fn lemma_back_emitted<
     }
     assert(owed_right(x, old.kinds@, p0.lists.2, p0.opened.0.spec_plans()) && old.kinds@.len()
         == p0.lists.2.len()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_owed_right();
+        old.lemma_written_right();
         reveal(written_right);
     }
     lemma_path(p0, w.d, w.r);
@@ -629,7 +630,7 @@ pub(in crate::execution_state) proof fn lemma_back_emitted<
         // The last record that was collected was in flight, so it is on the list.
         assert(readouts_holds(x) && readouts_holds(y) && y.next_record() == x.next_record()
             && y.collected() == x.collected() + b.records && b.records > 0) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_readouts_holds();
             reveal(submission_collected);
         }
         lemma_next_record(x);

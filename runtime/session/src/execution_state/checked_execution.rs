@@ -109,7 +109,7 @@ proof fn lemma_trace_opened<
 {
     s.lemma_trace_from(pins);
     reveal(trace_from);
-    reveal(ExecutionState::state_holds);
+    s.lemma_path_state();
     lemma_state(s.path.view(), s.path.startup().served().d());
     s.path.view().sides.lemma_first_sid();
 }

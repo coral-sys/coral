@@ -1,0 +1,8 @@
+# Control: the next transfer of the request slot finds the last one's mark; transfer_ended must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-trip-leaves-its-mark-on-the-request-slot"]
+site = "runtime/request-state/src/request_cells/host_transfers.rs::RequestSlotPages::transfer_ended"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-trip-leaves-its-mark-on-the-request-slot".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers.rs"
+fn = "transfer_ended"
+replace = 'self.transfers.set(q, SlotTransfers::none());'
+with = ''

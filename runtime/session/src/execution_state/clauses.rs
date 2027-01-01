@@ -32,9 +32,9 @@ use coral_runtime_execution::session::names::{
 use coral_spec::execution::memory::ItemKey;
 use coral_runtime_execution::session::opened_plans::PlanOpened;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::states_stamped::recorded_words_stamped, store_served::names_no_number,
-};
+use coral_runtime_table_checks::store_served::names_no_number;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::states_stamped::recorded_words_stamped;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::opened_plans::{
     pages::{pages_opened, pool_read},
@@ -192,7 +192,7 @@ use vstd::resource::Loc;
 use coral_runtime_execution::session::control::deliver::places::{each_placed, places_cover};
 
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     states::{state_cells, states_below},
     states_seen::StatesStoreHalf,
 };
@@ -783,8 +783,14 @@ pub(in crate::execution_state) proof fn lemma_more_admitted(
         && by_original_request(m2, a)[q].resolved_seed == t2.reqs[q].resolved_seed by {
         if t.reqs.contains_key(q) {
             assert(by_original_request(m, a).contains_key(q));
+            assert(t2.reqs[q] == t.reqs[q] && by_original_request(m2, a)[q] == by_original_request(
+                m,
+                a,
+            )[q]);
         } else {
             assert(!is_later(a, q));
+            assert(m2.contains_key(q) && by_original_request(m2, a).contains_key(q));
+            assert(by_original_request(m2, a)[q] == m2[q]);
         }
     }
 }

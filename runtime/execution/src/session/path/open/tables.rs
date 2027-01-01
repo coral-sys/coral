@@ -472,12 +472,12 @@ fn shared_copy(d: &DeploymentData, a: &[UpdatePlan], b: &[UpdatePlan]) -> (r: Op
                 #![trigger own@[i], b@[y].copies@[e]]
                 0 <= i < c && 0 <= y < b@.len() && 0 <= e < b@[y].copies@.len() ==> buffers_apart(
                     d.plans@[b@[y].plan as int].frame,
-                    own@[i].table,
-                    b@[y].copies@[e].table,
+                    own@[i].dst,
+                    b@[y].copies@[e].dst,
                 ),
         decreases own@.len() - c,
     {
-        let t = own[c].table;
+        let t = own[c].dst;
         let mut y: usize = 0;
         while y < b.len()
             invariant
@@ -488,7 +488,7 @@ fn shared_copy(d: &DeploymentData, a: &[UpdatePlan], b: &[UpdatePlan]) -> (r: Op
                     0 <= i < y && 0 <= e < b@[i].copies@.len() ==> buffers_apart(
                         d.plans@[b@[i].plan as int].frame,
                         t,
-                        b@[i].copies@[e].table,
+                        b@[i].copies@[e].dst,
                     ),
             decreases b@.len() - y,
         {
@@ -502,11 +502,11 @@ fn shared_copy(d: &DeploymentData, a: &[UpdatePlan], b: &[UpdatePlan]) -> (r: Op
                         0 <= i < e ==> buffers_apart(
                             d.plans@[b@[y as int].plan as int].frame,
                             t,
-                            (#[trigger] cs@[i]).table,
+                            (#[trigger] cs@[i]).dst,
                         ),
                 decreases cs@.len() - e,
             {
-                let u = cs[e].table;
+                let u = cs[e].dst;
                 if t.0 == u.0 || (t.0 < bs.len() as u64 && u.0 < bs.len() as u64
                     && bs[t.0 as usize].alloc == bs[u.0 as usize].alloc) {
                     return Some(u.0 as usize);
@@ -933,11 +933,11 @@ proof fn lemma_rows_apart<U>(
                 reveal(tables_apart);
             }
             reveal(copies_apart);
-            assert(update@[e][0].copies@[c].table == b && update@[f][0].copies@[k].table == b);
+            assert(update@[e][0].copies@[c].dst == b && update@[f][0].copies@[k].dst == b);
             assert(buffers_apart(
                 raw.plans@[update@[f][0].plan as int].frame,
-                update@[e][0].copies@[c].table,
-                update@[f][0].copies@[k].table,
+                update@[e][0].copies@[c].dst,
+                update@[f][0].copies@[k].dst,
             ));
         }
     }

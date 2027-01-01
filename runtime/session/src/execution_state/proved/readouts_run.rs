@@ -248,7 +248,7 @@ proof fn lemma_collecting_is_quiet<
         t.old.delivery.history(),
     );
     assert(old.policy.inv(old.handle.name())) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_engine_right();
         reveal(engine_right);
     }
     lemma_reqs_same(old.handle);
@@ -370,7 +370,7 @@ pub(in crate::execution_state) proof fn lemma_admit_outputs<
     let p = t.old.path.view();
     reveal(request_admitted);
     assert(path_state(p, t.old.path.startup().served().d())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state();
     }
     lemma_state(p, t.old.path.startup().served().d());
     lemma_later_same(p);
@@ -406,14 +406,14 @@ proof fn lemma_lost_quiet<
         lemma_state(p1, new.path.startup().served().d());
     }
     assert(p1.lists.2.len() == p1.lists.0.len()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_written_right();
         reveal(written_right);
     }
     assert(new.reads.collected() <= p1.finished_records) by {
         reveal(numbers_right);
     }
     assert(old.handle.pages().copy_holds().subset_of(new.handle.pages().copy_holds())) by {
-        reveal(coral_runtime_table_checks::request_cells::RequestSlotPages::same_but_completed);
+        reveal(coral_runtime_request_state::request_cells::RequestSlotPages::same_but_completed);
     }
     lemma_collecting_is_quiet(t);
 }
@@ -623,7 +623,9 @@ proof fn lemma_dropped_quiet<
     let (p, d) = (t.old.path.view(), t.old.path.startup().served().d());
     reveal(dropped);
     assert(path_state(p, d) && t.old.path.inv() && t.old.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state();
+        t.old.lemma_path_inv();
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     lemma_state(p, d);

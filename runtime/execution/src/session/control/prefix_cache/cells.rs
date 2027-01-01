@@ -17,9 +17,9 @@ use super::super::marks::{PrefixMarkFacts, PrefixMarks};
 #[cfg(verus_keep_ghost)]
 use super::{has_pages, maps, way_pages};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::shared::all_cached;
+use coral_runtime_request_state::request_cells::shared::all_cached;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::{
     cached::pool_right,
@@ -343,7 +343,7 @@ pub proof fn lemma_cells_stay<C: PrefixMarks>(
 {
     reveal(cells_kept);
     reveal(RequestSlotPages::keeps_cache);
-    reveal(coral_runtime_table_checks::request_cells::shared::cached_cells_stay);
+    reveal(coral_runtime_request_state::request_cells::shared::cached_cells_stay);
     assert forall|n: int| #[trigger] c.marks_by_page().contains_key(n) implies mark_holds(
         c,
         now,

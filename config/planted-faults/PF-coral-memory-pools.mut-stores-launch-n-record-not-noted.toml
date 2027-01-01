@@ -6,11 +6,5 @@ site = "std/memory/pools/src/request_slots/proposed_steps.rs::Stores::note_propo
 file = "std/memory/pools/src/request_slots/proposed_steps.rs"
 fn = "Stores::note_proposed_launch"
 replace = '''
-        self.launched_invocation = record;
-        proof {
-            if was.units is Some {
-                reveal(steps_went);'''
-with = '''
-        proof {
-            if was.units is Some {
-                reveal(steps_went);'''
+        self.launched_invocation = record;'''
+with = ''

@@ -1,8 +1,0 @@
-# Control: one batched request for two stores that have not as many steps; had_of must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-stores-not-even"]
-site = "runtime/table-checks/src/request_cells/host_transfers/restore.rs::RequestSlotPages::had_of"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-stores-not-even".edit]]
-file = "runtime/table-checks/src/request_cells/host_transfers/restore.rs"
-fn = "had_of"
-replace = 'if m != n {'
-with = 'if false {'

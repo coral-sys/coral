@@ -76,7 +76,7 @@ impl Stores {
         reveal(holder_id_unused);
     }
 
-    /// **All count the same records**: each store and the units.
+    /// **All count the same records**: each store.
     pub proof fn lemma_records(self)
         requires
             self.inv(),
@@ -88,11 +88,6 @@ impl Stores {
                     p.inv() && p.last_launched_invocation() == self.last_invocations().0
                         && p.last_finished_invocation() == self.last_invocations().1
                 },
-            self.units() matches Some(u) ==> u.inv() && u.request_slots()
-                == self.request_slot_holders().len() && u.launched() == self.last_invocations().0
-                && u.ended() == self.last_invocations().1 && forall|q: int|
-                0 <= q < self.request_slot_holders().len() ==> #[trigger] u.is_allocated(q) == (
-                self.request_slot_holders()[q] is Some),
     {
         reveal(holder_ids_distinct);
         reveal(holds_no_pages);

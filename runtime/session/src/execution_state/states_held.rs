@@ -43,15 +43,16 @@ use coral_runtime_execution::session::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
-    request_cells::{
-        host_transfers::CopyHold, copy_conflicts::requests_conflict_free, RequestSlotPages,
-    },
     frame_names::BatchedRequest,
     staged_facts::record_states::SpecUnitWords,
     store_driver::{
         restores_one_state, left_in_store, lemma_one_left, lists_restored_state, batch_named,
         tells, cells_of_actions, units_named, RestoredStateAt,
     },
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    host_transfers::CopyHold, copy_conflicts::requests_conflict_free, RequestSlotPages,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::store_driver::{

@@ -1,6 +1,8 @@
 //! **What a guard's or a token's terms read**: the words of a request's tables, as terms of a fact,
 //! and that the guards of a step hold by them.
 use super::*;
+#[cfg(verus_keep_ghost)]
+use super::terms::{lemma_one_word_term, lemma_three_words_term, lemma_two_words_term};
 
 verus! {
 
@@ -91,70 +93,6 @@ proof fn lemma_place_plus(m: Mem, args: Args, b: int, j: int)
     assert(l.terms.len() == 1 && l.terms[0] == (1int, Var::Dim(DimId(0))));
 }
 
-/// The value of a term: a number and the difference of two words.
-proof fn lemma_two_words_term(m: Mem, args: Args, b: int, c: int, w: (Word, Word), x: (int, int))
-    requires
-        word_value(m, args, row_at(b), w.0) == Some(x.0) && word_value(m, args, row_at(b), w.1)
-            == Some(x.1),
-    ensures
-        eval_affine(
-            m,
-            args,
-            row_at(b),
-            Affine { linear: number(c), words: seq![(1int, w.0), (-1int, w.1)] },
-        ) == Some(c + x.0 - x.1),
-{
-    let ws = seq![(1int, w.0), (-1int, w.1)];
-    reveal_with_fuel(sum_terms, 1);
-    reveal_with_fuel(sum_strides, 1);
-    reveal_with_fuel(sum_words, 3);
-    assert(ws.len() == 2 && ws[0] == (1int, w.0) && ws[1] == (-1int, w.1));
-}
-
-/// The value of a term: a number and three words, each with its factor.
-proof fn lemma_three_words_term(
-    m: Mem,
-    args: Args,
-    b: int,
-    c: int,
-    by: (int, int, int),
-    w: (Word, Word, Word),
-    x: (int, int, int),
-)
-    requires
-        word_value(m, args, row_at(b), w.0) == Some(x.0) && word_value(m, args, row_at(b), w.1)
-            == Some(x.1) && word_value(m, args, row_at(b), w.2) == Some(x.2),
-    ensures
-        eval_affine(
-            m,
-            args,
-            row_at(b),
-            Affine { linear: number(c), words: seq![(by.0, w.0), (by.1, w.1), (by.2, w.2)] },
-        ) == Some(c + by.0 * x.0 + by.1 * x.1 + by.2 * x.2),
-{
-    let ws = seq![(by.0, w.0), (by.1, w.1), (by.2, w.2)];
-    reveal_with_fuel(sum_terms, 1);
-    reveal_with_fuel(sum_strides, 1);
-    reveal_with_fuel(sum_words, 4);
-    assert(ws.len() == 3 && ws[0] == (by.0, w.0) && ws[1] == (by.1, w.1) && ws[2] == (by.2, w.2));
-}
-
-/// The value of a term: a number and one word, `by` times.
-proof fn lemma_one_word_term(m: Mem, args: Args, b: int, c: int, by: int, w: Word, x: int)
-    requires
-        word_value(m, args, row_at(b), w) == Some(x),
-    ensures
-        eval_affine(m, args, row_at(b), Affine { linear: number(c), words: seq![(by, w)] }) == Some(
-            c + by * x,
-        ),
-{
-    let ws = seq![(by, w)];
-    reveal_with_fuel(sum_terms, 1);
-    reveal_with_fuel(sum_strides, 1);
-    reveal_with_fuel(sum_words, 2);
-    assert(ws.len() == 1 && ws[0] == (by, w));
-}
-
 /// If each batched request runs one step, the first token index of batched request `b` is `b`.
 pub proof fn lemma_single_starts(batch: Seq<BatchedRequest>, b: int)
     requires
@@ -174,22 +112,22 @@ pub proof fn lemma_single_starts(batch: Seq<BatchedRequest>, b: int)
 pub(super) proof fn lemma_token_terms(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch),
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)),
         0 <= b < batch.len(),
     ensures
-        eval_affine(m, args, row_at(b), first_token(starts)) == Some(first_token_index(batch, b)),
-        eval_affine(m, args, row_at(b), last_token(starts)) == Some(
+        eval_affine(m, args, row_at(b), first_token(x.1)) == Some(first_token_index(batch, b)),
+        eval_affine(m, args, row_at(b), last_token(x.1)) == Some(
             first_token_index(batch, b + 1) - 1,
         ),
 {
-    reveal(starts_there);
-    match starts {
+    lemma_start_word(m, args, x, words, batch);
+    match x.1 {
         Some(s) => {
             lemma_request_word_read(m, args, s.0, s.1, 0, b);
             lemma_request_word_read(m, args, s.0, s.1, 1, b);
@@ -227,26 +165,26 @@ pub(super) proof fn lemma_token_terms(
 proof fn lemma_step_terms(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
     j: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch),
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)),
         0 <= b < batch.len(),
     ensures
-        eval_affine(m, args, row_at(b), step_token(starts, j)) == Some(
+        eval_affine(m, args, row_at(b), step_token(x.1, j)) == Some(
             first_token_index(batch, b) + j,
         ),
-        eval_affine(m, args, row_at(b), runs_step(starts, j)) matches Some(g) && (g >= 0 <==> j
+        eval_affine(m, args, row_at(b), runs_step(x.1, j)) matches Some(g) && (g >= 0 <==> j
             < batch[b].count),
 {
-    if starts is Some {
-        lemma_step_by_table(m, args, starts, requests, batch, b, j);
+    if x.1 is Some {
+        lemma_step_by_table(m, args, x, words, batch, b, j);
     } else {
-        lemma_step_alone(m, args, starts, requests, batch, b, j);
+        lemma_step_alone(m, args, x, words, batch, b, j);
     }
 }
 
@@ -255,23 +193,23 @@ proof fn lemma_step_terms(
 proof fn lemma_start_words(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch) && starts is Some,
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)) && x.1 is Some,
         0 <= b < batch.len(),
     ensures
-        word_value(m, args, row_at(b), row_word((starts->0).0, (starts->0).1, 0)) == Some(
+        word_value(m, args, row_at(b), row_word((x.1->0).0, (x.1->0).1, 0)) == Some(
             first_token_index(batch, b),
         ),
-        word_value(m, args, row_at(b), row_word((starts->0).0, (starts->0).1, 1)) == Some(
+        word_value(m, args, row_at(b), row_word((x.1->0).0, (x.1->0).1, 1)) == Some(
             first_token_index(batch, b + 1),
         ),
 {
-    let s = starts->0;
+    let s = x.1->0;
     assert(table_word(m, args, s.0, s.1, b) == Some(first_token_index(batch, b)) && table_word(
         m,
         args,
@@ -279,7 +217,7 @@ proof fn lemma_start_words(
         s.1,
         b + 1,
     ) == Some(first_token_index(batch, b + 1))) by {
-        reveal(starts_there);
+        lemma_start_word(m, args, x, words, batch);
     }
     lemma_request_word_read(m, args, s.0, s.1, 0, b);
     lemma_request_word_read(m, args, s.0, s.1, 1, b);
@@ -289,23 +227,23 @@ proof fn lemma_start_words(
 proof fn lemma_token_by_table(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
     j: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch) && starts is Some,
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)) && x.1 is Some,
         0 <= b < batch.len(),
     ensures
-        eval_affine(m, args, row_at(b), step_token(starts, j)) == Some(
+        eval_affine(m, args, row_at(b), step_token(x.1, j)) == Some(
             first_token_index(batch, b) + j,
         ),
 {
-    let s = starts->0;
+    let s = x.1->0;
     let (next, own) = (row_word(s.0, s.1, 1), row_word(s.0, s.1, 0));
-    lemma_start_words(m, args, starts, requests, batch, b);
+    lemma_start_words(m, args, x, words, batch, b);
     assert(first_token_index(batch, b + 1) == first_token_index(batch, b) + batch[b].count);
     lemma_one_word_term(m, args, b, j, 1, own, first_token_index(batch, b));
 }
@@ -314,22 +252,22 @@ proof fn lemma_token_by_table(
 proof fn lemma_guard_by_table(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
     j: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch) && starts is Some,
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)) && x.1 is Some,
         0 <= b < batch.len(),
     ensures
-        eval_affine(m, args, row_at(b), runs_step(starts, j)) matches Some(g) && (g >= 0 <==> j
+        eval_affine(m, args, row_at(b), runs_step(x.1, j)) matches Some(g) && (g >= 0 <==> j
             < batch[b].count),
 {
-    let s = starts->0;
+    let s = x.1->0;
     let (next, own) = (row_word(s.0, s.1, 1), row_word(s.0, s.1, 0));
-    lemma_start_words(m, args, starts, requests, batch, b);
+    lemma_start_words(m, args, x, words, batch, b);
     assert(first_token_index(batch, b + 1) == first_token_index(batch, b) + batch[b].count);
     lemma_two_words_term(
         m,
@@ -345,53 +283,53 @@ proof fn lemma_guard_by_table(
 proof fn lemma_step_by_table(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
     j: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch) && starts is Some,
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)) && x.1 is Some,
         0 <= b < batch.len(),
     ensures
-        eval_affine(m, args, row_at(b), step_token(starts, j)) == Some(
+        eval_affine(m, args, row_at(b), step_token(x.1, j)) == Some(
             first_token_index(batch, b) + j,
         ),
-        eval_affine(m, args, row_at(b), runs_step(starts, j)) matches Some(g) && (g >= 0 <==> j
+        eval_affine(m, args, row_at(b), runs_step(x.1, j)) matches Some(g) && (g >= 0 <==> j
             < batch[b].count),
 {
-    lemma_token_by_table(m, args, starts, requests, batch, b, j);
-    lemma_guard_by_table(m, args, starts, requests, batch, b, j);
+    lemma_token_by_table(m, args, x, words, batch, b, j);
+    lemma_guard_by_table(m, args, x, words, batch, b, j);
 }
 
 /// `lemma_step_terms` for a plan whose batched requests each run one step.
 proof fn lemma_step_alone(
     m: Mem,
     args: Args,
-    starts: RowStarts,
-    requests: u32,
+    x: (StoreTableSet, RowStarts),
+    words: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
     j: int,
 )
     requires
-        starts_there(m, args, starts, requests, batch) && starts is None,
+        units_say(store_words_at(m, args, x.0, x.1), words, batch, room(x.0)) && x.1 is None,
         0 <= b < batch.len(),
     ensures
-        eval_affine(m, args, row_at(b), step_token(starts, j)) == Some(
+        eval_affine(m, args, row_at(b), step_token(x.1, j)) == Some(
             first_token_index(batch, b) + j,
         ),
-        eval_affine(m, args, row_at(b), runs_step(starts, j)) matches Some(g) && (g >= 0 <==> j
+        eval_affine(m, args, row_at(b), runs_step(x.1, j)) matches Some(g) && (g >= 0 <==> j
             < batch[b].count),
 {
     assert(batch[b].count == 1) by {
-        reveal(starts_there);
+        lemma_start_word(m, args, x, words, batch);
     }
     lemma_key_terms(m, args, b, -j);
     lemma_place_plus(m, args, b, j);
     assert(first_token_index(batch, b) == b) by {
-        reveal(starts_there);
+        lemma_start_word(m, args, x, words, batch);
         lemma_single_starts(batch, b);
     }
 }
@@ -424,9 +362,9 @@ proof fn lemma_cut_terms(
     assert(batch.len() <= t.rows && table_word(m, args, s.0, s.1, b) == Some(
         first_token_index(batch, b),
     )) by {
-        reveal(starts_there);
+        lemma_start_word(m, args, (store_copy(t).at, sent_starts(t)), words, batch);
     }
-    lemma_cut_word(m, args, store_copy(t).at, words, batch, b);
+    lemma_cut_word(m, args, (store_copy(t).at, sent_starts(t)), words, batch, b);
     lemma_request_word_read(m, args, c.0, c.1, 1, b);
     lemma_request_word_read(m, args, s.0, s.1, 0, b);
     lemma_one_word_term(m, args, b, -1, 1, next, first_token_index(batch, b) + w);
@@ -446,12 +384,12 @@ pub(super) proof fn lemma_to_word(
     m: Mem,
     args: Args,
     words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
     b: int,
     j: int,
 )
     requires
-        words_there(m, args, store_copy(t).at, words) && 0 <= b < words.reads.len() && 0 <= j
-            < t.keeps,
+        copy_says(t, m, args, words, batch) && 0 <= b < words.reads.len() && 0 <= j < t.keeps,
     ensures
         0 <= b * t.keeps + j < words.writes.len(),
         word_value(m, args, row_at(b), state_after_word(t, j)) == Some(
@@ -459,7 +397,7 @@ pub(super) proof fn lemma_to_word(
         ),
 {
     let x = store_copy(t).at;
-    lemma_unit_words(m, args, x, words, b, j);
+    lemma_unit_words(m, args, (x, sent_starts(t)), words, batch, (b, j));
     if t.cut is Some {
         lemma_request_word_read(m, args, x.to, x.kind, j * t.rows, b);
     } else {
@@ -468,10 +406,16 @@ pub(super) proof fn lemma_to_word(
 }
 
 /// The words of the GPU's copy that say where batched request `b` and the next one start.
-proof fn lemma_ends_there(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedRequest>, b: int)
+proof fn lemma_ends_there(
+    t: StateWords,
+    m: Mem,
+    args: Args,
+    words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+    b: int,
+)
     requires
-        starts_there(m, args, sent_starts(t), t.rows, batch) && 0 <= b < batch.len()
-            && t.starts is Some,
+        copy_says(t, m, args, words, batch) && 0 <= b < batch.len() && t.starts is Some,
     ensures
         ({
             let s = sent_starts(t)->Some_0;
@@ -491,7 +435,7 @@ proof fn lemma_ends_there(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedR
         s.1,
         b + 1,
     ) == Some(first_token_index(batch, b + 1))) by {
-        reveal(starts_there);
+        lemma_start_word(m, args, (store_copy(t).at, sent_starts(t)), words, batch);
     }
     lemma_request_word_read(m, args, s.0, s.1, 0, b);
     lemma_request_word_read(m, args, s.0, s.1, 1, b);
@@ -499,9 +443,16 @@ proof fn lemma_ends_there(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedR
 
 /// A plan that takes pieces of prompts has a guard that says whether the batched request is a short
 /// one.
-proof fn lemma_few_say(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedRequest>, b: int)
+proof fn lemma_few_say(
+    t: StateWords,
+    m: Mem,
+    args: Args,
+    words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+    b: int,
+)
     requires
-        starts_there(m, args, sent_starts(t), t.rows, batch) && has_there(t, m, args, batch, b),
+        copy_says(t, m, args, words, batch) && has_there(t, m, args, batch, b),
         0 <= b < batch.len() && t.keeps > 1 && t.starts is Some && 0 < batch[b].count
             <= batch[b].chain.len(),
     ensures
@@ -517,7 +468,7 @@ proof fn lemma_few_say(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedRequ
     } else {
         0int
     };
-    lemma_ends_there(t, m, args, batch, b);
+    lemma_ends_there(t, m, args, words, batch, b);
     let s = sent_starts(t)->Some_0;
     let (next, own) = (row_word(s.0, s.1, 1), row_word(s.0, s.1, 0));
     lemma_three_words_term(
@@ -544,9 +495,16 @@ proof fn lemma_few_say(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedRequ
 
 /// A plan that takes pieces of prompts has a guard that says whether the batched request leaves a
 /// state in the last place.
-proof fn lemma_many_say(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedRequest>, b: int)
+proof fn lemma_many_say(
+    t: StateWords,
+    m: Mem,
+    args: Args,
+    words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+    b: int,
+)
     requires
-        starts_there(m, args, sent_starts(t), t.rows, batch) && has_there(t, m, args, batch, b),
+        copy_says(t, m, args, words, batch) && has_there(t, m, args, batch, b),
         0 <= b < batch.len() && t.keeps > 1 && t.starts is Some && 0 < batch[b].count
             <= batch[b].chain.len(),
     ensures
@@ -562,7 +520,7 @@ proof fn lemma_many_say(t: StateWords, m: Mem, args: Args, batch: Seq<BatchedReq
     } else {
         0int
     };
-    lemma_ends_there(t, m, args, batch, b);
+    lemma_ends_there(t, m, args, words, batch, b);
     let s = sent_starts(t)->Some_0;
     let (next, own) = (row_word(s.0, s.1, 1), row_word(s.0, s.1, 0));
     lemma_three_words_term(
@@ -596,12 +554,12 @@ proof fn lemma_has_there(
     b: int,
 )
     requires
-        words_there(m, args, store_copy(x).at, words) && 0 <= b < words.reads.len()
-            && words.reads[b].has == (batch[b].before() is Some),
+        copy_says(x, m, args, words, batch) && 0 <= b < words.reads.len() && words.reads[b].has == (
+        batch[b].before() is Some),
     ensures
         has_there(x, m, args, batch, b),
 {
-    lemma_state_words(m, args, store_copy(x).at, words, b);
+    lemma_state_words(m, args, (store_copy(x).at, sent_starts(x)), words, batch, b);
     lemma_request_word_read(m, args, x.copy.2, x.has_kind, 0, b);
 }
 
@@ -634,12 +592,12 @@ proof fn lemma_left_guards_cut(
         ),
 {
     hide(eval_affine);
-    lemma_step_terms(m, args, sent_starts(t), t.rows, batch, b, j);
+    lemma_step_terms(m, args, (store_copy(t).at, sent_starts(t)), words, batch, b, j);
     let gs = left_guards(t, j);
     lemma_cut_terms(t, m, args, words, batch, b);
     if j == 0 {
         let (unit, guard_list) = (words.writes[b * t.keeps] as int, write_guards(t, j));
-        lemma_to_word(t, m, args, words, b, j);
+        lemma_to_word(t, m, args, words, batch, b, j);
         lemma_one_word_term(m, args, b, -1, 1, state_after_word(t, 0), unit);
         assert((unit > 0) == leaves_step(batch, t.keeps as int, b, 0)) by {
             assert(word_said(words, batch, t.keeps as int, b, 0));
@@ -686,11 +644,11 @@ proof fn lemma_left_guards_pieces(
         ),
 {
     hide(eval_affine);
-    lemma_step_terms(m, args, sent_starts(t), t.rows, batch, b, j);
+    lemma_step_terms(m, args, (store_copy(t).at, sent_starts(t)), words, batch, b, j);
     let gs = left_guards(t, j);
     lemma_has_there(t, m, args, words, batch, b);
-    lemma_few_say(t, m, args, batch, b);
-    lemma_many_say(t, m, args, batch, b);
+    lemma_few_say(t, m, args, words, batch, b);
+    lemma_many_say(t, m, args, words, batch, b);
     if j == t.keeps - 1 {
         assert(gs.len() == 1 && gs[0] == runs_many(t));
         assert(eval_affine(m, args, row_at(b), gs[0]) is Some);
@@ -733,7 +691,7 @@ proof fn lemma_left_guards_steps(
         ),
 {
     hide(eval_affine);
-    lemma_step_terms(m, args, sent_starts(t), t.rows, batch, b, j);
+    lemma_step_terms(m, args, (store_copy(t).at, sent_starts(t)), words, batch, b, j);
     let gs = left_guards(t, j);
     if t.keeps != 1 {
         assert(gs.len() == 1 && gs[0] == runs_step(sent_starts(t), j));
@@ -862,10 +820,11 @@ pub(super) proof fn lemma_before_words(
     m: Mem,
     args: Args,
     words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
     b: int,
 )
     requires
-        words_there(m, args, store_tables(x).inbox, words) && 0 <= b < words.reads.len(),
+        inbox_says(x, m, args, words, batch) && 0 <= b < words.reads.len(),
     ensures
         word_value(m, args, row_at(b), row_word(x.has, x.has_kind, 0)) == Some(
             if words.reads[b].has {
@@ -877,7 +836,7 @@ pub(super) proof fn lemma_before_words(
         word_value(m, args, row_at(b), state_before_word(x)) == Some(words.reads[b].from as int),
 {
     let t = store_tables(x);
-    lemma_state_words(m, args, t.inbox, words, b);
+    lemma_state_words(m, args, (t.inbox, x.starts), words, batch, b);
     lemma_request_word_read(m, args, x.from, x.kind, 0, b);
     lemma_request_word_read(m, args, x.has, x.has_kind, 0, b);
 }
@@ -905,8 +864,8 @@ pub(super) proof fn lemma_left_name(
         ) == Some(first_token_index(batch, b) + left_nth(batch, x.keeps as int, b, j)),
 {
     hide(eval_affine);
-    lemma_token_terms(m, args, sent_starts(x), x.rows, batch, b);
-    lemma_step_terms(m, args, sent_starts(x), x.rows, batch, b, j);
+    lemma_token_terms(m, args, (store_copy(x).at, sent_starts(x)), words, batch, b);
+    lemma_step_terms(m, args, (store_copy(x).at, sent_starts(x)), words, batch, b, j);
     assert(first_token_index(batch, b + 1) == first_token_index(batch, b) + batch[b].count);
     if x.cut is Some {
         lemma_cut_terms(x, m, args, words, batch, b);

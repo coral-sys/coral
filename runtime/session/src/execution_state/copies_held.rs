@@ -55,7 +55,7 @@ use coral_runtime_execution::session::{
     },
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{host_transfers::CopyHold, RequestSlotPages};
+use coral_runtime_request_state::request_cells::{host_transfers::CopyHold, RequestSlotPages};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
     staged_facts::{
@@ -573,7 +573,8 @@ pub(super) proof fn lemma_out_of<
     );
     let (es, m) = (z.raw.plans@[q].entry@, c.numbers);
     assert(path_state(p, d) && s.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
+        s.lemma_copying_right();
     }
     assert(over.raw == z.raw && over.caches =~= z.caches && over.cache_tables =~= z.of);
     lemma_state_pages(p, d);

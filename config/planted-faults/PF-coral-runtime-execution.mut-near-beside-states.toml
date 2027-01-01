@@ -4,5 +4,5 @@ site = "runtime/execution/src/session/control/prefix_cache/calls.rs::EngineHandl
 [[planted_features.expect."PF-coral-runtime-execution.mut-near-beside-states".edit]]
 file = "runtime/execution/src/session/control/prefix_cache/calls.rs"
 fn = "cache_new"
-replace = '} else if x.stores_now().keeps_states() {'
+replace = '} else if x.units_now().keeps_states() {'
 with = '} else if false {'

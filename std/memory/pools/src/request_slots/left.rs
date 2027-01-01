@@ -1,5 +1,5 @@
 //! **The states that a record's batched requests leave in the middle of their steps, as a call of
-//! the stores** ([`Stores::leave_states`]), right after the record's launch.
+//! units** ([`super::StateUnits::leave_states`]), right after the record's launch.
 #[cfg(verus_keep_ghost)]
 use super::super::units::UnitOwner;
 use super::*;
@@ -95,7 +95,7 @@ pub proof fn lemma_whole_batched_requests(
 }
 
 /// None yet.
-proof fn lemma_none_left(u: RecurrentStatePool, ways: Seq<(usize, u64)>, record: u64)
+pub(super) proof fn lemma_none_left(u: RecurrentStatePool, ways: Seq<(usize, u64)>, record: u64)
     requires
         u.inv(),
     ensures
@@ -108,7 +108,7 @@ proof fn lemma_none_left(u: RecurrentStatePool, ways: Seq<(usize, u64)>, record:
 }
 
 /// One more.
-proof fn lemma_one_left(
+pub(super) proof fn lemma_one_left(
     was: RecurrentStatePool,
     before: RecurrentStatePool,
     now: RecurrentStatePool,
@@ -185,158 +185,6 @@ proof fn lemma_one_left(
         if q == ways[i].0 && s == ways[i].1 {
             assert(is_step_left_by(ways, i + 1, q, s));
         }
-    }
-}
-
-impl Stores {
-    /// **Record `record`, the last one launched, left a state in the middle of a batched request
-    /// for each of `ways`**: the request slot, and the step after which the state is. Each has a
-    /// unit from the stock, the next one for the first of them, and is offered from now on
-    /// ([`RecurrentStatePool::leave`]). Does nothing where the model keeps no recurrent states.
-    pub fn leave_states(&mut self, ways: &[(usize, u64)], record: u64)
-        requires
-            old(self).inv() && old(self).last_invocations().0 == record && old(
-                self,
-            ).last_invocations().1 < record,
-            forall|i: int|
-                0 <= i < ways@.len() ==> (#[trigger] ways@[i]).0 < old(
-                    self,
-                ).request_slot_holders().len() && old(
-                    self,
-                ).request_slot_holders()[ways@[i].0 as int] is Some,
-            old(self).units() matches Some(u) ==> ways@.len() <= u.free_unit_count() && forall|
-                i: int,
-            |
-                0 <= i < ways@.len() ==> all_steps_count(u, #[trigger] ways@[i]),
-        ensures
-            final(self).inv() && final(self).unchanged_except(*old(self), -1)
-                && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).next() == old(
-                self,
-            ).next(),
-            final(self).last_invocations() == old(self).last_invocations()
-                && final(self).units() is Some == old(self).units() is Some,
-            forall|e: int|
-                0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
-                    e,
-                ),
-            old(self).units() is Some ==> states_after_leaving(
-                old(self).units()->0,
-                final(self).units()->0,
-                ways@,
-                ways@.len() as int,
-                record,
-            ),
-    {
-        let ghost was = *self;
-        proof {
-            reveal(Stores::slots_unchanged_except);
-            reveal(Stores::pass_positions_stay);
-            reveal(holder_ids_distinct);
-            reveal(moves_on);
-            reveal(pass_positions_stay);
-        }
-        if let Some(u) = &mut self.units {
-            let ghost first = *u;
-            let mut i: usize = 0;
-            proof {
-                lemma_none_left(first, ways@, record);
-                assert forall|x: int| 0 <= x < ways@.len() implies first.is_allocated(
-                    (#[trigger] ways@[x]).0 as int,
-                ) && ways@[x].0 < first.request_slots() && all_steps_count(first, ways@[x]) by {
-                    assert(first.is_allocated(ways@[x].0 as int) == (
-                    was.request_slot_holders@[ways@[x].0 as int] is Some));
-                }
-            }
-            while i < ways.len()
-                invariant
-                    i <= ways@.len() <= first.free_unit_count() && first.launched() == record
-                        && first.ended() < record && states_after_leaving(
-                        first,
-                        *u,
-                        ways@,
-                        i as int,
-                        record,
-                    ),
-                    forall|x: int|
-                        0 <= x < ways@.len() ==> first.is_allocated((#[trigger] ways@[x]).0 as int)
-                            && ways@[x].0 < first.request_slots() && all_steps_count(
-                            first,
-                            ways@[x],
-                        ),
-                decreases ways@.len() - i,
-            {
-                let (q, step) = ways[i];
-                let ghost before = *u;
-                proof {
-                    reveal(states_after_leaving);
-                    reveal(RecurrentStatePool::unchanged_except);
-                    assert(ways@[i as int].0 == q);
-                    assert(before.slot_unchanged(first, q as int));
-                }
-                let _unit = u.leave(q, step, record);
-                proof {
-                    lemma_one_left(first, before, *u, ways@, i as int, record);
-                }
-                i += 1;
-            }
-        }
-        proof {
-            if self.units is Some {
-                reveal(states_after_leaving);
-                reveal(RecurrentStatePool::unchanged_except);
-            }
-            self.lemma_states_beside(was);
-        }
-    }
-
-    /// How many units can be had for states that stay, beside those that empty request slots need
-    /// and those of steps that wait (`RecurrentStatePool::available_units_now`). 0 where the model
-    /// keeps no recurrent states.
-    pub fn available_state_units(&self) -> (n: usize)
-        requires
-            self.inv(),
-        ensures
-            self.units() matches Some(u) ==> n <= u.free_unit_count(),
-    {
-        match &self.units {
-            Some(u) => u.available_units_now(false),
-            None => 0,
-        }
-    }
-
-    /// Only the units moved, and no request slot's: every store is as it was, and all is right.
-    proof fn lemma_states_beside(self, was: Stores)
-        requires
-            was.inv() && self == (Stores { units: self.units, ..was }) && self.units is Some
-                == was.units is Some,
-            self.units matches Some(u) ==> u.inv() && u.launched() == was.launched_invocation
-                && u.ended() == was.finished_invocation && u.unchanged_except(was.units->0, -1),
-        ensures
-            self.inv() && self.unchanged_except(was, -1),
-    {
-        reveal(Stores::slots_unchanged_except);
-        reveal(Stores::pass_positions_stay);
-        reveal(holder_ids_distinct);
-        reveal(moves_on);
-        reveal(pass_positions_stay);
-        assert forall|x: int| 0 <= x < self.stores@.len() implies #[trigger] self.store_right(
-            self.request_slot_holders@,
-            x,
-        ) by {
-            assert(was.store_right(was.request_slot_holders@, x));
-        }
-        if let Some(b) = self.units {
-            reveal(RecurrentStatePool::unchanged_except);
-            let a = was.units->0;
-            assert forall|x: int|
-                0 <= x < was.request_slot_holders@.len() implies #[trigger] b.is_allocated(x) == (
-            was.request_slot_holders@[x] is Some) by {
-                assert(b.slot_unchanged(a, x));
-                assert(a.is_allocated(x) == (was.request_slot_holders@[x] is Some));
-            }
-        }
-        self.lemma_marks_stay(was);
     }
 }
 

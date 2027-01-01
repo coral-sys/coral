@@ -35,10 +35,10 @@ use {
             copies_match_events, copy_matches_event, lemma_log_row, writes_range,
         },
         session_run::{lemma_session_runs, session_runs, SessionParts},
-        upload_checks::{
-            entry_stores,
-            last_stager::{lemma_stored_by, stages},
-        },
+    },
+    coral_runtime_staged_copies::log::{
+        entry_stores,
+        last_stager::{lemma_stored_by, stages},
     },
     coral_runtime_runner::runner::{
         order::{

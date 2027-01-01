@@ -94,7 +94,8 @@ proof fn lemma_sent_last<
         t.new.kinds@.last() == s.kind,
 {
     let (p0, d) = (t.old.path.view(), t.old.path.startup().served().d());
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_written_right();
     reveal(sent_path);
     lemma_state(p0, d);
     assert(p0.next == p0.lists.2.len()) by {
@@ -174,7 +175,7 @@ proof fn lemma_table_noted<
                 t.old.kinds@,
                 (#[trigger] p0.tables[i]).notes,
             )) by {
-            reveal(ExecutionState::state_holds);
+            t.old.lemma_written_right();
             reveal(written_right);
         }
         assert forall|i: int| #[trigger] plan_reads_block_table(m, i) implies 0 <= i < tables.len()

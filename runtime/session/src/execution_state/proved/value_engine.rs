@@ -69,7 +69,10 @@ pub(in crate::execution_state) proof fn lemma_value_engine<
         p0.stores,
         p0.opened.0.spec_plans(),
     ) && tables_vouched(t.old.path.table(), id)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
+        t.old.lemma_watermark_right();
+        t.old.lemma_stores_right();
+        t.old.lemma_tables_vouched();
     }
     Lineage::lemma_value_linked(h1.steps(), h0.steps(), s.value, s.unit);
     lemma_whole_now(h0.steps());

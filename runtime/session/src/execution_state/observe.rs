@@ -286,7 +286,7 @@ impl<
             self.reads.collected() + c) as int].plan == q,
             self.reads.collected() + c < self.path.view().lists.2.len(),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_owed_right();
         reveal(owed_right);
         let f = self.reads.flights()[c as int];
     }
@@ -416,7 +416,11 @@ impl<
     {
         broadcast use coral_runtime_execution::session::control::pass_positions::group_names;
 
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_inv();
+        old.lemma_readouts_holds();
+        old.lemma_numbers_right();
+        old.lemma_engine_right();
+        old.lemma_watermark_right();
         reveal(ExecutionState::going_on);
         self.path.lemma_inv_state();
         lemma_collected_same(old.reads);
@@ -508,7 +512,8 @@ impl<
         ensures
             self.in_flight() == 0 ==> self.collected() == self.next_record(),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_state();
+        self.lemma_numbers_right();
         reveal(numbers_right);
         if self.in_flight() == 0 {
             lemma_all_seen(self.path.view(), self.path.startup().served().d());
@@ -522,7 +527,7 @@ impl<
         ensures
             self.path.view().next == self.next_record(),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_numbers_right();
         reveal(numbers_right);
     }
 
@@ -579,7 +584,7 @@ impl<
             lemma_pages_same(old.handle.pages());
             lemma_stores_same(old.own);
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
         }
         let waited = self.path.wait_oldest(asleep);
@@ -950,7 +955,8 @@ impl<
         assert(old.reads.collected() <= old.path.view().finished_records <= last) by {
             reveal(ExecutionState::going_on);
             assert(old.path.inv() && numbers_right(old.reads, old.path.view(), false)) by {
-                reveal(ExecutionState::state_holds);
+                old.lemma_path_inv();
+                old.lemma_numbers_right();
             }
             reveal(numbers_right);
             lemma_later_parts(old.path.view(), self.path.view());
@@ -1067,7 +1073,8 @@ impl<
     {
         let x = self.reads;
         assert(readouts_holds(x) && ends_right(self.ends@, self.delivery.emitter(), x.waits())) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_readouts_holds();
+            self.lemma_ends_right();
         }
         assert forall|i: int| 0 <= i < new.ready().len() implies x.ready().contains(
             #[trigger] new.ready()[i],

@@ -15,15 +15,15 @@ use coral_runtime_execution::session::control::apart_rows::{
     intermediate_states_stored_via,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::way_rows::{
+use coral_runtime_request_state::request_cells::way_rows::{
     cuts_said, lemma_ways_go, lemma_ways_went, way_owned, way_state_write_asked, way_request_is,
     ways_ask, ways_before, ways_said, WayStateWrites,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    frame_names::BatchedRequest, request_cells::states_stamped::lemma_ways_stamped,
-};
-use coral_runtime_table_checks::request_cells::way_rows::cuts_of;
+use coral_runtime_table_checks::frame_names::BatchedRequest;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::states_stamped::lemma_ways_stamped;
+use coral_runtime_request_state::request_cells::way_rows::cuts_of;
 
 verus! {
 
@@ -55,26 +55,25 @@ proof fn lemma_ways_ask(
     n: nat,
 )
     requires
-        p.inv() && p.stores().units() is Some && states_of_older_steps(p, n)
-            && batch_in_request_slots(p, xs, on, b) && intermediate_states_fit(p, xs, on, w),
+        p.inv() && p.units() is Some && states_of_older_steps(p, n) && batch_in_request_slots(
+            p,
+            xs,
+            on,
+            b,
+        ) && intermediate_states_fit(p, xs, on, w),
         forall|i: int|
             0 <= i < on.len() ==> (#[trigger] on[i]).0 < p.stores().request_slot_holders().len()
-                && p.stores().request_slot_holders()[on[i].0 as int] is Some && p.stores().unjudged(
-                on[i].0 as int,
-            ) == 0 && !p.moved(on[i].0 as int) && n <= on[i].1,
+                && p.stores().request_slot_holders()[on[i].0 as int] is Some
+                && p.state_units().unjudged(on[i].0 as int) == 0 && !p.moved(on[i].0 as int) && n
+                <= on[i].1,
         forall|i: int| 0 <= i < xs.len() ==> n <= (#[trigger] xs[i]).steps.first,
     ensures
-        ways_ask(
-            p.stores().units()->0,
-            batched_requests_with_ways(p.stores().units()->0, xs, on, w),
-            b,
-            n,
-        ),
+        ways_ask(p.units()->0, batched_requests_with_ways(p.units()->0, xs, on, w), b, n),
 {
-    let u = p.stores().units()->0;
+    let u = p.units()->0;
     let g = batched_requests_with_ways(u, xs, on, w);
     p.lemma_parts();
-    p.stores().lemma_records();
+    p.lemma_units_ready();
     reveal(ways_ask);
     reveal(intermediate_states_fit);
     reveal(way_request_is);
@@ -235,8 +234,10 @@ proof fn lemma_ways_ready<O: OpList, R: StepRule<O>>(
     b: Seq<BatchedRequest>,
 )
     requires
-        parts.len() > 0 && h.pages().inv() && h.pages().stores().units() is Some
-            && states_of_older_steps(h.pages(), h.steps().step_graph().steps.len()),
+        parts.len() > 0 && h.pages().inv() && h.pages().units() is Some && states_of_older_steps(
+            h.pages(),
+            h.steps().step_graph().steps.len(),
+        ),
         ready(h, parts, x) && x.request_slots.intermediate_states == Some(w)
             && batch_in_request_slots(
             h.pages(),
@@ -247,8 +248,8 @@ proof fn lemma_ways_ready<O: OpList, R: StepRule<O>>(
     ensures
         ({
             let (s, on) = (h.pages().stores(), x.request_slots.slots_and_last_steps@);
-            let g = batched_requests_with_ways(s.units()->0, x.requests@, on, w);
-            &&& ways_ask(s.units()->0, g, b, h.steps().step_graph().steps.len())
+            let g = batched_requests_with_ways(h.pages().units()->0, x.requests@, on, w);
+            &&& ways_ask(h.pages().units()->0, g, b, h.steps().step_graph().steps.len())
                 && x.requests@.len() == on.len() && g.at.len() == on.len()
             &&& forall|i: int|
                 0 <= i < on.len() ==> (#[trigger] on[i]).0 < s.request_slot_holders().len()
@@ -262,7 +263,7 @@ proof fn lemma_ways_ready<O: OpList, R: StepRule<O>>(
         x.request_slots.slots_and_last_steps@,
         h.steps().step_graph().steps.len(),
     );
-    let g = batched_requests_with_ways(p.stores().units()->0, x.requests@, on, w);
+    let g = batched_requests_with_ways(p.units()->0, x.requests@, on, w);
     lemma_ready_request_slots(h, parts, x);
     lemma_firsts_new(h, parts, x);
     assert(intermediate_states_fit(p, x.requests@, on, w));
@@ -295,8 +296,10 @@ pub(super) fn batched_requests_of_ways<S: RequestStores, O: OpList, R: StepRule<
             x.request_slots.slots_and_last_steps@,
             batch.den(),
         ) && batch.wf(),
-        p.stores().units() is Some && own.follows(state_cells(p.stores().units()->0))
-            && states_of_older_steps(*p, of.0.steps().step_graph().steps.len()),
+        p.units() is Some && own.follows(state_cells(p.units()->0)) && states_of_older_steps(
+            *p,
+            of.0.steps().step_graph().steps.len(),
+        ),
     ensures
         r matches Some(k) ==> own.drivers().takes(k) && batch_named::<S>(
             k,
@@ -307,7 +310,7 @@ pub(super) fn batched_requests_of_ways<S: RequestStores, O: OpList, R: StepRule<
         r matches Some(k) ==> from_ways(
             *own,
             k,
-            p.stores().units()->0,
+            p.units()->0,
             x.request_slots.slots_and_last_steps@,
             w.entries@,
             batch.den(),
@@ -317,7 +320,7 @@ pub(super) fn batched_requests_of_ways<S: RequestStores, O: OpList, R: StepRule<
             k,
             own.keeps(of_plan.0 as int),
             *batch,
-            p.stores().units()->0.units() as int,
+            p.units()->0.units() as int,
         ),
 {
     hide(ready);
@@ -327,7 +330,7 @@ pub(super) fn batched_requests_of_ways<S: RequestStores, O: OpList, R: StepRule<
     }
     let ghost (h, parts, b) = (of.0, of.1, batch.den());
     let ghost (u, on, n) = (
-        p.stores().units()->0,
+        p.units()->0,
         x.request_slots.slots_and_last_steps@,
         h.steps().step_graph().steps.len(),
     );

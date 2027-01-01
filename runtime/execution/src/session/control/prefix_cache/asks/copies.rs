@@ -87,7 +87,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.lemma_pages();
             self.pages.lemma_parts();
         }
-        if !self.pages.stores_now().keeps_states() {
+        if !self.pages.keeps_states() {
             return true;
         }
         let (last, pages, wanted) = card;

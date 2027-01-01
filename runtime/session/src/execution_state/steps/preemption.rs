@@ -284,7 +284,7 @@ pub(in crate::execution_state) proof fn lemma_preempt_right<
             e0.submitted(),
             e0.next_id(),
         )) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_runs_right();
         }
         reveal(runs_right);
         if old.runs_of(d).contains(p) {

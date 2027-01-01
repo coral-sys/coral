@@ -2,30 +2,37 @@
 //! facts of every plan ask of these three tables, each proved for whatever a record writes into
 //! them (`cells_known`).
 //!
-//! With `S` the starts, `L` the lengths and `C` the cells: the starts begin at 0, never decrease,
-//! and end at the number of the record's steps, for which the tables have room. The length of a
-//! batched request is at least its number of steps. A step's cell lies in the pool, no two steps
-//! have the same one, and a batch token after the last step has none.
+//! With `S` the starts, `L` the lengths and `C` the cells: the starts are a table of starts
+//! (`start_laws`, read through `cell_starts`), and the tables have room for all the record's
+//! steps. The length of a batched request is at least its number of steps. A step's cell lies in
+//! the pool, no two steps have the same one, and a batch token after the last step has none.
 use super::super::record_params::ParamNames;
 use super::super::record_writer::CellsWritePlan;
 #[cfg(verus_keep_ghost)]
 use super::super::record_cells::{
-    BatchPages, cached_position_of_step, lemma_next_tokens, lemma_no_more_tokens, tokens_before,
+    BatchPages, cached_position_of_step, lemma_next_tokens, lemma_steps_inside, slots_say,
+    tokens_before, lens_say, slot_words_say, words_say,
 };
 #[cfg(verus_keep_ghost)]
 use super::super::{
     cell_facts::lemma_request_of_token, owned_rows::ways_whole, record_picks::output_count_before,
 };
 #[cfg(verus_keep_ghost)]
-use super::cells::{cells_written, lemma_starts_rise, slots_written};
+use super::cells::{cells_of, lemma_starts_rise, write_room};
 #[cfg(verus_keep_ghost)]
 use super::laws::{
     counts, names_param_of, law_holds, line_fits, line_true, line_value, once_holds, place_fits,
     place_word, sum_value, words_value,
 };
 use super::laws::{IndexedLaw, IndexedWordSum, DistinctLaw, WordPlace, IndexSum};
+use super::list_laws::StartsAt;
+use super::start_laws::{start_law, StartLaw, StartsPlan};
 #[cfg(verus_keep_ghost)]
-use super::word_at;
+use super::start_laws::{
+    lemma_request_adds, lemma_start_at, requests_short, start_law_of, start_place, starts_known,
+};
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -133,7 +140,7 @@ pub open spec fn cells_known(
     u: BatchPages,
     batch: Batch,
 ) -> bool {
-    cells_written(b, k.w, u, batch) && cells_given(k, params, u, batch)
+    words_say(cells_of(b, k.w), u, batch, write_room(k.w)) && cells_given(k, params, u, batch)
 }
 
 /// `l` is true of every block that a record may leave.
@@ -173,12 +180,6 @@ pub(super) fn times(c: i64, k: i64, p: u64) -> (s: IndexSum)
         s == (IndexSum { c, d: 0, by: Some((k, p)) }),
 {
     IndexSum { c, d: 0, by: Some((k, p)) }
-}
-
-/// The start with index `at`.
-// verus-lint: allow(no-new-open-spec): one struct
-pub open spec fn start_at(k: CellPlan, at: IndexSum) -> WordPlace {
-    WordPlace { from: k.w.starts_at, kind: k.w.kind, room: (k.w.requests + 1) as u32, at }
 }
 
 /// The length with index `at`.
@@ -251,32 +252,67 @@ pub(super) proof fn lemma_line(b: Seq<u8>, params: Seq<i64>, l: IndexedWordSum, 
     lemma_neg_terms(0, 0, 0, z);
 }
 
-/// The start with index `x`, up to the one after the table's last batched request.
+/// The store's starts, as a table of starts: no batched request runs more than `most_steps` steps.
+// verus-lint: allow(no-new-open-spec): one struct
+pub open spec fn cell_starts(k: CellPlan) -> StartsPlan {
+    let at = StartsAt { at: k.w.starts_at, kind: k.w.kind, requests: k.w.requests };
+    StartsPlan { at, names: k.names, params: k.params, all_run: false, short: Some(k.most_steps) }
+}
+
+/// What a record wrote into the store's starts is what it wrote into a table of starts.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_start(
-    k: CellPlan,
-    b: Seq<u8>,
-    params: Seq<i64>,
-    u: BatchPages,
-    batch: Batch,
-    x: (IndexSum, int),
-)
+proof fn lemma_cell_starts(k: CellPlan, b: Seq<u8>, params: Seq<i64>, u: BatchPages, batch: Batch)
     requires
         cells_known(k, b, params, u, batch),
-        names_param_of(params, x.0.by) && 0 <= sum_value(x.0, params, x.1) <= k.w.requests
-            < u32::MAX,
     ensures
-        place_fits(params, start_at(k, x.0), x.1),
-        place_word(b, params, start_at(k, x.0), x.1) == tokens_before(
-            batch,
-            sum_value(x.0, params, x.1),
-        ),
+        starts_known(cell_starts(k), b, params, batch),
 {
     reveal(cells_known);
     reveal(cells_given);
-    reveal(cells_written);
-    let s = sum_value(x.0, params, x.1);
-    assert(word_at(b, k.w.starts_at as int, k.w.kind, s) == tokens_before(batch, s));
+    reveal(words_say);
+    reveal(requests_short);
+    reveal(starts_known);
+}
+
+/// A law of the store's starts as a table of starts is a law of the store.
+proof fn lemma_cell_law(k: CellPlan, l: IndexedLaw)
+    requires
+        start_law_of(cell_starts(k), l),
+    ensures
+        cell_law(k, l),
+{
+    reveal(start_law_of);
+    reveal(cell_law);
+    assert forall|b: Seq<u8>, params: Seq<i64>, u: BatchPages, batch: Batch| #[trigger]
+        cells_known(k, b, params, u, batch) implies law_holds(b, params, l) by {
+        lemma_cell_starts(k, b, params, u, batch);
+        assert(starts_known(cell_starts(k), b, params, batch));
+    }
+}
+
+/// The law `x` of the store's starts.
+pub(super) fn starts_law(k: &CellPlan, x: StartLaw, live: bool) -> (l: IndexedLaw)
+    requires
+        k.w.requests < u32::MAX,
+        live ==> k.names.batched_requests < k.params,
+        (x is Below || x is Last || x is LastMost) ==> k.names.steps < k.params,
+        !(x is Runs),
+    ensures
+        cell_law(*k, l),
+{
+    let at = StartsAt { at: k.w.starts_at, kind: k.w.kind, requests: k.w.requests };
+    let s = StartsPlan {
+        at,
+        names: k.names,
+        params: k.params,
+        all_run: false,
+        short: Some(k.most_steps),
+    };
+    let l = start_law(&s, x, live);
+    proof {
+        lemma_cell_law(*k, l);
+    }
+    l
 }
 
 /// The length of batched request `d`, or 0 after the last one.
@@ -298,73 +334,28 @@ proof fn lemma_len(k: CellPlan, b: Seq<u8>, params: Seq<i64>, u: BatchPages, bat
 {
     reveal(cells_known);
     reveal(cells_given);
-    reveal(cells_written);
+    lemma_words_of(b, column_at(k.w.lens_at, k.w.kind, k.w.requests as int));
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
     lemma_sum(IndexSum { c: 0, d: 1, by: None }, params, d);
-    assert(word_at(b, k.w.lens_at as int, k.w.kind, d) == if d < batch.requests@.len() {
+    assert(cells_of(b, k.w).lens[d] == word_of(
+        b,
+        column_at(k.w.lens_at, k.w.kind, k.w.requests as int),
+        d,
+    ));
+    assert(word_of(b, column_at(k.w.lens_at, k.w.kind, k.w.requests as int), d) == if d
+        < batch.requests@.len() {
         batch.requests@[d].old + batch.requests@[d].count
     } else {
         0
     });
 }
 
-/// From one start to the next there are the steps of that batched request, and none after the last
-/// one. All starts lie between 0 and the number of the record's steps.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_request_steps(
-    k: CellPlan,
-    b: Seq<u8>,
-    params: Seq<i64>,
-    u: BatchPages,
-    batch: Batch,
-    d: int,
-)
-    requires
-        cells_known(k, b, params, u, batch),
-        0 <= d < k.w.requests,
-    ensures
-        ({
-            let (n, x) = (
-                batch.requests@.len() as int,
-                tokens_before(batch, d + 1) - tokens_before(batch, d),
-            );
-            &&& x == if d < n {
-                batch.requests@[d].count as int
-            } else {
-                0
-            }
-            &&& 0 <= x <= k.most_steps
-            &&& d < n ==> batch.requests@[d].old + batch.requests@[d].count <= k.most_len
-            &&& 0 <= tokens_before(batch, d) && tokens_before(batch, d + 1) <= tokens_before(
-                batch,
-                n,
-            ) && tokens_before(batch, 0) == 0
-        }),
-{
-    reveal(cells_known);
-    reveal(cells_given);
-    let n = batch.requests@.len() as int;
-    if d < n {
-        lemma_next_tokens(batch, d);
-        lemma_starts_rise(batch, 0, d);
-        lemma_starts_rise(batch, d + 1, n);
-        assert(batch.requests@[d].count <= k.most_steps);
-    } else {
-        lemma_no_more_tokens(batch, d);
-        lemma_no_more_tokens(batch, d + 1);
-        lemma_starts_rise(batch, 0, n);
-    }
-}
-
 // ---------------------------------------------------------------- The laws of the rows
 /// Which law of one batched request it is. `d` is its batch index.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RequestLaw {
-    /// `S[d] >= 0`.
-    Start,
-    /// `S[d + 1] - S[d] >= 0`.
-    Rises,
-    /// `most_steps - S[d + 1] + S[d] >= 0`.
-    Steps,
     /// `L[d] >= 0`.
     Length,
     /// `most_len - L[d] >= 0`.
@@ -381,21 +372,15 @@ pub open spec fn request_line(k: CellPlan, x: RequestLaw, l: IndexedWordSum) -> 
         IndexSum { c: 0, d: 1, by: None },
         IndexSum { c: 1, d: 1, by: None },
     );
+    let start = |at: IndexSum| start_place(cell_starts(k), at);
     match x {
-        RequestLaw::Start => l.sum == zero && l.words@ =~= seq![(1i64, start_at(k, here))],
-        RequestLaw::Rises => l.sum == zero && l.words@ =~= seq![
-            (1i64, start_at(k, next)),
-            (-1i64, start_at(k, here)),
-        ],
-        RequestLaw::Steps => l.sum == (IndexSum { c: k.most_steps as i64, ..zero }) && l.words@
-            =~= seq![(-1i64, start_at(k, next)), (1i64, start_at(k, here))],
         RequestLaw::Length => l.sum == zero && l.words@ =~= seq![(1i64, len_at(k, here))],
         RequestLaw::Longest => l.sum == (IndexSum { c: k.most_len as i64, ..zero }) && l.words@
             =~= seq![(-1i64, len_at(k, here))],
         RequestLaw::Holds => l.sum == zero && l.words@ =~= seq![
             (1i64, len_at(k, here)),
-            (-1i64, start_at(k, next)),
-            (1i64, start_at(k, here)),
+            (-1i64, start(next)),
+            (1i64, start(here)),
         ],
     }
 }
@@ -422,10 +407,16 @@ proof fn lemma_request_law(
     lemma_sum(here, params, d);
     lemma_sum(next, params, d);
     lemma_sum(l.sum, params, d);
-    lemma_start(k, b, params, u, batch, (here, d));
-    lemma_start(k, b, params, u, batch, (next, d));
+    lemma_cell_starts(k, b, params, u, batch);
+    lemma_start_at(cell_starts(k), b, params, batch, (here, d));
+    lemma_start_at(cell_starts(k), b, params, batch, (next, d));
     lemma_len(k, b, params, u, batch, d);
-    lemma_request_steps(k, b, params, u, batch, d);
+    lemma_request_adds(batch, d);
+    assert(d < batch.requests@.len() ==> batch.requests@[d].old + batch.requests@[d].count
+        <= k.most_len) by {
+        reveal(cells_known);
+        reveal(cells_given);
+    }
     lemma_line(b, params, l, d);
 }
 
@@ -439,7 +430,7 @@ pub fn request_law(k: &CellPlan, x: RequestLaw, live: bool) -> (l: IndexedLaw)
 {
     let start = |at: IndexSum| -> (p: WordPlace)
         ensures
-            p == start_at(*k, at),
+            p == start_place(cell_starts(*k), at),
         { WordPlace { from: k.w.starts_at, kind: k.w.kind, room: k.w.requests + 1, at } };
     let len = WordPlace {
         from: k.w.lens_at,
@@ -448,18 +439,6 @@ pub fn request_law(k: &CellPlan, x: RequestLaw, live: bool) -> (l: IndexedLaw)
         at: request_and(0),
     };
     let line = match x {
-        RequestLaw::Start => IndexedWordSum {
-            sum: just(0),
-            words: vec![(1, start(request_and(0)))],
-        },
-        RequestLaw::Rises => IndexedWordSum {
-            sum: just(0),
-            words: vec![(1, start(request_and(1))), (-1, start(request_and(0)))],
-        },
-        RequestLaw::Steps => IndexedWordSum {
-            sum: just(k.most_steps as i64),
-            words: vec![(-1, start(request_and(1))), (1, start(request_and(0)))],
-        },
         RequestLaw::Length => IndexedWordSum { sum: just(0), words: vec![(1, len)] },
         RequestLaw::Longest => IndexedWordSum {
             sum: just(k.most_len as i64),
@@ -504,169 +483,6 @@ pub fn request_law(k: &CellPlan, x: RequestLaw, live: bool) -> (l: IndexedLaw)
     l
 }
 
-// ---------------------------------------------------------------- The laws of the first start and
-// the last
-/// Which law of a single start it is.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum BoundaryStartLaw {
-    /// The first start is not below 0.
-    First,
-    /// The first start is not above 0.
-    FirstNotPositive,
-    /// The start after the last batched request is not below the record's steps.
-    Live,
-    /// The start after the last batched request is not above the record's steps.
-    LiveMost,
-    /// The last start of the table is not below the record's steps.
-    Total,
-    /// The last start of the table is not above the record's steps.
-    TotalMost,
-    /// The start after each batched request is not above the record's steps.
-    Each,
-}
-
-/// `l` has the rows and the line of the law `x`.
-#[verifier::opaque]
-pub open spec fn end_line(k: CellPlan, x: BoundaryStartLaw, l: IndexedLaw) -> bool {
-    let (zero, p) = (IndexSum { c: 0, d: 0, by: None }, k.names.steps);
-    let live = IndexSum { by: Some((1i64, k.names.batched_requests)), ..zero };
-    let (less, more) = (
-        IndexSum { by: Some((-1i64, p)), ..zero },
-        IndexSum { by: Some((1i64, p)), ..zero },
-    );
-    let one = |sum: IndexSum, s: i64, at: IndexSum|
-        l.count == (IndexSum { c: 1, ..zero }) && l.line.sum == sum && l.line.words@ =~= seq![
-            (s, start_at(k, at)),
-        ];
-    match x {
-        BoundaryStartLaw::First => one(zero, 1i64, zero),
-        BoundaryStartLaw::FirstNotPositive => one(zero, -1i64, zero),
-        BoundaryStartLaw::Live => one(less, 1i64, live),
-        BoundaryStartLaw::LiveMost => one(more, -1i64, live),
-        BoundaryStartLaw::Total => one(less, 1i64, IndexSum { c: k.w.requests as i64, ..zero }),
-        BoundaryStartLaw::TotalMost => one(
-            more,
-            -1i64,
-            IndexSum { c: k.w.requests as i64, ..zero },
-        ),
-        BoundaryStartLaw::Each => l.count == live && l.line.sum == more && l.line.words@ =~= seq![
-            (-1i64, start_at(k, IndexSum { c: 1, d: 1, by: None })),
-        ],
-    }
-}
-
-/// The law of the start after each batched request is true at row `d`.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_each_start(
-    k: CellPlan,
-    b: Seq<u8>,
-    params: Seq<i64>,
-    u: BatchPages,
-    batch: Batch,
-    x: (IndexedWordSum, int),
-)
-    requires
-        cells_known(k, b, params, u, batch),
-        x.0.sum == (IndexSum { c: 0, d: 0, by: Some((1i64, k.names.steps)) }) && x.0.words@
-            =~= seq![(-1i64, start_at(k, IndexSum { c: 1, d: 1, by: None }))],
-        0 <= x.1 < k.w.requests < u32::MAX && k.names.steps < params.len()
-            && params[k.names.steps as int] == tokens_before(batch, batch.requests@.len() as int),
-    ensures
-        line_true(b, params, x.0, x.1),
-{
-    let next = IndexSum { c: 1, d: 1, by: None };
-    lemma_sum(next, params, x.1);
-    lemma_sum(x.0.sum, params, x.1);
-    lemma_start(k, b, params, u, batch, (next, x.1));
-    lemma_request_steps(k, b, params, u, batch, x.1);
-    lemma_line(b, params, x.0, x.1);
-}
-
-/// The law of a single start is true.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_end_law(
-    k: CellPlan,
-    b: Seq<u8>,
-    params: Seq<i64>,
-    u: BatchPages,
-    batch: Batch,
-    x: (BoundaryStartLaw, IndexedLaw),
-)
-    requires
-        cells_known(k, b, params, u, batch) && end_line(k, x.0, x.1),
-        k.w.requests < u32::MAX && k.names.steps < k.params && k.names.batched_requests < k.params,
-    ensures
-        law_holds(b, params, x.1),
-{
-    let (l, n) = (x.1, batch.requests@.len() as int);
-    assert(params.len() == k.params && n <= k.w.requests && params[k.names.steps as int]
-        == tokens_before(batch, n) && params[k.names.batched_requests as int] == n) by {
-        reveal(cells_known);
-        reveal(cells_given);
-        reveal(counted);
-    }
-    reveal(end_line);
-    reveal(law_holds);
-    lemma_sum(l.count, params, 0);
-    assert forall|d: int| 0 <= d < sum_value(l.count, params, 0) implies #[trigger] line_true(
-        b,
-        params,
-        l.line,
-        d,
-    ) by {
-        if x.0 is Each {
-            lemma_each_start(k, b, params, u, batch, (l.line, d));
-        } else {
-            let at = l.line.words@[0].1.at;
-            lemma_sum(at, params, d);
-            lemma_sum(l.line.sum, params, d);
-            lemma_start(k, b, params, u, batch, (at, d));
-            lemma_no_more_tokens(batch, k.w.requests as int);
-            lemma_starts_rise(batch, 0, n);
-            lemma_line(b, params, l.line, d);
-        }
-    }
-}
-
-/// The law `x`.
-fn end_law(k: &CellPlan, x: BoundaryStartLaw) -> (l: IndexedLaw)
-    requires
-        k.w.requests < u32::MAX && k.names.steps < k.params && k.names.batched_requests < k.params,
-    ensures
-        cell_law(*k, l),
-{
-    let p = k.names.steps;
-    let live = times(0, 1, k.names.batched_requests);
-    let (bound, sum, s, at) = match x {
-        BoundaryStartLaw::First => (just(1), just(0), 1i64, just(0)),
-        BoundaryStartLaw::FirstNotPositive => (just(1), just(0), -1i64, just(0)),
-        BoundaryStartLaw::Live => (just(1), times(0, -1, p), 1i64, live),
-        BoundaryStartLaw::LiveMost => (just(1), times(0, 1, p), -1i64, live),
-        BoundaryStartLaw::Total => (just(1), times(0, -1, p), 1i64, just(k.w.requests as i64)),
-        BoundaryStartLaw::TotalMost => (just(1), times(0, 1, p), -1i64, just(k.w.requests as i64)),
-        BoundaryStartLaw::Each => (live, times(0, 1, p), -1i64, request_and(1)),
-    };
-    let l = IndexedLaw {
-        count: bound,
-        line: IndexedWordSum {
-            sum,
-            words:
-                vec![(s, WordPlace { from: k.w.starts_at, kind: k.w.kind, room: k.w.requests + 1, at })],
-        },
-    };
-    proof {
-        assert(end_line(*k, x, l)) by {
-            reveal(end_line);
-        }
-        reveal(cell_law);
-        assert forall|b: Seq<u8>, params: Seq<i64>, u: BatchPages, batch: Batch| #[trigger]
-            cells_known(*k, b, params, u, batch) implies law_holds(b, params, l) by {
-            lemma_end_law(*k, b, params, u, batch, (x, l));
-        }
-    }
-    l
-}
-
 /// Every start of the table lies between 0 and the number of rows that the store's table has room
 /// for.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
@@ -693,7 +509,7 @@ proof fn lemma_any_start(
     } else {
         0
     };
-    lemma_request_steps(k, b, params, u, batch, at);
+    lemma_request_adds(batch, at);
 }
 
 /// The law of every start of the table, live or not and the one after the last too: it is not below
@@ -723,6 +539,7 @@ pub fn any_start_law(k: &CellPlan, most: bool) -> (l: IndexedLaw)
             cells_known(*k, b, params, u, batch) implies law_holds(b, params, l) by {
             reveal(law_holds);
             lemma_sum(l.count, params, 0);
+            lemma_cell_starts(*k, b, params, u, batch);
             let here = IndexSum { c: 0, d: 1, by: None };
             assert forall|d: int|
                 0 <= d < sum_value(l.count, params, 0) implies #[trigger] line_true(
@@ -733,7 +550,7 @@ pub fn any_start_law(k: &CellPlan, most: bool) -> (l: IndexedLaw)
             ) by {
                 lemma_sum(here, params, d);
                 lemma_sum(l.line.sum, params, d);
-                lemma_start(*k, b, params, u, batch, (here, d));
+                lemma_start_at(cell_starts(*k), b, params, batch, (here, d));
                 lemma_any_start(*k, b, params, u, batch, d);
                 lemma_line(b, params, l.line, d);
             }
@@ -794,6 +611,7 @@ pub fn one_law(k: &CellPlan, up: bool) -> (l: IndexedLaw)
                 reveal(counted);
             }
             lemma_one_each(batch, n);
+            lemma_cell_starts(*k, b, params, u, batch);
             reveal(law_holds);
             lemma_sum(l.count, params, 0);
             assert forall|d: int|
@@ -804,7 +622,7 @@ pub fn one_law(k: &CellPlan, up: bool) -> (l: IndexedLaw)
                 d,
             ) by {
                 lemma_sum(here, params, d);
-                lemma_start(*k, b, params, u, batch, (here, d));
+                lemma_start_at(cell_starts(*k), b, params, batch, (here, d));
                 lemma_one_each(batch, d);
                 lemma_mul_basics(d);
                 lemma_neg_terms(0, 0, 0, d);
@@ -844,12 +662,27 @@ proof fn lemma_cell(
     let i = d - tokens_before(batch, s);
     reveal(cells_known);
     reveal(cells_given);
-    reveal(cells_written);
+    lemma_words_of(b, column_at(k.w.slots_at, k.w.slot_kind, k.w.tokens as int));
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
     lemma_sum(IndexSum { c: 0, d: 1, by: None }, params, d);
-    assert(slots_written(b, k.w, u, batch, s));
-    reveal(slots_written);
+    assert(slots_say(
+        cells_of(b, k.w).slots,
+        u,
+        batch,
+        k.w.cells as int,
+        s,
+        batch.requests@[s].count as int,
+    ));
+    reveal(slots_say);
+    lemma_steps_inside(batch, s, i);
     let c = cached_position_of_step(u, s, batch.requests@[s], k.w.cells as int, i);
-    assert(word_at(b, k.w.slots_at as int, k.w.slot_kind, tokens_before(batch, s) + i) == c);
+    assert(word_of(
+        b,
+        column_at(k.w.slots_at, k.w.slot_kind, k.w.tokens as int),
+        tokens_before(batch, s) + i,
+    ) == c);
     (s, i)
 }
 
@@ -957,8 +790,13 @@ fn cell_none_law(k: &CellPlan) -> (l: IndexedLaw)
                 lemma_sum(at, params, d);
                 lemma_sum(l.line.sum, params, d);
                 let x = tokens_before(batch, n) + d;
-                assert(word_at(b, k.w.slots_at as int, k.w.slot_kind, x) == -1) by {
-                    reveal(cells_written);
+                assert(word_of(b, column_at(k.w.slots_at, k.w.slot_kind, k.w.tokens as int), x)
+                    == -1) by {
+                    lemma_words_of(b, column_at(k.w.slots_at, k.w.slot_kind, k.w.tokens as int));
+                    reveal(words_say);
+                    reveal(lens_say);
+                    reveal(slot_words_say);
+                    assert(cells_of(b, k.w).slots[x] == -1);
                 }
                 lemma_line(b, params, l.line, d);
             }
@@ -1079,13 +917,13 @@ fn step_laws(k: &CellPlan) -> (r: Vec<IndexedLaw>)
         k.names.batched_requests < k.params as u64,
     );
     if steps && requests {
-        laws.push(end_law(k, BoundaryStartLaw::First));
-        laws.push(end_law(k, BoundaryStartLaw::FirstNotPositive));
-        laws.push(end_law(k, BoundaryStartLaw::Live));
-        laws.push(end_law(k, BoundaryStartLaw::LiveMost));
-        laws.push(end_law(k, BoundaryStartLaw::Total));
-        laws.push(end_law(k, BoundaryStartLaw::TotalMost));
-        laws.push(end_law(k, BoundaryStartLaw::Each));
+        laws.push(starts_law(k, StartLaw::First, true));
+        laws.push(starts_law(k, StartLaw::FirstNotPositive, true));
+        laws.push(starts_law(k, StartLaw::Last, true));
+        laws.push(starts_law(k, StartLaw::LastMost, true));
+        laws.push(starts_law(k, StartLaw::Last, false));
+        laws.push(starts_law(k, StartLaw::LastMost, false));
+        laws.push(starts_law(k, StartLaw::Below, true));
     }
     if steps && k.one_step {
         laws.push(one_law(k, true));
@@ -1112,9 +950,9 @@ pub fn cell_laws(k: &CellPlan) -> (r: Vec<IndexedLaw>)
     if k.w.requests == u32::MAX {
         return laws;
     }
-    laws.push(request_law(k, RequestLaw::Start, false));
-    laws.push(request_law(k, RequestLaw::Rises, false));
-    laws.push(request_law(k, RequestLaw::Steps, false));
+    laws.push(starts_law(k, StartLaw::Each, false));
+    laws.push(starts_law(k, StartLaw::Rises, false));
+    laws.push(starts_law(k, StartLaw::Short, false));
     laws.push(request_law(k, RequestLaw::Length, false));
     laws.push(request_law(k, RequestLaw::Longest, false));
     if k.w.requests > 0 {
@@ -1122,7 +960,7 @@ pub fn cell_laws(k: &CellPlan) -> (r: Vec<IndexedLaw>)
         laws.push(any_start_law(k, true));
     }
     if k.names.batched_requests < k.params as u64 {
-        laws.push(request_law(k, RequestLaw::Steps, true));
+        laws.push(starts_law(k, StartLaw::Short, true));
         laws.push(request_law(k, RequestLaw::Holds, true));
     }
     let mut more = step_laws(k);

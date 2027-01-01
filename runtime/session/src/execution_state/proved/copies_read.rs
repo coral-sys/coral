@@ -170,7 +170,7 @@ proof fn lemma_copy_kept<
     lemma_kind_copies::<B, K>(p, q, at.1);
     assert(s.kinds@[m] is Copies);
     assert(copies_right(z)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_copies_right();
     }
     reveal(copies_right);
     assert(z.kinds[m] is Copies && m < z.next);
@@ -640,7 +640,8 @@ pub(in crate::execution_state) proof fn lemma_stores_len<
         s.own.plans(),
         p.opened.0.spec_plans(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_right();
+        s.lemma_own_opened();
     }
     s.own.lemma_found();
     <L::Kinds as PlacedList>::lemma_fresh();

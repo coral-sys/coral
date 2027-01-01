@@ -26,7 +26,7 @@ use coral_runtime_plugin::plugin::step_rule::Depths;
 use coral_runtime_plugin::plugin::tensor::TensorData;
 use coral_runtime_plugin::plugin::Request;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::number_told;
+use coral_runtime_request_state::request_cells::number_told;
 use vstd::prelude::*;
 #[cfg(test)]
 mod tests;

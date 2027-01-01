@@ -1,0 +1,8 @@
+# Control: The edge marks one copy complete twice. Verus refuses copies_end_in_any_order: mark_transfer_complete needs a transfer still open.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-transfer-marked-twice"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::copies_end_in_any_order"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-transfer-marked-twice".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "copies_end_in_any_order"
+replace = 'owner.mark_transfer_complete(copy_a.id(), true);'
+with = 'owner.mark_transfer_complete(copy_a.id(), true); owner.mark_transfer_complete(copy_a.id(), true);'

@@ -132,7 +132,7 @@ proof fn lemma_read_counted<
         p.lists,
         d,
     );
-    reveal(ExecutionState::state_holds);
+    s.lemma_numbers_right();
     reveal(numbers_right);
 }
 

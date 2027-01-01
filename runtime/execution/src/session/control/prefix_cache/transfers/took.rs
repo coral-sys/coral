@@ -20,10 +20,11 @@ use super::*;
 #[cfg(verus_keep_ghost)]
 use super::super::super::super::{page_restore::page_came, sources::has_new};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::RequestSlotPages,
-    unit_restore::{number_at, unit_key, unit_named, InvocationHeader, UnitStore},
+use coral_runtime_table_checks::unit_restore::{
+    number_at, unit_key, unit_named, InvocationHeader, UnitStore,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::page_copies::CopyAt;
 #[cfg(verus_keep_ghost)]

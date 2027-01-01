@@ -1,0 +1,8 @@
+# Control: The verdict on a draft step forgets a cell of a page that it holds by a share, which others read. Verus refuses reject_draft: forget needs the Writing lease.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-verdict-takes-back-a-shared-page"]
+site = "tests/witness/hybrid-launch/src/mutations.rs::PagedCacheStore::reject_draft"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-verdict-takes-back-a-shared-page".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+fn = "reject_draft_ok"
+replace = '&&& s.keys@[q][last_page(s, q)] is Writing'
+with = '&&& true'

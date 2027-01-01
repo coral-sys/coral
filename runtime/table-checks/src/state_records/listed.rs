@@ -154,9 +154,7 @@ pub(super) proof fn lemma_state_reads(
         batch_before(e.words, e.batch),
     );
     reveal(store_words_in_tables);
-    reveal(words_in_run);
-    reveal(request_starts_in_tables);
-    reveal(starts_in_run);
+    reveal(units_in_run);
     assert(f.reqs == ParamId(e.t.live as nat)) by {
         reveal(reads_by_tables);
     }

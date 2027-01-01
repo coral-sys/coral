@@ -1,9 +1,0 @@
-# Control: when a record is over the units of states are told that every record that went is, so one that a record on its way reads or writes could be given on.
-# Verus refuses Stores::finish_invocation_in_stores: pages and units count the same records.
-[planted_features.expect."PF-coral-memory-pools.mut-stores-over-units-early"]
-site = "std/memory/pools/src/request_slots/ends.rs::Stores::finish_invocation_in_stores"
-[[planted_features.expect."PF-coral-memory-pools.mut-stores-over-units-early".edit]]
-file = "std/memory/pools/src/request_slots/ends.rs"
-fn = "Stores::finish_invocation_in_stores"
-replace = 'u.finish_invocations_in_units(record);'
-with = 'u.finish_invocations_in_units(self.launched_invocation);'

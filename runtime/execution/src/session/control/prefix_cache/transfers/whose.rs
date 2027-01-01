@@ -19,7 +19,7 @@ use super::super::super::apart_rows::chain_true;
 #[cfg(verus_keep_ghost)]
 use super::super::windowed_cells::page_holds_chain_end;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::{
     cell_log::{cell_of, has_cells},
@@ -99,8 +99,9 @@ impl RequestTextPages {
         step: u64,
     ) -> bool {
         &&& 0 <= at < self.chain.len() && self.chain[at] == StepId(step as nat)
-        &&& x.stores().units() is Some && device_place < (x.stores().units()->0).units() && (
-        x.stores().units()->0).state_in(device_place as int) == Some(step as nat)
+        &&& x.units() is Some && device_place < (x.units()->0).units() && (x.units()->0).state_in(
+            device_place as int,
+        ) == Some(step as nat)
     }
 
     /// The same holds if the cells hold the same steps and no store changed its size.

@@ -1,0 +1,15 @@
+# runtime/staged-copies (coral-runtime-staged-copies): a part of the engine, what a GPU's log of uploads leaves in its
+# memory and the channel of patches that delivers a region's bytes. It names no table, page or store: table-checks,
+# session-tables and std/memory are not below it, so cargo-strata refuses an import of theirs. Refused control:
+# tools/lint_tests (a dependency on coral-runtime-session-tables).
+[[layer]]
+name = "runtime/staged-copies"
+dir = "runtime/staged-copies"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "runtime/runner",
+  "runtime/staged-copies",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

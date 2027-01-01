@@ -11,9 +11,9 @@ use super::super::for_session::{undelivered_output_at, batched_request_feeds};
 #[cfg(verus_keep_ghost)]
 use crate::session::readouts::collect::feed_matches_request;
 use crate::session::readouts::collect::ReadyFeed;
-use coral_runtime_table_checks::request_cells::StateReadUnit;
+use coral_runtime_request_state::request_cells::StateReadUnit;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     states::{states_came, step_states_came, units_stand, units_went, RecurrentStatePool},
     covered, leave_states, step_count_of_first as steps_of, steps_went,
 };
@@ -151,7 +151,7 @@ pub open spec fn steps_may_go(
         ).len()
     // A round counts always, and goes by `RequestSlotPages::launch`.
     &&& !x.follows_rounds()
-    &&& x.stores().units() matches Some(u) ==> steps_of(s.steps_with_state, on.len() as int)
+    &&& x.units() matches Some(u) ==> steps_of(s.steps_with_state, on.len() as int)
         <= u.free_unit_count() && forall|i: int|
         0 <= i < on.len() ==> (#[trigger] s.steps_with_state@[i]).len() <= u.most()
 }
@@ -316,7 +316,7 @@ proof fn lemma_listed_may_go(
         listed_requests_may_run(x, xs, on, s, on.len() as int, most) && !x.follows_rounds(),
         xs.len() == on.len() && s.request_slots@.len() == on.len() && s.steps_with_state@.len()
             == on.len() && s.is_prompt_piece@.len() == on.len(),
-        x.stores().units() matches Some(u) ==> steps_of(s.steps_with_state, on.len() as int)
+        x.units() matches Some(u) ==> steps_of(s.steps_with_state, on.len() as int)
             <= u.free_unit_count() && most == u.most(),
     ensures
         steps_may_go(x, xs, on, s),
@@ -331,7 +331,7 @@ proof fn lemma_listed_may_go(
         // facts.
         assert(steps_listed(xs, on, s, i));
     }
-    if let Some(u) = x.stores().units() {
+    if let Some(u) = x.units() {
         assert forall|i: int| 0 <= i < on.len() implies (#[trigger] s.steps_with_state@[i]).len()
             <= u.most() by {
             assert(steps_listed(xs, on, s, i));
@@ -472,8 +472,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     && s.request_slots@.len() == i && s.steps_with_state@.len() == i
                     && s.is_prompt_piece@.len() == i && s.max_states_per_request == keeps,
                 all == steps_of(s.steps_with_state, i as int) && all <= room,
-                x.stores().units() matches Some(u) ==> room == u.free_unit_count() && most
-                    == u.most(),
+                x.units() matches Some(u) ==> room == u.free_unit_count() && most == u.most(),
                 listed_requests_may_run(*x, xs@, on@, s, i as int, most as int),
             decreases on@.len() - i,
         {
@@ -615,10 +614,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 old(self).pages().stores().last_invocations().1,
             ),
             // The units: each listed step has its own, and the state before them stays.
-            (old(self).pages().stores().units(), final(self).pages().stores().units()) matches (
-                Some(a),
-                Some(b),
-            ) ==> final(reads)@.len() == s.request_slots@.len() && steps_went(
+            (old(self).pages().units(), final(self).pages().units()) matches (Some(a), Some(b))
+                ==> final(reads)@.len() == s.request_slots@.len() && steps_went(
                 a,
                 b,
                 s.request_slots@,
@@ -626,12 +623,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 final(reads)@,
                 k,
             ) && step_states_came(a, b, s.request_slots@, s.request_slots@.len() as int),
-            final(self).pages().stores().units() is Some == old(
-                self,
-            ).pages().stores().units() is Some,
-            final(there).name() == old(there).name() && final(there).seen() == units_of(
-                final(self).pages(),
-            ),
+            final(self).pages().units() is Some == old(self).pages().units() is Some,
+            final(there).name() == old(there).name() && final(there).seen()
+                == final(self).pages().units(),
     {
         let ghost (was, rs) = (
             *self,
@@ -656,7 +650,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             Ghost(rs),
         );
 
-        self.recurrent_states.publish_units(there, Ghost(units_of(self.pages)));
+        self.recurrent_states.publish_units(there, Ghost(self.pages.units()));
         let o = self.link_batched_requests_in_slots(
             requests,
             x.requests.as_slice(),
@@ -719,10 +713,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                         && leave_states(rs[i].new, s.steps_with_state@[i])
                         && s.steps_with_state@[i].len() > 0 && p.judged_to(rs[i].request_slot)
                         == p.chain(rs[i].request_slot).len()
-                &&& p.stores().units() matches Some(u) ==> steps_of(
-                    s.steps_with_state,
-                    rs.len() as int,
-                ) <= u.free_unit_count() && forall|i: int|
+                &&& p.units() matches Some(u) ==> steps_of(s.steps_with_state, rs.len() as int)
+                    <= u.free_unit_count() && forall|i: int|
                     0 <= i < s.steps_with_state@.len() ==> (#[trigger] s.steps_with_state@[i]).len()
                         <= u.most()
             }),

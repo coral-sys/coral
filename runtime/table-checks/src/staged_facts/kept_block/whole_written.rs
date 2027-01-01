@@ -13,7 +13,7 @@ use super::{
     block::{room_in, says, BlockColumn, ColumnContent},
     leaf::{first_of, steps_of},
     rows::BatchSource,
-    tables::{fills_part, packed_at, whole_in},
+    tables::{fills_part, whole_in},
     tables_written::{all_room, tables_match_batch, lemma_one_says},
     whole::{whole_is, whole_room},
 };
@@ -26,7 +26,7 @@ use super::super::{
     },
 };
 #[cfg(verus_keep_ghost)]
-use coral_plan_input_tables::column::word_of;
+use coral_plan_input_tables::column::{column_at, word_of};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::word_width;
 use vstd::prelude::*;
@@ -49,9 +49,9 @@ proof fn lemma_whole_says<R: BatchSource>(
             ts.len() as int,
         ) && 0 <= x <= usize::MAX,
     ensures
-        whole_is(b, packed_at(s.span_start, s.elem_count as int, s.kind), batch, x),
+        whole_is(b, column_at(s.span_start, s.kind, s.elem_count as int), batch, x),
         whole_room(
-            packed_at(s.span_start, s.elem_count as int, s.kind),
+            column_at(s.span_start, s.kind, s.elem_count as int),
             batch,
             x,
             s.elem_count as int,
@@ -63,7 +63,7 @@ proof fn lemma_whole_says<R: BatchSource>(
         ts,
         batch,
         BlockColumn {
-            at: packed_at(s.span_start, s.elem_count as int, s.kind),
+            at: column_at(s.span_start, s.kind, s.elem_count as int),
             what: ColumnContent::Whole(x as usize, s.elem_count),
         },
     );
@@ -127,7 +127,7 @@ pub(super) proof fn lemma_whole_item<R: BatchSource>(
         }),
 {
     let (s, x) = w;
-    let c = packed_at(s.span_start, s.elem_count as int, s.kind);
+    let c = column_at(s.span_start, s.kind, s.elem_count as int);
     lemma_whole_says(b, ts, s, x, batch);
     reveal(whole_in);
     reveal(whole_room);

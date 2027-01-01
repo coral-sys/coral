@@ -35,11 +35,11 @@ use super::calls::restore::WINDOW;
 use super::transfer_requests::same_copies;
 use coral_collections::ragged::Ragged;
 use coral_collections::nested_lists::NestedLists;
-use coral_runtime_table_checks::request_cells::host_transfers::{
+use coral_runtime_request_state::request_cells::host_transfers::{
     CopyNumbers, KeptMove, TransferProgress, RestoreRequest,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::host_transfers::CopyHold;
+use coral_runtime_request_state::request_cells::host_transfers::CopyHold;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::host_cache::mover;
 use coral_memory_pools::host_cache::HostCachePools;
@@ -928,7 +928,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.lemma_only_itself();
             self.lemma_pages();
         }
-        let recurrent_states = self.pages.stores_now().keeps_states();
+        let recurrent_states = self.pages.keeps_states();
         let request_slots = self.pages.request_slot_count();
         let stores = self.pages.stores_here();
         if request_slots == 0 || stores == 0 || stores > 1 && recurrent_states || kinds.len() != (
@@ -948,7 +948,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.pages.lemma_parts();
         }
         // The other request slots are not claimed yet, and one of their units is set apart already.
-        let s = self.pages.stores_now();
+        let s = self.pages.units_now();
         // Each of the others may leave a state after each of its steps.
         let (steps, aside) = (s.most_steps(), s.free_units().saturating_sub(s.state_places(true)));
         #[allow(clippy::manual_saturating_arithmetic, reason = "Verus knows no saturating_mul")]

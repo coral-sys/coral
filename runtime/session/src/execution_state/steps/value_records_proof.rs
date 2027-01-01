@@ -27,11 +27,11 @@ use super::super::proved::{
     records_upload::{ints_within, lemma_ends_hold},
     records_upload_staged::{
         checked_for, copy_made, lemma_chain_ends, lemma_copy_made, lemma_facts_after,
-        lemma_ints_within, lemma_opened_plan, lemma_part_staged, lemma_planned_args,
-        lemma_unit_integer, lemma_unit_there, lemma_unit_uploads,
+        lemma_ints_within, lemma_opened_plan, lemma_planned_args, lemma_unit_integer,
+        lemma_unit_there, lemma_unit_uploads,
     },
     slots::{lemma_plan_facts, plan_facts},
-    uploads_sent::upload_of,
+    uploads_sent::{lemma_upload_sent, upload_of},
     value_sent::lemma_value_sent,
 };
 use super::super::proved::records_upload_staged::Checked;
@@ -48,10 +48,10 @@ use coral_runtime_execution::session::{
         run_half::lemma_path_args,
     },
     session_run::lemma_records_are,
-    upload_checks::{
-        copy_entry, entries_checked, entry_checked, has_bytes, log_left, upload_checked,
-    },
+    upload_checks::{copy_entry, entries_checked, entry_checked, has_bytes, upload_checked},
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::log_left;
 use coral_runtime_execution::session::path::view::PathView;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
@@ -60,7 +60,7 @@ use coral_runtime_table_checks::staged_facts::{
     record_uploads::{copies_ask_nothing, upload_known, upload_opened, uploads_opened},
     table_open::contract_at,
 };
-use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::{bounds::input_bounds_ok, facts::lemma_event_den};
 #[cfg(verus_keep_ghost)]
@@ -146,9 +146,17 @@ proof fn lemma_block_passes<B: Backend, K: HostKernel<B>>(
         reveal(uploads_opened);
     }
     reveal(upload_known);
-    let ch = choose|ch: UploadChain| upload_opened(raw, q, x.uploads_and_places.1, u, ch);
+    let ch = choose|ch: StagedCopy| upload_opened(raw, q, x.uploads_and_places.1, u, ch);
     lemma_chain_ends(raw, q, (x.uploads_and_places.1, u, ch), args, (c.1, c.2));
-    lemma_part_staged(p, r, qi, c, (x.uploads_and_places.1, u, ch), x.block_and_made.0);
+    lemma_upload_sent(
+        p,
+        r,
+        qi,
+        c,
+        ch,
+        (x.uploads_and_places.1.parts@, u.part, x.block_and_made.0),
+        at,
+    );
     let held = log_left(d, r, at.0, at.1);
     assert forall|m0: Mem, m1: Mem|
         #![trigger ints_hold(e.int_pre, m0, args), ints_hold(e.int_post, m1, args)]

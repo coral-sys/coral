@@ -24,9 +24,9 @@ use super::windowed::fewer;
 #[cfg(verus_keep_ghost)]
 use super::way_pages;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::shared::{all_cached, cached_cells_stay};
+use coral_runtime_request_state::request_cells::shared::{all_cached, cached_cells_stay};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::cached::pool_right;
 #[cfg(verus_keep_ghost)]

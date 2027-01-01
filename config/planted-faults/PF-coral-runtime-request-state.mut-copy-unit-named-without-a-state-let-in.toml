@@ -1,0 +1,9 @@
+# Control: a record goes while a copy brings a state into a unit that a batched request names as the one before it, because the batched request has no state there. Its kernels may load the unit all the same.
+# Verus refuses control_reads_a_unit_that_comes.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-unit-named-without-a-state-let-in"]
+site = "runtime/request-state/src/request_cells/host_transfers/copy_holds.rs::RequestSlotPages::control_reads_a_unit_that_comes"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-unit-named-without-a-state-let-in".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers/copy_holds.rs"
+fn = "RequestSlotPages::unit_conflict_free"
+replace = '0 <= b < w.reads.len() ==> (#[trigger] w.reads[b]).from != v.page'
+with = '0 <= b < w.reads.len() && w.reads[b].has ==> (#[trigger] w.reads[b]).from != v.page'

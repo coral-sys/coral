@@ -20,7 +20,6 @@ pub mod frame_names;
 pub mod names_carry;
 pub mod pieces_beside;
 pub mod same_word;
-pub mod request_cells;
 pub mod served_list;
 pub mod served_shown;
 pub mod session_library;

@@ -27,7 +27,7 @@ use super::super::{
     copy_session::lemma_ground_ready,
     records_upload::{
         own_words::lemma_words_on_past,
-        past::{chains_on, reads_log},
+        past::{chains_on, reads_log, Reader},
     },
 };
 use super::*;
@@ -58,7 +58,7 @@ use coral_runtime_table_checks::{
     staged_facts::{
         record_open::stands_before,
         record_open_stores::stores_opened,
-        record_states::{no_store, words_there, SpecUnitWords},
+        record_states::{no_store, room, starts_copy, store_words_at, units_say, SpecUnitWords},
     },
     store_driver::{
         leaves_in, part_of, batch_named, tells, cells_of_actions, units_per_request, units_listed,
@@ -117,7 +117,9 @@ proof fn lemma_history_lists<
         p.lists.2,
         telling(s.handle.steps()),
     ) && own_opened::<L::Kinds, K::Unit>(raw, n, own.drivers().units(), own.plans(), opened)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_right();
+        s.lemma_own_stores_match_records();
+        s.lemma_own_opened();
     }
     let st = opened[q].spec_table_places().recurrent_states@;
     assert(own.plans()@[q] == units_per_request_by_store(st) && q < own.plans()@.len()) by {
@@ -348,19 +350,112 @@ proof fn lemma_word_noted<
 {
     let (b, v, write) = of;
     let (p, z, d, r) = (s.path.view(), s.copied(), w.d, w.r);
-    let (raw, o, i) = (p.opened.1.raw, r.trace.ops[at.0], at.0);
+    let (raw, o) = (p.opened.1.raw, r.trace.ops[at.0]);
     let k0 = o.step as int;
     let st = r.invocations[k0];
-    let (q, g, e) = (st.plan as int, b.store as int, (o.unit as int, o.local as int));
+    let (q, g) = (st.plan as int, b.store as int);
     let po = p.opened.0.spec_plans()[q];
-    let mem = (past_mem(d, r, i), st.args);
     // Its plan has tables of the store, so its records are token records.
-    let (y, by, row) = choose|y: int, by: UnitRead, row: int| #[trigger]
-        names_by(po.spec_table_places(), e, b, mem, write, v, (y, by, row));
-    assert(names_by(po.spec_table_places(), e, b, mem, write, v, (y, by, row))) by {
-        reveal(word_names);
+    lemma_named_store(
+        po.spec_table_places(),
+        (o.unit as int, o.local as int),
+        b,
+        (past_mem(d, r, at.0), st.args),
+        write,
+        v,
+    );
+    assert(k0 < r.invocations.len() && q < raw.plans@.len()) by {
+        reveal(op_stands);
     }
+    lemma_store_records(s, w, k0, g);
+    let batch = s.kinds@[k0]->Tokens_0;
+    // Its tables are noted, and its entry stands on the steps' queue.
+    let (ch, u0) = lemma_noted_runs(s, w, on, at, x);
+    let made = ch.block_and_made.1;
+    reveal(no_store);
+    assert(made.recurrent_states == po.spec_table_places().recurrent_states@ && made.batch == Some(
+        batch,
+    ) && s.own.gave(k0, made.words));
+    lemma_noted_said(p, d, r, u0, ch, of);
+    lemma_history_lists(s, k0, g, batch, made.words);
+    s.own.lemma_words(k0);
+    assert(z.words.are(k0, made.words));
+    lemma_said_noted(z, k0, g, made.words, v, write);
+}
+
+/// A word that names a unit of buffer `b` comes from a table of the buffer's store.
+proof fn lemma_named_store(
+    po: InvocationPlaces,
+    at: (int, int),
+    b: StateBuffer,
+    mem: (Mem, Args),
+    write: bool,
+    v: int,
+)
+    requires
+        word_names(po, at, b, mem, write, v),
+    ensures
+        b.store < po.recurrent_states@.len() && po.recurrent_states@[b.store as int] is Some,
+{
+    reveal(word_names);
+    let o = choose|o: (int, UnitRead, int)| #[trigger] names_by(po, at, b, mem, write, v, o);
     reveal(names_by);
+}
+
+/// **The op's record was checked, and the op reads its words on its own past.** `at` and `x`: as
+/// in `lemma_word_noted`.
+proof fn lemma_noted_runs<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(
+    s: ExecutionState<'a, P, L, R, F, B, K, W>,
+    w: Served,
+    on: (nat, Checkpoint<F>),
+    at: (int, int),
+    x: Addr,
+) -> (out: (Checked, Reader))
+    requires
+        read_with_copy_stream(s, w, on.0, on.1) && lines_hold(s, w) && op_stands(
+            s.path.view().opened.1.raw,
+            w.r,
+            at.0,
+        ),
+        0 <= at.0 <= at.1 < w.r.trace.ops.len() && pre_and_apart(w.d, w.r, at.1) && !is_host(
+            w.d.devices,
+            x.device,
+        ) && parts(w.d, w.r, op_ref(w.r.trace.ops[at.0])).contains(x.device),
+        ({
+            let (p, k0) = (s.path.view(), w.r.trace.ops[at.0].step as int);
+            let q = w.r.invocations[k0].plan as int;
+            &&& q < p.opened.0.spec_plans().len() && p.lists.2[k0].plan == q && p.lists.2.len()
+                == w.r.invocations.len() && s.kinds@.len() == w.r.invocations.len()
+            &&& p.opened.0.spec_plans()[q].spec_plan_invocation_kind() is Tokens
+                && s.kinds@[k0] is Tokens
+        }),
+    ensures
+        ({
+            let (p, r) = (s.path.view(), w.r);
+            let k0 = r.trace.ops[at.0].step as int;
+            let q = r.invocations[k0].plan as int;
+            &&& out.1.i == at.0 && reads_log(p, w.d, r, out.1) && chains_on(p, r, out.1)
+            &&& tables_logged(p, w.d, r, k0, out.0) && record_made(
+                s.written(),
+                k0,
+                out.0.block_and_made.1,
+                out.0.block_and_made.0,
+            )
+            &&& out.0.raw == p.opened.1.raw && out.0.plan == q && out.0.uploads_and_places.1
+                == p.opened.0.spec_plans()[q].spec_table_places()
+        }),
+{
+    let (p, d, r) = (s.path.view(), w.d, w.r);
+    let (raw, o) = (p.opened.1.raw, r.trace.ops[at.0]);
     reveal(op_stands);
     assert(device_ran_logged_calls(d, r) && submission_prefix_rules(d, r) && invocations_args_ok(
         d,
@@ -368,46 +463,91 @@ proof fn lemma_word_noted<
     ) && seal_physical(d) && raw.den() == d) by {
         reveal(lines_hold);
     }
-    lemma_store_records(s, w, k0, g);
-    let batch = s.kinds@[k0]->Tokens_0;
-    // Its tables are noted, and its entry stands on the steps' queue.
-    let m = lemma_gpu_part_logged(d, r, i, x.device);
+    let m = lemma_gpu_part_logged(d, r, at.0, x.device);
     lemma_on_steps(s, w, (x.device, m), op_ref(o));
-    lemma_part_listed(raw, r, i, x.device);
+    lemma_part_listed(raw, r, at.0, x.device);
     let ch = lemma_runs(s, w, on, at, (x.device, m));
     let u0 = reader_of(s, at, (x.device, m));
     assert(reads_log(p, d, r, u0) && chains_on(p, r, u0)) by {
         reveal(runs_by);
     }
-    assert(ch.raw == raw && ch.plan == q && ch.uploads_and_places.1 == po.spec_table_places()) by {
+    assert(ch.raw == raw && ch.plan == r.invocations[o.step as int].plan as int
+        && ch.uploads_and_places.1 == p.opened.0.spec_plans()[ch.plan as int].spec_table_places())
+        by {
         reveal(tables_logged);
     }
-    let made = ch.block_and_made.1;
-    reveal(no_store);
-    assert(po.spec_table_places().recurrent_states@[g] is Some);
-    assert(made.recurrent_states == po.spec_table_places().recurrent_states@ && made.batch == Some(
-        batch,
-    ) && s.own.gave(k0, made.words));
+    (ch, u0)
+}
+
+/// **The word that names unit `of.1` is one that the store's tables say**: one of its written
+/// units, or, for a read, the unit that a batched request reads from. `x`: the op's checked record;
+/// `of`: as in `lemma_word_noted`.
+proof fn lemma_noted_said<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    u: Reader,
+    x: Checked,
+    of: (StateBuffer, int, bool),
+)
+    requires
+        reads_log(p, d, r, u) && chains_on(p, r, u) && tables_logged(
+            p,
+            d,
+            r,
+            r.trace.ops[u.i].step as int,
+            x,
+        ),
+        stores_opened(x.raw, x.plan, x.uploads_and_places.1) && x.block_and_made.1.recurrent_states
+            == x.uploads_and_places.1.recurrent_states@,
+        word_names(
+            x.uploads_and_places.1,
+            (r.trace.ops[u.i].unit as int, r.trace.ops[u.i].local as int),
+            of.0,
+            (past_mem(d, r, u.i), r.invocations[r.trace.ops[u.i].step as int].args),
+            of.2,
+            of.1,
+        ),
+    ensures
+        of.0.store < x.block_and_made.1.words.len(),
+        ({
+            let said = x.block_and_made.1.words[of.0.store as int];
+            (exists|n: int| 0 <= n < said.writes.len() && #[trigger] said.writes[n] == of.1)
+                || !of.2 && exists|n: int|
+                0 <= n < said.reads.len() && (#[trigger] said.reads[n]).from == of.1
+        }),
+{
+    let (b, v, write) = of;
+    let (po, g, o) = (x.uploads_and_places.1, b.store as int, r.trace.ops[u.i]);
+    let (e, mem) = (
+        (o.unit as int, o.local as int),
+        (past_mem(d, r, u.i), r.invocations[o.step as int].args),
+    );
+    reveal(word_names);
+    let (y, by, row) = choose|y: int, by: UnitRead, row: int| #[trigger]
+        names_by(po, e, b, mem, write, v, (y, by, row));
+    reveal(names_by);
+    let m = x.block_and_made.1;
     assert forall|y2: int|
-        0 <= y2 < po.spec_table_places().copies@[g].len() && stands_before(
-            upload_event_index(#[trigger] po.spec_table_places().copies@[g][y2]),
+        0 <= y2 < po.copies@[g].len() && stands_before(
+            upload_event_index(#[trigger] po.copies@[g][y2]),
             e.0,
             e.1,
-        ) implies words_there(
-        mem.0,
-        mem.1,
-        po.spec_table_places().copies@[g][y2].at,
-        made.words[g],
+        ) implies units_say(
+        store_words_at(
+            mem.0,
+            mem.1,
+            po.copies@[g][y2].at,
+            starts_copy(po.recurrent_states@[g]->0, po.copies@[g][y2]),
+        ),
+        m.words[g],
+        m.batch->0.den(),
+        room(po.copies@[g][y2].at),
     ) by {
-        lemma_words_on_past(p, d, r, u0, ch, (g, y2));
+        lemma_words_on_past(p, d, r, u, x, (g, y2));
     }
-    lemma_words_on_past(p, d, r, u0, ch, (g, y));
-    let said = made.words[g];
-    lemma_named_said(po.spec_table_places(), e, b, mem, said, write, v);
-    lemma_history_lists(s, k0, g, batch, made.words);
-    s.own.lemma_words(k0);
-    assert(z.words.are(k0, made.words));
-    lemma_said_noted(z, k0, g, made.words, v, write);
+    lemma_words_on_past(p, d, r, u, x, (g, y));
+    lemma_named_said(po, e, b, mem, (m.words[g], m.batch->0.den()), write, v);
 }
 
 /// **A record whose plan has tables of store `g` is a token record**, and its tables are the ones
@@ -459,7 +599,7 @@ proof fn lemma_store_records<
         p.opened.0.spec_plans()[q],
         q,
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_opened();
         reveal(own_opened);
     }
     reveal(tables_opened);
@@ -525,10 +665,83 @@ pub(in crate::execution_state::proved) proof fn lemma_step_own<
         noted_so(s, w, at.0, x, u),
 {
     let ((k, ck), (i, n)) = (on, at);
+    let (p, z, r) = (s.path.view(), s.copied(), w.r);
+    let o = r.trace.ops[i];
+    let k0 = o.step as int;
+    let st = r.invocations[k0];
+    lemma_lines(s, w, k, ck);
+    let b = lemma_own_word(s, w, on, at, x, u);
+    let write = word_names(
+        p.opened.0.spec_plans()[st.plan as int].spec_table_places(),
+        (o.unit as int, o.local as int),
+        b,
+        (past_mem(w.d, r, i), st.args),
+        true,
+        u.1,
+    );
+    lemma_word_noted(s, w, (k, ck), (i, n), x, (b, u.1, write));
+    if write {
+        assert(own_unit(z, k0, u, false)) by {
+            let (g, c) = choose|g: int, c: CellStep|
+                0 <= g < z.histories.len() && u == (own_store(g), c.0.unit)
+                    && #[trigger] left_there(z, k0, g).leaves(c);
+            assert(left_there(z, k0, g).leaves(c));
+        }
+    }
+}
+
+/// **The byte that the op consults is of a unit of buffer `b` of one of the library's own stores,
+/// and a word of the store's tables names that unit**, one that the unit's writers are given if
+/// the op may store the byte. `at`, `x` and `u`: as in `lemma_step_own`.
+proof fn lemma_own_word<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(
+    s: ExecutionState<'a, P, L, R, F, B, K, W>,
+    w: Served,
+    on: (nat, Checkpoint<F>),
+    at: (int, int),
+    x: Addr,
+    u: PageAt,
+) -> (b: StateBuffer)
+    requires
+        read_with_copy_stream(s, w, on.0, on.1) && lines_hold(s, w) && op_asked(s, w, at, x, u)
+            && u.0 < 0,
+    ensures
+        ({
+            let (p, z, r) = (s.path.view(), s.copied(), w.r);
+            let o = r.trace.ops[at.0];
+            let st = r.invocations[o.step as int];
+            let (po, e) = (
+                p.opened.0.spec_plans()[st.plan as int].spec_table_places(),
+                (o.unit as int, o.local as int),
+            );
+            let mem = (past_mem(w.d, r, at.0), st.args);
+            &&& op_stands(p.opened.1.raw, r, at.0) && o.step < r.invocations.len() && s.kinds@.len()
+                == r.invocations.len() && p.lists.2.len() == r.invocations.len()
+            &&& u == (own_store(b.store as int), u.1) && 0 < u.1 && b.store < z.histories.len()
+                && b.store < z.units.len()
+            &&& word_names(po, e, b, mem, false, u.1) || word_names(po, e, b, mem, true, u.1)
+            &&& contract_writes(w.d, past_run(w.d, r), at.0).contains(x) ==> word_names(
+                po,
+                e,
+                b,
+                mem,
+                true,
+                u.1,
+            )
+        }),
+{
+    let ((k, ck), (i, n)) = (on, at);
     let (p, z, d, r) = (s.path.view(), s.copied(), w.d, w.r);
     let (raw, o) = (p.opened.1.raw, r.trace.ops[i]);
     let k0 = o.step as int;
-    lemma_lines(s, w, k, ck);
     assert(raw.den() == d && input_bounds_ok(raw) && opened_ok::<B, K>(
         p.opened.0,
         p.opened.1,
@@ -570,18 +783,7 @@ pub(in crate::execution_state::proved) proof fn lemma_step_own<
     reveal(op_stands);
     assert(event_of_plan(raw, q, e) == event_data(raw, r, i));
     lemma_event_named(raw, q, po.spec_table_places(), e, b, (m0, m1, args), (u.1, x));
-    let stored = contract_writes(d, past_run(d, r), i).contains(x);
-    let write = word_names(po.spec_table_places(), e, b, (m0, args), true, u.1);
-    lemma_word_noted(s, w, (k, ck), (i, n), x, (b, u.1, write));
-    assert(u == (own_store(b.store as int), u.1));
-    if write {
-        assert(own_unit(z, k0, u, false)) by {
-            let (g, c) = choose|g: int, c: CellStep|
-                0 <= g < z.histories.len() && u == (own_store(g), c.0.unit)
-                    && #[trigger] left_there(z, k0, g).leaves(c);
-            assert(left_there(z, k0, g).leaves(c));
-        }
-    }
+    b
 }
 
 } // verus!

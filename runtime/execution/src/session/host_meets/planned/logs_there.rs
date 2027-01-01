@@ -28,14 +28,16 @@ use crate::session::block_stays::{in_records, lemma_event_op_of};
 #[cfg(verus_keep_ghost)]
 use crate::session::concurrent_copies::copies_off_staged;
 #[cfg(verus_keep_ghost)]
-use crate::session::upload_checks::last_stager::{
+use coral_runtime_staged_copies::log::last_stager::{
     leaves, lemma_last_stager, lemma_part_there, spares, stages,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::order::two_queues::off_step_stream;
 #[cfg(verus_keep_ghost)]
-use crate::session::upload_checks::{
-    entry_stores, has_bytes, lemma_entry_stores, lemma_left_staged, lemma_may_store, log_left,
+use crate::session::upload_checks::has_bytes;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::{
+    entry_stores, lemma_entry_stores, lemma_left_staged, lemma_may_store, log_left,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::*;
@@ -56,6 +58,8 @@ use coral_spec::execution::run::*;
 #[cfg(verus_keep_ghost)]
 use coral_theorems::execution::run::*;
 use vstd::prelude::*;
+
+pub mod at_point;
 
 verus! {
 

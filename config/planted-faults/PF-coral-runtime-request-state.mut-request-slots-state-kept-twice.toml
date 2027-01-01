@@ -1,0 +1,9 @@
+# Control: The state that a request slot reads is kept again, though its unit is not the request slot's own.
+# Verus refuses keep_state.
+[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-state-kept-twice"]
+site = "runtime/request-state/src/request_cells/tied.rs::RequestSlotPages::keep_state"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-state-kept-twice".edit]]
+file = "runtime/request-state/src/request_cells/tied.rs"
+fn = "RequestSlotPages::keep_state"
+replace = 'if w.read_unit != w.write_unit {'
+with = 'if false {'

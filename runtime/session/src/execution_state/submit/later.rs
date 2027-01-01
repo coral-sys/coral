@@ -156,7 +156,7 @@ impl<
             emit.submitted(),
             emit.next_id(),
         )) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_runs_right();
         }
         assert(emit.submitted().contains_key(ReqId(c))) by {
             lemma_emitter_kept(*self);
@@ -208,7 +208,10 @@ impl<
             emit.next_id(),
         ) && delivered_matches_outputs(a, t, self.path.startup().served().pe().codecs)
             && requests_admitted(emit, self.handle, a) && self.handle.inv()) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_runs_right();
+            self.lemma_delivered_matches_outputs();
+            self.lemma_requests_admitted();
+            self.lemma_engine_right();
             reveal(engine_right);
         }
         assert(s.len() > 0 && x.run == p) by {
@@ -264,7 +267,7 @@ impl<
     {
         let (r, xs, d) = (self.resumptions(), x.requests@, self.handle.steps());
         assert(self.handle.inv()) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_engine_right();
             reveal(engine_right);
         }
         self.handle.lemma_steps();

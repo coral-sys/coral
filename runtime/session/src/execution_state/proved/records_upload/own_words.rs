@@ -2,9 +2,11 @@
 //! (`lemma_words_on_past`). If an upload before the op fills a GPU's copy, then on the op's own
 //! past that copy has the words that the store gave for the record's batched requests.
 //!
-//! The batch's page tables are there by the same argument (`past::lemma_cells_on_past`): the copy
-//! has the bytes of the block, and the record check judged the block's words in every memory that
-//! has it. Nothing here asks that the record ended, or that no two calls race.
+//! The copy's part arrives by the record's own copy (`past::lemma_part_channel`) and lands in the
+//! op's past (`log_there::lemma_on_past`), as the batch's page tables do
+//! (`past::lemma_cells_on_past`). The record check judged the block's words, and a buffer that
+//! holds the part has them (`record_open_stores::lemma_units_copied`). Nothing here asks that the
+//! record ended, or that no two calls race.
 #![cfg_attr(
     not(verus_keep_ghost),
     allow(
@@ -15,30 +17,37 @@
 )]
 use super::*;
 #[cfg(verus_keep_ghost)]
-use super::past::{at_dev, chain_before, chains_on, lemma_block_on_past, reads_log, tables_logged};
+use coral_plan_verifier::staged_copy::StagedCopy;
+#[cfg(verus_keep_ghost)]
+use super::past::{
+    chain_before, chains_on, lemma_part_channel, lemma_part_read, reads_log, tables_logged,
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::upload_fit::log_there::lemma_on_past;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::StagedRegion;
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::records_upload_staged::checked_for;
 use super::past::Reader;
 use crate::execution_state::proved::records_upload_staged::Checked;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::{
-    control::inbox_given::{inbox_given, part_taken},
-    names::concurrent_state_copies::upload_event_index,
-    stores_there::lemma_store_of_block,
+    control::inbox_given::inbox_given, names::concurrent_state_copies::upload_event_index,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    record_open::{chain_ok, part_of, part_opened, places_opened, stands_before},
+    record_check::{block_units_say, parts_cover},
+    record_open::{part_copy, part_of, part_opened, places_opened, stands_before},
     record_open_stores::{
-        copies_opened, copy_opened, store_opened, store_sent, stores_opened, table_sent,
-        tables_sent,
+        copies_opened, copy_opened, lemma_units_copied, store_opened, stores_opened,
     },
     record_states::{
-        cuts_there, lives_counted, part_word_in_memory, state_read_written, unit_at, units_there,
-        intermediate_states_match_table, state_read_at, words_there,
+        intermediate_states_match_table, lives_counted, no_store, room, starts_copy,
+        store_words_at, units_say,
     },
+    written::{placed_words::state_place, states::store_words_of},
 };
-use coral_runtime_table_checks::staged_facts::record_states::{StoreTableSet, SpecUnitWords};
+use coral_runtime_table_checks::staged_facts::record_states::{StoreCopy, StoreTables};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::past_run::past_mem;
 #[cfg(verus_keep_ghost)]
@@ -46,83 +55,9 @@ use vstd::view::View as _; // the trait behind `@`, which `execution::memory::Vi
 
 verus! {
 
-/// **The words follow the buffer.** If a memory's device block reads word by word as another
-/// memory's inbox, it has the store's words there, where the chain sends the tables whole.
-proof fn lemma_states_moved(
-    x: (Mem, Args),
-    y: (Mem, Args),
-    t: (StoreTableSet, StoreTableSet),
-    c: UploadChain,
-    w: SpecUnitWords,
-)
-    requires
-        words_there(x.0, x.1, t.0, w) && tables_sent(t.0, t.1, c),
-        forall|kind: WordKindData, i: int| #[trigger]
-            buffer_word(y.0, y.1, c.dev, kind, i) == buffer_word(x.0, x.1, c.inbox, kind, i),
-    ensures
-        words_there(y.0, y.1, t.1, w),
-{
-    let (a, b) = t;
-    reveal(tables_sent);
-    reveal(table_sent);
-    reveal(words_there);
-    assert forall|s: int| 0 <= s < b.requests implies #[trigger] state_read_written(
-        y.0,
-        y.1,
-        b,
-        state_read_at(w.reads, s),
-        s,
-    ) by {
-        assert(state_read_written(x.0, x.1, a, state_read_at(w.reads, s), s));
-        reveal(state_read_written);
-    }
-    assert(units_there(y.0, y.1, b, w.writes)) by {
-        reveal(units_there);
-        if b.cut is Some {
-            assert forall|s: int, j: int|
-                0 <= s < b.requests && 0 <= j < b.keeps implies #[trigger] part_word_in_memory(
-                y.0,
-                y.1,
-                b,
-                w.writes,
-                s,
-                j,
-            ) by {
-                assert(part_word_in_memory(x.0, x.1, a, w.writes, s, j));
-            }
-        } else {
-            assert forall|i: int| 0 <= i < b.requests * b.keeps implies #[trigger] table_word(
-                y.0,
-                y.1,
-                b.to,
-                b.kind,
-                i,
-            ) == Some(unit_at(w.writes, i)) by {
-                assert(table_word(x.0, x.1, a.to, a.kind, i) == Some(unit_at(w.writes, i)));
-            }
-        }
-    }
-    assert(cuts_there(y.0, y.1, b, w.cuts)) by {
-        reveal(cuts_there);
-        if let Some(e) = b.cut {
-            assert forall|s: int| 0 <= s <= b.requests implies #[trigger] table_word(
-                y.0,
-                y.1,
-                e.0,
-                e.1,
-                s,
-            ) == Some(w.cuts[s] as int) by {
-                assert(table_word(x.0, x.1, (a.cut->0).0, (a.cut->0).1, s) == Some(
-                    w.cuts[s] as int,
-                ));
-            }
-        }
-    }
-}
-
 /// **Copy `gy.1` of store `gy.0` has the store's words where the op starts**, if its upload comes
-/// before the op. The live batched requests are the batch's, and the copy's tables have the form of
-/// the inbox's.
+/// before the op: they say what the inbox's say (`units_say`), of the batch's live batched
+/// requests.
 pub(in crate::execution_state) proof fn lemma_words_on_past<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
     d: Deployment,
@@ -162,8 +97,12 @@ pub(in crate::execution_state) proof fn lemma_words_on_past<B: Backend, K: HostK
                 t.inbox.cut is Some,
                 m.batch->0.den(),
             )
-            &&& words_there(past_mem(d, r, u.i), args, y.at, m.words[gy.0])
-            &&& y.at.keeps == t.inbox.keeps && (y.at.cut is Some) == (t.inbox.cut is Some)
+            &&& units_say(
+                store_words_at(past_mem(d, r, u.i), args, y.at, starts_copy(t, y)),
+                m.words[gy.0],
+                m.batch->0.den(),
+                room(y.at),
+            )
             &&& args.ints.contains_key(ParamId(t.live as nat)) && args.ints[ParamId(t.live as nat)]
                 == m.words[gy.0].reads.len()
         }),
@@ -194,9 +133,9 @@ pub(in crate::execution_state) proof fn lemma_words_on_past<B: Backend, K: HostK
         reveal(copies_opened);
     }
     reveal(copy_opened);
-    let c = choose|c: UploadChain| store_opened(x.raw, x.plan, x.uploads_and_places.1, t, y, c);
+    let c = choose|c: StagedCopy| store_opened(x.raw, x.plan, x.uploads_and_places.1, t, y, c);
     reveal(store_opened);
-    assert(chain_ok(x.raw, x.plan, c) && upload_event_index(y) == c.by);
+    assert(part_copy(x.raw, x.plan, c) && upload_event_index(y) == (c.upload, 0usize));
     assert(chain_before(p, r, u, c));
     // The part of the block that the chain sends, which the inbox was given.
     assert(part_of(x.uploads_and_places.1.parts@, c.inbox.0));
@@ -208,46 +147,42 @@ pub(in crate::execution_state) proof fn lemma_words_on_past<B: Backend, K: HostK
     assert(part_opened(x.raw, x.plan, part)) by {
         reveal(places_opened);
     }
-    assert(part_taken(p.lists.0[k].frame, p.lists.0[k].ws, part, block)) by {
-        reveal(inbox_given);
-    }
-    lemma_block_on_past(p, d, r, u, c, part, block);
-    // Some memory has the whole block, and there the check judged the store's words.
-    let up = at_dev(c, part);
-    assert(block_in(m, args, upload_ends(up), block)) by {
-        reveal(block_in);
-        assert(upload_ends(up)[0] == InboxPart { buffer: c.dev, ..part } && upload_ends(up)[1]
-            == InboxPart { buffer: c.dev, ..part });
-    }
+    assert(x.uploads_and_places.1.parts@.contains(part));
+    let ps = lemma_part_channel(p, d, r, u, c, (x.uploads_and_places.1.parts@, part, block));
+    let gr = StagedRegion { gpu: u.g, at: args.base[BufferId(c.dst.0 as nat)], len: c.len as nat };
+    lemma_on_past(d, r, (u.ran, u.side), (u.i, u.n), (u.g, u.m), gr, ps);
+    lemma_part_read(m, args, c.dst, part, block);
     assert(block_checked(block, made) && made.parts == x.uploads_and_places.1.parts@ && args.ints
         == ints_den(made.params)) by {
         reveal(checked_for);
     }
-    let a = args.base[BufferId(c.dev.0 as nat)];
-    let (m2, args2) = (
-        beside(m, a, made.parts, block),
-        beside_args(args, a, BufferId(c.inbox.0 as nat)),
-    );
-    assert(made.parts.contains(part) && parts_apart(made.parts)) by {
+    // The block's words of the store, which the check judged, are in the GPU's copy.
+    let at = made.recurrent_states;
+    assert(made.parts[i] == part && part.buffer == c.inbox && parts_apart(made.parts)
+        && parts_cover(made.parts, block.len() as int) && made.batch is Some && block_units_say(
+        block,
+        made.parts,
+        at,
+        made.words,
+        made.batch->0.den(),
+    )) by {
         reveal(block_checked);
-        assert(made.parts[i] == part);
+        if made.batch is None {
+            reveal(no_store);
+            assert(at[g] is None);
+        }
     }
-    lemma_block_somewhere(m, args, up, made.parts, block);
-    lemma_store_of_block(m2, args2, made, block, g);
-    assert(args.base.contains_key(BufferId(c.dev.0 as nat))) by {
-        reveal(part_in_memory);
+    assert(at[g] == Some(t));
+    assert(state_place(made.parts, t) is Some && units_say(
+        Some(store_words_of(block, state_place(made.parts, t)->0)),
+        made.words[g],
+        made.batch->0.den(),
+        room(t.inbox),
+    ) && g < made.words.len() && made.words[g].reads.len() == made.batch->0.den().len()
+        && intermediate_states_match_table(t.inbox.cut is Some, made.batch->0.den())) by {
+        reveal(block_units_say);
     }
-    assert forall|kind: WordKindData, n: int| #[trigger]
-        buffer_word(m, args, c.dev, kind, n) == buffer_word(m2, args2, c.inbox, kind, n) by {
-        lemma_word_moved((m2, m), (args2, args), (c.inbox, c.dev), kind, n);
-    }
-    assert(tables_sent(t.inbox, y.at, c)) by {
-        reveal(store_sent);
-    }
-    lemma_states_moved((m2, args2), (m, args), (t.inbox, y.at), c, made.words[g]);
-    assert(y.at.keeps == t.inbox.keeps && (y.at.cut is Some) == (t.inbox.cut is Some)) by {
-        reveal(tables_sent);
-    }
+    lemma_units_copied(m, args, made.parts, block, (t, y), c, part);
     // The parameter that says how many batched requests run in the store counts the batch: the
     // record check compared the two.
     assert(args.ints.contains_key(ParamId(t.live as nat)) && args.ints[ParamId(t.live as nat)]

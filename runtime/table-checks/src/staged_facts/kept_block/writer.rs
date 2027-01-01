@@ -33,7 +33,7 @@ use coral_plan_input_tables::{
 use coral_plan_dataflow::guarded_words::GuardedLaw;
 use coral_plan_dataflow::table_writer::{ChosenPlan, OwnTables, WriterBatchCounts, TableWriter};
 #[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::table_writer::{only_columns, owner_gives, steps_before, BatchOfUnits};
+use coral_plan_dataflow::table_writer::{only_columns, owner_gives, start_of, BatchOfUnits};
 use vstd::prelude::*;
 
 verus! {
@@ -281,10 +281,9 @@ pub open spec fn batch_for<R: BatchSource>(own: Option<WriterClaims>, batch: &R)
     own matches Some(s) ==> {
         let (said, n) = (batch.said(s.store as int), batch.batch().requests@.len() as int);
         let v = seen_of(said, batch.batch());
-        &&& s.store < batch.unit_stores() && said.writes.len() == n * 2 && v.counts.len() == n
+        &&& s.store < batch.unit_stores() && said.writes.len() == n * 2 && v.ways.len() == n
             <= s.plan.own.rows
-        &&& owner_gives(v, s.plan.page as int, s.plan.units as int) && steps_before(v.counts, n)
-            <= s.plan.most
+        &&& owner_gives(v, s.plan.page as int, s.plan.units as int) && start_of(v, n) <= s.plan.most
     }
 }
 

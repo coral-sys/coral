@@ -31,17 +31,21 @@ use super::windowed::fewer;
 use super::worth::StateEviction;
 #[cfg(verus_keep_ghost)]
 use super::{
-    all_steps_in_use, no_front_released, cached_parent_of, has_pages, hit_mark, hit_of, hit_right,
-    joins_on, slot_page_matches_mark, is_step_in_use, is_evicted_step, way_pages, page_inserted,
+    lemma_units_same, all_steps_in_use, no_front_released, cached_parent_of, has_pages, hit_mark,
+    hit_of, hit_right, joins_on, slot_page_matches_mark, is_step_in_use, is_evicted_step,
+    way_pages, page_inserted,
 };
 use super::{PrefixHit, ReuseRefused, OfferedPage, PrefixCacheCoordinator};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{shared::claims_stay, RequestSlotPages};
+use coral_runtime_request_state::request_cells::{shared::claims_stay, RequestSlotPages};
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::{
-    same_states, stays_cached, units_stand, ways::lemma_but_itself,
+    lemma_same_slots_itself, same_slots, same_states, stays_cached, units_stand,
+    ways::lemma_but_itself,
 };
-use coral_memory_pools::request_slots::{PageToOffer, Stores};
+use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
+#[cfg(verus_keep_ghost)]
+use coral_memory_pools::units::RecurrentStatePool;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::StepSchema;
 use coral_runtime_session_tables::lineage::{Lineage, StepHandle};
@@ -106,7 +110,7 @@ pub open spec fn marks_only_removed<C: PrefixMarks>(
 ) -> bool {
     let (c, d) = (was.prefix_cache().cache(), now.prefix_cache().cache());
     &&& t.inv() && t.unchanged_except(s, -1) && t.request_slot_holders() == s.request_slot_holders()
-        && t.marks() == s.marks() && units_stand(s.units(), t.units(), -1)
+        && t.marks() == s.marks()
     &&& d.page_token_bytes() == c.page_token_bytes() && d.stores_per_mark() == c.stores_per_mark()
         && marks_subset(d.marks_by_page(), c.marks_by_page())
     &&& kept_less(d, c)
@@ -183,33 +187,59 @@ impl<C: PrefixMarks> MarksKept<C> {
         }
     }
 
+    /// `PrefixCacheCoordinator::states_kept`. A model whose steps read a store through a window
+    /// keeps no states.
+    // verus-lint: allow(no-new-open-spec): one sentence for each of the two kinds
+    pub open spec fn states_kept(&self, units: Option<RecurrentStatePool>) -> bool {
+        match self {
+            MarksKept::Whole(f) => f.states_kept(units),
+            MarksKept::Windowed(_) => units is None,
+        }
+    }
+
     /// The invariant of the tree holds in both variants.
     pub proof fn lemma_right(&self, s: Stores, run: Loc)
         requires
             self.right(s, run),
         ensures
             self.prefix_cache().right(s, run) && s.inv(),
-            self is Windowed ==> s.units() is None,
     {
         if let MarksKept::Windowed(w) = self {
             w.lemma_right(s, run);
         }
     }
 
-    /// **A change of the request slots keeps this invariant**: the cache holds the same pages, and
-    /// it owns no state that it did not own before.
+    /// **A change of the request slots keeps this invariant**: the cache holds the same pages.
     pub proof fn lemma_right_kept(&self, was: Stores, now: Stores, run: Loc)
         requires
-            self.right(was, run) && now.inv() && stays_cached(was, now) && claims_stay(
-                was.units(),
-                now.units(),
-            ) && no_front_released(now, self.prefix_cache().cache().stores_per_mark()),
+            self.right(was, run) && now.inv() && stays_cached(was, now) && no_front_released(
+                now,
+                self.prefix_cache().cache().stores_per_mark(),
+            ),
         ensures
             self.right(now, run),
     {
         match self {
             MarksKept::Whole(f) => f.lemma_right_kept(was, now, run),
             MarksKept::Windowed(w) => w.lemma_right_kept(was, now, run),
+        }
+    }
+
+    /// **A change of the units keeps the cache's states** if the cache owns no state that it did
+    /// not own before.
+    pub proof fn lemma_states_kept_stay(
+        &self,
+        was: Option<RecurrentStatePool>,
+        now: Option<RecurrentStatePool>,
+    )
+        requires
+            self.states_kept(was) && claims_stay(was, now),
+        ensures
+            self.states_kept(now),
+    {
+        reveal(claims_stay);
+        if let MarksKept::Whole(f) = self {
+            f.lemma_states_kept_stay(was, now);
         }
     }
 
@@ -230,17 +260,20 @@ impl<C: PrefixMarks> MarksKept<C> {
     pub fn look(
         &mut self,
         s: &Stores,
+        units: &StateUnits,
         text: &[u8],
         upto: usize,
         now: u64,
         Ghost(run): Ghost<Loc>,
     ) -> (hit: PrefixHit<C::Place>)
         requires
-            old(self).right(*s, run) && upto <= text@.len(),
+            old(self).right(*s, run) && units.inv() && upto <= text@.len(),
         ensures
             final(self).right(*s, run) && final(self).prefix_cache().cache().same(
                 &old(self).prefix_cache().cache(),
             ) && less(*final(self), *old(self)),
+            forall|x: Option<RecurrentStatePool>| #[trigger]
+                final(self).states_kept(x) == old(self).states_kept(x),
             final(self).prefix_cache().found(hit, text@) && final(self).prefix_cache().keeps_hits(
                 &old(self).prefix_cache(),
             ) && hit_right(final(self).prefix_cache().cache(), hit, text@) && hit.matched_bytes
@@ -254,7 +287,7 @@ impl<C: PrefixMarks> MarksKept<C> {
             reveal(fewer);
         }
         match self {
-            MarksKept::Whole(f) => f.look(s, text, upto, now, Ghost(run)),
+            MarksKept::Whole(f) => f.look(s, units, text, upto, now, Ghost(run)),
             MarksKept::Windowed(w) => w.look(s, text, upto, now, Ghost(run)),
         }
     }
@@ -265,12 +298,14 @@ impl<C: PrefixMarks> MarksKept<C> {
     pub fn make_room(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         want: usize,
         windowed_pages: usize,
         Ghost(run): Ghost<Loc>,
     ) -> (ok: bool)
         requires
             old(self).right(*old(s), run),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && marks_only_removed(
                 *final(self),
@@ -278,6 +313,11 @@ impl<C: PrefixMarks> MarksKept<C> {
                 *old(s),
                 *final(s),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv() && units_stand(
+                old(u).units(),
+                final(u).units(),
+                -1,
+            ) && same_slots(old(u).units(), final(u).units()),
     {
         proof {
             reveal(marks_subset);
@@ -291,8 +331,12 @@ impl<C: PrefixMarks> MarksKept<C> {
             reveal(marks_only_removed);
         }
         let ghost (me, first) = (*self, *s);
+        proof {
+            lemma_units_same(u.units(), -1);
+            lemma_same_slots_itself(u.units());
+        }
         match self {
-            MarksKept::Whole(f) => f.make_room(s, want, Ghost(run)),
+            MarksKept::Whole(f) => f.make_room(s, u, want, Ghost(run)),
             MarksKept::Windowed(w) => w.make_all_room(s, want, windowed_pages, Ghost(run)),
         }
     }
@@ -320,11 +364,18 @@ impl<C: PrefixMarks> MarksKept<C> {
     }
 
     /// `PrefixCacheCoordinator::invalidate`, or `Windowed::invalidate`.
-    pub fn invalidate(&mut self, s: &mut Stores, q: usize, Ghost(run): Ghost<Loc>)
+    pub fn invalidate(
+        &mut self,
+        s: &mut Stores,
+        u: &mut StateUnits,
+        q: usize,
+        Ghost(run): Ghost<Loc>,
+    )
         requires
             old(self).right(*old(s), run) && q < old(s).request_slot_holders().len() && old(
                 self,
             ).prefix_cache().cache().stores_per_mark() == 1,
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && marks_only_removed(
                 *final(self),
@@ -332,6 +383,11 @@ impl<C: PrefixMarks> MarksKept<C> {
                 *old(s),
                 *final(s),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv() && units_stand(
+                old(u).units(),
+                final(u).units(),
+                -1,
+            ) && same_slots(old(u).units(), final(u).units()),
             forall|i: int|
                 0 <= i < old(s).store(0).list(q as int).len()
                     ==> !final(self).prefix_cache().cache().cached(0).contains_key(
@@ -354,8 +410,12 @@ impl<C: PrefixMarks> MarksKept<C> {
             reveal(marks_only_removed);
             reveal(fewer);
         }
+        proof {
+            lemma_units_same(u.units(), -1);
+            lemma_same_slots_itself(u.units());
+        }
         match self {
-            MarksKept::Whole(f) => f.invalidate(s, q, Ghost(Seq::empty()), Ghost(run)),
+            MarksKept::Whole(f) => f.invalidate(s, u, q, Ghost(Seq::empty()), Ghost(run)),
             MarksKept::Windowed(w) => w.invalidate(s, q, Ghost(Seq::empty()), Ghost(run)),
         }
     }
@@ -366,28 +426,39 @@ impl<C: PrefixMarks> MarksKept<C> {
         &self,
         worth: &mut C::States,
         which: StateEviction,
-        s: &mut Stores,
+        u: &mut StateUnits,
+        Ghost(s): Ghost<Stores>,
         Ghost(run): Ghost<Loc>,
     )
         requires
-            self.right(*old(s), run),
+            self.right(s, run) && self.states_kept(old(u).units()) && old(u).inv(),
         ensures
-            self.right(*final(s), run) && super::worth::only_states_freed(*old(s), *final(s)),
+            self.states_kept(final(u).units()) && super::worth::only_states_freed(
+                *old(u),
+                *final(u),
+            ),
     {
         proof {
-            self.lemma_right(*s, run);
+            self.lemma_right(s, run);
             reveal(super::worth::only_states_freed);
         }
         match self {
             MarksKept::Whole(f) => {
                 match which {
-                    StateEviction::Needless => super::worth::needless_go(worth, f, s, Ghost(run)),
+                    StateEviction::Needless => super::worth::needless_go(
+                        worth,
+                        f,
+                        u,
+                        Ghost(s),
+                        Ghost(run),
+                    ),
                     StateEviction::ForStates(n) => super::worth::evict_states_for_places(
                         worth,
                         f,
-                        s,
+                        u,
                         (false, MayGive::Any),
                         n,
+                        Ghost(s),
                         Ghost(run),
                     ),
                     StateEviction::ForIntermediateStates(
@@ -395,32 +466,35 @@ impl<C: PrefixMarks> MarksKept<C> {
                     ) => super::worth::evict_states_for_places(
                         worth,
                         f,
-                        s,
+                        u,
                         (false, MayGive::Intermediate),
                         n,
+                        Ghost(s),
                         Ghost(run),
                     ),
                     StateEviction::ForProposed(n) => super::worth::evict_states_for_places(
                         worth,
                         f,
-                        s,
+                        u,
                         (false, MayGive::Copied),
                         n,
+                        Ghost(s),
                         Ghost(run),
                     ),
                     StateEviction::ForRequestSlot => super::worth::evict_states_for_places(
                         worth,
                         f,
-                        s,
+                        u,
                         (true, MayGive::Any),
                         1,
+                        Ghost(s),
                         Ghost(run),
                     ),
                 }
             },
             MarksKept::Windowed(_) => {
                 proof {
-                    super::worth::lemma_only_states_freed_reflexive(*s);
+                    super::worth::lemma_only_states_freed_reflexive(*u);
                 }
             },
         }
@@ -428,15 +502,27 @@ impl<C: PrefixMarks> MarksKept<C> {
 
     /// `worth::device_only_state_count`. A model whose steps read a store through a window keeps no
     /// states.
-    pub fn alone(&self, worth: &C::States, s: &Stores, Ghost(run): Ghost<Loc>) -> (n: usize)
+    pub fn alone(
+        &self,
+        worth: &C::States,
+        u: &StateUnits,
+        Ghost(s): Ghost<Stores>,
+        Ghost(run): Ghost<Loc>,
+    ) -> (n: usize)
         requires
-            self.right(*s, run),
+            self.right(s, run),
     {
         proof {
-            self.lemma_right(*s, run);
+            self.lemma_right(s, run);
         }
         match self {
-            MarksKept::Whole(f) => super::worth::device_only_state_count(worth, f, s, Ghost(run)),
+            MarksKept::Whole(f) => super::worth::device_only_state_count(
+                worth,
+                f,
+                u,
+                Ghost(s),
+                Ghost(run),
+            ),
             MarksKept::Windowed(_) => 0,
         }
     }
@@ -496,6 +582,7 @@ impl<C: PrefixMarks> MarksKept<C> {
     pub fn offer(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         line: &mut Lineage,
         t: StepHandle,
         page: &OfferedPage<'_>,
@@ -504,6 +591,7 @@ impl<C: PrefixMarks> MarksKept<C> {
         requires
             old(self).right(*old(s), old(line).name()) && old(line).inv() && old(line).width() == 4
                 && old(self).prefix_cache().matches_lineage(*old(line)),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
             old(s).marks().len() > 0 && old(s).marks()[0] == (PageToOffer {
                 request_slot: page.request_slot,
                 page_index: page.page,
@@ -529,11 +617,12 @@ impl<C: PrefixMarks> MarksKept<C> {
                 ),
             final(s).inv() && final(s).unchanged_except(*old(s), -1)
                 && final(s).request_slot_holders() == old(s).request_slot_holders()
-                && final(s).marks() == old(s).marks().drop_first() && units_stand(
-                old(s).units(),
-                final(s).units(),
+                && final(s).marks() == old(s).marks().drop_first(),
+            final(self).states_kept(final(u).units()) && final(u).inv() && units_stand(
+                old(u).units(),
+                final(u).units(),
                 -1,
-            ),
+            ) && same_slots(old(u).units(), final(u).units()),
             final(self).prefix_cache().cache().page_token_bytes() == old(
                 self,
             ).prefix_cache().cache().page_token_bytes()
@@ -599,8 +688,12 @@ impl<C: PrefixMarks> MarksKept<C> {
             reveal(page_inserted);
             reveal(got_pages);
         }
+        proof {
+            lemma_units_same(u.units(), -1);
+            lemma_same_slots_itself(u.units());
+        }
         match self {
-            MarksKept::Whole(f) => f.offer(s, line, t, page, now),
+            MarksKept::Whole(f) => f.offer(s, u, line, t, page, now),
             MarksKept::Windowed(w) => w.offer(s, line, t, page, now),
         }
     }
@@ -608,13 +701,20 @@ impl<C: PrefixMarks> MarksKept<C> {
     /// `PrefixCacheCoordinator::evict_duplicates`, or `Windowed::evict_duplicates`: duplicates of
     /// the page that was just inserted, and of those before it, are evicted if they serve no
     /// request.
-    pub fn evict_duplicates(&mut self, s: &mut Stores, at: PageToOffer, Ghost(run): Ghost<Loc>)
+    pub fn evict_duplicates(
+        &mut self,
+        s: &mut Stores,
+        u: &mut StateUnits,
+        at: PageToOffer,
+        Ghost(run): Ghost<Loc>,
+    )
         requires
             old(self).right(*old(s), run) && old(s).inv() && at.request_slot < old(
                 s,
             ).request_slot_holders().len() && at.page_index < old(s).store(0).list(
                 at.request_slot as int,
             ).len() && old(self).prefix_cache().cache().stores_per_mark() == 1,
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && marks_only_removed(
                 *final(self),
@@ -622,6 +722,11 @@ impl<C: PrefixMarks> MarksKept<C> {
                 *old(s),
                 *final(s),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv() && units_stand(
+                old(u).units(),
+                final(u).units(),
+                -1,
+            ) && same_slots(old(u).units(), final(u).units()),
     {
         proof {
             reveal(marks_subset);
@@ -635,8 +740,12 @@ impl<C: PrefixMarks> MarksKept<C> {
             reveal(marks_only_removed);
             reveal(fewer);
         }
+        proof {
+            lemma_units_same(u.units(), -1);
+            lemma_same_slots_itself(u.units());
+        }
         match self {
-            MarksKept::Whole(f) => f.evict_duplicates(s, at, Ghost(run)),
+            MarksKept::Whole(f) => f.evict_duplicates(s, u, at, Ghost(run)),
             MarksKept::Windowed(w) => w.evict_duplicates(s, at, Ghost(run)),
         }
     }
@@ -645,25 +754,25 @@ impl<C: PrefixMarks> MarksKept<C> {
     pub fn begin(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         line: &Lineage,
         q: usize,
-        hit: &PrefixHit<C::Place>,
-        bare: bool,
+        from: (&PrefixHit<C::Place>, bool),
         Ghost(text): Ghost<Seq<u8>>,
     ) -> (r: Result<(StepHandle, u64), ReuseRefused>)
         requires
             old(self).right(*old(s), line.name()) && line.inv() && old(self).prefix_cache().found(
-                *hit,
+                *from.0,
                 text,
-            ) && hit.resumable_pages > 0,
+            ) && from.0.resumable_pages > 0,
             q < old(s).request_slot_holders().len() && old(
                 s,
             ).request_slot_holders()[q as int] is Some && old(
                 s,
-            ).request_slot_holders()[q as int]->0.first_open_pages.len() == old(s).count() && old(
-                s,
-            ).unjudged(q as int) == 0,
-            old(s).units() matches Some(u) ==> u.prior_step(q as int) is None,
+            ).request_slot_holders()[q as int]->0.first_open_pages.len() == old(s).count(),
+            old(self).states_kept(old(u).units()) && old(u).inv() && old(u).allocated(q as int)
+                && old(u).unjudged(q as int) == 0,
+            old(u).units() matches Some(x) ==> x.prior_step(q as int) is None,
             0 < old(s).count() && forall|e: int|
                 0 <= e < old(s).count() ==> #[trigger] old(s).holds_exactly_closed_pages(
                     e,
@@ -678,41 +787,43 @@ impl<C: PrefixMarks> MarksKept<C> {
             ) && less(*final(self), *old(self)),
             final(s).inv() && final(s).unchanged_except(*old(s), q as int) && final(s).marks()
                 == old(s).marks(),
-            units_stand(old(s).units(), final(s).units(), q as int) && same_states(
-                old(s).units(),
-                final(s).units(),
-            ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
+            units_stand(old(u).units(), final(u).units(), q as int) && same_slots(
+                old(u).units(),
+                final(u).units(),
+            ) && same_states(old(u).units(), final(u).units()),
             final(s).request_slot_holders()[q as int] is Some
                 && final(s).request_slot_holders()[q as int]->0.holder_id == old(
                 s,
-            ).request_slot_holders()[q as int]->0.holder_id && final(s).unjudged(q as int) == 0
+            ).request_slot_holders()[q as int]->0.holder_id && final(u).unjudged(q as int) == 0
+                && final(u).allocated(q as int)
                 && final(s).request_slot_holders()[q as int]->0.first_open_pages.len() == old(
                 s,
             ).count(),
-            r matches Err(ReuseRefused::Stale) ==> *final(s) == *old(s),
-            bare ==> final(s).units() == old(s).units(),
+            r matches Err(ReuseRefused::Stale) ==> *final(s) == *old(s) && *final(u) == *old(u),
+            from.1 ==> *final(u) == *old(u),
             r matches Ok((t, number)) ==> {
-                let (c, n) = (old(self).prefix_cache().cache(), hit.resumable_pages as int);
-                let (w, m) = (text.subrange(0, n * c.page_token_bytes()), hit_mark(c, *hit));
+                let (c, n) = (old(self).prefix_cache().cache(), from.0.resumable_pages as int);
+                let (w, m) = (text.subrange(0, n * c.page_token_bytes()), hit_mark(c, *from.0));
                 &&& line.is_claimed(t) && line.fact(t) is Some && line.fact(t)->0.step == Some(
                     StepId(number as nat),
                 ) && line.fact(t)->0.token_ids == Some(w)
                 &&& c.marks_by_page().contains_key(m) && c.marks_by_page()[m].fact == line.fact(
                     t,
-                )->0 && hit_right(c, *hit, text)
-                &&& !bare ==> (final(s).units() matches Some(u) ==> u.prior_step(q as int) == Some(
-                    number as nat,
-                ))
+                )->0 && hit_right(c, *from.0, text)
+                &&& !from.1 ==> (final(u).units() matches Some(x) ==> x.prior_step(q as int)
+                    == Some(number as nat))
                 &&& forall|e: int|
                     0 <= e < c.stores_per_mark() ==> #[trigger] final(s).holds_exactly_closed_pages(
                         e,
                         q as int,
-                        way_pages(c, as_mark(hit.last), n, e),
+                        way_pages(c, as_mark(from.0.last), n, e),
                     )
                 &&& *old(self) matches MarksKept::Windowed(w) ==> n <= u32::MAX
-                    && begins_after_windowed_pages(w, *final(s), as_mark(hit.last), n, q as int)
+                    && begins_after_windowed_pages(w, *final(s), as_mark(from.0.last), n, q as int)
             },
     {
+        let (hit, bare) = from;
         proof {
             self.lemma_right(*s, line.name());
             reveal(fewer);
@@ -726,8 +837,12 @@ impl<C: PrefixMarks> MarksKept<C> {
                 assert(s.holds_exactly_closed_pages(0, q as int, Seq::empty()));
             }
         }
+        proof {
+            lemma_units_same(u.units(), q as int);
+            lemma_same_slots_itself(u.units());
+        }
         match self {
-            MarksKept::Whole(f) => f.begin(s, line, q, hit, bare, Ghost(text)),
+            MarksKept::Whole(f) => f.begin(s, u, line, q, (hit, bare), Ghost(text)),
             MarksKept::Windowed(w) => w.begin(s, line, q, hit, Ghost(text)),
         }
     }

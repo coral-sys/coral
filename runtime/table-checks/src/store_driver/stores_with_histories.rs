@@ -779,19 +779,6 @@ impl<S: RequestStores> StoresWithHistories<S> {
         None
     }
 
-    /// Some store that a plan has offers its units to the request slots.
-    pub closed spec fn some_offers_units(&self) -> bool {
-        self.drivers.some_offers_units()
-    }
-
-    /// `some_offers_units`, computed.
-    pub fn does_some_offer_units(&self) -> (ok: bool)
-        ensures
-            ok == self.some_offers_units(),
-    {
-        self.drivers.offered_units().is_some()
-    }
-
     /// Every store hands its units over to the request slots, or did.
     pub closed spec fn hands_units_over(&self) -> bool {
         self.drivers.supports_request_slots()
@@ -1003,17 +990,20 @@ impl<S: RequestStores> StoresWithHistories<S> {
 
     /// **How many units of the states the request slots can take over**: the number of units, the
     /// most states that a plan keeps for one batched request, and how many units a record may take
-    /// beside the one of each request. `None`: the model keeps no states. This has to be asked
-    /// before `use_request_slots`, while the store still says how many requests it can hold.
+    /// beside the one of each request. `None`: no store offers its units to the request slots
+    /// (`RequestStores::some_offers_units`). A count of 0: one offers them and has none. This has
+    /// to be asked before `use_request_slots`, while the store still says how many requests it can
+    /// hold.
     pub fn request_slot_units(&self) -> (r: Option<(usize, usize, usize)>)
         requires
             self.right(),
         ensures
-            r matches Some(x) ==> x.0 > 0,
+            r is Some == self.drivers().some_offers_units(),
     {
         let units = match self.drivers.offered_units() {
-            Some(n) if n > 0 => n,
-            _ => return None,
+            Some(0) => return Some((0, 0, 0)),
+            Some(n) => n,
+            None => return None,
         };
         let held = match self.drivers.places(0) {
             Some(p) if p.1 < units as u64 => p.1 as usize,

@@ -42,7 +42,9 @@ use crate::stores::StoreSourced;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::stores::StoreSpec;
 #[cfg(verus_keep_ghost)]
-use crate::cell_join::{earlier_left, history_below, store_placed, PlanStore};
+use crate::cell_join::{earlier_left, history_below, store_placed};
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::kept_cells::PlanStore;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::cells::{lemma_one_run, InvocationCellAccess};
 use coral_plan_ir::data::*;

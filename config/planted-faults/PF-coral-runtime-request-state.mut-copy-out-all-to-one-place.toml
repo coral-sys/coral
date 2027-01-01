@@ -1,0 +1,8 @@
+# Control: each value of a copy out goes to the first place, so they lie over each other; fill_one must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-out-all-to-one-place"]
+site = "runtime/request-state/src/request_cells/host_transfers/offload.rs::fill_one"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-out-all-to-one-place".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers/offload.rs"
+fn = "fill_one"
+replace = 'host_place: to, ..m'
+with = 'host_place: 0, ..m'

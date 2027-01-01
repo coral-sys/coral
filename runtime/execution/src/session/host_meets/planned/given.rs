@@ -16,9 +16,9 @@
 #[cfg(verus_keep_ghost)]
 use super::{lemma_staged_is_upload, staged_run, uploads_given};
 #[cfg(verus_keep_ghost)]
-use crate::session::upload_checks::{
-    copy_entry, entries_checked, has_bytes, lemma_checked_after, log_left,
-};
+use crate::session::upload_checks::{copy_entry, entries_checked, has_bytes, lemma_checked_after};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::log_left;
 #[cfg(verus_keep_ghost)]
 use crate::session::host_meets::{
     lemma_slot_range, slot_holds, upload_ends, staged_holds, upload_fits, upload_named, upload_ran,

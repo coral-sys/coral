@@ -210,54 +210,6 @@ pub(super) proof fn lemma_restore_upload_states_no_fact<B: Backend, K: HostKerne
     reveal(plan_ok);
 }
 
-/// **A plan with an upload out of a host cache slot states no fact about a word**, for every upload
-/// of the run. `uploads_filled` leaves these copies out, and a reader that counts on a word that an
-/// upload brought has a plan that states a fact about one.
-#[verifier::opaque]
-pub(super) open spec fn restore_plans_state_no_word_fact(raw: DeploymentData, r: Run) -> bool {
-    forall|e: EventRef| #[trigger]
-        is_upload(raw.den(), r, e) && is_event(raw.den(), r, e) && !no_kept_source(
-            raw.den(),
-            r.invocations[e.step as int].plan,
-            e.unit as int,
-            e.local as int,
-        ) ==> says_no_word(raw, r.invocations[e.step as int].plan as int)
-}
-
-/// The path gives `restore_plans_state_no_word_fact`: each upload has its item.
-pub(super) proof fn lemma_restore_plans_state_no_word_fact<B: Backend, K: HostKernel<B>>(
-    p: PathView<B, K>,
-    d: Deployment,
-    r: Run,
-)
-    requires
-        path_holds(p, d, r),
-        plan_facts(p, d),
-    ensures
-        restore_plans_state_no_word_fact(p.opened.1.raw, r),
-{
-    reveal(restore_plans_state_no_word_fact);
-    assert forall|e: EventRef| #[trigger]
-        is_upload(d, r, e) && is_event(d, r, e) && !no_kept_source(
-            d,
-            r.invocations[e.step as int].plan,
-            e.unit as int,
-            e.local as int,
-        ) implies says_no_word(p.opened.1.raw, r.invocations[e.step as int].plan as int) by {
-        assert(event_of(d, r, e).writes.len() > 0) by {
-            reveal(is_upload);
-        }
-        let (i, x) = lemma_event_item(p, d, r, e);
-        let u = (e.step as int, i);
-        lemma_item_event(p, d, r, u, x, e);
-        lemma_item_parts(p.sides, p.lists.0[u.0].k, p.lists.0[u.0].ws[i]);
-        assert(from_host(p.lists.0[u.0].ws[i].work)) by {
-            reveal(built_item);
-        }
-        lemma_restore_upload_states_no_fact(p, d, r, u);
-    }
-}
-
 /// **A GPU's entry with staged bytes is of a listed copy from the host that was placed**, and says
 /// what that item's call held.
 pub(super) proof fn lemma_staged_at<B: Backend, K: HostKernel<B>>(

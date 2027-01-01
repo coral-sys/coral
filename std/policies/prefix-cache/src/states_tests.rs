@@ -9,7 +9,7 @@ use coral_runtime_execution::session::control::marks::{
     EvictedPage, MarkLookup, CachedPageId, PagePut, PrefixMarks,
 };
 use coral_runtime_execution::session::control::prefix_cache::worth::{
-    device_only_state_count, needless_go, evict_states_for_places, Stores,
+    device_only_state_count, needless_go, evict_states_for_places, StateUnits,
 };
 use coral_runtime_execution::session::control::prefix_cache::PrefixCacheCoordinator;
 use coral_runtime_execution::session::control::ClaimedStep;
@@ -78,7 +78,7 @@ fn numbers(mut r: u64) -> impl FnMut(u64) -> u64 {
 }
 
 /// Those of the states after `steps` that are still kept.
-fn stay(s: &Stores, steps: &[u64]) -> Vec<u64> {
+fn stay(s: &StateUnits, steps: &[u64]) -> Vec<u64> {
     steps
         .iter()
         .copied()
@@ -91,15 +91,15 @@ fn stay(s: &Stores, steps: &[u64]) -> Vec<u64> {
 fn leaves(
     prefix_cache: &PrefixCacheCoordinator<Ways>,
     worth: &mut StatesByUse,
-    s: &mut Stores,
+    s: &mut StateUnits,
     steps: &[(u64, usize)],
     list: &[u32],
 ) {
     let mut words = vec![];
     for (step, k) in steps {
         let parts = *step % 10 == 1;
-        s.launch(*step, &[(0, *step)], &mut words, Ghost::assume_new());
-        s.finish_invocation_in_stores(*step);
+        s.launch(*step, &[(0, *step)], &mut words);
+        s.finish(*step);
         evict_states_for_places(
             worth,
             prefix_cache,
@@ -107,13 +107,20 @@ fn leaves(
             (false, MayGive::Any),
             1,
             Ghost::assume_new(),
+            Ghost::assume_new(),
         );
         let unit = s
             .offer_slot_state(0, *step)
             .unwrap_or_else(|| panic!("a place for the state behind step {step}"));
         s.claim_state(*step);
         worth.came(0, StateName { step: *step, unit }, list, *k, parts);
-        needless_go(worth, prefix_cache, s, Ghost::assume_new());
+        needless_go(
+            worth,
+            prefix_cache,
+            s,
+            Ghost::assume_new(),
+            Ghost::assume_new(),
+        );
     }
 }
 
@@ -122,7 +129,7 @@ fn leaves(
 #[test]
 fn a_state_goes_when_a_later_one_stands_on_its_only_way() {
     let ways = Ways::default();
-    let mut s = Stores::new(&[16], 1, 8, Some((9, 0, 0)));
+    let mut s = StateUnits::new(1, Some((9, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         ways.clone(),
         8,
@@ -132,7 +139,7 @@ fn a_state_goes_when_a_later_one_stands_on_its_only_way() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(8, 1, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     let list = [3, 4, 5, 6, 7, 8];
     // Page 4 belongs to an answer: no state follows it, and the one after page 3 stays.
     leaves(&prefix_cache, &mut worth, &mut s, &[(10, 0)], &list);
@@ -162,11 +169,11 @@ fn a_state_where_texts_part_stays() {
         Rc::default(),
         Rc::default(),
     );
-    let mut s = Stores::new(&[16], 1, 8, Some((9, 0, 0)));
+    let mut s = StateUnits::new(1, Some((9, 0, 0)));
     let prefix_cache =
         PrefixCacheCoordinator::new(ways, 8, 1, false, Ghost::assume_new(), Ghost::assume_new());
     let mut worth = StatesByUse::new(8, 1, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     leaves(
         &prefix_cache,
         &mut worth,
@@ -181,7 +188,7 @@ fn a_state_where_texts_part_stays() {
 /// tree of token sequences that share no page: page `k` of sequence `t` is `1_000 * t + k`.
 struct Texts {
     ways: Ways,
-    s: Stores,
+    s: StateUnits,
     prefix_cache: PrefixCacheCoordinator<Ways>,
     worth: StatesByUse,
     steps: u64,
@@ -195,8 +202,8 @@ impl Texts {
     /// The same with other bounds.
     fn within(units: usize, each: usize, bounds: LookBack) -> Self {
         let ways = Ways::default();
-        let mut s = Stores::new(&[16], 1, 8, Some((units, 0, 0)));
-        assert!(s.try_assign_request_slot(0));
+        let mut s = StateUnits::new(1, Some((units, 0, 0)));
+        assert!(s.allocate(0, false));
         let prefix_cache = PrefixCacheCoordinator::new(
             ways.clone(),
             8,
@@ -310,6 +317,7 @@ fn a_state_on_the_way_that_is_used_is_a_last_one_again() {
         (false, MayGive::Any),
         1,
         Ghost::assume_new(),
+        Ghost::assume_new(),
     );
     assert_eq!(stay(&x.s, &[first, second, other]), [first, other]);
 }
@@ -324,14 +332,15 @@ fn a_state_of_a_prompt_under_way_goes_before_anothers_last_one() {
     let list: Vec<u32> = (3_000..3_031).collect();
     x.worth.begins(0, None, 30);
     leaves(&x.prefix_cache, &mut x.worth, &mut x.s, &[(100, 7)], &list);
-    x.s.launch(110, &[(0, 110)], &mut vec![], Ghost::assume_new());
-    x.s.finish_invocation_in_stores(110);
+    x.s.launch(110, &[(0, 110)], &mut vec![]);
+    x.s.finish(110);
     evict_states_for_places(
         &mut x.worth,
         &x.prefix_cache,
         &mut x.s,
         (false, MayGive::Any),
         1,
+        Ghost::assume_new(),
         Ghost::assume_new(),
     );
     assert_eq!(
@@ -361,6 +370,7 @@ fn for_draft_tokens_only_a_copied_state_goes() {
             (false, may),
             3,
             Ghost::assume_new(),
+            Ghost::assume_new(),
         );
         (stay(&x.s, &chats), x.s.state_places(false))
     };
@@ -379,8 +389,8 @@ fn a_needless_state_goes_before_anothers_last_one() {
     let front = x.leaves(2, None, 3);
     x.worth.begins(0, Some(front), 5);
     x.ways.0.borrow_mut().push((2_003, 2_005));
-    x.s.launch(100, &[(0, 100)], &mut vec![], Ghost::assume_new());
-    x.s.finish_invocation_in_stores(100);
+    x.s.launch(100, &[(0, 100)], &mut vec![]);
+    x.s.finish(100);
     let unit = x.s.offer_slot_state(0, 100).expect("a place");
     x.s.claim_state(100);
     x.worth.came(
@@ -397,6 +407,7 @@ fn a_needless_state_goes_before_anothers_last_one() {
         &mut x.s,
         (false, MayGive::Any),
         1,
+        Ghost::assume_new(),
         Ghost::assume_new(),
     );
     assert_eq!(stay(&x.s, &[other, front, 100]), [other, 100]);
@@ -548,20 +559,32 @@ fn many_ways_at_once_are_looked_at_within_the_bound() {
         let list: Vec<u32> = (0..=k).map(|k| 1_000 * t + k).collect();
         x.ways.0.borrow_mut().push((list[10], list[k as usize]));
         x.worth.begins(0, Some(*front), k as usize);
-        x.s.launch(step, &[(0, step)], &mut vec![], Ghost::assume_new());
-        x.s.finish_invocation_in_stores(step);
+        x.s.launch(step, &[(0, step)], &mut vec![]);
+        x.s.finish(step);
         let unit = x.s.offer_slot_state(0, step).expect("a place");
         x.s.claim_state(step);
         x.worth
             .came(0, StateName { step, unit }, &list, k as usize, false);
     }
     assert_eq!((x.worth.with_later_state.len(), x.ways.1.get()), (3, 0));
-    needless_go(&mut x.worth, &x.prefix_cache, &mut x.s, Ghost::assume_new());
+    needless_go(
+        &mut x.worth,
+        &x.prefix_cache,
+        &mut x.s,
+        Ghost::assume_new(),
+        Ghost::assume_new(),
+    );
     assert_eq!(
         (x.ways.1.get(), stay(&x.s, &fronts)),
         (500, vec![fronts[1]])
     );
-    needless_go(&mut x.worth, &x.prefix_cache, &mut x.s, Ghost::assume_new());
+    needless_go(
+        &mut x.worth,
+        &x.prefix_cache,
+        &mut x.s,
+        Ghost::assume_new(),
+        Ghost::assume_new(),
+    );
     assert_eq!(
         (x.ways.1.get(), stay(&x.s, &[101, 102, 103])),
         (500, vec![101, 102, 103])
@@ -572,7 +595,7 @@ fn many_ways_at_once_are_looked_at_within_the_bound() {
 /// inserted is evicted, and the other can still be evicted later to make room.
 #[test]
 fn of_two_states_after_one_step_one_is_forgotten() {
-    let mut s = Stores::new(&[16], 1, 8, Some((6, 0, 0)));
+    let mut s = StateUnits::new(1, Some((6, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         Ways::default(),
         8,
@@ -582,17 +605,29 @@ fn of_two_states_after_one_step_one_is_forgotten() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(6, 1, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     leaves(&prefix_cache, &mut worth, &mut s, &[(10, 0)], &[3]);
     let unit = s.state_unit(10).expect("it stays");
     worth.state_not_cached(StateName {
         step: 10,
         unit: unit + 1,
     });
-    needless_go(&mut worth, &prefix_cache, &mut s, Ghost::assume_new());
+    needless_go(
+        &mut worth,
+        &prefix_cache,
+        &mut s,
+        Ghost::assume_new(),
+        Ghost::assume_new(),
+    );
     assert_eq!((stay(&s, &[10]), worth.list.len()), (vec![10], 1));
     worth.state_not_cached(StateName { step: 10, unit });
-    needless_go(&mut worth, &prefix_cache, &mut s, Ghost::assume_new());
+    needless_go(
+        &mut worth,
+        &prefix_cache,
+        &mut s,
+        Ghost::assume_new(),
+        Ghost::assume_new(),
+    );
     assert_eq!((stay(&s, &[10]), worth.list.len()), (vec![], 0));
 }
 
@@ -609,6 +644,7 @@ fn no_last_state_goes_for_one_on_the_way() {
         (false, MayGive::Intermediate),
         1,
         Ghost::assume_new(),
+        Ghost::assume_new(),
     );
     assert_eq!(
         (stay(&x.s, &lasts), x.s.state_places(false)),
@@ -620,6 +656,7 @@ fn no_last_state_goes_for_one_on_the_way() {
         &mut x.s,
         (false, MayGive::Any),
         2,
+        Ghost::assume_new(),
         Ghost::assume_new(),
     );
     assert_eq!(
@@ -687,7 +724,7 @@ fn without_stretches_the_same_states_stay_as_by_a_walk() {
 #[test]
 fn a_new_state_takes_the_place_of_the_oldest() {
     // One unit belongs to nobody and one to the request slot, so three states may stay.
-    let mut s = Stores::new(&[16], 1, 8, Some((5, 0, 0)));
+    let mut s = StateUnits::new(1, Some((5, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         Ways::default(),
         8,
@@ -697,10 +734,10 @@ fn a_new_state_takes_the_place_of_the_oldest() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(5, 1, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     let all = [10, 20, 30, 40, 50, 60];
     // Each state belongs to a sequence of its own.
-    let one = |worth: &mut StatesByUse, s: &mut Stores, n: u64| {
+    let one = |worth: &mut StatesByUse, s: &mut StateUnits, n: u64| {
         leaves(&prefix_cache, worth, s, &[(10 * n, 0)], &[n as u32])
     };
     (1..=3).for_each(|n| one(&mut worth, &mut s, n));
@@ -721,7 +758,7 @@ fn a_new_state_takes_the_place_of_the_oldest() {
 #[test]
 fn a_state_that_was_copied_goes_before_an_older_one() {
     let ways = Ways::default();
-    let mut s = Stores::new(&[16], 1, 8, Some((5, 0, 0)));
+    let mut s = StateUnits::new(1, Some((5, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         ways.clone(),
         8,
@@ -731,30 +768,48 @@ fn a_state_that_was_copied_goes_before_an_older_one() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(5, 1, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     let all = [10, 20, 30, 40, 50];
-    let one = |worth: &mut StatesByUse, s: &mut Stores, n: u64| {
+    let one = |worth: &mut StatesByUse, s: &mut StateUnits, n: u64| {
         leaves(&prefix_cache, worth, s, &[(10 * n, 0)], &[n as u32])
     };
     (1..=3).for_each(|n| one(&mut worth, &mut s, n));
     assert_eq!(
         (
             stay(&s, &all),
-            device_only_state_count(&worth, &prefix_cache, &s, Ghost::assume_new())
+            device_only_state_count(
+                &worth,
+                &prefix_cache,
+                &s,
+                Ghost::assume_new(),
+                Ghost::assume_new()
+            )
         ),
         (vec![10, 20, 30], 3)
     );
     // The state of page 3 was offloaded, so it is not counted when it is evicted.
     ways.2.borrow_mut().push(3);
     assert_eq!(
-        device_only_state_count(&worth, &prefix_cache, &s, Ghost::assume_new()),
+        device_only_state_count(
+            &worth,
+            &prefix_cache,
+            &s,
+            Ghost::assume_new(),
+            Ghost::assume_new()
+        ),
         2
     );
     one(&mut worth, &mut s, 4);
     assert_eq!(
         (
             stay(&s, &all),
-            device_only_state_count(&worth, &prefix_cache, &s, Ghost::assume_new())
+            device_only_state_count(
+                &worth,
+                &prefix_cache,
+                &s,
+                Ghost::assume_new(),
+                Ghost::assume_new()
+            )
         ),
         (vec![10, 20, 40], 3)
     );
@@ -771,7 +826,7 @@ fn a_state_that_was_copied_goes_before_an_older_one() {
 /// list hides no state that stays.
 #[test]
 fn states_that_went_with_their_pages_hide_no_other() {
-    let mut s = Stores::new(&[16], 1, 8, Some((5, 0, 0)));
+    let mut s = StateUnits::new(1, Some((5, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         Ways::default(),
         8,
@@ -781,8 +836,8 @@ fn states_that_went_with_their_pages_hide_no_other() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(3, 1, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
-    let one = |worth: &mut StatesByUse, s: &mut Stores, n: u64| {
+    assert!(s.allocate(0, false));
+    let one = |worth: &mut StatesByUse, s: &mut StateUnits, n: u64| {
         leaves(&prefix_cache, worth, s, &[(10 * n, 0)], &[n as u32])
     };
     (1..=3).for_each(|n| one(&mut worth, &mut s, n));
@@ -813,7 +868,7 @@ fn states_that_went_with_their_pages_hide_no_other() {
 /// request slots: one belongs to nobody, and one to the first request slot.
 #[test]
 fn a_new_request_takes_the_place_of_the_oldest_state() {
-    let mut s = Stores::new(&[16], 3, 8, Some((5, 0, 0)));
+    let mut s = StateUnits::new(3, Some((5, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         Ways::default(),
         8,
@@ -823,7 +878,7 @@ fn a_new_request_takes_the_place_of_the_oldest_state() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(5, 3, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     for n in 1..=3 {
         leaves(
             &prefix_cache,
@@ -835,7 +890,7 @@ fn a_new_request_takes_the_place_of_the_oldest_state() {
     }
     // One unit stays free for the next request slot, though two slots are empty.
     assert_eq!((stay(&s, &[10, 20, 30]), s.free_units()), (vec![20, 30], 1));
-    assert!(s.try_assign_request_slot(1));
+    assert!(s.allocate(1, false));
     // The first request slot is about to read the state after step 30, and the unit of the one
     // after step 20 would be free at once.
     worth.used(20);
@@ -846,9 +901,10 @@ fn a_new_request_takes_the_place_of_the_oldest_state() {
         (true, MayGive::Any),
         1,
         Ghost::assume_new(),
+        Ghost::assume_new(),
     );
     assert_eq!((stay(&s, &[10, 20, 30]), s.free_units()), (vec![30], 1));
-    assert!(s.try_assign_request_slot(2));
+    assert!(s.allocate(2, false));
     // No unit would be free at once any more: the state stays until the next plan invocation of its
     // reader is over.
     evict_states_for_places(
@@ -858,16 +914,18 @@ fn a_new_request_takes_the_place_of_the_oldest_state() {
         (true, MayGive::Any),
         1,
         Ghost::assume_new(),
+        Ghost::assume_new(),
     );
     assert_eq!((stay(&s, &[30]), s.free_units()), (vec![30], 0));
-    s.launch(40, &[(0, 40)], &mut vec![], Ghost::assume_new());
-    s.finish_invocation_in_stores(40);
+    s.launch(40, &[(0, 40)], &mut vec![]);
+    s.finish(40);
     evict_states_for_places(
         &mut worth,
         &prefix_cache,
         &mut s,
         (true, MayGive::Any),
         1,
+        Ghost::assume_new(),
         Ghost::assume_new(),
     );
     assert_eq!((stay(&s, &[30]), s.free_units()), (vec![], 1));
@@ -877,7 +935,7 @@ fn a_new_request_takes_the_place_of_the_oldest_state() {
 /// and nobody asked for its unit.
 #[test]
 fn a_state_that_nobody_finds_goes() {
-    let mut s = Stores::new(&[16], 1, 8, Some((5, 0, 0)));
+    let mut s = StateUnits::new(1, Some((5, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         Ways::default(),
         8,
@@ -887,15 +945,21 @@ fn a_state_that_nobody_finds_goes() {
         Ghost::assume_new(),
     );
     let (mut worth, mut words) = (StatesByUse::new(5, 1, 0, BOUNDS), vec![]);
-    assert!(s.try_assign_request_slot(0));
-    s.launch(10, &[(0, 10)], &mut words, Ghost::assume_new());
-    s.finish_invocation_in_stores(10);
+    assert!(s.allocate(0, false));
+    s.launch(10, &[(0, 10)], &mut words);
+    s.finish(10);
     let unit = s.offer_slot_state(0, 10).expect("a place");
     worth.state_not_cached(StateName { step: 10, unit });
-    needless_go(&mut worth, &prefix_cache, &mut s, Ghost::assume_new());
+    needless_go(
+        &mut worth,
+        &prefix_cache,
+        &mut s,
+        Ghost::assume_new(),
+        Ghost::assume_new(),
+    );
     assert_eq!(stay(&s, &[10]), [0; 0]);
     // The request slot still reads it: its next plan invocation continues from there.
-    s.launch(20, &[(0, 20)], &mut words, Ghost::assume_new());
+    s.launch(20, &[(0, 20)], &mut words);
     assert!(words[0].has_prior_state);
 }
 
@@ -906,7 +970,7 @@ fn a_state_that_nobody_finds_goes() {
 #[test]
 fn a_record_with_several_states_takes_as_many_places() {
     let filled = || {
-        let mut s = Stores::new(&[16], 1, 8, Some((7, 0, 0)));
+        let mut s = StateUnits::new(1, Some((7, 0, 0)));
         let prefix_cache = PrefixCacheCoordinator::new(
             Ways::default(),
             8,
@@ -916,7 +980,7 @@ fn a_record_with_several_states_takes_as_many_places() {
             Ghost::assume_new(),
         );
         let mut worth = StatesByUse::new(7, 1, 0, BOUNDS);
-        assert!(s.try_assign_request_slot(0));
+        assert!(s.allocate(0, false));
         // Token sequences diverge after each, so none is needless.
         for n in 1..=5 {
             leaves(
@@ -940,6 +1004,7 @@ fn a_record_with_several_states_takes_as_many_places() {
             (false, MayGive::Any),
             want,
             Ghost::assume_new(),
+            Ghost::assume_new(),
         );
         let went = want.min(4);
         assert_eq!(
@@ -954,6 +1019,7 @@ fn a_record_with_several_states_takes_as_many_places() {
             (false, MayGive::Any),
             went,
             Ghost::assume_new(),
+            Ghost::assume_new(),
         );
         assert_eq!(stay(&s, &all).len(), 5 - went, "asked again nothing goes");
     }
@@ -963,7 +1029,7 @@ fn a_record_with_several_states_takes_as_many_places() {
 /// evicted when units are asked for, and a plan invocation that needs two finds two.
 #[test]
 fn a_place_for_a_free_request_slot_is_no_place_for_a_state() {
-    let mut s = Stores::new(&[16], 2, 8, Some((6, 0, 0)));
+    let mut s = StateUnits::new(2, Some((6, 0, 0)));
     let prefix_cache = PrefixCacheCoordinator::new(
         Ways::default(),
         8,
@@ -973,7 +1039,7 @@ fn a_place_for_a_free_request_slot_is_no_place_for_a_state() {
         Ghost::assume_new(),
     );
     let mut worth = StatesByUse::new(6, 2, 0, BOUNDS);
-    assert!(s.try_assign_request_slot(0));
+    assert!(s.allocate(0, false));
     for n in 1..=3 {
         leaves(
             &prefix_cache,
@@ -994,6 +1060,7 @@ fn a_place_for_a_free_request_slot_is_no_place_for_a_state() {
         &mut s,
         (false, MayGive::Any),
         2,
+        Ghost::assume_new(),
         Ghost::assume_new(),
     );
     assert_eq!(

@@ -37,16 +37,16 @@ use coral_runtime_table_checks::staged_facts::record_check::InvocationPlaces;
 use coral_runtime_table_checks::staged_facts::record_picks::PicksAt;
 use coral_runtime_table_checks::staged_facts::copy_chains::CopyChains;
 use coral_runtime_table_checks::staged_facts::record_open::{
-    param_hi, check_is_part, check_within_pairs,
+    param_hi, check_is_part, check_within_copy,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    cell_facts::same_tables_at,
+    cell_facts,
     record_exits::{dim0_plus_c, picked_index},
-    record_open::{
-        chain_ok, lemma_place_copied, part_of, stands_before, within_pairs, UploadChain,
-    },
+    record_open::{part_copy, part_of, stands_before},
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::StagedCopy;
 use coral_plan_ir::data::{
     AffineData, BindingData, ContractData, DeploymentData, FrameData, LinearData, PinData, VarData,
     WordData,
@@ -115,10 +115,10 @@ pub open spec fn tables_before(
     there: CellTables,
     u: int,
 ) -> bool {
-    there == t || exists|c: UploadChain| #[trigger] copied_before(d, q, t, there, u, c)
+    there == t || exists|c: StagedCopy| #[trigger] copied_before(d, q, t, there, u, c)
 }
 
-/// `there` is in the device block of chain `c`, uploaded before unit `u`.
+/// `there` is `t` in the device block of chain `c`, uploaded before unit `u`.
 #[verifier::opaque]
 pub open spec fn copied_before(
     d: DeploymentData,
@@ -126,13 +126,12 @@ pub open spec fn copied_before(
     t: CellTables,
     there: CellTables,
     u: int,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
-    &&& chain_ok(d, q, c) && stands_before(c.by, u, 0) && same_tables_at(t, there, c.len as int)
+    &&& part_copy(d, q, c) && stands_before((c.upload, 0usize), u, 0)
+    &&& there == cell_facts::tables_in(t, c.dst.0)
     &&& t.starts.buf == c.inbox.0 && t.lens.buf == c.inbox.0 && t.slots.buf == c.inbox.0
-    &&& there.starts.buf == c.dev.0 && there.lens.buf == c.dev.0 && there.slots.buf == c.dev.0
     &&& t.window matches Some(w) ==> w.first.buf == c.inbox.0
-    &&& there.window matches Some(w) ==> w.first.buf == c.dev.0
 }
 
 /// The pin's range is one parameter of the frame, `request_count_param`, whose upper bound is at
@@ -655,7 +654,7 @@ pub(super) fn tables_in(
     if t.starts.buf != c.inbox.0 || t.lens.buf != c.inbox.0 || t.slots.buf != c.inbox.0 {
         return Err(WordsFault::NoCopy);
     }
-    if c.by.0 >= u {
+    if c.upload >= u {
         return Err(WordsFault::BeforeUpload);
     }
     let window = match &t.window {
@@ -670,14 +669,14 @@ pub(super) fn tables_in(
         window,
         ..*t
     };
-    let inside = check_within_pairs(t.starts.at, t.requests as i64 + 1, t.kind, c.up)
-        && check_within_pairs(t.lens.at, t.requests as i64, t.kind, c.up) && check_within_pairs(
+    let inside = check_within_copy(t.starts.at, t.requests as i64 + 1, t.kind, c.len)
+        && check_within_copy(t.lens.at, t.requests as i64, t.kind, c.len) && check_within_copy(
         t.slots.at,
         t.tokens as i64,
         t.slot_kind,
-        c.up,
+        c.len,
     ) && match &t.window {
-        Some(x) => check_within_pairs(x.first.at, t.requests as i64, t.kind, c.up),
+        Some(x) => check_within_copy(x.first.at, t.requests as i64, t.kind, c.len),
         None => true,
     };
     if !inside {
@@ -689,57 +688,38 @@ pub(super) fn tables_in(
     Ok(there)
 }
 
-/// `copied_before`, for tables at the same words of a chain's two blocks, within the words that it
-/// copies.
+/// `copied_before`, for tables at the same words of a chain's two blocks.
 proof fn lemma_copied(
     d: DeploymentData,
     q: int,
     t: CellTables,
     there: CellTables,
     u: int,
-    c: UploadChain,
+    c: StagedCopy,
 )
     requires
-        chain_ok(d, q, c),
-        c.by.0 < u,
+        part_copy(d, q, c),
+        c.upload < u,
         t.starts.buf == c.inbox.0 && t.lens.buf == c.inbox.0 && t.slots.buf == c.inbox.0,
         there == (CellTables {
-            starts: TableAt { buf: c.dev.0, at: t.starts.at },
-            lens: TableAt { buf: c.dev.0, at: t.lens.at },
-            slots: TableAt { buf: c.dev.0, at: t.slots.at },
+            starts: TableAt { buf: c.dst.0, at: t.starts.at },
+            lens: TableAt { buf: c.dst.0, at: t.lens.at },
+            slots: TableAt { buf: c.dst.0, at: t.slots.at },
             window: match t.window {
                 Some(x) => Some(
-                    WindowAt { first: TableAt { buf: c.dev.0, at: x.first.at }, most: x.most },
+                    WindowAt { first: TableAt { buf: c.dst.0, at: x.first.at }, most: x.most },
                 ),
                 None => None,
             },
             ..t
         }),
         t.window matches Some(x) ==> x.first.buf == c.inbox.0,
-        within_pairs(t.starts.at as int, t.requests + 1, t.kind, c.up as int),
-        within_pairs(t.lens.at as int, t.requests as int, t.kind, c.up as int),
-        within_pairs(t.slots.at as int, t.tokens as int, t.slot_kind, c.up as int),
-        t.window matches Some(x) ==> within_pairs(
-            x.first.at as int,
-            t.requests as int,
-            t.kind,
-            c.up as int,
-        ),
     ensures
         tables_before(d, q, t, there, u),
 {
-    assert(4 * c.up <= c.len) by {
-        reveal(chain_ok);
-    }
-    lemma_place_copied(t.starts, there.starts, t.kind, t.requests + 1, c);
-    lemma_place_copied(t.lens, there.lens, t.kind, t.requests as int, c);
-    lemma_place_copied(t.slots, there.slots, t.slot_kind, t.tokens as int, c);
-    if let (Some(x), Some(y)) = (t.window, there.window) {
-        lemma_place_copied(x.first, y.first, t.kind, t.requests as int, c);
-    }
-    reveal(same_tables_at);
     reveal(copied_before);
     reveal(tables_before);
+    reveal(cell_facts::tables_in);
     assert(copied_before(d, q, t, there, u, c));
 }
 

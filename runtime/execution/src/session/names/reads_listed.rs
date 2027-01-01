@@ -28,7 +28,7 @@ use crate::session::step_pages::read_by;
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 use coral_runtime_table_checks::staged_facts::record_check::InvocationPlaces;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::bounds::{input_bounds_ok, lemma_bounds_unit};
 #[cfg(verus_keep_ghost)]
@@ -67,7 +67,7 @@ pub open spec fn in_copy(
     there: CellTables,
     u: int,
 ) -> bool {
-    exists|c: UploadChain| #[trigger] copied_before(d, q, t, there, u, c)
+    exists|c: StagedCopy| #[trigger] copied_before(d, q, t, there, u, c)
 }
 
 /// Tables in another buffer than the block's are in such a copy.

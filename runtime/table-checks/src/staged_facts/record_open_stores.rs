@@ -9,7 +9,8 @@
 //! is never simply believed.
 use super::record_check::InvocationPlaces;
 use super::copy_chains::CopyChains;
-use super::record_open::{kind_eq, check_is_part, check_within_pairs, UploadChain};
+use super::record_open::{kind_eq, check_is_part, check_within_copy};
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use super::record_states::StoreTableSet;
 use super::record_states::{CellBuffers, StoreCopies, StoreCopy, StoreTables};
@@ -20,17 +21,17 @@ use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
-    super::cell_facts::lemma_word_copied,
-    super::equal::bytes_equal,
-    super::record_check::InboxPart,
-    coral_math::index::lemma_table_entry,
-    super::record_open::{chain_ok, lemma_place_copied, part_of, places_opened, within_pairs},
-    super::page_words::table_word,
-    super::record_states::{
-        cuts_there, part_word_in_memory, starts_copy, starts_there, state_read_written, unit_at,
-        units_there, state_read_at, words_there, SpecUnitWords,
+    super::cell_facts::{lemma_parts_inside, lemma_placed_in_copy},
+    super::record_check::{
+        block_in, part_in_memory, parts_apart, parts_cover, parts_inside, InboxPart,
     },
-    crate::frame_names::{first_token_index, BatchedRequest},
+    super::record_open::{part_copy, part_of, places_opened, within_copy},
+    super::record_write_states::state_for,
+    super::written::{
+        placed_words::{lemma_state_place, lemma_state_place_for, lemma_units_placed, state_place},
+        states::store_words_of,
+    },
+    super::record_states::{room, starts_copy, store_words_at},
     coral_plan_ir::bounds::input_bounds_ok,
     coral_spec::execution::memory::{Args, Mem},
 };
@@ -71,28 +72,23 @@ pub enum StoreOpenFault {
 }
 
 /// Table `x` of the inbox and table `y` of the copy, `n` words each, stand at the same place in the
-/// two ends of chain `c`, inside the words that it copies.
+/// two ends of copy `c`, inside the bytes that it copies.
 #[verifier::opaque]
 pub open spec fn table_sent(
     x: TableAt,
     y: TableAt,
     kind: WordKindData,
     n: int,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
-    &&& x.buf == c.inbox.0 && y.buf == c.dev.0 && x.at == y.at
-    &&& within_pairs(x.at as int, n, kind, c.up as int) && within_pairs(
-        x.at as int,
-        n,
-        kind,
-        c.fill as int,
-    )
+    &&& x.buf == c.inbox.0 && y.buf == c.dst.0 && x.at == y.at
+    &&& within_copy(x.at as int, n, kind, c.len as int)
 }
 
-/// Chain `c` sends all tables of a store whole: one word for each batched request, and for the
+/// Copy `c` sends all tables of a store whole: one word for each batched request, and for the
 /// units that are written `keeps` words, at least one.
 #[verifier::opaque]
-pub open spec fn tables_sent(x: StoreTableSet, y: StoreTableSet, c: UploadChain) -> bool {
+pub open spec fn tables_sent(x: StoreTableSet, y: StoreTableSet, c: StagedCopy) -> bool {
     &&& y.requests == x.requests && y.keeps == x.keeps && 0 < x.keeps && y.kind == x.kind
         && y.has_kind == x.has_kind
     &&& table_sent(x.from, y.from, x.kind, x.requests as int, c)
@@ -110,10 +106,10 @@ pub open spec fn tables_sent(x: StoreTableSet, y: StoreTableSet, c: UploadChain)
     }
 }
 
-/// Chain `c` sends all tables of a store to copy `y`, and with them the starts, one word more than
+/// Copy `c` sends all tables of a store to copy `y`, and with them the starts, one word more than
 /// there are rows, to the same place in the copy (`starts_copy`).
 #[verifier::opaque]
-pub open spec fn store_sent(t: StoreTables, y: StoreCopy, c: UploadChain) -> bool {
+pub open spec fn store_sent(t: StoreTables, y: StoreCopy, c: StagedCopy) -> bool {
     &&& tables_sent(t.inbox, y.at, c)
     &&& t.starts matches Some(s) ==> table_sent(
         s.0,
@@ -135,10 +131,10 @@ pub open spec fn store_opened(
     r: InvocationPlaces,
     t: StoreTables,
     y: StoreCopy,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
-    &&& chain_ok(d, q, c) && part_of(r.parts@, c.inbox.0) && store_sent(t, y, c)
-    &&& y.upload.0 == c.by.0 && y.upload.1 == c.by.1
+    &&& part_copy(d, q, c) && part_of(r.parts@, c.inbox.0) && store_sent(t, y, c)
+    &&& y.upload.0 == c.upload && y.upload.1 == 0
 }
 
 /// Parameter `t.live` counts the rows of the store that the kernels run. It is the plan's count of
@@ -250,7 +246,7 @@ pub open spec fn copy_opened(
     t: StoreTables,
     y: StoreCopy,
 ) -> bool {
-    exists|c: UploadChain| store_opened(d, q, r, t, y, c)
+    exists|c: StagedCopy| store_opened(d, q, r, t, y, c)
 }
 
 /// **Every copy of store `g`'s tables is plan `q`'s**, and there is at least one. A store that the
@@ -274,7 +270,7 @@ pub open spec fn stores_opened(d: DeploymentData, q: int, r: InvocationPlaces) -
 }
 
 /// Whether chain `c` sends table `x` to `y` (`table_sent`).
-fn check_table_sent(x: &TableAt, y: &TableAt, kind: WordKindData, n: u32, c: &UploadChain) -> (r:
+fn check_table_sent(x: &TableAt, y: &TableAt, kind: WordKindData, n: u32, c: &StagedCopy) -> (r:
     bool)
     ensures
         r ==> table_sent(*x, *y, kind, n as int, *c),
@@ -282,12 +278,12 @@ fn check_table_sent(x: &TableAt, y: &TableAt, kind: WordKindData, n: u32, c: &Up
     proof {
         reveal(table_sent);
     }
-    x.buf == c.inbox.0 && y.buf == c.dev.0 && x.at == y.at && check_within_pairs(
+    x.buf == c.inbox.0 && y.buf == c.dst.0 && x.at == y.at && check_within_copy(
         x.at,
         n as i64,
         kind,
-        c.up,
-    ) && check_within_pairs(x.at, n as i64, kind, c.fill)
+        c.len,
+    )
 }
 
 /// Checks one store's tables against the chain that fills copy `to`.
@@ -295,16 +291,16 @@ fn check_store(
     r: &InvocationPlaces,
     t: &StoreTables,
     to: &StoreCopy,
-    c: &UploadChain,
+    c: &StagedCopy,
     tokens: u64,
 ) -> (o: Result<(), StoreOpenFault>)
     ensures
         o is Ok ==> live_named(r.requests_param, tokens, *t) && forall|d: DeploymentData, q: int|
          #[trigger]
-            chain_ok(d, q, *c) ==> store_opened(d, q, *r, *t, *to, *c),
+            part_copy(d, q, *c) ==> store_opened(d, q, *r, *t, *to, *c),
 {
     let (x, y) = (&t.inbox, &to.at);
-    if to.upload.0 as u64 != c.by.0 as u64 || to.upload.1 as u64 != c.by.1 as u64 {
+    if to.upload.0 as u64 != c.upload as u64 || to.upload.1 != 0 {
         return Err(StoreOpenFault::Upload);
     }
     if x.requests != y.requests || x.keeps != y.keeps || x.keeps == 0 || !kind_eq(y.kind, x.kind)
@@ -501,148 +497,65 @@ pub fn open_stores(
     Ok(r)
 }
 
-/// **Where the copy has the inbox's bytes, it has the store's words**, for every row of the class.
-pub proof fn lemma_store_copied(
+/// **A GPU buffer that holds the copied part `p` of the block has the store's words of the
+/// block**, those of its starts too, in tables of the same room: what the block's words say, the
+/// copy's say.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub proof fn lemma_units_copied(
     m: Mem,
     args: Args,
-    x: StoreTableSet,
-    y: StoreTableSet,
-    c: UploadChain,
-    w: SpecUnitWords,
+    parts: Seq<InboxPart>,
+    b: Seq<u8>,
+    ty: (StoreTables, StoreCopy),
+    c: StagedCopy,
+    p: InboxPart,
 )
     requires
-        tables_sent(x, y, c),
-        4 * c.up <= c.len,
-        bytes_equal(m, args, c.inbox.0, c.dev.0, c.len as int),
-        words_there(m, args, x, w),
+        part_in_memory(m, args, InboxPart { buffer: c.dst, ..p }, b),
+        parts_apart(parts) && parts_cover(parts, b.len() as int) && parts.contains(p),
+        p.buffer == c.inbox && store_sent(ty.0, ty.1, c),
+        state_place(parts, ty.0) is Some,
     ensures
-        words_there(m, args, y, w),
+        store_words_at(m, args, ty.1.at, starts_copy(ty.0, ty.1)) == Some(
+            store_words_of(b, state_place(parts, ty.0)->0),
+        ),
+        room(ty.1.at) == room(ty.0.inbox),
 {
+    let (t, y) = ty;
+    let (w, q, d) = (state_place(parts, t)->0, seq![InboxPart { buffer: c.dst, ..p }], c.dst);
+    let there = StoreTables { inbox: y.at, starts: starts_copy(t, y), ..t };
+    lemma_state_place_for(parts, t);
+    reveal(state_for);
+    reveal(store_sent);
     reveal(tables_sent);
     reveal(table_sent);
-    reveal(words_there);
-    let (n, k) = (x.requests as int, x.requests * x.keeps);
-    lemma_place_copied(x.from, y.from, x.kind, n, c);
-    lemma_place_copied(x.has, y.has, x.has_kind, n, c);
-    if x.cell is Some {
-        lemma_place_copied(x.cell->0, y.cell->0, x.kind, n, c);
+    let (x, n) = (t.inbox, t.inbox.requests as int);
+    lemma_placed_in_copy(parts, p, d, x.from, x.kind, n, w.from_at as int);
+    lemma_placed_in_copy(parts, p, d, x.has, x.has_kind, n, w.has_at as int);
+    lemma_placed_in_copy(parts, p, d, x.to, x.kind, n * x.keeps, w.to_at as int);
+    if let Some(e) = x.cell {
+        lemma_placed_in_copy(parts, p, d, e, x.kind, n, (w.cell_at->0) as int);
     }
-    assert forall|b: int| 0 <= b < y.requests implies #[trigger] state_read_written(
-        m,
-        args,
-        y,
-        state_read_at(w.reads, b),
-        b,
-    ) by {
-        assert(state_read_written(m, args, x, state_read_at(w.reads, b), b));
-        reveal(state_read_written);
-        lemma_word_copied(m, args, x.from, y.from, (x.kind, n, c.len as int), b);
-        lemma_word_copied(m, args, x.has, y.has, (x.has_kind, n, c.len as int), b);
-        if x.cell is Some {
-            lemma_word_copied(m, args, x.cell->0, y.cell->0, (x.kind, n, c.len as int), b);
-        }
+    if let Some(e) = x.cut {
+        lemma_placed_in_copy(parts, p, d, e.0, e.1, n + 1, (w.cut_at->0).0 as int);
     }
-    assert(units_there(m, args, y, w.writes)) by {
-        reveal(units_there);
-        lemma_place_copied(x.to, y.to, x.kind, k, c);
-        if x.cut is Some {
-            assert forall|b: int, j: int|
-                0 <= b < y.requests && 0 <= j < y.keeps implies #[trigger] part_word_in_memory(
-                m,
-                args,
-                y,
-                w.writes,
-                b,
-                j,
-            ) by {
-                assert(part_word_in_memory(m, args, x, w.writes, b, j));
-                lemma_table_entry(n, j, b, x.keeps as int);
-                vstd::arithmetic::mul::lemma_mul_is_commutative(n, j);
-                lemma_word_copied(m, args, x.to, y.to, (x.kind, k, c.len as int), b + j * n);
-            }
-        } else {
-            assert forall|i: int| 0 <= i < y.requests * y.keeps implies #[trigger] table_word(
-                m,
-                args,
-                y.to,
-                y.kind,
-                i,
-            ) == Some(unit_at(w.writes, i)) by {
-                assert(table_word(m, args, x.to, x.kind, i) == Some(unit_at(w.writes, i)));
-                lemma_word_copied(m, args, x.to, y.to, (x.kind, k, c.len as int), i);
-            }
-        }
+    if let Some(e) = t.starts {
+        lemma_placed_in_copy(parts, p, d, e.0, e.1, n + 1, (w.starts_at->0).0 as int);
     }
-    assert(cuts_there(m, args, y, w.cuts)) by {
-        reveal(cuts_there);
-        if let (Some(a), Some(b)) = (x.cut, y.cut) {
-            lemma_place_copied(a.0, b.0, a.1, n + 1, c);
-            assert forall|r: int| 0 <= r <= y.requests implies #[trigger] table_word(
-                m,
-                args,
-                b.0,
-                b.1,
-                r,
-            ) == Some(w.cuts[r] as int) by {
-                assert(table_word(m, args, a.0, a.1, r) == Some(w.cuts[r] as int));
-                lemma_word_copied(m, args, a.0, b.0, (a.1, n + 1, c.len as int), r);
-            }
-        }
+    assert(state_for(w, there, q));
+    assert(parts_apart(q) && parts_inside(q, b.len() as int)) by {
+        lemma_parts_inside(parts, b.len() as int);
+        reveal(parts_apart);
+        reveal(parts_inside);
+        assert(parts[parts.index_of(p)] == p);
     }
-}
-
-/// **Copy `y` has the inbox's starts too.** Without a table of starts, `starts_there` speaks of the
-/// batch alone.
-pub proof fn lemma_starts_copied(
-    m: Mem,
-    args: Args,
-    t: StoreTables,
-    y: StoreCopy,
-    c: UploadChain,
-    batch: Seq<BatchedRequest>,
-)
-    requires
-        store_sent(t, y, c),
-        4 * c.up <= c.len,
-        bytes_equal(m, args, c.inbox.0, c.dev.0, c.len as int),
-        starts_there(m, args, t.starts, t.inbox.requests, batch),
-    ensures
-        starts_there(m, args, starts_copy(t, y), t.inbox.requests, batch),
-{
-    reveal(starts_there);
-    reveal(store_sent);
-    if let Some(s) = t.starts {
-        reveal(table_sent);
-        let (copy, n) = (TableAt { buf: y.at.to.buf, at: s.0.at }, t.inbox.requests + 1);
-        lemma_place_copied(s.0, copy, s.1, n, c);
-        assert forall|b: int| 0 <= b <= t.inbox.requests implies #[trigger] table_word(
-            m,
-            args,
-            copy,
-            s.1,
-            b,
-        ) == Some(
-            first_token_index(
-                batch,
-                if b < batch.len() {
-                    b
-                } else {
-                    batch.len() as int
-                },
-            ),
-        ) by {
-            assert(table_word(m, args, s.0, s.1, b) == Some(
-                first_token_index(
-                    batch,
-                    if b < batch.len() {
-                        b
-                    } else {
-                        batch.len() as int
-                    },
-                ),
-            ));
-            lemma_word_copied(m, args, s.0, copy, (s.1, n, c.len as int), b);
-        }
+    lemma_state_place(q, there, w);
+    assert(block_in(m, args, q, b)) by {
+        reveal(block_in);
+    }
+    lemma_units_placed(m, args, q, b, there);
+    assert(store_words_of(b, state_place(q, there)->0) == store_words_of(b, w)) by {
+        reveal(store_words_of);
     }
 }
 
@@ -651,7 +564,7 @@ pub proof fn lemma_starts_copied(
 mod tests {
     use super::{check_store, StoreOpenFault};
     use crate::staged_facts::record_check::{InboxPart, InvocationPlaces};
-    use crate::staged_facts::record_open::UploadChain;
+    use coral_plan_verifier::staged_copy::StagedCopy;
     use crate::staged_facts::record_states::{StoreTableSet, StoreCopy, StoreTables};
     use coral_collections::ragged::Ragged;
     use coral_plan_ir::ids::BufferIx;
@@ -668,7 +581,7 @@ mod tests {
     /// the other in inbox 5, and unit 2 sends its 20 words by slot 6 to GPU buffer 7. Parameter 1
     /// counts the batched requests, parameter 3 the batch tokens.
     fn check(
-        change: impl FnOnce(&mut Named, &mut UploadChain, &mut InvocationPlaces),
+        change: impl FnOnce(&mut Named, &mut StagedCopy, &mut InvocationPlaces),
     ) -> Result<(), StoreOpenFault> {
         let at = |buf| StoreTableSet {
             from: TableAt { buf, at: 0 },
@@ -693,15 +606,15 @@ mod tests {
                 upload: (2, 0),
             },
         };
-        let mut c = UploadChain {
-            dev: BufferIx(7),
-            slot: BufferIx(6),
+        let mut c = StagedCopy {
             inbox: BufferIx(5),
-            up: 20,
-            fill: 20,
-            by: (2, 0),
-            from: 1,
+            fill: 1,
+            slot: BufferIx(6),
+            upload: 2,
+            dst: BufferIx(7),
+            first: None,
             len: 80,
+            dst_len: 80,
         };
         let mut r = InvocationPlaces {
             parts: vec![InboxPart {
@@ -755,11 +668,10 @@ mod tests {
             "another inbox"
         );
         assert_eq!(
-            check(|_, c, _| c.up = 11),
+            check(|_, c, _| c.len = 44),
             Err(StoreOpenFault::Place),
             "the last word of `has` is not sent"
         );
-        assert_eq!(check(|_, c, _| c.fill = 11), Err(StoreOpenFault::Place));
         assert_eq!(
             check(|_, _, r| r.parts[0].buffer = BufferIx(8)),
             Err(StoreOpenFault::Outside)
@@ -779,7 +691,7 @@ mod tests {
             "the total is not sent"
         );
         assert_eq!(
-            check(|t, c, _| (t.tables.starts, c.fill) = (starts(5, 15), 19)),
+            check(|t, c, _| (t.tables.starts, c.len) = (starts(5, 15), 76)),
             Err(StoreOpenFault::Starts)
         );
         assert_eq!(

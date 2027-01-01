@@ -1,0 +1,8 @@
+# Control: A launch writes a region that another record of the same launch was lent. Verus refuses lend.
+[planted_features.expect."PF-coral-slot-ownership.mut-launch-writes-what-another-read"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::lend"
+[[planted_features.expect."PF-coral-slot-ownership.mut-launch-writes-what-another-read".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::lend"
+replace = ')@[LeaseKey::Writing(g)].lent_at() < ticket.launch(),'
+with = ')@[LeaseKey::Writing(g)].lent_at() <= ticket.launch(),'

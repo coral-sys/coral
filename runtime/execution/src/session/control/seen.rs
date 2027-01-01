@@ -5,7 +5,7 @@
 //! The handle keeps a fact about what it did since then (`SeenHere::since`): the run went on, and
 //! the pages kept what the cache relies on. So a call that has both halves again knows all that the
 //! cache knew, and no call in between has to mention the cache.
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 use coral_runtime_session_tables::lineage::Lineage;
 use vstd::prelude::*;
 use vstd::resource::ghost_var::{GhostVar, GhostVarAuth};

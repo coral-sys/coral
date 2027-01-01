@@ -4,8 +4,12 @@
 use super::rows::BatchSource;
 #[cfg(verus_keep_ghost)]
 use super::super::{
-    record_cells::{cached_position_of_step, lemma_next_tokens, tokens_before, BatchPages},
-    written::{cells::lemma_starts_rise, word_at},
+    record_cells::{
+        cached_position_of_step, lemma_next_tokens, lemma_steps_inside, lens_before_say, lens_say,
+        slot_words_say, slots_say, tokens_before, BatchPages,
+    },
+    record_states::starts_say,
+    written::cells::lemma_starts_rise,
 };
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
@@ -13,40 +17,14 @@ use coral_plan_input_tables::column::{fill, put, Column};
 use coral_plan_input_tables::table::rise;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::{
-    column::{lemma_only_next, lemma_only_same, only, word_of},
+    column::{lemma_only_next, lemma_only_same, lemma_words_of, only, word_of, words_of},
     table::{empty_from, run_put},
     word::fits,
 };
 use coral_spec::model::value::WordKindData;
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::word_width;
 use vstd::prelude::*;
 
 verus! {
-
-/// `n` words of `kind` from byte `at` on, one after the other.
-// verus-lint: allow(no-new-open-spec): a few words that every use unfolds
-pub open spec fn packed(c: Column, at: usize, kind: WordKindData, n: int) -> bool {
-    c.at == at && c.kind == kind && c.n == n && c.step == word_width(kind.den())
-}
-
-/// A word of a packed column is the word that `written/` speaks of.
-pub(super) proof fn lemma_packed_word(b: Seq<u8>, c: Column, i: int)
-    requires
-        packed(c, c.at, c.kind, c.n as int),
-    ensures
-        word_of(b, c, i) == word_at(b, c.at as int, c.kind, i),
-{
-    reveal(word_of);
-    reveal(word_at);
-}
-
-/// Word `s` is the number of batch tokens before batched request `s`. From the first word after the
-/// last batched request on, it is the total.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn starts_are(b: Seq<u8>, c: Column, batch: Batch) -> bool {
-    forall|s: int| 0 <= s < c.n ==> #[trigger] word_of(b, c, s) == tokens_before(batch, s)
-}
 
 /// **The starts.** The words after the last batched request hold the total. The last record left
 /// its total `was.1` in every word from `was.0` on, so they are written again only where the total
@@ -63,7 +41,7 @@ pub(super) fn write_starts<R: BatchSource>(
         tokens_before(source.batch(), source.batch().requests@.len() as int) <= i32::MAX,
         was.1 <= i32::MAX && empty_from(old(b)@, *c, was.0 as int, was.1 as int),
     ensures
-        starts_are(final(b)@, *c, source.batch()),
+        starts_say(words_of(final(b)@, *c), source.batch().den(), c.n - 1),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
         total == tokens_before(source.batch(), source.batch().requests@.len() as int),
 {
@@ -114,20 +92,13 @@ pub(super) fn write_starts<R: BatchSource>(
         lemma_only_next(old(b)@, mid, b@, *c);
         reveal(empty_from);
         reveal(only);
+        assert(forall|s: int|
+            0 <= s < c.n ==> #[trigger] word_of(b@, *c, s) == tokens_before(batch, s));
+        reveal(starts_say);
+        batch.lemma_batch();
+        lemma_words_of(b@, *c);
     }
     total
-}
-
-/// The length of each batched request after the record, and 0 after the last one.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn lens_are(b: Seq<u8>, c: Column, batch: Batch) -> bool {
-    let n = batch.requests@.len() as int;
-    forall|s: int|
-        0 <= s < c.n ==> #[trigger] word_of(b, c, s) == if s < n {
-            batch.requests@[s].old + batch.requests@[s].count
-        } else {
-            0
-        }
 }
 
 /// **The lengths.** The last record had `was` batched requests.
@@ -140,7 +111,7 @@ pub(super) fn write_lens<R: BatchSource>(b: &mut [u8], c: &Column, source: &R, w
                 + source.batch().requests@[s].count <= i32::MAX,
         empty_from(old(b)@, *c, was as int, 0),
     ensures
-        lens_are(final(b)@, *c, source.batch()),
+        lens_say(words_of(final(b)@, *c), source.batch(), c.n as int),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = source.request_count();
@@ -182,19 +153,9 @@ pub(super) fn write_lens<R: BatchSource>(b: &mut [u8], c: &Column, source: &R, w
         lemma_only_next(old(b)@, mid, b@, *c);
         reveal(empty_from);
         reveal(only);
+        lemma_words_of(b@, *c);
+        reveal(lens_say);
     }
-}
-
-/// The length of each batched request before the record, and 0 after the last one.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn lens_before_are(b: Seq<u8>, c: Column, batch: Batch) -> bool {
-    let n = batch.requests@.len() as int;
-    forall|s: int|
-        0 <= s < c.n ==> #[trigger] word_of(b, c, s) == if s < n {
-            batch.requests@[s].old as int
-        } else {
-            0
-        }
 }
 
 /// **The older lengths.** The last record had `was` batched requests.
@@ -207,7 +168,7 @@ pub(super) fn write_lens_before<R: BatchSource>(b: &mut [u8], c: &Column, source
                 <= i32::MAX,
         empty_from(old(b)@, *c, was as int, 0),
     ensures
-        lens_before_are(final(b)@, *c, source.batch()),
+        lens_before_say(words_of(final(b)@, *c), source.batch(), c.n as int),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = source.request_count();
@@ -245,6 +206,8 @@ pub(super) fn write_lens_before<R: BatchSource>(b: &mut [u8], c: &Column, source
         lemma_only_next(old(b)@, mid, b@, *c);
         reveal(empty_from);
         reveal(only);
+        lemma_words_of(b@, *c);
+        reveal(lens_before_say);
     }
 }
 
@@ -589,32 +552,9 @@ fn write_request_cells<R: BatchSource>(
     count
 }
 
-/// The cells of each batched request, and -1 after the last token.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn slots_are(
-    b: Seq<u8>,
-    c: Column,
-    u: BatchPages,
-    batch: Batch,
-    cells: int,
-) -> bool {
-    let n = batch.requests@.len() as int;
-    &&& forall|s: int|
-        0 <= s < n ==> #[trigger] request_cells_written(
-            b,
-            c,
-            u,
-            batch,
-            s,
-            cells,
-            batch.requests@[s].count as int,
-        )
-    &&& empty_from(b, c, tokens_before(batch, n), -1)
-}
-
 /// The batched requests before `s` keep their cells when only words from the start of `s` on are
 /// written.
-pub(super) proof fn lemma_cells_stay(
+proof fn lemma_cells_stay(
     old: Seq<u8>,
     new: Seq<u8>,
     c: Column,
@@ -705,7 +645,13 @@ pub(super) fn write_slots<R: BatchSource>(
         c.kind == WordKindData::I32 || c.kind == WordKindData::I64,
         empty_from(old(b)@, *c, was as int, -1),
     ensures
-        slots_are(final(b)@, *c, source.pages(e as int), source.batch(), cells as int),
+        slot_words_say(
+            words_of(final(b)@, *c),
+            source.pages(e as int),
+            source.batch(),
+            cells as int,
+            c.n as int,
+        ),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = source.request_count();
@@ -761,6 +707,41 @@ pub(super) fn write_slots<R: BatchSource>(
         lemma_cells_stay(mid, b@, *c, u, batch, n as int, cells as int);
         reveal(empty_from);
         reveal(only);
+        lemma_words_of(b@, *c);
+        reveal(slot_words_say);
+        let ws = words_of(b@, *c);
+        assert forall|r: int| 0 <= r < n implies slots_say(
+            ws,
+            u,
+            batch,
+            cells as int,
+            r,
+            (#[trigger] batch.requests@[r]).count as int,
+        ) by {
+            assert(request_cells_written(
+                b@,
+                *c,
+                u,
+                batch,
+                r,
+                cells as int,
+                batch.requests@[r].count as int,
+            ));
+            reveal(request_cells_written);
+            reveal(slots_say);
+            assert forall|i: int| 0 <= i < batch.requests@[r].count implies ws[tokens_before(
+                batch,
+                r,
+            ) + i] == #[trigger] cached_position_of_step(
+                u,
+                r,
+                batch.requests@[r],
+                cells as int,
+                i,
+            ) by {
+                lemma_steps_inside(batch, r, i);
+            }
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 //! as many as the buffer has. `check_writes_whole` reads this from the plan's data, and
 //! `lemma_whole_bytes` says what it means for the event's bytes, under any arguments and in any
 //! memory. Verified startup requires it of the upload of each device block
-//! (`record_open::chain_ok`): an upload that moved less would leave words on the device that no
+//! (`record_open::part_copy`): an upload that moved less would leave words on the device that no
 //! record sent.
 use coral_plan_ir::data::{CellData, ContractData, VarData, ViewData};
 use coral_plan_ir::ids::BufferIx;

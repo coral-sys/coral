@@ -24,8 +24,8 @@ use crate::frame_names::BatchedRequest;
 use crate::staged_facts::record_states::{StoreCopy, StoreTables};
 #[cfg(verus_keep_ghost)]
 use crate::staged_facts::record_states::{
-    batch_stated, starts_copy, starts_from_upload, starts_in_run, intermediate_states_match_table,
-    words_from_upload, words_in_run, SpecUnitWords,
+    batch_stated, intermediate_states_match_table, starts_copy, units_from_upload, units_in_run,
+    SpecUnitWords,
 };
 #[cfg(verus_keep_ghost)]
 use crate::served_shown::cells_stay;
@@ -132,48 +132,33 @@ pub open spec fn batch_ran(
         st.names == #[trigger] value_names(kept_names(frame_names(batch, load), prev), held)
 }
 
-/// **The kernels run the batched requests and are told the store's words of them**: from the
-/// record's start to its end in the inbox, and in the copy of each GPU from its own upload on. Each
-/// word names a unit of the store. Between the uploads of two GPUs their copies may differ.
+/// **The kernels run the batched requests and are told the store's words of them**: which units
+/// each reads and writes, where it leaves a state on the way and where its steps start
+/// (`units_say`), from the record's start to its end in the inbox, and in the copy of each GPU from
+/// its own upload on. Each word names a unit of the store, and the batched requests are such as the
+/// store's tables speak of. Each copy has tables for as many rows as the inbox's. Between the
+/// uploads of two GPUs their copies may differ.
 #[verifier::opaque]
 pub open spec fn store_words_in_tables(
     st: PlanInvocation,
     t: StoreTables,
     copies: Seq<StoreCopy>,
     units: nat,
-    requests: nat,
     words: SpecUnitWords,
-) -> bool {
-    &&& words.reads.len() == requests && st.args.ints.contains_key(ParamId(t.live as nat))
-        && st.args.ints[ParamId(t.live as nat)] == requests
-    &&& forall|b: int| 0 <= b < words.reads.len() ==> (#[trigger] words.reads[b]).from < units
-    &&& forall|i: int| 0 <= i < words.writes.len() ==> #[trigger] words.writes[i] < units
-    &&& words_in_run(st, t.inbox, words) && forall|c: int|
-        0 <= c < copies.len() ==> words_from_upload(
-            st,
-            (#[trigger] copies[c]).by(),
-            copies[c].at,
-            words,
-        )
-}
-
-/// **The batched requests are such as the store's tables speak of, and start where they say**, in
-/// the inbox for the whole record and in each copy from its own upload on.
-#[verifier::opaque]
-pub open spec fn request_starts_in_tables(
-    st: PlanInvocation,
-    t: StoreTables,
-    copies: Seq<StoreCopy>,
     batch: Seq<BatchedRequest>,
 ) -> bool {
-    &&& batch_stated(t, batch) && starts_in_run(st, t.starts, t.inbox.requests, batch)
-        && intermediate_states_match_table(t.inbox.cut is Some, batch)
-    &&& forall|c: int|
-        0 <= c < copies.len() ==> starts_from_upload(
+    &&& words.reads.len() == batch.len() && st.args.ints.contains_key(ParamId(t.live as nat))
+        && st.args.ints[ParamId(t.live as nat)] == batch.len()
+    &&& forall|b: int| 0 <= b < words.reads.len() ==> (#[trigger] words.reads[b]).from < units
+    &&& forall|i: int| 0 <= i < words.writes.len() ==> #[trigger] words.writes[i] < units
+    &&& batch_stated(t, batch) && intermediate_states_match_table(t.inbox.cut is Some, batch)
+    &&& units_in_run(st, (t.inbox, t.starts), words, batch) && forall|c: int|
+        0 <= c < copies.len() ==> (#[trigger] copies[c]).at.requests == t.inbox.requests
+            && units_from_upload(
             st,
-            (#[trigger] copies[c]).by(),
-            starts_copy(t, copies[c]),
-            t.inbox.requests,
+            copies[c].by(),
+            (copies[c].at, starts_copy(t, copies[c])),
+            words,
             batch,
         )
 }
@@ -532,10 +517,9 @@ pub open spec fn record_facts_shown<A: StorePlaced + ?Sized>(
                 t,
                 A::copies(d, n, st.plan as int),
                 s.units,
-                batch.len(),
                 <A::Driver as RequestStore>::words_of(x),
+                batch,
             )
-            &&& request_starts_in_tables(st, t, A::copies(d, n, st.plan as int), batch)
         },
         // If the plan does not have the store, the record has the actions of an empty batch
         // (`RequestStore::no_actions`), or those that bring something back.

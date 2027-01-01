@@ -1,39 +1,28 @@
 //! **A record's block stays as it was sent.** What the block is is known before anything runs
-//! (`CheckedBlock`), together with what holds in every memory that has the block's bytes. This file
-//! says which memories have them, for the finished records of a run.
+//! (`CheckedBlock`), together with what its words say. This file says which memories have it, for
+//! the finished records of a run.
 //!
 //! `lemma_block_stays`: the host block holds the bytes in every memory of every record. The fill
 //! finished, so its source held the bytes it was given when the fill started. No op stores into a
-//! source, so the bytes were there all along.
+//! source, so the bytes were there all along. The block is the source of what a record's upload
+//! sends; its arrival at a device is the copy's channel (`cache_slots::parts_arrive`).
 //!
-//! `lemma_copy_stays`: a device's copy holds the same bytes at every event after its upload, up to
-//! the record's end. The upload stored them, and no other event of the plan writes that buffer.
-//! Nothing is claimed of a unit before the upload: with two devices, one device's units may come
-//! before the other's upload. A binding that reads its words in the host block needs no upload, and
-//! `lemma_block_stays` covers it at every unit.
-//!
-//! `lemma_copy_equal`: in one memory the two are `bytes_equal`, which
-//! `cell_facts::lemma_cells_copied` requires.
-//!
-//! Two facts of the session are named, and each speaks of one log entry or one op: `block_given`
-//! (each part of the block was given to a host unit of the record, with the range of the part's own
-//! buffer as its source) and `part_sent` (the upload's staged bytes are those of that part).
+//! One fact of the session is named, and it speaks of one log entry: `block_given` (each part of
+//! the block was given to a host unit of the record, with the range of the part's own buffer as its
+//! source).
 //!
 //! **Nothing that helps to prove `unfinished_physical` may use this file.** The lemmas about a run
 //! assume it, and that no op stores into a source (`sources_named_ok`) rests on every op staying
 //! within its contract's bytes.
 #[cfg(verus_keep_ghost)]
 use {
-    coral_runtime_table_checks::staged_facts::equal::{bytes_equal, same_byte},
     coral_runtime_table_checks::staged_facts::byte_in,
     coral_runtime_table_checks::staged_facts::record_check::{block_in, part_in_memory},
-    coral_runtime_plugin::plugin::backend::DevRange,
     coral_runtime_plugin::plugin::host::{host_works_did, sources_named_ok},
     coral_spec::execution::plan_verifier::*,
     coral_spec::execution::kernel_contract::*,
     coral_spec::execution::memory::*,
     coral_spec::execution::run::unfinished_run::*,
-    coral_spec::execution::run::staged_tables::only_upload_writes,
     coral_spec::execution::run::written::*,
     coral_spec::execution::run::*,
 };
@@ -47,8 +36,8 @@ use {
     coral_theorems::execution::run::written::unstored::*,
     coral_theorems::execution::run::written::*, coral_theorems::execution::run::*,
 };
+#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_check::InboxPart;
-use coral_plan_ir::ids::BufferIx;
 use vstd::prelude::*;
 
 verus! {
@@ -105,42 +94,6 @@ pub open spec fn block_given(
     forall|x: int|
         0 <= x < parts.len() ==> exists|at: (DeviceId, int, EventRef)| #[trigger]
             part_given(d, r, ran, i, #[trigger] parts[x], block, at)
-}
-
-/// One part of a record's block, and the device buffer that it is uploaded to.
-pub ghost struct SentPart {
-    /// The record.
-    pub record: int,
-    /// The part.
-    pub part: InboxPart,
-    /// The block.
-    pub block: Seq<u8>,
-    /// The device's buffer.
-    pub to: BufferIx,
-}
-
-/// **Named fact, from the staging slots.** Op `o` of the trace is the record's upload at `(u0,
-/// j0)`, it is no host work, and the bytes staged for it are the part's, for the first bytes of the
-/// device's buffer. It holds because the staged bytes are what the last fill of the slot left there
-/// (the runner's log entry says so), and the fill leaves its source's bytes, which `block_given`
-/// names.
-#[verifier::opaque]
-pub open spec fn part_sent(d: Deployment, r: Run, c: SentPart, at: (int, int, int)) -> bool {
-    let (o, u0, j0) = at;
-    let (i, p, block, to) = (c.record, c.part, c.block, c.to);
-    let args = r.invocations[i].args;
-    &&& 0 <= o < r.trace.ops.len()
-    &&& r.trace.ops[o].step == i && r.trace.ops[o].unit == u0 && r.trace.ops[o].local == j0
-    &&& 0 <= u0 < r.invocations[i].units.len() && 0 <= j0 < r.invocations[i].units[u0].events.len()
-    &&& !op_on_host(d, r.trace.ops[o])
-    &&& p.start <= p.end <= block.len()
-    &&& args.base.contains_key(BufferId(to.0 as nat))
-    &&& r.trace.ops[o].staged matches Some(s) && forall|j: int|
-        0 <= j < part_len(p) ==> byte_in(
-            s,
-            #[trigger] addr_plus(args.base[BufferId(to.0 as nat)], j),
-            block[p.start + j],
-        )
 }
 
 // ---------------------------------------------------------------- The host block
@@ -274,34 +227,35 @@ proof fn lemma_fill_op(d: Deployment, r: Run, k: nat, e: EventRef) -> (x: int)
 }
 
 /// The fill of part `p` started from a memory that held it, and no op stores into its place, so the
-/// trace's first memory holds it.
+/// trace's first memory holds it. `c`: the record, the part and the block.
 proof fn lemma_part_first(
     d: Deployment,
     r: Run,
     ran: IMap<(DeviceId, int), HostWorkEntry>,
     k: nat,
-    c: SentPart,
+    c: (int, InboxPart, Seq<u8>),
     at: (DeviceId, int, EventRef),
 )
     requires
         unfinished_physical(d, r, k),
-        0 <= c.record <= k,
+        0 <= c.0 <= k,
         host_works_did(d, r, ran),
         sources_named_ok(r, ran),
         sources_apart(ran),
         host_entries_own(d, r),
-        part_given(d, r, ran, c.record, c.part, c.block, at),
+        part_given(d, r, ran, c.0, c.1, c.2, at),
     ensures
-        unstored(r.trace, part_place(r.invocations[c.record].args, c.part)),
-        part_in_memory(r.trace.mem0, r.invocations[c.record].args, c.part, c.block),
-        c.part.start <= c.part.end <= c.block.len(),
+        unstored(r.trace, part_place(r.invocations[c.0].args, c.1)),
+        part_in_memory(r.trace.mem0, r.invocations[c.0].args, c.1, c.2),
+        c.1.start <= c.1.end <= c.2.len(),
 {
     let (h, n, e) = at;
-    let (p, block, args) = (c.part, c.block, r.invocations[c.record].args);
+    let (p, block, args) = (c.1, c.2, r.invocations[c.0].args);
     let w = ran[(h, n)];
-    assert(e.step == c.record && is_host(d.devices, h) && logged(r.logs, h, n, e)
-        && ran.contains_key((h, n)) && w is Unit && e.unit < r.invocations[c.record].units.len()
-        && e.local < r.invocations[c.record].units[e.unit as int].events.len()) by {
+    assert(e.step == c.0 && is_host(d.devices, h) && logged(r.logs, h, n, e) && ran.contains_key(
+        (h, n),
+    ) && w is Unit && e.unit < r.invocations[c.0].units.len() && e.local
+        < r.invocations[c.0].units[e.unit as int].events.len()) by {
         reveal(part_given);
     }
     let x = lemma_fill_op(d, r, k, e);
@@ -408,14 +362,7 @@ pub proof fn lemma_block_stays(
             reveal(block_given);
             let g = choose|g: (DeviceId, int, EventRef)| #[trigger]
                 part_given(d, r, ran, i, parts[x], block, g);
-            lemma_part_first(
-                d,
-                r,
-                ran,
-                k,
-                SentPart { record: i, part: parts[x], block, to: parts[x].buffer },
-                g,
-            );
+            lemma_part_first(d, r, ran, k, (i, parts[x], block), g);
             lemma_written_unstored(d, l, r.trace, bodies, part_place(args, parts[x]), e);
             lemma_part_moves(r.trace.mem0, ev.m0, args, parts[x], block);
             lemma_part_moves(r.trace.mem0, ev.m1, args, parts[x], block);
@@ -490,195 +437,7 @@ pub open spec fn block_all_along(
         ) && block_in(st.units[u].events[e].m1, st.args, parts, block)
 }
 
-// ---------------------------------------------------------------- A device's copy
-/// Memory `m` holds part `p` of the block at the first bytes of buffer `to`.
-// verus-lint: allow(no-new-open-spec): `part_in_memory`, for the part in another buffer
-pub open spec fn copy_in(m: Mem, args: Args, p: InboxPart, to: BufferIx, block: Seq<u8>) -> bool {
-    part_in_memory(m, args, InboxPart { buffer: to, start: p.start, end: p.end }, block)
-}
-
-/// The record's memory before event `j` of unit `u` (after its last event, the unit's end).
-spec fn mem_before(st: PlanInvocation, u: int, j: int) -> Mem {
-    if j < st.units[u].events.len() {
-        st.units[u].events[j].m0
-    } else {
-        exit(st.units[u])
-    }
-}
-
-/// What the induction along the record needs: its events met their contracts, and only the upload
-/// writes the copy's place.
-#[verifier::opaque]
-spec fn copy_ctx(d: Deployment, st: PlanInvocation, c: InboxPart, up: (int, int)) -> bool {
-    &&& invocation_physical(d, st)
-    &&& only_upload_writes(d, st.plan, up.0, up.1, BufferId(c.buffer.0 as nat))
-    &&& c.start <= c.end
-    &&& part_place(st.args, c).subset_of(
-        buffer_bytes(st.args, d.plans[st.plan as int].frame, BufferId(c.buffer.0 as nat)),
-    )
-}
-
-/// The shape of the record, and that the copy's part is well formed.
-proof fn lemma_ctx_shape(d: Deployment, st: PlanInvocation, c: InboxPart, up: (int, int))
-    requires
-        copy_ctx(d, st, c, up),
-    ensures
-        invocation_shape_ok(d, st),
-        c.start <= c.end,
-{
-    reveal(copy_ctx);
-    reveal(invocation_physical);
-}
-
-/// An event other than the upload stores nothing into the copy.
-proof fn lemma_misses(
-    d: Deployment,
-    st: PlanInvocation,
-    c: InboxPart,
-    up: (int, int),
-    u: int,
-    j: int,
-)
-    requires
-        copy_ctx(d, st, c, up),
-        0 <= u < st.units.len(),
-        0 <= j < st.units[u].events.len(),
-        (u, j) != up,
-    ensures
-        agree_on(st.units[u].events[j].m0, st.units[u].events[j].m1, part_place(st.args, c)),
-{
-    reveal(copy_ctx);
-    reveal(invocation_physical);
-    let ev = st.units[u].events[j];
-    let ce = contract_of(d, st.plan, u).events[j];
-    let b = BufferId(c.buffer.0 as nat);
-    assert(event_ok(ce, st.args, ev));
-    assert(ints_hold(ce.int_pre, ev.m0, st.args));
-    assert(event_chain_ok(st.units[u]));
-    assert(plan_event(d, st.plan, u, j));
-    assert(views_write_bytes(ev.m0, st.args, ce.writes).disjoint(
-        buffer_bytes(st.args, d.plans[st.plan as int].frame, b),
-    )) by {
-        reveal(only_upload_writes);
-    }
-    assert forall|x: Addr| #[trigger] part_place(st.args, c).contains(x) implies (
-    ev.m0.bytes.contains_key(x) <==> ev.m1.bytes.contains_key(x)) && (ev.m0.bytes.contains_key(x)
-        ==> ev.m0.bytes[x] == ev.m1.bytes[x]) by {
-        assert(!ev.stores.contains(x));
-        assert(ev.stores.complement().contains(x));
-    }
-}
-
-/// The copy is unchanged from event `at.1` to event `at.2` of unit `at.0`, after the upload.
-proof fn lemma_walk_events(
-    d: Deployment,
-    st: PlanInvocation,
-    c: InboxPart,
-    up: (int, int),
-    at: (int, int, int),
-    block: Seq<u8>,
-)
-    requires
-        copy_ctx(d, st, c, up),
-        0 <= at.0 < st.units.len(),
-        0 <= at.1 <= at.2 <= st.units[at.0].events.len(),
-        at.0 == up.0 ==> up.1 < at.1,
-        c.end <= block.len(),
-        part_in_memory(mem_before(st, at.0, at.1), st.args, c, block),
-    ensures
-        part_in_memory(mem_before(st, at.0, at.2), st.args, c, block),
-    decreases at.2 - at.1,
-{
-    let (u, j1, j2) = at;
-    if j1 < j2 {
-        lemma_ctx_shape(d, st, c, up);
-        assert(event_chain_ok(st.units[u]));
-        lemma_misses(d, st, c, up, u, j1);
-        let ev = st.units[u].events[j1];
-        lemma_part_moves(ev.m0, ev.m1, st.args, c, block);
-        if j1 + 1 < st.units[u].events.len() {
-            assert(st.units[u].events[j1].m1 == st.units[u].events[j1 + 1].m0);
-        }
-        lemma_walk_events(d, st, c, up, (u, j1 + 1, j2), block);
-    }
-}
-
-/// The copy is unchanged from right after the upload to event `at.1` of unit `at.0`.
-proof fn lemma_walk_units(
-    d: Deployment,
-    st: PlanInvocation,
-    c: InboxPart,
-    up: (int, int),
-    at: (int, int),
-    block: Seq<u8>,
-)
-    requires
-        copy_ctx(d, st, c, up),
-        0 <= up.0 <= at.0 < st.units.len(),
-        0 <= up.1 < st.units[up.0].events.len(),
-        0 <= at.1 <= st.units[at.0].events.len(),
-        at.0 == up.0 ==> up.1 < at.1,
-        c.end <= block.len(),
-        part_in_memory(st.units[up.0].events[up.1].m1, st.args, c, block),
-    ensures
-        part_in_memory(mem_before(st, at.0, at.1), st.args, c, block),
-    decreases at.0,
-{
-    let (u, j) = at;
-    lemma_ctx_shape(d, st, c, up);
-    assert(event_chain_ok(st.units[u]));
-    if u == up.0 {
-        if up.1 + 1 < st.units[u].events.len() {
-            assert(st.units[u].events[up.1].m1 == st.units[u].events[up.1 + 1].m0);
-        }
-        lemma_walk_events(d, st, c, up, (u, up.1 + 1, j), block);
-    } else {
-        let v = u - 1;
-        lemma_walk_units(d, st, c, up, (v, st.units[v].events.len() as int), block);
-        assert(exit(st.units[v]) == entry(st.units[v + 1]));
-        lemma_walk_events(d, st, c, up, (u, 0, j), block);
-    }
-}
-
-/// Right after the upload, the copy holds the part.
-proof fn lemma_upload_leaves(d: Deployment, r: Run, k: nat, c: SentPart, at: (int, int, int))
-    requires
-        unfinished_physical(d, r, k),
-        0 <= c.record <= k,
-        part_sent(d, r, c, at),
-    ensures
-        copy_in(
-            r.invocations[c.record].units[at.1].events[at.2].m1,
-            r.invocations[c.record].args,
-            c.part,
-            c.to,
-            c.block,
-        ),
-{
-    lemma_unfinished(d, r, k);
-    reveal(part_sent);
-    let (x, u0, j0) = at;
-    let (i, p, block, to) = (c.record, c.part, c.block, c.to);
-    let o = r.trace.ops[x];
-    let y = lemma_event_op_of(d, r, k, op_ref(o));
-    lemma_ops_name_events(d, r);
-    assert(x == y);
-    let e = r.invocations[i].units[u0].events[j0];
-    assert(e.m1 == apply(e.m0, o.event)) by {
-        reveal(invocations_replay_through);
-    }
-    assert(staged_ok(o)) by {
-        lemma_staged_op(d, r, x);
-    }
-    lemma_staged_part(
-        e.m0,
-        o,
-        r.invocations[i].args,
-        InboxPart { buffer: to, start: p.start, end: p.end },
-        block,
-    );
-}
-
+// ---------------------------------------------------------------- A device's staged op
 /// A finished op of a device did what a staged op does (`staged_ok`).
 pub proof fn lemma_staged_op(d: Deployment, r: Run, x: int)
     requires
@@ -691,124 +450,6 @@ pub proof fn lemma_staged_op(d: Deployment, r: Run, x: int)
 {
     reveal(staged_ops_ok);
     assert(r.trace.ops[x] == r.trace.ops[x]);
-}
-
-/// A staged op's event ends with the staged part in place.
-proof fn lemma_staged_part(m0: Mem, o: DeviceOp, args: Args, y: InboxPart, block: Seq<u8>)
-    requires
-        staged_ok(o),
-        args.base.contains_key(BufferId(y.buffer.0 as nat)),
-        o.staged matches Some(s) && forall|j: int|
-            0 <= j < part_len(y) ==> byte_in(
-                s,
-                #[trigger] addr_plus(args.base[BufferId(y.buffer.0 as nat)], j),
-                block[y.start + j],
-            ),
-    ensures
-        part_in_memory(apply(m0, o.event), args, y, block),
-{
-    reveal(staged_ok);
-    reveal(part_in_memory);
-    let a = args.base[BufferId(y.buffer.0 as nat)];
-    let s = o.staged->Some_0;
-    assert forall|j: int| y.start <= j < y.end implies byte_in(
-        apply(m0, o.event),
-        addr_plus(a, j - y.start),
-        #[trigger] block[j],
-    ) by {
-        assert(byte_in(s, addr_plus(a, j - y.start), block[y.start + (j - y.start)]));
-        assert(s.bytes.contains_key(addr_plus(a, j - y.start)));
-    }
-}
-
-/// **A device's copy holds what was sent, from its upload to the record's end**: at every later
-/// event, and at the record's exit.
-pub proof fn lemma_copy_stays(d: Deployment, r: Run, k: nat, c: SentPart, at: (int, int, int))
-    requires
-        unfinished_physical(d, r, k),
-        0 <= c.record <= k,
-        part_sent(d, r, c, at),
-        only_upload_writes(d, r.invocations[c.record].plan, at.1, at.2, BufferId(c.to.0 as nat)),
-        byte_range(
-            r.invocations[c.record].args.base[BufferId(c.to.0 as nat)],
-            part_len(c.part) as nat,
-        ).subset_of(
-            buffer_bytes(
-                r.invocations[c.record].args,
-                d.plans[r.invocations[c.record].plan as int].frame,
-                BufferId(c.to.0 as nat),
-            ),
-        ),
-    ensures
-        forall|u: int, j: int|
-            at.1 <= u < r.invocations[c.record].units.len() && 0 <= j
-                < r.invocations[c.record].units[u].events.len() && (u == at.1 ==> at.2 < j)
-                ==> copy_in(
-                (#[trigger] r.invocations[c.record].units[u].events[j]).m0,
-                r.invocations[c.record].args,
-                c.part,
-                c.to,
-                c.block,
-            ),
-        copy_in(
-            invocation_exit(r.invocations[c.record]),
-            r.invocations[c.record].args,
-            c.part,
-            c.to,
-            c.block,
-        ),
-{
-    let (i, p, block, to) = (c.record, c.part, c.block, c.to);
-    let st = r.invocations[i];
-    let y = InboxPart { buffer: to, start: p.start, end: p.end };
-    let up = (at.1, at.2);
-    lemma_unfinished(d, r, k);
-    lemma_finished_invocations(d, r, k);
-    lemma_upload_leaves(d, r, k, c, at);
-    assert(0 <= up.0 < st.units.len() && 0 <= up.1 < st.units[up.0].events.len() && y.start <= y.end
-        <= block.len()) by {
-        reveal(part_sent);
-    }
-    assert(copy_ctx(d, st, y, up)) by {
-        reveal(copy_ctx);
-        assert(invocation_physical(d, r.invocations[i]));
-    }
-    assert forall|u: int, j: int|
-        at.1 <= u < st.units.len() && 0 <= j < st.units[u].events.len() && (u == at.1 ==> at.2
-            < j) implies copy_in((#[trigger] st.units[u].events[j]).m0, st.args, p, to, block) by {
-        lemma_walk_units(d, st, y, up, (u, j), block);
-    }
-    let z = st.units.len() - 1;
-    lemma_walk_units(d, st, y, up, (z, st.units[z].events.len() as int), block);
-}
-
-/// **The host block and a device's copy are equal bytes** in a memory that holds both, as
-/// `lemma_cells_copied` requires.
-pub proof fn lemma_copy_equal(m: Mem, args: Args, p: InboxPart, to: BufferIx, block: Seq<u8>)
-    requires
-        part_in_memory(m, args, p, block),
-        copy_in(m, args, p, to, block),
-        p.start <= p.end <= block.len(),
-    ensures
-        bytes_equal(m, args, p.buffer.0, to.0, part_len(p)),
-{
-    reveal(part_in_memory);
-    reveal(bytes_equal);
-    assert forall|j: int| 0 <= j < part_len(p) implies #[trigger] same_byte(
-        m,
-        args,
-        p.buffer.0,
-        to.0,
-        j,
-    ) by {
-        let v = block[p.start + j];
-        assert(byte_in(
-            m,
-            addr_plus(args.base[BufferId(p.buffer.0 as nat)], (p.start + j) - p.start),
-            v,
-        ));
-        assert(byte_in(m, addr_plus(args.base[BufferId(to.0 as nat)], (p.start + j) - p.start), v));
-    }
 }
 
 } // verus!

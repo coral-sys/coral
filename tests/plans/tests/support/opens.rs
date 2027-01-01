@@ -199,7 +199,7 @@ fn tables_of(
             name,
             open_table(d, Some((&writes, &table)), load, &events, &mut 0),
         )?;
-        let buffers = updates[0].copies.iter().map(|c| c.table).collect();
+        let buffers = updates[0].copies.iter().map(|c| c.dst).collect();
         tables.push(TableShape {
             buffers,
             rows: rows as usize,

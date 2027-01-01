@@ -54,15 +54,14 @@ use coral_runtime_execution::session::{
     },
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::{
-        states_seen::{stamps_rise, units_of, units_since},
-        states_stamped::{lemma_named_stamped, lemma_told_stamped},
-        RequestSlotPages,
-    },
-    store_driver::{
-        batch_named, tells, cells_of_actions, untouched, RequestStores, SaidWords, StoreDrivers,
-    },
+use coral_runtime_table_checks::store_driver::{
+    batch_named, tells, cells_of_actions, untouched, RequestStores, SaidWords, StoreDrivers,
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    states_seen::{stamps_rise, units_since},
+    states_stamped::{lemma_named_stamped, lemma_told_stamped},
+    RequestSlotPages,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::{
@@ -141,7 +140,7 @@ pub(super) proof fn lemma_offload_writers_seen<
         // A plan that copies no page copies states.
         c.1.numbers.caches@.len() == 0 ==> units_settled(s.handle.pages(), list.1) && units_since(
             s.recurrent_states.seen(),
-            units_of(s.handle.pages()),
+            s.handle.pages().units(),
         ),
     ensures
         offload_writers_seen(s.copied(), said, s.collected()),
@@ -299,7 +298,7 @@ proof fn lemma_writer_collected<
         reveal(ExecutionState::state_holds);
         reveal(watermark_right);
     }
-    reveal(coral_runtime_table_checks::request_cells::RequestSlotPages::settled);
+    reveal(coral_runtime_request_state::request_cells::RequestSlotPages::settled);
     assert(s.handle.pages().log().taken[j].writes(at));
 }
 
@@ -387,7 +386,7 @@ pub(super) proof fn lemma_state_collected<
     requires
         s.holds() && now.holds() && now.handle.pages() == s.handle.pages() && units_since(
             now.recurrent_states.seen(),
-            units_of(now.handle.pages()),
+            now.handle.pages().units(),
         ),
         s.handle.pages().settled_unit(u.1) && 0 <= j < now.copied().kinds.len() && !is_copying(
             now.copied(),
@@ -399,7 +398,7 @@ pub(super) proof fn lemma_state_collected<
     let z = now.copied();
     reveal(RequestSlotPages::settled_unit);
     reveal(units_since);
-    let (seen, u1) = (now.recurrent_states.seen()->0, units_of(now.handle.pages())->0);
+    let (seen, u1) = (now.recurrent_states.seen()->0, now.handle.pages().units()->0);
     assert(own_followed(
         now.own,
         now.recurrent_states,

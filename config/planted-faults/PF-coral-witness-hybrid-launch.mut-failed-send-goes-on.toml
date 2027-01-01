@@ -1,0 +1,8 @@
+# Control: A failed send does not mark the session broken, so its regions could be given out again. Verus refuses launch.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-failed-send-goes-on"]
+site = "tests/witness/hybrid-launch/src/launch.rs::HybridSession::launch"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-failed-send-goes-on".edit]]
+file = "tests/witness/hybrid-launch/src/launch.rs"
+fn = "HybridSession::launch"
+replace = 'self.broken = e.is_err();'
+with = 'self.broken = self.broken;'

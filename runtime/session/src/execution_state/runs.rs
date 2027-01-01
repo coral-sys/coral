@@ -113,7 +113,9 @@ impl<
             self.session_num == self.handle.name().number,
             self.handle.broken() == !self.running(),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_session_number();
+        self.lemma_engine_right();
+        self.lemma_watermark_right();
         reveal(engine_right);
         reveal(watermark_right);
     }

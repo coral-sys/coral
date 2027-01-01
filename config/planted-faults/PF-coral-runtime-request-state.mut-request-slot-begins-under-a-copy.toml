@@ -1,0 +1,8 @@
+# Control: a request slot begins after the cache's pages and may run while a copy is on its way for it; begins must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-request-slot-begins-under-a-copy"]
+site = "runtime/request-state/src/request_cells/shared.rs::RequestSlotPages::begins"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-request-slot-begins-under-a-copy".edit]]
+file = "runtime/request-state/src/request_cells/shared.rs"
+fn = "begins"
+replace = '!was.copy_in_flight(q as int),'
+with = 'true,'

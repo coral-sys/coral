@@ -4,7 +4,9 @@
 #[cfg(verus_keep_ghost)]
 use {
     super::*, crate::session::concurrent_copies::copies_off_staged,
-    coral_spec::execution::plan_verifier::is_host, coral_spec::model::eval::no_codecs,
+    coral_runtime_runner::runner::order::two_queues::off_step_stream,
+    coral_runtime_staged_copies::log::entry_stores, coral_spec::execution::plan_verifier::is_host,
+    coral_spec::model::eval::no_codecs,
 };
 use vstd::prelude::*;
 
@@ -65,6 +67,14 @@ proof fn lemma_word(m: Mem, args: Args, b: BufferId, x: Addr, p: Point)
     assert(addr_plus(x, (word_width(w.kind) * 0) as int) == x);
     assert(forall|k: int| 0 <= k < 1 ==> #[trigger] addr_plus(x, k) == x);
     assert(read_bytes(m, x, 1)->0[0] == m.bytes[x]);
+    assert(word_addr(args, p, w) == Some(x));
+    assert(word_value(m, args, p, w) == Some(m.bytes[x] as int));
+    let ws = v.words;
+    assert(ws.len() == 1 && ws[0].0 == 1int && ws[0].1 == w);
+    assert(sum_words(m, args, p, ws, 0) == Some(0int));
+    assert(1int * (m.bytes[x] as int) == m.bytes[x] as int);
+    assert(sum_words(m, args, p, ws, 1) == Some(m.bytes[x] as int));
+    assert(eval_linear(args, p, v.linear) == Some(0int));
 }
 
 /// The fact holds exactly if the two words differ.
@@ -190,72 +200,6 @@ proof fn lemma_taken_cell_refused(e: AtomicEvent, args: Args, slot: DevRange, ds
 {
     reveal(upload_checked);
     let m = lemma_around(e, args, slot, dst, t, t);
-}
-
-/// **The last upload of a byte counts**: `log_left` does not give what an earlier update left.
-proof fn lemma_last_upload_counts(d: Deployment, r: Run, dev: DeviceId, x: Addr)
-    requires
-        r.logs[dev].len() == 2 && x.device == dev,
-        r.logs[dev][0] is Op && r.logs[dev][1] is Op && !off_step_stream(r.logs[dev][0])
-            && !off_step_stream(r.logs[dev][1]),
-        r.logs[dev][0]->Op_staged is Some && r.logs[dev][0]->Op_staged->Some_0.bytes.contains_key(
-            x,
-        ),
-        r.logs[dev][1]->Op_staged is Some && r.logs[dev][1]->Op_staged->Some_0.bytes.contains_key(
-            x,
-        ),
-    ensures
-        log_left(d, r, dev, 1).bytes[x] == r.logs[dev][0]->Op_staged->Some_0.bytes[x],
-        log_left(d, r, dev, 2).bytes[x] == r.logs[dev][1]->Op_staged->Some_0.bytes[x],
-{
-    reveal_with_fuel(log_left, 3);
-}
-
-/// **A byte to which a later entry may store is not known**, and neither is a staged byte on
-/// another device.
-proof fn lemma_stored_byte_unknown(d: Deployment, r: Run, dev: DeviceId, x: Addr, y: Addr)
-    requires
-        r.logs[dev].len() == 2,
-        r.logs[dev][0] is Op && r.logs[dev][0]->Op_staged is Some && !off_step_stream(
-            r.logs[dev][1],
-        ),
-        !(r.logs[dev][1] is Op && r.logs[dev][1]->Op_staged is Some),
-        entry_stores(d, r, r.logs[dev][1]).contains(x),
-        y.device != dev,
-    ensures
-        !log_left(d, r, dev, 2).bytes.contains_key(x),
-        !log_left(d, r, dev, 2).bytes.contains_key(y),
-{
-    reveal_with_fuel(log_left, 3);
-}
-
-/// **A restore submitted between a table's upload and its reader removes nothing** (the honest
-/// run). Entry 0 is the table's upload, entry 1 is a copy on the copy stream, wherever it writes,
-/// and the reader's check reads what the first two left. If entry 1 were on the steps' queue, the
-/// byte would be gone if the copy may store to it (`lemma_stored_byte_unknown`).
-proof fn lemma_copy_between_passed_over(d: Deployment, r: Run, dev: DeviceId, x: Addr)
-    requires
-        r.logs[dev].len() == 3 && x.device == dev,
-        r.logs[dev][0] is Op && r.logs[dev][0]->Op_staged is Some && !off_step_stream(
-            r.logs[dev][0],
-        ),
-        r.logs[dev][0]->Op_staged->Some_0.bytes.contains_key(x),
-        off_step_stream(r.logs[dev][1]),
-    ensures
-        log_left(d, r, dev, 2).bytes.contains_key(x),
-        log_left(d, r, dev, 2).bytes[x] == r.logs[dev][0]->Op_staged->Some_0.bytes[x],
-{
-    reveal_with_fuel(log_left, 3);
-}
-
-/// **`log_left` has no byte that a restore staged**, since nothing says when it was there.
-proof fn lemma_copied_byte_unknown(d: Deployment, r: Run, dev: DeviceId, x: Addr)
-    requires
-        r.logs[dev].len() == 1 && off_step_stream(r.logs[dev][0]),
-    ensures
-        !log_left(d, r, dev, 1).bytes.contains_key(x),
-{
-    reveal_with_fuel(log_left, 2);
 }
 
 /// **A restore into the table's bytes is refused** (the lying run), by the session's fact

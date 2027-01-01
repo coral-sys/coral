@@ -1,8 +1,0 @@
-# Control: a batched request goes on from a step that is not the last one of its request slot, so it would read the pages of another chain; check_can_launch must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-goes-on-from-another-step"]
-site = "runtime/table-checks/src/request_cells.rs::RequestSlotPages::check_can_launch"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-goes-on-from-another-step".edit]]
-file = "runtime/table-checks/src/request_cells.rs"
-fn = "check_can_launch"
-replace = 'r.steps > 0 && r.last == n'
-with = 'r.steps > 0'

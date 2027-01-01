@@ -73,13 +73,13 @@ pub(super) proof fn lemma_groups_ground<
     s.lemma_engine_inv();
     s.handle.lemma_steps();
     assert(steps.inv() && schema_links(g) == step_graph_links(l)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     assert(d.steps == steps.step_graph().steps.take(s.ran() as int) && d.group
         == steps.step_graph().group && s.ran() <= steps.step_graph().steps.len()) by {
         reveal(ExecutionState::is_run);
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     assert(step_graph_wf(d)) by {

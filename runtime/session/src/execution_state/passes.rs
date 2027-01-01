@@ -74,7 +74,7 @@ impl<
         {
             if self.passes[i].record == invocation.0 {
                 proof {
-                    reveal(ExecutionState::state_holds);
+                    self.lemma_passes_right();
                     reveal(passes_right);
                     assert(self.passes@[i as int].of() == invocation.0);
                 }

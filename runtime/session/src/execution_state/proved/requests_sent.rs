@@ -617,7 +617,8 @@ proof fn lemma_ran_after<
     }
     lemma_linked_in_turn(a, s.links, b, s.tokens);
     assert(path_state(p0, d) && t.old.ran() == a.step_graph().steps.len()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state();
+        t.old.lemma_caught_up();
         reveal(caught_up);
     }
     assert(s.at.steps@.steps == steps_between(
@@ -673,7 +674,7 @@ pub(in crate::execution_state) proof fn lemma_submit_ground<
     // Verified startup's: the graph and the links.
     assert(h.inv() && rule == startup.step_rule() && schema_links(a.schema()) == step_graph_links(l)
         && a.schema().input_form.codec is Int && leaf_ground(startup.served().d(), l)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_and_leaf_ground();
         reveal(engine_right);
     }
     assert(t.w.d == startup.served().d() && t.w.r.step_graph.steps.len() == t.old.ran()) by {
@@ -783,7 +784,8 @@ pub(in crate::execution_state) proof fn lemma_submit_begun<
     }
     assert(begun_right(begun, m, e0, false) && leaf_ground(t.old.path.startup().served().d(), lk))
         by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_begun_right();
+        t.old.lemma_leaf_ground();
     }
     assert(t.w.d == t.old.path.startup().served().d() && t.w.m == m && t.w.r.step_graph
         == a.step_graph()) by {

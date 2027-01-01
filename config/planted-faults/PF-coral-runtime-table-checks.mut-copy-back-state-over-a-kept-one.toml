@@ -1,8 +1,0 @@
-# Control: the state that comes back is written over one that stays for others; state_in must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-state-over-a-kept-one"]
-site = "runtime/table-checks/src/request_cells/host_transfers/restore.rs::RequestSlotPages::state_in"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-state-over-a-kept-one".edit]]
-file = "runtime/table-checks/src/request_cells/host_transfers/restore.rs"
-fn = "state_in"
-replace = 'self.stores.read_next_unit_words(q).write_unit'
-with = 'self.stores.read_next_unit_words(q).read_unit'

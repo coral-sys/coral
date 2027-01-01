@@ -366,7 +366,7 @@ proof fn lemma_only_reads_since<
     lemma_hosts_later(s.path.view(), s2.path.view());
     assert(hosts_ran(h2.sides, h2.lists.0, h2.lists.1)) by {
         assert(path_state(s2.path.view(), s2.path.startup().served().d())) by {
-            reveal(ExecutionState::state_holds);
+            s2.lemma_path_state();
         }
         lemma_state(s2.path.view(), s2.path.startup().served().d());
     }

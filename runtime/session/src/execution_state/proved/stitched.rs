@@ -150,7 +150,7 @@ pub(in crate::execution_state) proof fn lemma_runs_placed<
 {
     let (h, rule) = (s.handle, s.path.startup().step_rule());
     assert(h.inv()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     h.lemma_steps();
@@ -359,7 +359,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_later<
         e0.submitted(),
         e0.next_id(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_runs_right();
     }
     Emitter::lemma_extends_next(&e0, &e1);
     Emitter::lemma_extends_admitted(&e0, &e1);
@@ -405,7 +405,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_delivered<
     reveal(quiet);
     reveal(quiet_beside);
     assert(delivered_matches_outputs(a, x, t.old.path.startup().served().pe().codecs)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_delivered_matches_outputs();
     }
     assert forall|c: ReqId, k: int|
         0 <= k < later_of(a, c).len() && y.reqs.contains_key(
@@ -436,7 +436,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_noted<
 {
     reveal(quiet);
     assert(kept_noted(t.old.later(), t.old.delivery.history())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_kept_noted();
     }
     lemma_kept_noted_grows(t.old.later(), t.old.delivery.history(), t.new.delivery.history());
 }

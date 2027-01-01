@@ -34,7 +34,9 @@ use coral_plan_dataflow::guarded_words::GuardedLaw;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::{
     guarded_words::guarded_holds,
-    table_writer::{own_written, owner_gives, rows_counted, steps_before, WriterBatchCounts},
+    table_writer::{
+        own_words, own_words_say, owner_gives, rows_counted, start_of, WriterBatchCounts,
+    },
 };
 use coral_plan_dataflow::table_writer::{OwnTables, TableOf, TableWriter};
 use vstd::prelude::*;
@@ -49,16 +51,19 @@ pub type WriterAndLaws<'a, W> = (&'a PluginTableWriter<W>, Vec<GuardedLaw>);
 #[verifier::opaque]
 pub open spec fn laws_promised(s: WriterClaims, ls: Seq<GuardedLaw>) -> bool {
     forall|i: int, b: Seq<u8>, params: Seq<i64>, v: WriterBatchCounts|
-        0 <= i < ls.len() && b.len() == s.plan.len && (s.written)(b, v) && own_written(
-            b,
-            s.plan.own,
+        0 <= i < ls.len() && b.len() == s.plan.len && (s.written)(b, v) && own_words_say(
+            own_words(b, s.plan.own),
+            s.plan.own.rows as int,
             v,
         ) && rows_counted(params, s.plan.own, v) && #[trigger] owner_gives(
             v,
             s.plan.page as int,
             s.plan.units as int,
-        ) && steps_before(v.counts, v.counts.len() as int) <= s.plan.most
-            ==> #[trigger] guarded_holds(b, params, ls[i])
+        ) && start_of(v, v.ways.len() as int) <= s.plan.most ==> #[trigger] guarded_holds(
+            b,
+            params,
+            ls[i],
+        )
 }
 
 /// Store `i` of those with a mid-prompt state has the tables, the place and the units that the
@@ -143,8 +148,8 @@ pub(in crate::staged_facts) proof fn lemma_batch_owned(
             let (said, n) = (r.words[s.store as int], r.batch.requests@.len() as int);
             let v = seen_of(said, r.batch);
             &&& s.store < r.words.len() && way_given(k.ways@[i].of, params, said, r.batch)
-                && said.writes.len() == n * 2 && v.counts.len() == n <= s.plan.own.rows
-            &&& owner_gives(v, s.plan.page as int, s.plan.units as int) && steps_before(v.counts, n)
+                && said.writes.len() == n * 2 && v.ways.len() == n <= s.plan.own.rows
+            &&& owner_gives(v, s.plan.page as int, s.plan.units as int) && start_of(v, n)
                 <= s.plan.most
         }),
 {

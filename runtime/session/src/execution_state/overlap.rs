@@ -170,7 +170,8 @@ proof fn lemma_ended_records_collected<
         s.path.startup().opened_from().row_shape,
         s.ran(),
     ) && s.handle.finished_record_count() <= s.reads.collected()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
+        s.lemma_watermark_right();
         reveal(watermark_right);
     }
     assert(s.handle.inv()) by {
@@ -250,18 +251,18 @@ pub(super) proof fn lemma_unit_kept<
 >(s: ExecutionState<'a, P, L, R, F, B, K, W>, u: int)
     requires
         s.holds(),
-        s.engine().pages().stores().units() matches Some(t) && 0 <= u < t.units(),
+        s.engine().pages().units() matches Some(t) && 0 <= u < t.units(),
     ensures
         ({
-            let t = s.engine().pages().stores().units()->0.at(u);
+            let t = s.engine().pages().units()->0.at(u);
             &&& t.used > s.reads.collected() ==> !(t.owner is Free)
             &&& t.owner is Own || t.owner is UnjudgedStep ==> t.before <= s.reads.collected()
         }),
 {
     lemma_ended_records_collected(s);
     let x = s.engine().pages();
-    x.stores().lemma_records();
-    x.stores().units()->0.lemma_not_free(u);
+    x.lemma_units_ready();
+    x.units()->0.lemma_not_free(u);
 }
 
 /// **2, for whole units: none that a record in flight reads or writes is free**, in every state of
@@ -279,11 +280,10 @@ pub(super) proof fn lemma_record_unit_kept<
 >(s: ExecutionState<'a, P, L, R, F, B, K, W>, n: int, u: int)
     requires
         s.holds(),
-        s.engine().pages().stores().units() matches Some(t) && 0 <= u < t.units()
-            && s.reads.collected() <= n < s.engine().pages().log().units.len()
-            && s.engine().pages().log().units[n].contains(u),
+        s.engine().pages().units() matches Some(t) && 0 <= u < t.units() && s.reads.collected() <= n
+            < s.engine().pages().log().units.len() && s.engine().pages().log().units[n].contains(u),
     ensures
-        !(s.engine().pages().stores().units()->0.at(u).owner is Free),
+        !(s.engine().pages().units()->0.at(u).owner is Free),
 {
     lemma_ended_records_collected(s);
     s.engine().pages().lemma_noted_kept(n, u);

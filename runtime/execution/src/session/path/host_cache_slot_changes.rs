@@ -38,7 +38,7 @@ use {
     coral_runtime_plugin::plugin::arena::all_apart,
     crate::session::path::take::took_listed,
     crate::session::path::view::PathView,
-    coral_runtime_table_checks::staged_facts::record_open::const_len,
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_runner::runner::record::work_list::{
         holds_unsliced_events, in_slice, lemma_rest_entry, lemma_rest_slice,
     },

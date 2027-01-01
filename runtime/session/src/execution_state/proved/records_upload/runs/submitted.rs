@@ -1,4 +1,4 @@
-//! **The block table's words in a GPU's log, from a submission** (`lemma_table_logged`). A step
+//! **The block table's channel in a GPU's log, from a submission** (`lemma_table_channel`). A step
 //! first sends the records of its updates, one table after the other. Each such record is a run of
 //! whole rows of a table. Then it sends the token record that reads the tables.
 //!
@@ -17,6 +17,7 @@
 use super::*;
 use vstd::prelude::*;
 
+pub(in crate::execution_state) mod noted;
 pub(in crate::execution_state) mod passed;
 pub(in crate::execution_state) mod past;
 
@@ -34,7 +35,7 @@ spec fn sent_on<B: Backend, K: HostKernel<B>>(
     on: (int, int),
 ) -> bool {
     let u = p.update@[ti][on.0];
-    sent_by(ti, p, r, q, (on.0, of.0), of.1) && 0 <= on.1 < u.copies@.len() && u.copies@[on.1].table
+    sent_by(ti, p, r, q, (on.0, of.0), of.1) && 0 <= on.1 < u.copies@.len() && u.copies@[on.1].dst
         == b
 }
 
@@ -60,12 +61,12 @@ spec fn log_from<B: Backend, K: HostKernel<B>>(
     u: TableUpdate,
     fk: (int, int),
     b: BufferIx,
-) -> TableLog {
+) -> TableRuns {
     let (first, k) = fk;
     let us = p.0.tables[ti].notes.0.map_values(|g: StepTableUpdate| g.update).push(u);
     let ks = p.0.tables[ti].notes.1.map_values(|n: nat| n as int).push(k);
     let fs = p.0.tables[ti].notes.2.map_values(|n: nat| n as int).push(first);
-    TableLog {
+    TableRuns {
         us,
         ks,
         fs,
@@ -122,7 +123,12 @@ proof fn lemma_before<
     let p = t.old.path.view();
     assert(t.old.run_holds(t.w) && t.old.state_holds() && t.old.is_run(t.w));
     reveal(ExecutionState::run_holds);
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_written_right();
+    t.old.lemma_raw_is_deployment();
+    t.old.lemma_verified();
+    t.old.lemma_readout_facts();
+    t.old.lemma_copies_ok();
     reveal(ExecutionState::is_run);
     reveal(numbers_right);
     t.old.path.lemma_view_opened();
@@ -801,6 +807,65 @@ proof fn lemma_updates_listed<
     let (p0, p1, d, r) = (t.old.path.view(), t.new.path.view(), t.w2.d, t.w2.r);
     let k0 = p0.lists.2.len() as int;
     let k = k0 + s.updates();
+    if q == k {
+        lemma_submission_ground(t, s);
+        lemma_lists_len(p1, d, r);
+        lemma_record_args(p1, d, r, q);
+        lemma_later_parts(p0, p1);
+        lemma_table_later(p0.tables, p1.tables, ti);
+        lemma_updates_chained(ti, p0, d, (s.tables.0, s.g, s.c), k);
+        lemma_token_plan(t, s);
+        lemma_notes_kept(p1, d, ti);
+        (0, 0)
+    } else if q >= k0 {
+        lemma_listed_step(ti, t, s, b, q)
+    } else {
+        lemma_listed_note(ti, t, s, b, q)
+    }
+}
+
+/// One of this step's records that runs an update plan of table `ti` sent one of the step's
+/// runs of the table.
+proof fn lemma_listed_step<
+    'a,
+    't,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(
+    ti: int,
+    t: SessionTransition<'a, P, L, R, F, B, K, W>,
+    s: Sending<'t, L::Ops, R>,
+    b: BufferIx,
+    q: int,
+) -> (o: (int, int))
+    requires
+        t.turned() && submitted(t, s) && run_later(t.w, t.w2) && on_list(t, s),
+        0 <= ti < t.old.path.view().tables.len() && s.c.tables()[ti] is Some,
+        path_holds(t.new.path.view(), t.w2.d, t.w2.r),
+        0 < q <= t.old.path.view().lists.2.len() + s.updates(),
+        sends_runs(ti, t.new.path.view(), t.w2.r, q),
+        t.old.path.view().lists.2.len() <= q < t.old.path.view().lists.2.len() + s.updates(),
+    ensures
+        ({
+            let g = log_from(
+                ti,
+                (t.old.path.view(), t.new.path.view()),
+                t.w2.r,
+                s.c.tables()[ti]->Some_0.update,
+                own_records(t, s, ti),
+                b,
+            );
+            g.has(o) && g.rec(o) == q
+        }),
+{
+    let (p0, p1, d, r) = (t.old.path.view(), t.new.path.view(), t.w2.d, t.w2.r);
+    let k0 = p0.lists.2.len() as int;
+    let k = k0 + s.updates();
     let g = log_from(ti, (p0, p1), r, s.c.tables()[ti]->Some_0.update, own_records(t, s, ti), b);
     let n = p0.tables[ti].notes.0.len() as int;
     lemma_submission_ground(t, s);
@@ -809,48 +874,92 @@ proof fn lemma_updates_listed<
     lemma_record_args(p1, d, r, q);
     lemma_later_parts(p0, p1);
     lemma_table_later(p0.tables, p1.tables, ti);
-    if q == k {
-        lemma_token_plan(t, s);
+    // One of this step's records: it is a run of some table, and by its plan of this one.
+    let y = lemma_run_from(s.c.updates(), s.c.updates()@.len() as int, q - k0);
+    lemma_update_given(p0.update, p0.tables, s.c.updates(), (p1.lists.0, p1.lists.2), k0, y.0);
+    let z = lemma_run_opened(
+        p0.update@[y.0],
+        p0.tables[y.0].shape.1,
+        s.c.updates()@[y.0],
+        (p1.lists.0, p1.lists.2),
+        k0 + ahead(s.c.updates(), y.0),
+        y.1,
+    );
+    let z1 = choose|z1: int|
+        0 <= z1 < p1.update@[ti].len() && (#[trigger] p1.update@[ti][z1]).plan
+            == r.invocations[q].plan;
+    if y.0 != ti {
+        lemma_plans_apart(p0, d, (ti, z1), (y.0, z));
+    }
+    assert(g.us[n].sent == s.c.updates()@[ti]);
+    (n, y.1)
+}
+
+/// A noted record that runs an update plan of table `ti` sent one of the noted runs of the table.
+proof fn lemma_listed_note<
+    'a,
+    't,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(
+    ti: int,
+    t: SessionTransition<'a, P, L, R, F, B, K, W>,
+    s: Sending<'t, L::Ops, R>,
+    b: BufferIx,
+    q: int,
+) -> (o: (int, int))
+    requires
+        t.turned() && submitted(t, s) && run_later(t.w, t.w2) && on_list(t, s),
+        0 <= ti < t.old.path.view().tables.len() && s.c.tables()[ti] is Some,
+        path_holds(t.new.path.view(), t.w2.d, t.w2.r),
+        0 < q <= t.old.path.view().lists.2.len() + s.updates(),
+        sends_runs(ti, t.new.path.view(), t.w2.r, q),
+        q < t.old.path.view().lists.2.len(),
+    ensures
+        ({
+            let g = log_from(
+                ti,
+                (t.old.path.view(), t.new.path.view()),
+                t.w2.r,
+                s.c.tables()[ti]->Some_0.update,
+                own_records(t, s, ti),
+                b,
+            );
+            g.has(o) && g.rec(o) == q
+        }),
+{
+    let (p0, p1, d, r) = (t.old.path.view(), t.new.path.view(), t.w2.d, t.w2.r);
+    let k0 = p0.lists.2.len() as int;
+    let k = k0 + s.updates();
+    let g = log_from(ti, (p0, p1), r, s.c.tables()[ti]->Some_0.update, own_records(t, s, ti), b);
+    let n = p0.tables[ti].notes.0.len() as int;
+    lemma_submission_ground(t, s);
+    lemma_updates_chained(ti, p0, d, (s.tables.0, s.g, s.c), k);
+    lemma_lists_len(p1, d, r);
+    lemma_record_args(p1, d, r, q);
+    lemma_later_parts(p0, p1);
+    lemma_table_later(p0.tables, p1.tables, ti);
+    assert(p1.lists.2[q] == p0.lists.2[q]);
+    assert(is_update(p1, r, q)) by {
         lemma_notes_kept(p1, d, ti);
-        (0, 0)
-    } else if q >= k0 {
-        // One of this step's records: it is a run of some table, and by its plan of this one.
-        let y = lemma_run_from(s.c.updates(), s.c.updates()@.len() as int, q - k0);
-        lemma_update_given(p0.update, p0.tables, s.c.updates(), (p1.lists.0, p1.lists.2), k0, y.0);
-        let z = lemma_run_opened(
-            p0.update@[y.0],
-            p0.tables[y.0].shape.1,
-            s.c.updates()@[y.0],
-            (p1.lists.0, p1.lists.2),
-            k0 + ahead(s.c.updates(), y.0),
-            y.1,
-        );
+    }
+    lemma_notes_kept(p0, d, ti);
+    let (t1, i) = lemma_noted_record(t, q);
+    if t1 != ti {
+        let z = lemma_note_run(p0, d, t1, (i, q - p0.tables[t1].notes.2[i]));
         let z1 = choose|z1: int|
             0 <= z1 < p1.update@[ti].len() && (#[trigger] p1.update@[ti][z1]).plan
                 == r.invocations[q].plan;
-        if y.0 != ti {
-            lemma_plans_apart(p0, d, (ti, z1), (y.0, z));
-        }
-        assert(g.us[n].sent == s.c.updates()@[ti]);
-        (n, y.1)
-    } else {
-        assert(p1.lists.2[q] == p0.lists.2[q]);
-        assert(is_update(p1, r, q)) by {
-            lemma_notes_kept(p1, d, ti);
-        }
-        lemma_notes_kept(p0, d, ti);
-        let (t1, i) = lemma_noted_record(t, q);
-        if t1 != ti {
-            let z = lemma_note_run(p0, d, t1, (i, q - p0.tables[t1].notes.2[i]));
-            let z1 = choose|z1: int|
-                0 <= z1 < p1.update@[ti].len() && (#[trigger] p1.update@[ti][z1]).plan
-                    == r.invocations[q].plan;
-            lemma_plans_apart(p0, d, (ti, z1), (t1, z));
-        }
-        assert(g.us[i] == p0.tables[ti].notes.0[i].update && g.ks[i] == p0.tables[ti].notes.1[i]
-            && g.fs[i] == p0.tables[ti].notes.2[i]);
-        (i, q - p0.tables[ti].notes.2[i])
+        lemma_plans_apart(p0, d, (ti, z1), (t1, z));
     }
+    assert(g.us[i] == p0.tables[ti].notes.0[i].update && g.ks[i] == p0.tables[ti].notes.1[i]
+        && g.fs[i] == p0.tables[ti].notes.2[i]);
+    (i, q - p0.tables[ti].notes.2[i])
 }
 
 /// **The table is at one place in every record.** `q0`: a record that sends a run, whose plan says
@@ -871,8 +980,7 @@ proof fn lemma_one_place<B: Backend, K: HostKernel<B>>(
         0 <= on.0 < r.invocations.len() && 0 <= q < r.invocations.len(),
         0 <= on.1 < p.update@[ti].len() && r.invocations[on.0].plan == p.update@[ti][on.1].plan && 0
             <= ti < p.tables.len(),
-        0 <= on.2 < p.update@[ti][on.1].copies@.len() && p.update@[ti][on.1].copies@[on.2].table
-            == b,
+        0 <= on.2 < p.update@[ti][on.1].copies@.len() && p.update@[ti][on.1].copies@[on.2].dst == b,
     ensures
         ({
             let (s0, s1) = (r.invocations[on.0], r.invocations[q]);
@@ -1011,6 +1119,9 @@ proof fn lemma_walk_ground<
     assert(!is_host(d.devices, at.0)) by {
         reveal(upload_of);
         lemma_upload_on_gpu(p1, d, r, qi);
+    }
+    assert(record_pos(r, at.0, at.1, k as nat)) by {
+        lemma_op_stands(r, at);
     }
     assert forall|o: (int, int)| #[trigger] g.has(o) implies exists|x: int, n: int| #[trigger]
         run_by(p1, r, OneLog { table_index: ti, buffer: b, log: g }, o, (x, n)) by {
@@ -1200,9 +1311,11 @@ proof fn lemma_free_copies<B: Backend, K: HostKernel<B>>(
     assert(v as nat == r.invocations[q].plan);
 }
 
-/// **The GPU's log left the block table's new words before the token record's copy**: the words
-/// after the step's update, which list the pages that the block was checked with.
-pub(in crate::execution_state) proof fn lemma_table_logged<
+/// **The block table's channel up to the token record's copy**: its content is the words after
+/// the step's update, which list the pages that the block was checked with. The table is at one
+/// place in every record, and the token record's plan does not write it.
+// verus-lint: allow(bytes): the table's bytes, as the channel delivers them
+pub(in crate::execution_state) proof fn lemma_table_channel<
     'a,
     't,
     P: PageReusePolicy,
@@ -1220,7 +1333,7 @@ pub(in crate::execution_state) proof fn lemma_table_logged<
     qi: (int, int),
     c: (Seq<u8>, DevRange, DevRange, Seq<u8>),
     b: BufferIx,
-)
+) -> (ps: Seq<Patch>)
     requires
         t.turned(),
         submitted(t, s),
@@ -1240,12 +1353,16 @@ pub(in crate::execution_state) proof fn lemma_table_logged<
         table_read(t.old.path.view().opened.1.raw, b),
         copies_ask_none(t.new.path.view(), t.w2.d),
     ensures
-        buffer_holds_words(
-            log_left(t.w2.d, t.w2.r, at.0, at.1),
-            t.w2.r.invocations[qi.0].args,
-            b,
-            s.c.tables()[ti]->0.update.after,
-        ),
+        ({
+            let (st, words) = (t.w2.r.invocations[qi.0], s.c.tables()[ti]->0.update.after);
+            let g = StagedRegion {
+                gpu: at.0,
+                at: st.args.base[BufferId(b.0 as nat)],
+                len: (4 * words.len()) as nat,
+            };
+            &&& channel(t.w2.d, t.w2.r, g, at.1, ps)
+            &&& content(ps, g.len) matches Some(bs) && holds_words(bs, 0, words.len() as int, words)
+        }),
         ({
             let st = t.w2.r.invocations[qi.0];
             &&& st.args.base.contains_key(BufferId(b.0 as nat)) && never_written(
@@ -1264,16 +1381,16 @@ pub(in crate::execution_state) proof fn lemma_table_logged<
     let (k, u) = (qi.0, s.c.tables()[ti]->Some_0.update);
     let g = log_from(ti, (p0, p1), r, u, own_records(t, s, ti), b);
     lemma_walk_ground(ti, t, s, at, qi, c, b);
-    lemma_runs_table(ti, p1, d, r, at, b, g);
+    let ps = lemma_runs_channel(ti, p1, d, r, at, b, g);
     assert(g.us.last() == u && g.ks.last() == k);
     lemma_submission_ground(t, s);
     lemma_ground(ti, p1, d, r, at, b, g);
     assert(0 < k);
     lemma_place_in(p1, d, r, at, OneLog { table_index: ti, buffer: b, log: g }, k);
-    lemma_log_words(d, r, at, g, r.invocations[k].args, b);
     lemma_token_plan(t, s);
     lemma_last_listed(ti, p1, d, r, at, b, g);
     lemma_no_update_leaves(p1, d, r, ti, b, k);
+    ps
 }
 
 } // verus!

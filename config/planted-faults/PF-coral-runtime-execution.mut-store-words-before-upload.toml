@@ -9,10 +9,6 @@ replace = '''
             by,
             u,
             e,
-        ) implies words_there(st.units[u].events[e].m1, st.args, y.at, made.words[g]'''
+        ) implies units_say('''
 with = '''
-implies words_there(
-        st.units[u].events[e].m1,
-        st.args,
-        y.at,
-        made.words[g],'''
+implies units_say('''

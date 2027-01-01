@@ -12,7 +12,7 @@ use coral_runtime_plugin::plugin::backend::{Backend, DevRange};
 use {
     crate::session::path::restored_from_slot::restored_from_slot,
     crate::session::path::view::PathView,
-    coral_runtime_table_checks::staged_facts::record_open::const_len,
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_plugin::plugin::backend::HostKernel,
     coral_spec::execution::memory::{BufferId, DeviceId},
 };

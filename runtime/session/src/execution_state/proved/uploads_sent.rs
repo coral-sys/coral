@@ -1,7 +1,8 @@
 //! **What the records of one submission's update sent**: run `i` of an update is a record on the
 //! path's list (`run_on_list`), and its upload on each GPU copies the bytes that a host fill left
-//! in its slot, which are the run's (`lemma_run_upload`). `records_upload` reads this of a GPU's
-//! log, `invocations_sent` of each entry that a submission adds. It calls `slot_fills` alone.
+//! in its slot, which are the run's (`lemma_run_placed`, `lemma_upload_sent`). `records_upload`
+//! reads this of a GPU's log, `invocations_sent` of each entry that a submission adds. It calls
+//! `slot_fills` alone.
 #![cfg_attr(
     not(verus_keep_ghost),
     allow(
@@ -11,6 +12,8 @@
     )
 )]
 use super::slot_fills::FillAt;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::{moves, staged_copy};
 #[cfg(verus_keep_ghost)]
 use super::slot_fills::lemma_fill_left;
 use super::super::clauses::*;
@@ -24,7 +27,13 @@ use coral_runtime_execution::session::control::built::{built, built_item, copy_r
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::table_sent::lemma_run_call;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::inbox_given::{part_item, part_taken};
+use coral_runtime_execution::session::control::inbox_given::{inbox_given, part_item, part_taken};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_runner::runner::order::two_queues::off_step_stream;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_plugin::plugin::backend::staged_mem;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::{covers, lemma_sent, sent, Patch, StagedRegion};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::homes::allocation_bytes;
 #[cfg(verus_keep_ghost)]
@@ -67,14 +76,15 @@ use coral_runtime_table_checks::staged_facts::device_table::run_right;
 use coral_runtime_table_checks::staged_facts::params_are;
 use coral_runtime_table_checks::staged_facts::record_check::InboxPart;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{
-    const_len, fill_states, lemma_const_bytes, slot_whole,
-};
-use coral_runtime_table_checks::staged_facts::table_open::{TableCopy, UpdatePlan};
+use coral_runtime_table_checks::staged_facts::record_open::{fill_states, slot_whole};
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::const_len::{const_len, lemma_const_bytes};
+use coral_runtime_table_checks::staged_facts::table_open::UpdatePlan;
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_open::{
-    contract_at, copy_opened, from_peer, moves_run, run_ints, table_opened, update_opened,
-    updates_opened, uploads_listed,
+    contract_at, run_copy, from_peer, run_ints, table_opened, update_opened, updates_opened,
+    uploads_listed,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::host_units::on_host;
@@ -103,7 +113,7 @@ use coral_spec::execution::plan_verifier::{
 use coral_spec::execution::kernel_contract::{ints_hold, views_write_bytes};
 use coral_spec::execution::memory::{Addr, Args, BufferId, DeviceId, Mem};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{addr_plus, byte_range, MemRange};
+use coral_spec::execution::memory::{addr_plus, byte_range, read_bytes, MemRange};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::staged_tables::only_upload_writes;
 use coral_spec::execution::run::{EventRef, Run};
@@ -162,8 +172,8 @@ pub(super) proof fn lemma_item_built<B: Backend, K: HostKernel<B>>(
 }
 
 /// **The fill is the plan's, and the only one of its slot**: no other event of the plan writes the
-/// slot, and it states that the slot's words are the inbox's. `chain_ok` says it of a step's block;
-/// verified startup's check of the update plans says it of a run of the block table.
+/// slot, and it states that the slot's words are the inbox's. `part_copy` says it of a step's
+/// block; verified startup's check of the update plans says it of a run of the block table.
 #[verifier::opaque]
 pub(crate) open spec fn fill_alone(f: FillAt) -> bool {
     let (d, q, u) = (f.d, f.at.0, f.at.1);
@@ -286,6 +296,95 @@ pub(crate) proof fn lemma_slot_has<B: Backend, K: HostKernel<B>>(
         lemma_one_content(names, (from.range()@, from@, a), (had.range()@, had@, b));
     }
     assert(sv.bytes =~= bytes);
+}
+
+/// **An upload sends the part of the block that its fill left in its slot** (`lemma_slot_has`).
+/// Upload `qi.1` of listed record `qi.0`, whose copy is `c`, is that of copy `ch` of the plan, a
+/// part's or a table run's, and `part.1` of `part.2` is one of the parts `part.0` that the record's
+/// host units were given. The slot's bytes are that part. If entry `at` staged them at the copy's
+/// place on the steps' queue, it sends them as one whole patch to every region that holds that
+/// place (`sent`); `pt` is the patch to the place itself.
+pub(in crate::execution_state) proof fn lemma_upload_sent<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    r: Run,
+    qi: (int, int),
+    c: (Seq<u8>, DevRange, DevRange, Seq<u8>),
+    ch: StagedCopy,
+    part: (Seq<InboxPart>, InboxPart, Seq<u8>),
+    at: (DeviceId, int),
+) -> (pt: Patch)
+    requires
+        path_holds(p, p.opened.1.raw.den(), r) && upload_of(p.lists, qi, c),
+        fill_alone(
+            FillAt {
+                d: p.opened.1.raw,
+                at: (r.invocations[qi.0].plan as int, ch.fill as int),
+                slot: ch.slot,
+                inbox: ch.inbox,
+                n: ch.len as int,
+                args: r.invocations[qi.0].args,
+            },
+        ),
+        c.1.addr() == r.invocations[qi.0].args.base[BufferId(ch.slot.0 as nat)] && c.1.len()
+            == ch.len,
+        part.1.buffer == ch.inbox && part.1.end - part.1.start == ch.len && part.0.contains(part.1),
+        inbox_given(p.lists.0[qi.0].frame, p.lists.0[qi.0].ws, part.0, part.2),
+    ensures
+        part.1.start <= part.1.end <= part.2.len(),
+        c.3 == part.2.subrange(part.1.start as int, part.1.end as int),
+        pt == (Patch { entry: at.1, first: 0, bytes: c.3 }),
+        forall|g: StagedRegion, first: int|
+            {
+                let s = r.logs[at.0][at.1];
+                &&& g.gpu == at.0 && g.at.device == at.0 && 0 <= at.1 && s is Op
+                    && !off_step_stream(s) && s->Op_staged == Some(staged_mem(c.2, c.3))
+                    && c.3.len() == c.2.len()
+                &&& c.2.addr() == addr_plus(g.at, first) && 0 <= first && first + c.3.len() <= g.len
+            } ==> #[trigger] sent(r, g, Patch { entry: at.1, first, bytes: c.3 }),
+{
+    let (raw, st, x, (ys, y, block)) = (p.opened.1.raw, r.invocations[qi.0], p.lists.0[qi.0], part);
+    let f = FillAt {
+        d: raw,
+        at: (st.plan as int, ch.fill as int),
+        slot: ch.slot,
+        inbox: ch.inbox,
+        n: ch.len as int,
+        args: st.args,
+    };
+    assert(part_taken(x.frame, x.ws, y, block)) by {
+        reveal(inbox_given);
+        assert(ys[ys.index_of(y)] == y);
+    }
+    assert(y.start <= y.end <= block.len()) by {
+        reveal(part_taken);
+        reveal(part_item);
+    }
+    lemma_slot_has(p, raw.den(), r, qi, c, f, (y, block));
+    let s = r.logs[at.0][at.1];
+    assert forall|g: StagedRegion, first: int|
+        {
+            &&& g.gpu == at.0 && g.at.device == at.0 && 0 <= at.1 && s is Op && !off_step_stream(s)
+                && s->Op_staged == Some(staged_mem(c.2, c.3)) && c.3.len() == c.2.len()
+            &&& c.2.addr() == addr_plus(g.at, first) && 0 <= first && first + c.3.len() <= g.len
+        } implies #[trigger] sent(r, g, Patch { entry: at.1, first, bytes: c.3 }) by {
+        let (held, pt) = (s->Op_staged->Some_0, Patch { entry: at.1, first, bytes: c.3 });
+        let a = addr_plus(g.at, first);
+        assert forall|k: int| 0 <= k < g.len implies (#[trigger] held.bytes.contains_key(
+            addr_plus(g.at, k),
+        ) <==> covers(pt, k)) by {
+            assert(held.bytes.contains_key(addr_plus(g.at, k)) == c.2.addrs().contains(
+                addr_plus(g.at, k),
+            ));
+        }
+        assert forall|k: int| 0 <= k < c.3.len() implies #[trigger] held.bytes.contains_key(
+            addr_plus(a, k),
+        ) && held.bytes[addr_plus(a, k)] == c.3[k] by {
+            assert(c.2.addrs().contains(addr_plus(a, k)));
+        }
+        assert(read_bytes(held, a, c.3.len())->0 =~= c.3);
+        lemma_sent(r, g, pt);
+    }
+    Patch { entry: at.1, first: 0, bytes: c.3 }
 }
 
 /// The unit of a placed host item is a unit of the plan, whose one event asks nothing before it.
@@ -534,7 +633,7 @@ pub(super) proof fn lemma_update_plan<B: Backend, K: HostKernel<B>>(
 #[verifier::opaque]
 pub(super) open spec fn inbox_has(
     x: InvocationSubmission<'static>,
-    c: TableCopy,
+    c: StagedCopy,
     run: TableRun,
 ) -> bool {
     exists|y: InboxPart|
@@ -567,32 +666,11 @@ pub(super) open spec fn run_on_list<B: Backend, K: HostKernel<B>>(
     &&& forall|n: int| 0 <= n < u.copies@.len() ==> inbox_has(rec, #[trigger] u.copies@[n], run)
 }
 
-/// Upload `up` is that of copy `n` of the plan, and brings the run's bytes to the run's place in
-/// the table there.
-// verus-lint: allow(bytes): the copy's code and the slot's bytes, as the log and the record keep them
-pub(super) open spec fn run_copied<B: Backend, K: HostKernel<B>>(
-    ti: int,
-    p: PathView<B, K>,
-    r: Run,
-    up: ((int, int), (Seq<u8>, DevRange, DevRange, Seq<u8>)),
-    on: (int, TableRun),
-    n: int,
-) -> bool {
-    let ((qi, c), (x, run)) = (up, on);
-    let (w, u, args) = (p.lists.0[qi.0].ws[qi.1], p.update@[ti][x], r.invocations[qi.0].args);
-    let b = BufferId(u.copies@[n].table.0 as nat);
-    &&& 0 <= n < u.copies@.len() && w.unit == u.copies@[n].upload && w.local == 0
-    &&& c.3 == run.spec_bytes() && args.base.contains_key(b) && c.2.addr() == addr_plus(
-        args.base[b],
-        4 * (p.tables[ti].shape.1 * run.spec_first_row()),
-    )
-    &&& params_are(run_ints(u, p.tables[ti].shape.1, run.spec_first_row()), args)
-}
-
-/// An upload of a listed update record is that of one copy (`uploads_listed`), whose launch names
-/// the slot and the run's place (`lemma_run_call`), and its fill left the run in the slot
-/// (`lemma_slot_has`).
-pub(super) proof fn lemma_run_upload<B: Backend, K: HostKernel<B>>(
+/// **An upload of a listed update record is that of one copy `out.0` of the plan**
+/// (`uploads_listed`): its launch copies from the copy's slot to the run's place in the table there
+/// (`lemma_run_call`), its fill is the plan's (`fill_alone`), and the copy's inbox was given the
+/// run's bytes as part `out.1`. So `lemma_upload_sent` gives what the upload sends.
+pub(super) proof fn lemma_run_placed<B: Backend, K: HostKernel<B>>(
     ti: int,
     p: PathView<B, K>,
     d: Deployment,
@@ -600,78 +678,84 @@ pub(super) proof fn lemma_run_upload<B: Backend, K: HostKernel<B>>(
     up: ((int, int), (Seq<u8>, DevRange, DevRange, Seq<u8>)),
     on: (int, TableRun),
     words: Seq<u32>,
-)
-    requires
-        run_on_list(ti, p, d, r, up, on, words),
-    ensures
-        exists|n: int| #[trigger] run_copied(ti, p, r, up, on, n),
-{
-    let ((qi, c), (x, run), raw) = (up, on, p.opened.1.raw);
-    let (q, size, u) = (qi.0, p.tables[ti].shape, p.update@[ti][x]);
-    let (rec, st) = (p.lists.0[q], r.invocations[q]);
-    let n = lemma_run_placed(ti, p, d, r, up, on, words);
-    let copy = u.copies@[n];
-    lemma_path(p, d, r);
-    let f = lemma_copy_fill(ti, p, d, (x, n), st.args);
-    assert(inbox_has(rec, u.copies@[n], run));
-    reveal(inbox_has);
-    let y = choose|y: InboxPart|
-        y.buffer == copy.inbox && y.start == 0 && y.end == run.spec_bytes().len()
-            && #[trigger] part_taken(rec.frame, rec.ws, y, run.spec_bytes());
-    lemma_slot_has(p, d, r, qi, c, f, (y, run.spec_bytes()));
-    assert(run.spec_bytes().subrange(0, run.spec_bytes().len() as int) =~= run.spec_bytes());
-    reveal(params_are);
-    assert(run_copied(ti, p, r, up, on, n));
-}
-
-/// An upload of a listed update record copies from the slot of one copy `n` to the run's place in
-/// the table there.
-proof fn lemma_run_placed<B: Backend, K: HostKernel<B>>(
-    ti: int,
-    p: PathView<B, K>,
-    d: Deployment,
-    r: Run,
-    up: ((int, int), (Seq<u8>, DevRange, DevRange, Seq<u8>)),
-    on: (int, TableRun),
-    words: Seq<u32>,
-) -> (n: int)
+) -> (out: (int, InboxPart))
     requires
         run_on_list(ti, p, d, r, up, on, words),
     ensures
         ({
-            let ((qi, c), (x, run)) = (up, on);
+            let ((qi, c), (x, run), n) = (up, on, out.0);
             let (w, u, args, width) = (
                 p.lists.0[qi.0].ws[qi.1],
                 p.update@[ti][x],
                 r.invocations[qi.0].args,
                 p.tables[ti].shape.1,
             );
-            let (slot, table) = (
-                BufferId(u.copies@[n].slot.0 as nat),
-                BufferId(u.copies@[n].table.0 as nat),
-            );
-            &&& 0 <= n < u.copies@.len() && w.unit == u.copies@[n].upload && w.local == 0 && args
-                == frame_args(p.lists.0[qi.0].frame)
-            &&& c.1.addr() == args.base[slot] && c.1.len() == 4 * (width * u.rows)
+            let (copy, rec) = (u.copies@[n], p.lists.0[qi.0]);
+            let table = BufferId(copy.dst.0 as nat);
+            &&& 0 <= n < u.copies@.len() && w.unit == copy.upload && w.local == 0 && args
+                == frame_args(rec.frame)
+            &&& c.1.addr() == args.base[BufferId(copy.slot.0 as nat)] && c.1.len() == copy.len
+                && copy.len == 4 * (width * u.rows)
             &&& args.base.contains_key(table) && c.2.addr() == addr_plus(
                 args.base[table],
                 4 * (width * run.spec_first_row()),
+            ) && params_are(run_ints(u, width, run.spec_first_row()), args)
+            &&& fill_alone(
+                FillAt {
+                    d: p.opened.1.raw,
+                    at: (u.plan as int, copy.fill as int),
+                    slot: copy.slot,
+                    inbox: copy.inbox,
+                    n: copy.len as int,
+                    args,
+                },
+            )
+            &&& out.1.buffer == copy.inbox && out.1.start == 0 && out.1.end
+                == run.spec_bytes().len() && inbox_given(
+                rec.frame,
+                rec.ws,
+                seq![out.1],
+                run.spec_bytes(),
             )
         }),
 {
     let ((qi, c), (x, run), raw) = (up, on, p.opened.1.raw);
     let (size, u, st) = (p.tables[ti].shape, p.update@[ti][x], r.invocations[qi.0]);
-    let (w, plan) = (p.lists.0[qi.0].ws[qi.1], u.plan as int);
+    let (w, plan, rec) = (p.lists.0[qi.0].ws[qi.1], u.plan as int, p.lists.0[qi.0]);
     lemma_path(p, d, r);
+    lemma_state(p, d);
     lemma_update_plan(ti, p, d, x);
     lemma_raw_plans(p, d);
     let dev = lemma_upload_unit(p, d, r, up);
     let n = lemma_copy_of(raw, u, size, w.unit as int);
     let copy = u.copies@[n];
-    lemma_const_bytes(raw, plan as nat, st.args, copy.slot.0, 4 * (size.1 * u.rows));
-    lemma_const_bytes(raw, plan as nat, st.args, copy.table.0, 4 * (size.1 * size.0));
+    let words = size.1 * u.rows;
+    lemma_const_bytes(raw, plan as nat, st.args, copy.slot.0, 4 * words);
+    lemma_const_bytes(raw, plan as nat, st.args, copy.dst.0, 4 * (size.1 * size.0));
     lemma_run_call::<B>(raw, u, size, run.spec_first_row(), (n, dev), (st.args, c.1, c.2));
-    n
+    lemma_updates_kept(p, d, ti);
+    lemma_copy_keeps(raw, p.update@[ti], size, p.tables[ti].page_count, x, n);
+    assert(run_filled(raw, plan, copy, words)) by {
+        reveal(copy_keeps);
+    }
+    assert(run_copy(raw, plan, copy, u.first, 4 * words, 4 * (size.1 * size.0)) && plan
+        < raw.plans@.len()) by {
+        reveal(update_opened);
+    }
+    reveal(fill_alone);
+    reveal(run_filled);
+    reveal(run_copy);
+    reveal(staged_copy);
+    reveal(inbox_has);
+    reveal(params_are);
+    assert(inbox_has(rec, copy, run));
+    let y = choose|y: InboxPart|
+        y.buffer == copy.inbox && y.start == 0 && y.end == run.spec_bytes().len()
+            && #[trigger] part_taken(rec.frame, rec.ws, y, run.spec_bytes());
+    assert(inbox_given(rec.frame, rec.ws, seq![y], run.spec_bytes())) by {
+        reveal(inbox_given);
+    }
+    (n, y)
 }
 
 /// The plans as the path keeps them are the deployment's.
@@ -706,79 +790,25 @@ proof fn lemma_copy_of(raw: DeploymentData, u: UpdatePlan, size: (int, int), uni
         ),
         const_len(
             raw.plans@[u.plan as int].frame,
-            u.copies@[n].table.0 as int,
+            u.copies@[n].dst.0 as int,
             4 * (size.1 * size.0),
         ),
 {
     reveal(update_opened);
     reveal(uploads_listed);
     let n = choose|n: int| 0 <= n < u.copies@.len() && (#[trigger] u.copies@[n]).upload == unit;
-    assert(copy_opened(
+    assert(run_copy(
         raw,
         u.plan as int,
         u.copies@[n],
         u.first,
-        size.1 * u.rows,
-        size.1 * size.0,
+        4 * (size.1 * u.rows),
+        4 * (size.1 * size.0),
     ));
-    reveal(copy_opened);
-    reveal(moves_run);
+    reveal(run_copy);
+    reveal(staged_copy);
+    reveal(moves);
     n
-}
-
-/// Copy `at.1` of update plan `at.0` as a fill of its slot, at the arguments `args` (`fill_alone`).
-proof fn lemma_copy_fill<B: Backend, K: HostKernel<B>>(
-    ti: int,
-    p: PathView<B, K>,
-    d: Deployment,
-    at: (int, int),
-    args: Args,
-) -> (f: FillAt)
-    requires
-        path_state(p, d),
-        0 <= ti < p.tables.len() && 0 <= at.0 < p.update@[ti].len() && 0 <= at.1
-            < p.update@[ti][at.0].copies@.len(),
-    ensures
-        ({
-            let (u, copy) = (p.update@[ti][at.0], p.update@[ti][at.0].copies@[at.1]);
-            let len = 4 * (p.tables[ti].shape.1 * u.rows);
-            f == (FillAt {
-                d: p.opened.1.raw,
-                at: (u.plan as int, copy.fill as int),
-                slot: copy.slot,
-                inbox: copy.inbox,
-                n: len,
-                args,
-            })
-        }),
-        fill_alone(f),
-{
-    let (x, n, raw, size) = (at.0, at.1, p.opened.1.raw, p.tables[ti].shape);
-    let (u, copy) = (p.update@[ti][x], p.update@[ti][x].copies@[n]);
-    let words = size.1 * u.rows;
-    let f = FillAt {
-        d: raw,
-        at: (u.plan as int, copy.fill as int),
-        slot: copy.slot,
-        inbox: copy.inbox,
-        n: 4 * words,
-        args,
-    };
-    lemma_state(p, d);
-    lemma_update_plan(ti, p, d, x);
-    lemma_updates_kept(p, d, ti);
-    lemma_copy_keeps(raw, p.update@[ti], size, p.tables[ti].page_count, x, n);
-    assert(run_filled(raw, u.plan as int, copy, words)) by {
-        reveal(copy_keeps);
-    }
-    assert(copy_opened(raw, u.plan as int, copy, u.first, words, size.1 * size.0) && u.plan
-        < raw.plans@.len()) by {
-        reveal(update_opened);
-    }
-    reveal(fill_alone);
-    reveal(run_filled);
-    reveal(copy_opened);
-    f
 }
 
 /// The unit of an upload's item copies from another device, and `dev` runs its one launch: what the

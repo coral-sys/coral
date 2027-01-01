@@ -404,7 +404,11 @@ pub proof fn lemma_each(b: Seq<u8>, params: Seq<i64>, p: WordPlace, d: int)
         p == spec_word_per_index(p.from, p.kind, p.room),
     ensures
         place_fits(params, p, d) <==> 0 <= d < p.room,
-        place_word(b, params, p, d) == super::word_at(b, p.from as int, p.kind, d),
+        place_word(b, params, p, d) == coral_plan_input_tables::column::word_of(
+            b,
+            coral_plan_input_tables::column::column_at(p.from, p.kind, p.room as int),
+            d,
+        ),
 {
     lemma_mul_basics(d);
 }

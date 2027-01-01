@@ -26,18 +26,17 @@ use super::words_there::{block_read, lemma_table_there, rows_read, SentBlock};
 use super::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    page_words::table_word,
+    page_words::{lemma_table_word, table_word, table_words},
     record_aux_inputs::{
-        aux_inputs_match, aux_inputs_opened, aux_inputs_said, has_value_word, no_value_read,
-        of_kind, says, value_port, value_words, AuxiliaryInputTables, TokenAuxiliaryInput,
+        aux_inputs_opened, aux_say, lemma_value_word, no_value_read, of_kind, room_of, value_port,
+        AuxWords, value_words, AuxiliaryInputTables, TokenAuxiliaryInput,
     },
-    record_check::{block_checked, block_in, InvocationCheckInputs},
+    record_check::{block_aux_say, block_checked, InvocationCheckInputs},
+    written::placed_words::{aux_in, block_words},
     record_feed::{lemma_token_word, token_word_at},
     record_open::{part_of, places_opened},
     record_open_feed::{feed_port, feed_read, covers_tokens, table_before},
 };
-#[cfg(verus_keep_ghost)]
-use crate::session::cache_slots::block_everywhere;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::bounds::{input_bounds_ok, lemma_bounds_unit};
 #[cfg(verus_keep_ghost)]
@@ -89,7 +88,7 @@ spec fn value_there(
 }
 
 /// What the block says of port `at.1` of unit `at.0`, of kind `kind`: the port is the plan's, and
-/// when the unit starts the inbox has what the session said of the batch tokens.
+/// the block's words say what the session said of the batch tokens.
 proof fn lemma_value_block(
     dx: DeploymentData,
     r: Run,
@@ -111,9 +110,9 @@ proof fn lemma_value_block(
         ),
     ensures
         value_port(dx, r.invocations[n].plan as int, at.0, at.1, kind, s.table_places.aux_inputs),
-        aux_inputs_said(
-            entry(r.invocations[n].units[at.0]),
-            r.invocations[n].args,
+        block_aux_say(
+            s.block,
+            s.table_places.parts@,
             s.table_places.aux_inputs,
             s.made.token_aux_inputs,
         ),
@@ -141,57 +140,39 @@ proof fn lemma_value_block(
             value_group(kind),
         ));
     }
-    assert(block_in(
-        r.invocations[n].units[at.0].events[0].m0,
-        r.invocations[n].args,
-        s.made.parts,
-        s.block,
-    )) by {
-        reveal(block_everywhere);
-    }
     reveal(block_checked);
 }
 
-/// If the inbox's words say what `tokens` says, and the tables `there` have the same words, a port
-/// that takes its count from one of the tables and its index from the other satisfies
-/// `value_there`.
+/// If the block's words `w` say what `tokens` says, and the tables `there` have the words of the
+/// tables of values, a port that takes its count from one of the tables and its index from the
+/// other satisfies `value_there`.
 proof fn lemma_value_row(
     x: NamedUnit,
     kind: u64,
     f: AuxiliaryInputTables,
     tokens: Seq<TokenAuxiliaryInput>,
-    p: int,
+    pt: (int, int),
     there: (TableAt, TableAt),
-    t: int,
+    w: AuxWords,
 )
     requires
-        f.values matches Some(v) && v.kind == kind,
-        aux_inputs_match(x.memory, x.args, f, tokens) && 0 <= t < tokens.len(),
-        x.contract.inputs[p].pin.get() is None && x.contract.inputs[p].members == token_word_at(
-            there.0,
-        ) && x.binding.inputs[p].index == token_word_at(there.1),
-        table_word(x.memory, x.args, there.0, WordKindData::I32, t) == table_word(
-            x.memory,
-            x.args,
-            f.values->0.has,
-            WordKindData::I32,
-            t,
-        ),
-        table_word(x.memory, x.args, there.1, WordKindData::I32, t) == table_word(
-            x.memory,
-            x.args,
-            f.values->0.unit,
-            WordKindData::I32,
-            t,
-        ),
+        f.values matches Some(v) && v.kind == kind && of_kind(tokens, kind),
+        aux_say(w, room_of(f), tokens) && tokens.len() <= f.tokens && 0 <= pt.1 < tokens.len(),
+        w.has is Some && w.unit is Some && (f.values->0.at is Some ==> w.at is Some),
+        x.contract.inputs[pt.0].pin.get() is None && x.contract.inputs[pt.0].members
+            == token_word_at(there.0) && x.binding.inputs[pt.0].index == token_word_at(there.1),
+        table_words(x.memory, x.args, there.0, WordKindData::I32, f.tokens as nat) == w.has,
+        table_words(x.memory, x.args, there.1, WordKindData::I32, f.tokens as nat) == w.unit,
     ensures
-        value_there(x, kind, tokens, p, t),
+        value_there(x, kind, tokens, pt.0, pt.1),
 {
+    let t = pt.1;
     reveal(value_there);
-    reveal(aux_inputs_match);
     reveal(of_kind);
-    let v = f.values->0;
-    assert(says(x.memory, x.args, v.has, tokens, has_value_word(), t));
+    lemma_value_word(w, f, tokens, t);
+    let n = f.tokens as nat;
+    lemma_table_word(x.memory, x.args, there.0, WordKindData::I32, n, w.has->0, t);
+    lemma_table_word(x.memory, x.args, there.1, WordKindData::I32, n, w.unit->0, t);
     lemma_token_word(x.memory, x.args, there.0, t);
     lemma_token_word(x.memory, x.args, there.1, t);
 }
@@ -255,16 +236,33 @@ proof fn lemma_values_there(
                 unit,
                 f.tokens as int,
             );
-        lemma_table_there(dx, r, kn, s, bt, u, (v.has, has, f.tokens as int));
-        lemma_table_there(dx, r, kn, s, bt, u, (v.unit, unit, f.tokens as int));
+        let w = aux_in(s.table_places.parts@, s.block, f)->0;
+        assert(aux_in(s.table_places.parts@, s.block, f) is Some && aux_say(w, room_of(f), tokens)
+            && tokens.len() <= f.tokens && of_kind(tokens, v.kind)) by {
+            reveal(block_aux_say);
+        }
+        assert(w.has == block_words(
+            s.table_places.parts@,
+            s.block,
+            v.has,
+            WordKindData::I32,
+            f.tokens as nat,
+        ) && w.unit == block_words(
+            s.table_places.parts@,
+            s.block,
+            v.unit,
+            WordKindData::I32,
+            f.tokens as nat,
+        ) && w.has is Some && w.unit is Some && (v.at is Some ==> w.at is Some)) by {
+            reveal(aux_in);
+        }
+        lemma_table_there(dx, r, kn, s, bt, u, (v.has, has, f.tokens as nat));
+        lemma_table_there(dx, r, kn, s, bt, u, (v.unit, unit, f.tokens as nat));
         lemma_no_pin();
         reveal(feed_port);
         assert forall|t: int| #[trigger] value_there(x, kind, tokens, p, t) by {
             if 0 <= t < tokens.len() {
-                assert(tokens.len() <= f.tokens) by {
-                    reveal(aux_inputs_match);
-                }
-                lemma_value_row(x, kind, f, tokens, p, (has, unit), t);
+                lemma_value_row(x, kind, f, tokens, (p, t), (has, unit), w);
             } else {
                 reveal(value_there);
             }
@@ -272,6 +270,7 @@ proof fn lemma_values_there(
     } else {
         assert forall|t: int| #[trigger] value_there(x, kind, tokens, p, t) by {
             reveal(value_there);
+            reveal(block_aux_say);
             reveal(no_value_read);
             if 0 <= t < tokens.len() {
                 assert(tokens[t].unit is None);

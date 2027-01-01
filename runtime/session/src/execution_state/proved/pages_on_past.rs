@@ -43,7 +43,7 @@ use coral_runtime_execution::session::{
     },
 };
 use coral_runtime_execution::session::path::view::PathView;
-use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
     table_of::{
@@ -251,7 +251,7 @@ pub(in crate::execution_state) proof fn lemma_reads_own_pages<B: Backend, K: Hos
         lemma_read_table_of_own_store(x, s, at, i, o);
         reveal(read_by_tables);
         reveal(in_copy);
-        let chain = choose|z: UploadChain| #[trigger]
+        let chain = choose|z: StagedCopy| #[trigger]
             copied_before(
                 raw,
                 q,
@@ -280,7 +280,7 @@ pub(in crate::execution_state) proof fn lemma_reads_own_pages<B: Backend, K: Hos
         coral_plan_analysis::inside::lemma_frame_params(d, q as nat, mem.1, raw.plans@[q].frame);
         assert(o.row_tables.cells == x.uploads_and_places.1.cells@[o.store_index].at.cells) by {
             reveal(copied_before);
-            reveal(coral_runtime_table_checks::staged_facts::cell_facts::same_tables_at);
+            reveal(coral_runtime_table_checks::staged_facts::cell_facts::tables_in);
         }
         lemma_reads_placed(
             raw.plans@[q].frame,

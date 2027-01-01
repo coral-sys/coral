@@ -179,6 +179,43 @@ class FmtVerusText(unittest.TestCase):
         self.assertIn("x/b.rs: stays as it is, for more than its layout would change: ", out.stderr)
         self.assertEqual((a.read_text(), b.read_text(), c.read_text()), (one, quoted, self.GOOD))
 
+    # Two ensures as they were committed (host_transfers.rs, request_cells.rs): `old(\n self,\n )` as verusfmt writes it, edited into `final(`, which Verus and verusfmt refuse.
+    BROKEN = """verus! {
+
+impl P {
+    fn f(&mut self, q: usize) -> (ok: bool)
+        ensures
+            forall|x: int, m: KeptMove|
+                0 <= x < old(self).stores().occupied().len() && m.kind < old(self).stores().count()
+                    && #[trigger] old(self).restoring_pinned(x, m) ==> final(
+                    self,
+                ).restoring_pinned(x, m),
+            forall|d: int|
+                0 <= d < old(self).stores().count() && old(self).stores().store(d).own_to(q as int)
+                    < old(self).stores().store(d).tail_from(q as int) ==> #[trigger] final(
+                    self,
+                ).stores().store(d).own_to(q as int) == old(self).stores().store(d).own_to(q as int),
+    {
+        // final( self ) in a comment stays
+        let s = "final(\\n self,\\n )";
+    }
+}
+
+} // verus!
+"""
+
+    def test_a_line_never_ends_inside_final(self):
+        p = self.put("x/a.rs", self.BROKEN)
+        out = self.write(p)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        new = p.read_text()
+        self.assertNotRegex(new, r"\bfinal\(\s*\n", "a line ends inside final(..)")
+        self.assertIn("==> final(self).restoring_pinned(", new)
+        self.assertIn("#[trigger] final(self).stores().store(d).own_to(q as int) == old(", new)
+        self.assertIn("// final( self ) in a comment stays", new)
+        self.assertIn('let s = "final(\\n self,\\n )";', new)
+        self.assertEqual(self.check().returncode, 0)
+
 
 class FmtCommentWidth(unittest.TestCase):
     """rust_form.wrap_comments: prose of `//`, `///` and `//!` stands within 100 columns, its indentation counted; all else stays as it was written. --check and --write ask for it."""

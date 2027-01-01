@@ -4,5 +4,5 @@ site = "runtime/table-checks/src/staged_facts/kept_block/tables.rs::add_store"
 [[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-starts-table-short".edit]]
 file = "runtime/table-checks/src/staged_facts/kept_block/tables.rs"
 fn = "add_store"
-replace = 'pack(w.starts_at, requests + 1, w.kind)'
-with = 'pack(w.starts_at, requests, w.kind)'
+replace = 'pack(w.starts_at, w.kind, requests + 1)'
+with = 'pack(w.starts_at, w.kind, requests)'

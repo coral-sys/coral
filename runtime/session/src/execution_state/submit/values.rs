@@ -337,7 +337,7 @@ impl<
             schema_links(self.handle.steps().schema()) == step_graph_links(self.links())
                 && self.handle.steps().schema().input_form.codec is Int,
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_engine_right();
         reveal(engine_right);
         self.handle.lemma_steps();
     }
@@ -394,7 +394,10 @@ impl<
             self.links(),
         ) && d.reference_graph.padding.pad is None && self.ran() == a.step_graph().steps.len()
             && rule == self.path.startup().step_rule()) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_requests_admitted();
+            self.lemma_engine_and_leaf_ground();
+            self.lemma_verified();
+            self.lemma_caught_up();
             reveal(engine_right);
             reveal(caught_up);
         }

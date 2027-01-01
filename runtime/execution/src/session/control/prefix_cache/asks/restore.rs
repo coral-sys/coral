@@ -60,9 +60,10 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         proof {
             self.lemma_pages();
             self.pages.lemma_parts();
+            self.pages.lemma_units_ready();
         }
         let ghost was = *a;
-        let s = self.pages.stores_now();
+        let s = self.pages.units_now();
         let r = a.cache.reach(s, text, upto, now, Ghost(self.name()));
         proof {
             a.lemma_hits_stay(&was);
@@ -105,12 +106,13 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         proof {
             self.lemma_pages();
             self.pages.lemma_parts();
+            self.pages.lemma_units_ready();
         }
         if self.pages.stores_here() != 2 {
             return None;
         }
         let ghost was = *a;
-        let r = a.cache.reach(self.pages.stores_now(), text, upto, now, Ghost(self.name()));
+        let r = a.cache.reach(self.pages.units_now(), text, upto, now, Ghost(self.name()));
         proof {
             a.lemma_hits_stay(&was);
         }
@@ -140,15 +142,16 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.lemma_only_itself();
             self.lemma_pages();
             self.pages.lemma_parts();
+            self.pages.lemma_units_ready();
         }
         let stores = self.pages.stores_here();
         if stores == 0 || self.pages.is_assigned(q) {
             return None;
         }
-        let recurrent_states = self.pages.stores_now().keeps_states();
+        let recurrent_states = self.pages.keeps_states();
         let ghost was = *a;
         let now = a.now;
-        let r = a.cache.reach(self.pages.stores_now(), text, upto, now, Ghost(self.name()));
+        let r = a.cache.reach(self.pages.units_now(), text, upto, now, Ghost(self.name()));
         proof {
             a.lemma_hits_stay(&was);
         }
@@ -255,8 +258,10 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 &&& q < x.stores().request_slot_holders().len()
                     && x.stores().request_slot_holders()[q as int] is Some && x.chain(
                     q as int,
-                ).len() == 0 && x.stores().unjudged(q as int) == 0 && !x.copy_in_flight(q as int)
-                &&& x.stores().units() matches Some(u) ==> u.prior_step(q as int) is None
+                ).len() == 0 && x.state_units().unjudged(q as int) == 0 && !x.copy_in_flight(
+                    q as int,
+                )
+                &&& x.units() matches Some(u) ==> u.prior_step(q as int) is None
                 &&& forall|e: int|
                     0 <= e < x.stores().count()
                         ==> #[trigger] x.stores().holds_exactly_closed_pages(

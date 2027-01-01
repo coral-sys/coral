@@ -30,12 +30,11 @@ pub open spec fn windowed_pools(t: WindowedPages, s: Stores, full: int) -> bool 
         0 <= i < t.stores() ==> pool_right(s.store(full + i).pool(), #[trigger] t.cached(i))
 }
 
-/// No request slot, no mark and no recurrent state changed, and neither did the first `full`
-/// stores.
+/// No request slot and no mark changed, and neither did the first `full` stores.
 #[verifier::opaque]
 pub open spec fn only_windowed_stores(was: Stores, now: Stores, full: int) -> bool {
     &&& now.inv() && now.unchanged_except(was, -1) && now.request_slot_holders()
-        == was.request_slot_holders() && now.marks() == was.marks() && now.units() == was.units()
+        == was.request_slot_holders() && now.marks() == was.marks()
     &&& forall|e: int| 0 <= e < full ==> #[trigger] now.store(e) == was.store(e)
 }
 

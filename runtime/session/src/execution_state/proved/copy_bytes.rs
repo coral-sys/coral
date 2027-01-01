@@ -114,7 +114,7 @@ pub(super) proof fn lemma_noted_kind<
     assert(record_kind(h.kinds[k])
         == h.opened.0.spec_plans()[h.lists.2[k].plan as int].spec_plan_invocation_kind());
     assert(h.kinds.len() == h.lists.2.len()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_written_right();
         reveal(written_right);
     }
 }

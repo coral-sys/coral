@@ -20,10 +20,11 @@ use crate::frame_names::first_token_index;
 #[cfg(verus_keep_ghost)]
 use super::super::super::{
     block_table::{page_at, pages_there, pages_in_table_below},
-    page_words::{buffer_word, lemma_word_of_bytes, table_word},
+    page_words::{buffer_word, lemma_table_words, lemma_word_of_bytes, table_word},
+    record_states::starts_say,
     record_cells::{
-        cached_position_of_step, cells_match, first_matches, request_fits, slots_match,
-        tokens_before,
+        cached_position_of_step, cells_at, cells_say, lens_say, slot_words_say, words_say,
+        lemma_cells_at, request_fits, slots_say, tokens_before, CellWords,
     },
     record_uploads::upload_ends,
 };
@@ -228,70 +229,38 @@ proof fn lemma_pages(p: BatchPages, b: Batch)
     }
 }
 
-/// The tables say of batched request `s` what `b` and `p` say.
-#[verifier::opaque]
-spec fn tables_say(m: Mem, args: Args, p: BatchPages, b: Batch, s: int) -> bool {
-    let t = tables();
-    &&& table_word(m, args, t.starts, t.kind, s) == Some(tokens_before(b, s))
-    &&& table_word(m, args, t.lens, t.kind, s) == Some(b.requests@[s].old + b.requests@[s].count)
-    &&& request_fits(p, s, b.requests@[s], t) && first_matches(m, args, p, t, s)
-    &&& slots_match(m, args, p, b, t, s, b.requests@[s].count as int)
+/// The words of the three tables, as numbers.
+spec fn cell_words() -> CellWords {
+    CellWords { starts: seq![0int, 1, 2], lens: seq![2int, 3], slots: seq![13int, 22], first: None }
 }
 
-/// The three words of batched request `s`, as words of the tables.
-proof fn lemma_request_words_in_tables(m: Mem, args: Args, u: BlockUpload, s: int)
+/// Every memory that has the block has those words.
+proof fn lemma_cell_words(m: Mem, args: Args, u: BlockUpload)
     requires
         copies(u) && block_in(m, args, upload_ends(u), block()),
-        s == 0 || s == 1,
     ensures
-        table_word(m, args, tables().starts, tables().kind, s) == Some(s),
-        table_word(m, args, tables().lens, tables().kind, s) == Some(2 + s),
-        table_word(m, args, tables().slots, tables().slot_kind, s) == Some(slot(s)),
+        cells_at(m, args, tables()) == Some(cell_words()),
 {
-    lemma_request_words(m, args, u, s);
-    reveal(word_is);
-}
-
-/// The tables say what the batch says, for each of the two batched requests (`tables_say`).
-proof fn lemma_request(m: Mem, args: Args, u: BlockUpload, p: BatchPages, b: Batch, s: int)
-    requires
-        copies(u) && block_in(m, args, upload_ends(u), block()),
-        placed(p, b),
-        s == 0 || s == 1,
-    ensures
-        tables_say(m, args, p, b, s),
-{
-    hide(table_word);
-    lemma_request_words_in_tables(m, args, u, s);
-    reveal(placed);
-    reveal(request_fits);
-    reveal(first_matches);
-    reveal(slots_match);
-    reveal(tables_say);
-    assert(tokens_before(b, s) == s);
-    assert(cached_position_of_step(p, s, b.requests@[s], 4, 0) == slot(s));
-}
-
-/// The start after the last batched request is the total.
-proof fn lemma_last_start(m: Mem, args: Args, u: BlockUpload, p: BatchPages, b: Batch)
-    requires
-        copies(u) && block_in(m, args, upload_ends(u), block()),
-        placed(p, b),
-    ensures
-        table_word(m, args, tables().starts, tables().kind, 2) == Some(tokens_before(b, 2)),
-{
-    lemma_word(m, args, u, 2);
-    reveal(placed);
-}
-
-/// The batch has two batched requests and two tokens, and there are two lists of pages.
-proof fn lemma_sizes(p: BatchPages, b: Batch)
-    requires
-        placed(p, b),
-    ensures
-        b.requests@.len() == 2 && p.units@.len() == 2 && tokens_before(b, 2) == 2,
-{
-    reveal(placed);
+    let (t, w) = (tables(), cell_words());
+    assert forall|i: int| 0 <= i < 3 implies #[trigger] table_word(m, args, t.starts, t.kind, i)
+        == Some(w.starts[i]) by {
+        lemma_word(m, args, u, i);
+        assert(i == 0 || i == 1 || i == 2);
+    }
+    assert forall|i: int| 0 <= i < 2 implies #[trigger] table_word(m, args, t.lens, t.kind, i)
+        == Some(w.lens[i]) by {
+        lemma_word(m, args, u, 3 + i);
+        assert(i == 0 || i == 1);
+    }
+    assert forall|i: int| 0 <= i < 2 implies #[trigger] table_word(m, args, t.slots, t.slot_kind, i)
+        == Some(w.slots[i]) by {
+        lemma_word(m, args, u, 5 + i);
+        assert(i == 0 || i == 1);
+    }
+    lemma_table_words(m, args, t.starts, t.kind, w.starts);
+    lemma_table_words(m, args, t.lens, t.kind, w.lens);
+    lemma_table_words(m, args, t.slots, t.slot_kind, w.slots);
+    reveal(cells_at);
 }
 
 /// The three tables are the batch's in every memory that has the block.
@@ -300,26 +269,26 @@ proof fn lemma_cells(m: Mem, args: Args, u: BlockUpload, p: BatchPages, b: Batch
         copies(u) && block_in(m, args, upload_ends(u), block()),
         placed(p, b),
     ensures
-        cells_match(m, args, p, b, tables()),
+        cells_say(cells_at(m, args, tables()), p, b, tables()),
 {
-    hide(table_word);
-    lemma_request(m, args, u, p, b, 0);
-    lemma_request(m, args, u, p, b, 1);
-    lemma_last_start(m, args, u, p, b);
-    lemma_sizes(p, b);
-    reveal(tables_say);
-    reveal(cells_match);
-    assert forall|s: int| 0 <= s <= 2 implies #[trigger] table_word(
-        m,
-        args,
-        tables().starts,
-        tables().kind,
-        s,
-    ) == Some(tokens_before(b, s)) by {
+    let w = cell_words();
+    lemma_cell_words(m, args, u);
+    reveal(placed);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    reveal(starts_say);
+    b.lemma_batch();
+    reveal(slots_say);
+    reveal(request_fits);
+    assert forall|s: int| 0 <= s <= 2 implies #[trigger] w.starts[s] == tokens_before(b, s) by {
         assert(s == 0 || s == 1 || s == 2);
     }
-    assert forall|s: int| 0 <= s < 2 implies tables_say(m, args, p, b, s) by {
+    assert forall|s: int| 0 <= s < 2 implies #[trigger] w.lens[s] == b.requests@[s].old
+        + b.requests@[s].count && slots_say(w.slots, p, b, tables().cells as int, s, 1) by {
         assert(s == 0 || s == 1);
+        assert(cached_position_of_step(p, s, b.requests@[s], 4, 0) == w.slots[s]);
     }
 }
 
@@ -334,7 +303,12 @@ proof fn lemma_right(u: BlockUpload, p: BatchPages, b: Batch)
     lemma_placed(p, b);
     lemma_pages(p, b);
     assert forall|m: Mem, args: Args| #[trigger]
-        block_in(m, args, upload_ends(u), block()) implies cells_match(m, args, p, b, tables()) by {
+        block_in(m, args, upload_ends(u), block()) implies cells_say(
+        cells_at(m, args, tables()),
+        p,
+        b,
+        tables(),
+    ) by {
         lemma_cells(m, args, u, p, b);
     }
     reveal(tables_of_pass);
@@ -394,14 +368,18 @@ proof fn lemma_there(u: BlockUpload)
 /// The length that the tables of a batch have for its batched request `s`.
 proof fn lemma_length(m: Mem, args: Args, of: (BatchPages, Batch, CellTables), s: int)
     requires
-        cells_match(m, args, of.0, of.1, of.2),
+        cells_say(cells_at(m, args, of.2), of.0, of.1, of.2),
         0 <= s < of.1.requests@.len(),
     ensures
         table_word(m, args, of.2.lens, of.2.kind, s) == Some(
             of.1.requests@[s].old + of.1.requests@[s].count,
         ),
 {
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    lemma_cells_at(m, args, of.2);
 }
 
 /// If the tables had the batched requests `shorter`, word 4 would be 2.

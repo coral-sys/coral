@@ -19,13 +19,13 @@
 //! somebody who gives it, and brings the words to the launch. One thing is the writer's word alone:
 //! that a unit's launches read these tables as it means them (`TableWriter::binds`).
 #[cfg(verus_keep_ghost)]
-use coral_plan_input_tables::column::word_of;
+use coral_plan_input_tables::column::{column_at, word_of, words_of};
 use coral_plan_input_tables::column::Column;
 use coral_plan_ir::data::EventData;
 use coral_plan_ir::ids::BufferIx;
 use crate::guarded_words::GuardedLaw;
 #[cfg(verus_keep_ghost)]
-use crate::guarded_words::{guarded_holds, word_at};
+use crate::guarded_words::guarded_holds;
 use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 
@@ -35,9 +35,10 @@ verus! {
 /// **A step's rows as a writer's proof speaks of them**: a number for each row that runs, one a
 /// batched request.
 pub ghost struct WriterBatchCounts {
-    /// How many steps it runs.
-    pub counts: Seq<int>,
-    /// How many of them stand in front of the state that stays; 0: none does.
+    /// Where each row's steps start, and after the last row how many steps all run: a number more
+    /// than rows.
+    pub starts: Seq<int>,
+    /// How many of a row's steps stand in front of the state that stays; 0: none does.
     pub ways: Seq<int>,
     /// The unit for that state; 0, nobody's, where none stays.
     pub kept: Seq<int>,
@@ -47,19 +48,13 @@ pub ghost struct WriterBatchCounts {
     pub from: Seq<int>,
 }
 
-/// The steps of the first `r` rows; of all, for a row after them.
-// verus-lint: allow(no-new-open-spec): a sum over a list, unfolded a row at a time
-pub open spec fn steps_before(counts: Seq<int>, r: int) -> int
-    decreases r,
-{
-    if r <= 0 {
-        0
+/// Where the steps of row `r` start; past the last row, how many steps all run.
+// verus-lint: allow(no-new-open-spec): a lookup that ends where the rows do
+pub open spec fn start_of(v: WriterBatchCounts, r: int) -> int {
+    if r < v.ways.len() {
+        v.starts[r]
     } else {
-        steps_before(counts, r - 1) + if r <= counts.len() {
-            counts[r - 1]
-        } else {
-            0
-        }
+        v.starts[v.ways.len() as int]
     }
 }
 
@@ -80,12 +75,12 @@ pub open spec fn of_row(s: Seq<int>, r: int) -> int {
 /// unit that the row itself started from. It names no table and no kernel.
 #[verifier::opaque]
 pub open spec fn owner_gives(v: WriterBatchCounts, steps: int, most: int) -> bool {
-    let n = v.counts.len();
-    &&& v.ways.len() == n && v.kept.len() == n && v.last.len() == n && v.from.len() == n && 0
+    let n = v.ways.len();
+    &&& v.starts.len() == n + 1 && v.kept.len() == n && v.last.len() == n && v.from.len() == n && 0
         < steps
     &&& forall|r: int|
-        0 <= r < n ==> 0 <= #[trigger] v.ways[r] < v.counts[r] && v.ways[r] % steps == 0 && (0
-            < v.kept[r]) == (0 < v.ways[r])
+        0 <= r < n ==> 0 <= #[trigger] v.ways[r] < v.starts[r + 1] - v.starts[r] && v.ways[r]
+            % steps == 0 && (0 < v.kept[r]) == (0 < v.ways[r])
     &&& forall|r: int| 0 <= r < n ==> 0 <= #[trigger] v.kept[r] <= most
     &&& forall|r: int| 0 <= r < n ==> 1 <= #[trigger] v.last[r] <= most
     &&& forall|r: int| 0 <= r < n ==> 1 <= #[trigger] v.from[r] <= most
@@ -119,13 +114,13 @@ pub trait BatchOfUnits {
         requires
             self.wf(),
         ensures
-            n == self.seen().counts.len(),
+            n == self.seen().ways.len(),
     ;
 
     /// How many steps of row `r` stand in front of the state that stays; 0: none does.
     fn way(&self, r: usize) -> (w: usize)
         requires
-            self.wf() && r < self.seen().counts.len(),
+            self.wf() && r < self.seen().ways.len(),
         ensures
             w == self.seen().ways[r as int],
     ;
@@ -135,9 +130,9 @@ pub trait BatchOfUnits {
         requires
             self.wf(),
         ensures
-            u@.len() == self.seen().counts.len() * 2,
+            u@.len() == self.seen().ways.len() * 2,
             forall|r: int|
-                0 <= r < self.seen().counts.len() ==> #[trigger] self.seen().kept[r] == u@[r * 2]
+                0 <= r < self.seen().ways.len() ==> #[trigger] self.seen().kept[r] == u@[r * 2]
                     && self.seen().last[r] == u@[r * 2 + 1],
     ;
 }
@@ -154,9 +149,10 @@ pub struct OwnTables {
     /// A word of 0, and then where each row's state that stays ends; where none does, where the row
     /// starts.
     pub cuts: TableOf,
-    /// The units for the states that stay.
+    /// The units: first those for the states that stay, a word a row, then those for the last
+    /// states.
     pub kept: TableOf,
-    /// Those for the last states.
+    /// Where those for the last states begin in it.
     pub last: TableOf,
     /// The rows of the class, live or not.
     pub rows: u32,
@@ -166,33 +162,47 @@ pub struct OwnTables {
     pub steps: u64,
 }
 
-/// Word `i` of a table.
-// verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills; one word
-pub open spec fn table_at(b: Seq<u8>, t: TableOf, i: int) -> int {
-    word_at(b, t.0 as int, t.1, i)
+/// **The words of the engine's own tables, as numbers.**
+pub ghost struct OwnWords {
+    /// Where the rows start, a word more than rows.
+    pub starts: Seq<int>,
+    /// The ends of the states that stay, after a word of 0: a word more than rows.
+    pub cuts: Seq<int>,
+    /// The units, two words a row: first those for the states that stay, then for the last states.
+    pub units: Seq<int>,
 }
 
-/// They say what the rows are.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
+/// The words of the engine's own tables `t` in the block `b`.
+// verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills; three columns
+pub open spec fn own_words(b: Seq<u8>, t: OwnTables) -> OwnWords {
+    let n = t.rows as int;
+    OwnWords {
+        starts: words_of(b, column_at(t.starts.0, t.starts.1, n + 1)),
+        cuts: words_of(b, column_at(t.cuts.0, t.cuts.1, n + 1)),
+        units: words_of(b, column_at(t.kept.0, t.kept.1, n * 2)),
+    }
+}
+
+/// **The words `w` of the engine's own tables say what the rows `v` are**, for a class of `n`
+/// rows: where each row starts, where its state that stays ends, and its units.
 #[verifier::opaque]
-pub open spec fn own_written(b: Seq<u8>, t: OwnTables, v: WriterBatchCounts) -> bool {
+pub open spec fn own_words_say(w: OwnWords, n: int, v: WriterBatchCounts) -> bool {
+    &&& w.starts.len() == n + 1 && w.cuts.len() == n + 1 && w.units.len() == n * 2
+    &&& forall|r: int| 0 <= r <= n ==> #[trigger] w.starts[r] == start_of(v, r)
+    &&& w.cuts[0] == 0 && forall|r: int|
+        0 <= r < n ==> #[trigger] w.cuts[r + 1] == start_of(v, r) + of_row(v.ways, r)
     &&& forall|r: int|
-        0 <= r <= t.rows ==> #[trigger] table_at(b, t.starts, r) == steps_before(v.counts, r)
-    &&& table_at(b, t.cuts, 0) == 0 && forall|r: int|
-        0 <= r < t.rows ==> #[trigger] table_at(b, t.cuts, r + 1) == steps_before(v.counts, r)
-            + of_row(v.ways, r)
-    &&& forall|r: int| 0 <= r < t.rows ==> #[trigger] table_at(b, t.kept, r) == of_row(v.kept, r)
-    &&& forall|r: int| 0 <= r < t.rows ==> #[trigger] table_at(b, t.last, r) == of_row(v.last, r)
+        0 <= r < n ==> #[trigger] w.units[r] == of_row(v.kept, r) && w.units[n + r] == of_row(
+            v.last,
+            r,
+        )
 }
 
 /// The record's parameters count them.
 #[verifier::opaque]
 pub open spec fn rows_counted(params: Seq<i64>, t: OwnTables, v: WriterBatchCounts) -> bool {
-    &&& t.live < params.len() && params[t.live as int] == v.counts.len() <= t.rows
-    &&& t.steps < params.len() && params[t.steps as int] == steps_before(
-        v.counts,
-        v.counts.len() as int,
-    )
+    &&& t.live < params.len() && params[t.live as int] == v.ways.len() <= t.rows
+    &&& t.steps < params.len() && params[t.steps as int] == start_of(v, v.ways.len() as int)
 }
 
 // ---------------------------------------------------------------- The writer
@@ -342,16 +352,16 @@ pub trait TableWriter: Sized {
         requires
             self.of(p@) && old(b)@.len() == p@.len && self.stands(old(b)@, was as int) && was
                 <= p@.own.rows,
-            rows.wf() && rows.seen().counts.len() <= p@.own.rows && owner_gives(
+            rows.wf() && rows.seen().ways.len() <= p@.own.rows && owner_gives(
                 rows.seen(),
                 p@.page as int,
                 p@.units as int,
             ),
-            steps_before(rows.seen().counts, rows.seen().counts.len() as int) <= p@.most,
+            start_of(rows.seen(), rows.seen().ways.len() as int) <= p@.most,
         ensures
             self.written(final(b)@, rows.seen()) && self.stands(
                 final(b)@,
-                rows.seen().counts.len() as int,
+                rows.seen().ways.len() as int,
             ) && only_columns(old(b)@, final(b)@, self.columns()),
     ;
 
@@ -396,16 +406,19 @@ pub trait TableWriter: Sized {
             self.of(*p),
         ensures
             forall|i: int, b: Seq<u8>, params: Seq<i64>, v: WriterBatchCounts|
-                0 <= i < ls@.len() && b.len() == p.len && self.written(b, v) && own_written(
-                    b,
-                    p.own,
+                0 <= i < ls@.len() && b.len() == p.len && self.written(b, v) && own_words_say(
+                    own_words(b, p.own),
+                    p.own.rows as int,
                     v,
                 ) && rows_counted(params, p.own, v) && #[trigger] owner_gives(
                     v,
                     p.page as int,
                     p.units as int,
-                ) && steps_before(v.counts, v.counts.len() as int) <= p.most
-                    ==> #[trigger] guarded_holds(b, params, ls@[i]),
+                ) && start_of(v, v.ways.len() as int) <= p.most ==> #[trigger] guarded_holds(
+                    b,
+                    params,
+                    ls@[i],
+                ),
     ;
 }
 

@@ -134,14 +134,14 @@ use coral_spec::model::graph::StepId;
 #[cfg_attr(not(verus_keep_ghost), allow(unused_imports, reason = "a ghost type"))]
 use coral_spec::execution::plan_verifier::Deployment;
 
-use coral_runtime_table_checks::request_cells::states_seen::StatesStoreHalf;
+use coral_runtime_request_state::request_cells::states_seen::StatesStoreHalf;
 use coral_runtime_table_checks::store_driver::RequestStores;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::store_driver::skipped;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::states_seen::{no_state_in, units_of, units_since};
+use coral_runtime_request_state::request_cells::states_seen::{no_state_in, units_since};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     states::{state_cells, states_below},
     states_stamped::{lemma_stamped_silent, recorded_words_stamped},
 };
@@ -1095,7 +1095,7 @@ fn open_engine<
     handle.states_agree(&recurrent_states);
     proof {
         reveal(units_since);
-        assert(units_of(handle.pages()) is Some ==> request_slots.1 is Some);
+        assert(handle.pages().units() is Some ==> request_slots.1 is Some);
     }
     let (live, queue, places, salt) = limits;
     let emit = Emitter::<R::ReqState, W>::new::<L::Ops, R>(

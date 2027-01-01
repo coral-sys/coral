@@ -96,7 +96,7 @@ impl<
     {
         broadcast use coral_runtime_execution::session::control::pass_positions::group_names;
 
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_state();
         lemma_state(self.path.view(), self.path.startup().served().d());
         lemma_later_same(self.path.view());
         Emitter::lemma_extends_refl(&self.delivery.emitter());
@@ -165,7 +165,7 @@ impl<
             self.intake_ensures(f),
     {
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_queue_right();
             reveal(queue_right);
         }
         self.intake.front()
@@ -239,7 +239,7 @@ impl<
     {
         proof {
             assert(self.handle.rule() == self.path.startup().step_rule()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_engine_right();
                 reveal(super::clauses::engine_right);
             }
         }
@@ -289,7 +289,8 @@ impl<
             w matches Some(w) ==> self.undelivered_output_is_token(n, w),
     {
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_session_number();
+            self.lemma_readouts_holds();
         }
         if n.session != self.session_num {
             return None;
@@ -313,7 +314,8 @@ impl<
             b ==> self.valid_waits(n),
     {
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_session_number();
+            self.lemma_readouts_holds();
             self.lemma_waiting_formed();
         }
         if n.session != self.session_num {
@@ -585,7 +587,10 @@ impl<
             let t = SessionTransition { old, new: *self, w, w2: w };
             old.lemma_unchanged_session();
             assert(lost(t)) by {
-                reveal(ExecutionState::state_holds);
+                old.lemma_path_state();
+                old.lemma_path_inv();
+                old.lemma_readouts_holds();
+                old.lemma_watermark_right();
                 reveal(lost);
                 reveal(watermark_right);
                 let (x, c) = (old.reads, old.reads.collected());

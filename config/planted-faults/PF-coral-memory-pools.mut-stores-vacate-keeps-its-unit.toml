@@ -1,9 +1,0 @@
-# Control: A request slot that is left gives back its pages and not its unit.
-# Verus refuses release_whole_request_slot: a request slot has a unit just where it has a holder.
-[planted_features.expect."PF-coral-memory-pools.mut-stores-vacate-keeps-its-unit"]
-site = "std/memory/pools/src/request_slots/ends.rs::Stores::release_whole_request_slot"
-[[planted_features.expect."PF-coral-memory-pools.mut-stores-vacate-keeps-its-unit".edit]]
-file = "std/memory/pools/src/request_slots/ends.rs"
-fn = "Stores::release_whole_request_slot"
-replace = 'u.end(q);'
-with = ''

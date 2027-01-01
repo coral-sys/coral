@@ -7,19 +7,11 @@
 //! So whoever writes a table says what it wrote in these words alone: the engine for its own
 //! tables, and a plugin for the tables of its kernel (`table_writer`).
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{decode_word, word_width};
+use coral_plan_input_tables::column::{column_at, word_of};
 use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 
 verus! {
-
-/// Word `i` of the words of kind `kind` that begin at byte `from` of block `b`.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn word_at(b: Seq<u8>, from: int, kind: WordKindData, i: int) -> int {
-    let w = word_width(kind.den()) as int;
-    decode_word(kind.den(), b.subrange(from + i * w, from + i * w + w))
-}
 
 /// The parameter that a term reads is one of `params`.
 // verus-lint: allow(no-new-open-spec): one comparison
@@ -74,7 +66,7 @@ pub struct Spot {
 /// The word at `(x, y)`.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills
 pub open spec fn spot_word(b: Seq<u8>, params: Seq<i64>, p: Spot, x: int, y: int) -> int {
-    word_at(b, p.from as int, p.kind, flat_value(p.at, params, x, y))
+    word_of(b, column_at(p.from, p.kind, p.room as int), flat_value(p.at, params, x, y))
 }
 
 /// The word at `(x, y)` is one of the table's, and the parameter that its place reads is there.

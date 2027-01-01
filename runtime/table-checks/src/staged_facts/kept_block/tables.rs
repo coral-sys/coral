@@ -21,12 +21,14 @@ use super::block::{BlockColumn, ColumnContent};
 #[cfg(verus_keep_ghost)]
 use super::lists::list_column;
 use super::aux_inputs::AuxiliaryInputColumn;
-use super::feed::FeedColumn;
+use super::super::record_feed::FeedColumn;
 use super::groups::GroupWord;
 use super::units::{ReadWord, UnitAsks};
 #[cfg(verus_keep_ghost)]
 use super::block::columns;
-use coral_plan_input_tables::column::Column;
+use coral_plan_input_tables::column::{pack, Column};
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::column_at;
 use coral_plan_input_tables::layout::columns_apart;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::layout::laid_out;
@@ -38,45 +40,31 @@ use vstd::prelude::*;
 
 verus! {
 
-/// `n` words of `kind` from byte `at` on, one after another.
-// verus-lint: allow(no-new-open-spec): a few words that every use unfolds
-pub open spec fn packed_at(at: usize, n: int, kind: WordKindData) -> Column {
-    Column { at, step: word_width(kind.den()) as usize, n: n as usize, kind }
-}
-
-/// `packed_at`, as running code.
-pub(super) fn pack(at: usize, n: usize, kind: WordKindData) -> (c: Column)
-    ensures
-        c == packed_at(at, n as int, kind),
-{
-    Column { at, step: kind_width(&kind) as usize, n, kind }
-}
-
 /// The tables of store `e` are in the list.
 #[verifier::opaque]
 pub open spec fn store_in(ts: Seq<BlockColumn>, w: CellsWritePlan, e: usize) -> bool {
     &&& w.requests < usize::MAX
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.starts_at, w.requests + 1, w.kind),
+            at: column_at(w.starts_at, w.kind, w.requests + 1),
             what: ColumnContent::Starts,
         },
     )
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.lens_at, w.requests as int, w.kind),
+            at: column_at(w.lens_at, w.kind, w.requests as int),
             what: ColumnContent::Lens,
         },
     )
     &&& w.first_at matches Some(at) ==> ts.contains(
         BlockColumn {
-            at: packed_at(at, w.requests as int, w.kind),
+            at: column_at(at, w.kind, w.requests as int),
             what: ColumnContent::Firsts(e),
         },
     )
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.slots_at, w.tokens as int, w.slot_kind),
+            at: column_at(w.slots_at, w.slot_kind, w.tokens as int),
             what: ColumnContent::Slots(e, w.cells),
         },
     )
@@ -102,7 +90,7 @@ pub open spec fn units_in(ts: Seq<BlockColumn>, w: StateWritePlan, asks: UnitAsk
     match w.cut_at {
         None => ts.contains(
             BlockColumn {
-                at: packed_at(w.to_at, w.requests * w.keeps, w.kind),
+                at: column_at(w.to_at, w.kind, w.requests * w.keeps),
                 what: ColumnContent::Unit(w.store, asks),
             },
         ),
@@ -110,18 +98,18 @@ pub open spec fn units_in(ts: Seq<BlockColumn>, w: StateWritePlan, asks: UnitAsk
             &&& w.keeps == 2 && part_at(w) <= usize::MAX
             &&& ts.contains(
                 BlockColumn {
-                    at: packed_at(w.to_at, w.requests as int, w.kind),
+                    at: column_at(w.to_at, w.kind, w.requests as int),
                     what: ColumnContent::Part(w.store, asks, 0),
                 },
             ) && ts.contains(
                 BlockColumn {
-                    at: packed_at(part_at(w) as usize, w.requests as int, w.kind),
+                    at: column_at(part_at(w) as usize, w.kind, w.requests as int),
                     what: ColumnContent::Part(w.store, asks, 1),
                 },
             )
             &&& ts.contains(
                 BlockColumn {
-                    at: packed_at(s.0, w.requests + 1, s.1),
+                    at: column_at(s.0, s.1, w.requests + 1),
                     what: ColumnContent::Cut(w.store, (w.requests + 1) as usize),
                 },
             )
@@ -137,25 +125,25 @@ pub open spec fn state_in(ts: Seq<BlockColumn>, w: StateWritePlan) -> bool {
     &&& w.requests < usize::MAX && w.requests * w.keeps <= usize::MAX
     &&& one_table(w) || ts.contains(
         BlockColumn {
-            at: packed_at(w.from_at, w.requests as int, w.kind),
+            at: column_at(w.from_at, w.kind, w.requests as int),
             what: ColumnContent::Read(w.store, ReadWord::From),
         },
     )
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.has_at, w.requests as int, w.has_kind),
+            at: column_at(w.has_at, w.has_kind, w.requests as int),
             what: ColumnContent::Read(w.store, ReadWord::Has),
         },
     )
     &&& units_in(ts, w, asks)
     &&& w.cell_at matches Some(at) ==> ts.contains(
         BlockColumn {
-            at: packed_at(at, w.requests as int, w.kind),
+            at: column_at(at, w.kind, w.requests as int),
             what: ColumnContent::Read(w.store, ReadWord::Cell),
         },
     )
     &&& w.starts_at matches Some(s) ==> ts.contains(
-        BlockColumn { at: packed_at(s.0, w.requests + 1, s.1), what: ColumnContent::Starts },
+        BlockColumn { at: column_at(s.0, s.1, w.requests + 1), what: ColumnContent::Starts },
     )
 }
 
@@ -165,13 +153,13 @@ pub open spec fn state_in(ts: Seq<BlockColumn>, w: StateWritePlan) -> bool {
 pub open spec fn window_in(ts: Seq<BlockColumn>, w: WindowWritePlan, at: CellsWritePlan) -> bool {
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.listed.0, at.requests as int, w.listed.1),
+            at: column_at(w.listed.0, w.listed.1, at.requests as int),
             what: ColumnContent::Listed(w.store, at.cells),
         },
     )
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.low.0, at.tokens as int, w.low.1),
+            at: column_at(w.low.0, w.low.1, at.tokens as int),
             what: ColumnContent::Low(w.back),
         },
     )
@@ -187,14 +175,14 @@ pub open spec fn plan_window_in(ts: Seq<BlockColumn>, w: PlanBlockWriter, i: int
 /// The constant, which is the same in every record, is in the list.
 // verus-lint: allow(no-new-open-spec): a few words that every use unfolds
 pub open spec fn const_in(ts: Seq<BlockColumn>, c: ConstWriteSpec) -> bool {
-    ts.contains(BlockColumn { at: packed_at(c.at, 1, c.kind), what: ColumnContent::Word(c.value) })
+    ts.contains(BlockColumn { at: column_at(c.at, c.kind, 1), what: ColumnContent::Word(c.value) })
 }
 
 /// The pick table is in the list.
 // verus-lint: allow(no-new-open-spec): a few words that every use unfolds
 pub open spec fn picks_in(ts: Seq<BlockColumn>, w: Option<PicksWritePlan>) -> bool {
     w matches Some(k) ==> ts.contains(
-        BlockColumn { at: packed_at(k.at, k.entries as int, k.kind), what: ColumnContent::Picks },
+        BlockColumn { at: column_at(k.at, k.kind, k.entries as int), what: ColumnContent::Picks },
     )
 }
 
@@ -228,7 +216,7 @@ pub open spec fn whole_in(ts: Seq<BlockColumn>, s: LeafWriteSpec, x: int) -> boo
     &&& !s.picked_only && fills_part(s, 1)
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(s.span_start, s.elem_count as int, s.kind),
+            at: column_at(s.span_start, s.kind, s.elem_count as int),
             what: ColumnContent::Whole(x as usize, s.elem_count),
         },
     )
@@ -248,13 +236,13 @@ pub open spec fn leaf_in(ts: Seq<BlockColumn>, s: LeafWriteSpec, x: int) -> bool
 pub open spec fn feed_in(ts: Seq<BlockColumn>, w: FeedWritePlan) -> bool {
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.has_at, w.tokens as int, WordKindData::I32),
+            at: column_at(w.has_at, WordKindData::I32, w.tokens as int),
             what: ColumnContent::Feed(FeedColumn::Has),
         },
     )
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.src_at, w.tokens as int, WordKindData::I32),
+            at: column_at(w.src_at, WordKindData::I32, w.tokens as int),
             what: ColumnContent::Feed(FeedColumn::Src),
         },
     )
@@ -270,7 +258,7 @@ pub open spec fn aux_inputs_at(
 ) -> bool {
     ts.contains(
         BlockColumn {
-            at: packed_at(at, n as int, WordKindData::I32),
+            at: column_at(at, WordKindData::I32, n as int),
             what: ColumnContent::AuxiliaryInput(w),
         },
     )
@@ -329,7 +317,7 @@ pub open spec fn tables_right(ts: Seq<BlockColumn>, w: PlanBlockWriter) -> bool 
 // verus-lint: allow(no-new-open-spec): a few words that every use unfolds
 pub open spec fn beside_in(ts: Seq<BlockColumn>, t: SplitListTable) -> bool {
     ts.contains(
-        BlockColumn { at: packed_at(t.at, t.n as int, t.kind), what: ColumnContent::Beside(t) },
+        BlockColumn { at: column_at(t.at, t.kind, t.n as int), what: ColumnContent::Beside(t) },
     )
 }
 
@@ -516,27 +504,27 @@ fn add_store(ts: &mut Vec<BlockColumn>, w: &CellsWritePlan, e: usize) -> (r: Opt
         return None;
     }
     let ghost starts = BlockColumn {
-        at: packed_at(w.starts_at, w.requests + 1, w.kind),
+        at: column_at(w.starts_at, w.kind, w.requests + 1),
         what: ColumnContent::Starts,
     };
     let ghost lens = BlockColumn {
-        at: packed_at(w.lens_at, w.requests as int, w.kind),
+        at: column_at(w.lens_at, w.kind, w.requests as int),
         what: ColumnContent::Lens,
     };
-    add_count(ts, pack(w.starts_at, requests + 1, w.kind), true);
+    add_count(ts, pack(w.starts_at, w.kind, requests + 1), true);
     let ghost first = ts@.index_of(starts);
-    add_count(ts, pack(w.lens_at, requests, w.kind), false);
+    add_count(ts, pack(w.lens_at, w.kind, requests), false);
     assert(ts@[first] == starts);
     let ghost second = ts@.index_of(lens);
     let ghost n = ts@.len() as int;
     ts.push(
         BlockColumn {
-            at: pack(w.slots_at, w.tokens as usize, w.slot_kind),
+            at: pack(w.slots_at, w.slot_kind, w.tokens as usize),
             what: ColumnContent::Slots(e, w.cells),
         },
     );
     if let Some(at) = w.first_at {
-        ts.push(BlockColumn { at: pack(at, requests, w.kind), what: ColumnContent::Firsts(e) });
+        ts.push(BlockColumn { at: pack(at, w.kind, requests), what: ColumnContent::Firsts(e) });
     }
     proof {
         reveal(store_in);
@@ -566,7 +554,7 @@ fn add_units(ts: &mut Vec<BlockColumn>, w: &StateWritePlan, places: usize, asks:
         None => {
             ts.push(
                 BlockColumn {
-                    at: pack(w.to_at, places, w.kind),
+                    at: pack(w.to_at, w.kind, places),
                     what: ColumnContent::Unit(w.store, asks),
                 },
             );
@@ -579,19 +567,19 @@ fn add_units(ts: &mut Vec<BlockColumn>, w: &StateWritePlan, places: usize, asks:
             let second = requests.checked_mul(kind_width(&w.kind) as usize)?.checked_add(w.to_at)?;
             ts.push(
                 BlockColumn {
-                    at: pack(w.to_at, requests, w.kind),
+                    at: pack(w.to_at, w.kind, requests),
                     what: ColumnContent::Part(w.store, asks, 0),
                 },
             );
             ts.push(
                 BlockColumn {
-                    at: pack(second, requests, w.kind),
+                    at: pack(second, w.kind, requests),
                     what: ColumnContent::Part(w.store, asks, 1),
                 },
             );
             ts.push(
                 BlockColumn {
-                    at: pack(at, requests + 1, kind),
+                    at: pack(at, kind, requests + 1),
                     what: ColumnContent::Cut(w.store, requests + 1),
                 },
             );
@@ -607,13 +595,13 @@ fn add_units(ts: &mut Vec<BlockColumn>, w: &StateWritePlan, places: usize, asks:
 spec fn reads_in(ts: Seq<BlockColumn>, w: StateWritePlan) -> bool {
     &&& one_table(w) || ts.contains(
         BlockColumn {
-            at: packed_at(w.from_at, w.requests as int, w.kind),
+            at: column_at(w.from_at, w.kind, w.requests as int),
             what: ColumnContent::Read(w.store, ReadWord::From),
         },
     )
     &&& ts.contains(
         BlockColumn {
-            at: packed_at(w.has_at, w.requests as int, w.has_kind),
+            at: column_at(w.has_at, w.has_kind, w.requests as int),
             what: ColumnContent::Read(w.store, ReadWord::Has),
         },
     )
@@ -625,12 +613,12 @@ spec fn reads_in(ts: Seq<BlockColumn>, w: StateWritePlan) -> bool {
 spec fn optional_columns_listed(ts: Seq<BlockColumn>, w: StateWritePlan) -> bool {
     &&& w.cell_at matches Some(at) ==> ts.contains(
         BlockColumn {
-            at: packed_at(at, w.requests as int, w.kind),
+            at: column_at(at, w.kind, w.requests as int),
             what: ColumnContent::Read(w.store, ReadWord::Cell),
         },
     )
     &&& w.starts_at matches Some(s) ==> ts.contains(
-        BlockColumn { at: packed_at(s.0, w.requests + 1, s.1), what: ColumnContent::Starts },
+        BlockColumn { at: column_at(s.0, s.1, w.requests + 1), what: ColumnContent::Starts },
     )
 }
 
@@ -645,7 +633,7 @@ fn add_reads(ts: &mut Vec<BlockColumn>, w: &StateWritePlan)
     if !one_unit {
         ts.push(
             BlockColumn {
-                at: pack(w.from_at, requests, w.kind),
+                at: pack(w.from_at, w.kind, requests),
                 what: ColumnContent::Read(w.store, ReadWord::From),
             },
         );
@@ -653,7 +641,7 @@ fn add_reads(ts: &mut Vec<BlockColumn>, w: &StateWritePlan)
     let ghost n = ts@.len() as int;
     ts.push(
         BlockColumn {
-            at: pack(w.has_at, requests, w.has_kind),
+            at: pack(w.has_at, w.has_kind, requests),
             what: ColumnContent::Read(w.store, ReadWord::Has),
         },
     );
@@ -678,14 +666,14 @@ fn add_ends(ts: &mut Vec<BlockColumn>, w: &StateWritePlan)
     if let Some(at) = w.cell_at {
         ts.push(
             BlockColumn {
-                at: pack(at, requests, w.kind),
+                at: pack(at, w.kind, requests),
                 what: ColumnContent::Read(w.store, ReadWord::Cell),
             },
         );
     }
     let ghost m = ts@.len() as int;
     if let Some((at, kind)) = w.starts_at {
-        ts.push(BlockColumn { at: pack(at, requests + 1, kind), what: ColumnContent::Starts });
+        ts.push(BlockColumn { at: pack(at, kind, requests + 1), what: ColumnContent::Starts });
     }
     proof {
         reveal(optional_columns_listed);
@@ -818,7 +806,7 @@ fn add_leaf(ts: &mut Vec<BlockColumn>, s: &LeafWriteSpec, x: usize) -> (r: Optio
         let ghost at = ts@.len() as int;
         ts.push(
             BlockColumn {
-                at: pack(s.span_start, s.elem_count, s.kind),
+                at: pack(s.span_start, s.kind, s.elem_count),
                 what: ColumnContent::Whole(x, s.elem_count),
             },
         );
@@ -884,13 +872,13 @@ fn add_windows(ts: &mut Vec<BlockColumn>, w: &PlanBlockWriter) -> (r: Option<()>
         let at = &w.cells_plans[x.store];
         ts.push(
             BlockColumn {
-                at: pack(x.listed.0, at.requests as usize, x.listed.1),
+                at: pack(x.listed.0, x.listed.1, at.requests as usize),
                 what: ColumnContent::Listed(x.store, at.cells),
             },
         );
         ts.push(
             BlockColumn {
-                at: pack(x.low.0, at.tokens as usize, x.low.1),
+                at: pack(x.low.0, x.low.1, at.tokens as usize),
                 what: ColumnContent::Low(x.back),
             },
         );
@@ -1030,7 +1018,7 @@ fn add_plain(ts: &mut Vec<BlockColumn>, w: &PlanBlockWriter) -> (r: Option<()>)
     {
         let ghost before = ts@;
         let c = &w.consts_plan[i];
-        ts.push(BlockColumn { at: pack(c.at, 1, c.kind), what: ColumnContent::Word(c.value) });
+        ts.push(BlockColumn { at: pack(c.at, c.kind, 1), what: ColumnContent::Word(c.value) });
         proof {
             lemma_more(before, ts@);
             assert forall|k: int| 0 <= k < i + 1 implies #[trigger] const_in(
@@ -1067,7 +1055,7 @@ fn add_beside(ts: &mut Vec<BlockColumn>, p: &[SplitListTable])
         let ghost before = ts@;
         let t = p[i];
         ts.push(
-            BlockColumn { at: pack(t.at, t.n as usize, t.kind), what: ColumnContent::Beside(t) },
+            BlockColumn { at: pack(t.at, t.kind, t.n as usize), what: ColumnContent::Beside(t) },
         );
         proof {
             lemma_more(before, ts@);
@@ -1094,13 +1082,13 @@ fn add_feed(ts: &mut Vec<BlockColumn>, f: &Option<FeedWritePlan>)
         let ghost n = ts@.len() as int;
         ts.push(
             BlockColumn {
-                at: pack(k.has_at, k.tokens as usize, WordKindData::I32),
+                at: pack(k.has_at, WordKindData::I32, k.tokens as usize),
                 what: ColumnContent::Feed(FeedColumn::Has),
             },
         );
         ts.push(
             BlockColumn {
-                at: pack(k.src_at, k.tokens as usize, WordKindData::I32),
+                at: pack(k.src_at, WordKindData::I32, k.tokens as usize),
                 what: ColumnContent::Feed(FeedColumn::Src),
             },
         );
@@ -1122,7 +1110,7 @@ fn add_word(ts: &mut Vec<BlockColumn>, at: usize, n: u32, w: AuxiliaryInputColum
     let ghost before = ts@;
     ts.push(
         BlockColumn {
-            at: pack(at, n as usize, WordKindData::I32),
+            at: pack(at, WordKindData::I32, n as usize),
             what: ColumnContent::AuxiliaryInput(w),
         },
     );
@@ -1177,7 +1165,7 @@ fn add_group_word(ts: &mut Vec<BlockColumn>, at: usize, n: usize, w: GroupWord)
         }
         k += 1;
     }
-    ts.push(BlockColumn { at: pack(at, n, WordKindData::I32), what: ColumnContent::Groups(w, n) });
+    ts.push(BlockColumn { at: pack(at, WordKindData::I32, n), what: ColumnContent::Groups(w, n) });
 }
 
 /// Adds the lists of the record's groups. `None`: the number of words does not fit a `usize`.
@@ -1224,7 +1212,7 @@ fn add_lens_before(ts: &mut Vec<BlockColumn>, xs: &[LensBeforePlan])
         let x = &xs[i];
         ts.push(
             BlockColumn {
-                at: pack(x.at, x.requests as usize, x.kind),
+                at: pack(x.at, x.kind, x.requests as usize),
                 what: ColumnContent::LensBefore,
             },
         );
@@ -1259,7 +1247,7 @@ pub fn tables_of(w: &PlanBlockWriter) -> (r: Option<Vec<BlockColumn>>)
     let ghost stores = ts@;
     if let Some(k) = &w.picks_plan {
         ts.push(
-            BlockColumn { at: pack(k.at, k.entries as usize, k.kind), what: ColumnContent::Picks },
+            BlockColumn { at: pack(k.at, k.kind, k.entries as usize), what: ColumnContent::Picks },
         );
         assert(ts@[stores.len() as int].what is Picks);
     }

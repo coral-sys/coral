@@ -15,6 +15,7 @@ may_depend_on = [
   "plan/verifier",
   "runtime/execution",
   "runtime/runner",
+  "runtime/staged-copies",
   "runtime/session",
   "runtime/table-checks",
   "runtime/plugin",

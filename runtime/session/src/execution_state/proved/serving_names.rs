@@ -4,9 +4,9 @@
 //!
 //! **Both rest on the block that a record was given** (`lemma_block_stands`). The session gave each
 //! part of it to a host unit of the record (`inbox_given`), so the inbox holds it at every event
-//! (`block_stays`), and each upload staged it. `lemma_part_sent` shows the last: an upload staged
-//! what its fill left in the slot (`uploads_filled`), the fill's contract says that the slot then
-//! equals the inbox, word for word (`chain_ok`), and the inbox holds the block.
+//! (`block_stays`), and each part arrives at its device block by the copy's channel
+//! (`past::chain::lemma_part_arrives`), which `cache_slots::lemma_part_copied` lands at the
+//! record's events.
 #![cfg_attr(
     not(verus_keep_ghost),
     allow(
@@ -21,27 +21,39 @@ use super::super::*;
 #[cfg(verus_keep_ghost)]
 use super::host_filled::lemma_filled_by_rules;
 #[cfg(verus_keep_ghost)]
-use super::upload_item::{restore_plans_state_no_word_fact, lemma_restore_plans_state_no_word_fact};
-#[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::host_sources::all_sources_in;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::opened_plans::says_no_word;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_open::contract_at;
 #[cfg(verus_keep_ghost)]
-use super::host_lines::{lemma_host_works, lemma_upload_receives};
-#[cfg(verus_keep_ghost)]
 use super::serving_pages::{
     lemma_ground, lemma_page_lines, lemma_paged_word_arrives, lemma_plan_kind, lemma_sourced_lines,
 };
-use coral_runtime_execution::session::block_stays::SentPart;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::block_stays::{
     block_given, in_records, lemma_block_at_ends, lemma_block_stays, lemma_event_op_of, part_given,
-    part_len, part_sent,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::cache_slots::{block_everywhere, blocks_sent};
+use coral_runtime_execution::session::cache_slots::{block_everywhere, part_arrives, parts_arrive};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::concurrent_copies::copies_off_staged;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::path::load_read::lemma_records_whole;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_plugin::plugin::step_rule::rule_checked;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::Patch;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::run::host_static::copy_peers_host;
+#[cfg(verus_keep_ghost)]
+use super::records_upload::{copies_ask_none, is_update};
+#[cfg(verus_keep_ghost)]
+use super::records_upload::past::{lemma_part_arrives, path_read};
+#[cfg(verus_keep_ghost)]
+use super::records_upload_staged::lemma_copies_ask_none;
+#[cfg(verus_keep_ghost)]
+use super::slots::lemma_plan_facts;
 use coral_runtime_plugin::plugin::checkpoint::served::Checkpoint;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::inbox_given::{inbox_given, part_item, part_taken};
@@ -111,15 +123,9 @@ use coral_runtime_execution::session::producer::{lemma_steps_shape, lemma_writte
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::session_run::lemma_records_are;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::slot_order::{fill_of, upload_entry, work_left, work_slot};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::copy_entry;
-#[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::steps_took::{inputs_below, rows_right, steps_right};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_fit::{
-    is_restore_upload, lemma_entry_staged, upload_copies, uploads_filled,
-};
+use coral_runtime_execution::session::upload_fit::{uploads_filled};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::weights_sourced::lemma_lasting_guards;
 #[cfg(verus_keep_ghost)]
@@ -133,8 +139,6 @@ use coral_runtime_table_checks::staged_facts::record_group::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{byte_in, params_are};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::equal::{lemma_pair_bytes, same_byte};
-#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::leaves::{
     lemma_optimized_graph_client_input, lemma_made_ingress, lemma_made_not_arriving,
 };
@@ -147,14 +151,10 @@ use coral_runtime_table_checks::staged_facts::record_check::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_keys::{earlier_step, lemma_last_earlier_apart};
-use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_open::{
-    chain_ok, const_len, fill_states, lemma_const_bytes, part_opened, places_opened, slot_whole,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::whole_write::{
-    lemma_whole_bytes, lemma_whole_reads, reads_whole, writes_whole,
+    part_copy, fill_states, part_opened, places_opened, slot_whole,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::kept::lemma_submission_logged;
@@ -179,22 +179,10 @@ use coral_runtime_session_tables::lineage::plain_lines::lemma_value_stage;
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::args::ints_den;
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::bounds::lemma_bounds_unit;
-#[cfg(verus_keep_ghost)]
-use coral_plan_devices::copy::meets::named::lemma_copy_reads_named;
-#[cfg(verus_keep_ghost)]
-use coral_plan_devices::copy::meets::plan::lemma_copy_planned;
-#[cfg(verus_keep_ghost)]
-use coral_plan_devices::copy::{
-    copies_ok, copy_form, lemma_copy_one_launch, lemma_upload_den, upload_in,
-};
-use coral_plan_ir::data::{AssertData, ContractData, DeploymentData, PlanData};
+use coral_plan_devices::copy::{copies_ok};
+use coral_plan_ir::data::{AssertData, DeploymentData, PlanData};
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::derived_links::lemma_client_leaf_kept;
-#[cfg(verus_keep_ghost)]
-use coral_plan_devices::devices::{lemma_contract_den, lemma_unit_contract};
-#[cfg(verus_keep_ghost)]
-use coral_plan_ir::facts::{lemma_event_den, pair_den};
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::entry_kinds::{entry_kinds_known, kind_known, updates_only};
 #[cfg(verus_keep_ghost)]
@@ -221,13 +209,10 @@ use coral_spec::serving::links::LinksV;
 use coral_plan_ir::plugin::links::{leaves_covered, links_ok, stages_ok};
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::verify::{lemma_unit_checked, name_facts, readout_facts, verified};
-use coral_runtime_plugin::plugin::backend::DevRange;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::backend::{frame_args, staged_mem};
+use coral_runtime_plugin::plugin::backend::{frame_args};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::host::{
-    holds_at, host_entries_own, host_work_did, names_honest, source_byte, sources_apart,
-};
+use coral_spec::execution::host::{host_entries_own, names_honest, source_byte, sources_apart};
 use coral_spec::execution::host::HostWorkEntry;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::host::{host_works_did, sources_named_ok};
@@ -283,291 +268,11 @@ pub(super) open spec fn serving_at<
     &&& ran_physical(s.session(), w.d, w.r) && device_ok(w.sem, w.d, w.r)
 }
 
-// ---------------------------------------------------------------- 1. One upload of a finished
-// record
+// ---------------------------------------------------------------- 1. An event, and a plan that
+// fills a slot
 /// The event of the run's record that occurrence `e` names.
 pub(super) open spec fn event_at(r: Run, e: EventRef) -> EventExecution {
     r.invocations[e.step as int].units[e.unit as int].events[e.local as int]
-}
-
-/// What an upload copied: its op, its fill, the slot and the destination, and the bytes.
-pub(super) ghost struct Uploaded {
-    /// The upload's op in the trace.
-    pub(super) op: int,
-    /// The fill of the slot, an event of the same record.
-    pub(super) fill: EventRef,
-    /// The slot.
-    pub(super) slot: DevRange,
-    /// The destination on the GPU.
-    pub(super) dst: DevRange,
-    /// The bytes.
-    pub(super) bytes: Seq<u8>,
-}
-
-/// **Upload `e` staged, at `x.dst`, the bytes that its fill left in `x.slot`**, both in the memory
-/// of their record: the slot is what the upload's contract reads, and the destination what it
-/// writes.
-#[verifier::opaque]
-pub(super) open spec fn uploaded(d: Deployment, r: Run, e: EventRef, x: Uploaded) -> bool {
-    let (m, args) = (event_at(r, e).m0, r.invocations[e.step as int].args);
-    &&& 0 <= x.op < r.trace.ops.len() && op_ref(r.trace.ops[x.op]) == e && !op_on_host(
-        d,
-        r.trace.ops[x.op],
-    )
-    &&& r.trace.ops[x.op].staged == Some(staged_mem(x.dst, x.bytes)) && x.bytes.len()
-        == x.slot.len() && x.slot.len() == x.dst.len()
-    &&& x.fill.step == e.step && is_event(d, r, x.fill)
-    &&& event_at(r, x.fill).stores == x.slot.addrs() && holds_at(
-        event_at(r, x.fill).m1,
-        x.slot@,
-        x.bytes,
-    )
-    &&& views_footprint(m, args, event_of(d, r, e).reads) == x.slot.addrs()
-    &&& views_write_bytes(m, args, event_of(d, r, e).writes) == x.dst.addrs()
-}
-
-/// An event that stores a range leaves there what its op left.
-proof fn lemma_applied(m: Mem, oe: EventExecution, x: MemRange, b: Seq<u8>)
-    requires
-        holds_at(oe.m1, x, b),
-        oe.stores == x.addrs(),
-    ensures
-        holds_at(apply(m, oe), x, b),
-{
-    reveal(holds_at);
-    let m1 = apply(m, oe);
-    assert forall|i: int| 0 <= i < b.len() implies #[trigger] m1.bytes.contains_key(
-        Addr { device: x.device(), offset: x.base() + i },
-    ) && m1.bytes[Addr { device: x.device(), offset: x.base() + i }] == b[i] by {
-        let a = Addr { device: x.device(), offset: x.base() + i };
-        assert(x.addrs().contains(a));
-        assert(oe.m1.bytes[a] == b[i]);
-    }
-}
-
-/// A finished upload has one op. Its call's staged bytes are the ones that its event writes.
-proof fn lemma_upload_op(d: Deployment, r: Run, k: nat, e: EventRef) -> (i: int)
-    requires
-        unfinished_physical(d, r, k),
-        0 < e.step <= k,
-        is_event(d, r, e) && is_upload(d, r, e),
-    ensures
-        0 <= i < r.trace.ops.len(),
-        op_ref(r.trace.ops[i]) == e && r.trace.ops[i].plan == r.invocations[e.step as int].plan,
-        finished(r.trace.ops[i]),
-        r.trace.ops[i].staged matches Some(b) && b.bytes.dom() == event_write_bytes(d, r, e),
-{
-    lemma_unfinished(d, r, k);
-    lemma_submission_prefix_rules(d, r);
-    let i = lemma_event_op_of(d, r, k, e);
-    let ev = event_of(d, r, e);
-    assert(ev.launches.len() == 1 && !is_host(d.devices, ev.launches[0].device)) by {
-        reveal(is_upload);
-    }
-    let x = ev.launches[0].device;
-    assert(launched_on(ev, x));
-    assert(parts(d, r, op_ref(r.trace.ops[i])).contains(x));
-    let n = choose|n: int| #[trigger]
-        logged(r.logs, x, n, op_ref(r.trace.ops[i])) && entry_ran(d, r, x, n, r.trace.ops[i]);
-    reveal(entry_ran);
-    reveal(entry_has);
-    reveal(uploads_staged);
-    assert(r.logs[x][n] == r.logs[x][n]);
-    i
-}
-
-/// The finished upload `e` is no host's work, its contract has one launch, which copies, and its
-/// reads and writes are those of the contract's data `kd`.
-proof fn lemma_upload_shape(dd: DeploymentData, r: Run, k: nat, e: EventRef) -> (kd: ContractData)
-    requires
-        copies_ok(dd) && readout_facts(dd),
-        unfinished_physical(dd.den(), r, k),
-        e.step <= k,
-        is_event(dd.den(), r, e) && is_upload(dd.den(), r, e),
-    ensures
-        ({
-            let (d, st) = (dd.den(), r.invocations[e.step as int]);
-            &&& copy_form(kd) && event_of(d, r, e) == kd.den().events[0]
-            &&& !unit_host_built(d, st.plan, e.unit as int)
-            &&& !is_host(d.devices, event_of(d, r, e).launches[0].device) && event_of(
-                d,
-                r,
-                e,
-            ).launches.len() == 1
-        }),
-{
-    let d = dd.den();
-    let st = r.invocations[e.step as int];
-    let (q, u, ev) = (st.plan, e.unit as int, event_of(d, r, e));
-    assert(ev.launches.len() == 1 && !is_host(d.devices, ev.launches[0].device)
-        && ev.launches[0].peer is Some) by {
-        reveal(is_upload);
-    }
-    assert(args_ok(d, q, st.args)) by {
-        lemma_unfinished(d, r, k);
-        assert(invocation_args_ok(d, st));
-    }
-    assert(q < dd.plans@.len() && u < dd.plans@[q as int].units@.len()) by {
-        reveal(PlanData::den);
-    }
-    let (kd, _, _) = lemma_copy_planned(dd, q as int, u, st.args, e.local as int);
-    assert(ev == kd.den().events[0]);
-    kd
-}
-
-/// **Where the upload's call copies**: log entry `u` of the upload copies `bytes` from `slot` to
-/// `dst`, so its contract reads the slot and writes the destination.
-proof fn lemma_upload_ranges(
-    dd: DeploymentData,
-    r: Run,
-    k: nat,
-    u: (DeviceId, int),
-    c: (Seq<u8>, DevRange, DevRange, Seq<u8>),
-    kd: ContractData,
-)
-    requires
-        unfinished_physical(dd.den(), r, k),
-        r.logs.contains_key(u.0) && 0 <= u.1 < r.logs[u.0].len(),
-        copy_entry(r.logs[u.0][u.1], c.0, c.1, c.2, c.3),
-        copy_form(kd) && event_of(dd.den(), r, r.logs[u.0][u.1]->Op_at) == kd.den().events[0],
-        staged_mem(c.2, c.3).bytes.dom() == event_write_bytes(dd.den(), r, r.logs[u.0][u.1]->Op_at),
-    ensures
-        ({
-            let (d, e) = (dd.den(), r.logs[u.0][u.1]->Op_at);
-            let (m, args) = (event_at(r, e).m0, r.invocations[e.step as int].args);
-            &&& views_footprint(m, args, event_of(d, r, e).reads) == c.1.addrs()
-            &&& views_write_bytes(m, args, event_of(d, r, e).writes) == c.2.addrs()
-        }),
-{
-    let (d, e) = (dd.den(), r.logs[u.0][u.1]->Op_at);
-    let (m, args) = (event_at(r, e).m0, r.invocations[e.step as int].args);
-    lemma_unfinished(d, r, k);
-    lemma_upload_receives(d, r, u, c);
-    lemma_copy_reads_named(kd, args, m, c.1.addr(), c.1.len() as int);
-    assert(views_write_bytes(m, args, event_of(d, r, e).writes) =~= c.2.addrs()) by {
-        reveal(event_write_bytes);
-        assert(staged_mem(c.2, c.3).bytes.dom() =~= c.2.addrs());
-    }
-}
-
-/// **What a finished host unit left stays in its record's memory**: op `f` of the trace is entry
-/// `hk` of a host's log, which left `after` at `slot`.
-proof fn lemma_unit_stands(
-    dd: DeploymentData,
-    r: Run,
-    ran: IMap<(DeviceId, int), HostWorkEntry>,
-    k: nat,
-    f: int,
-    hk: (DeviceId, int),
-)
-    requires
-        readout_facts(dd),
-        unfinished_physical(dd.den(), r, k),
-        host_works_did(dd.den(), r, ran) && host_entries_own(dd.den(), r),
-        0 <= f < r.trace.ops.len() && r.trace.ops[f].step <= k && finished(r.trace.ops[f]),
-        is_host(dd.den().devices, hk.0) && logged(r.logs, hk.0, hk.1, op_ref(r.trace.ops[f])),
-        ran.contains_key(hk) && ran[hk] is Unit,
-    ensures
-        ({
-            let (e, x) = (op_ref(r.trace.ops[f]), ran[hk]);
-            &&& is_event(dd.den(), r, e)
-            &&& event_at(r, e).stores == x->Unit_dst.addrs() && holds_at(
-                event_at(r, e).m1,
-                x->Unit_dst,
-                x->Unit_after,
-            )
-        }),
-{
-    let d = dd.den();
-    let (fo, x) = (r.trace.ops[f], ran[hk]);
-    let e = op_ref(fo);
-    lemma_unfinished(d, r, k);
-    assert(is_event(d, r, e)) by {
-        reveal(host_entries_own);
-    }
-    assert(host_work_did(x, fo, true)) by {
-        reveal(host_works_did);
-        assert(logged(r.logs, hk.0, hk.1, op_ref(r.trace.ops[f])));
-    }
-    assert(fo.event.stores == x->Unit_dst.addrs() && holds_at(
-        fo.event.m1,
-        x->Unit_dst,
-        x->Unit_after,
-    )) by {
-        reveal(host_work_did);
-    }
-    assert(event_at(r, e).stores == fo.event.stores && event_at(r, e).m1 == apply(
-        event_at(r, e).m0,
-        fo.event,
-    )) by {
-        reveal(invocations_replay_through);
-        assert(r.trace.ops[f] == fo);
-    }
-    lemma_applied(event_at(r, e).m0, fo.event, x->Unit_dst, x->Unit_after);
-}
-
-/// **`uploaded` holds of each upload of a finished record** after the load.
-pub(super) proof fn lemma_uploaded(
-    dd: DeploymentData,
-    r: Run,
-    ran: IMap<(DeviceId, int), HostWorkEntry>,
-    k: nat,
-    e: EventRef,
-) -> (x: Uploaded)
-    requires
-        copies_ok(dd) && readout_facts(dd),
-        unfinished_physical(dd.den(), r, k),
-        host_works_did(dd.den(), r, ran) && host_entries_own(dd.den(), r),
-        own_filled(dd, r, ran),
-        !says_no_word(dd, r.invocations[e.step as int].plan as int),
-        0 < e.step <= k,
-        is_event(dd.den(), r, e) && is_upload(dd.den(), r, e),
-    ensures
-        uploaded(dd.den(), r, e, x),
-{
-    let d = dd.den();
-    let i = lemma_upload_op(d, r, k, e);
-    let kd = lemma_upload_shape(dd, r, k, e);
-    assert(!is_restore_upload(d, r, i)) by {
-        reveal(restore_plans_state_no_word_fact);
-        assert(is_upload(d, r, e));
-    }
-    let (f, hk, lu, c) = lemma_filled_op(d, r, ran, i);
-    let (slot, dst, bytes) = (c.1, c.2, work_left(ran[hk]));
-    assert(submission_prefix_rules(d, r) && invocations_args_ok(d, r) && seal_physical(d)
-        && device_ran_logged_calls(d, r)) by {
-        lemma_unfinished(d, r, k);
-    }
-    lemma_entry_staged(d, r, i, lu);
-    lemma_upload_ranges(dd, r, k, lu, (c.0, slot, dst, bytes), kd);
-    assert(r.trace.ops[f].step == e.step && is_host(d.devices, hk.0) && logged(
-        r.logs,
-        hk.0,
-        hk.1,
-        op_ref(r.trace.ops[f]),
-    ) && ran.contains_key(hk) && ran[hk] is Unit && finished(r.trace.ops[f]) && 0 <= f
-        < r.trace.ops.len()) by {
-        reveal(fill_of);
-    }
-    lemma_unit_stands(dd, r, ran, k, f, hk);
-    assert(!op_on_host(d, r.trace.ops[i])) by {
-        reveal(op_on_host);
-    }
-    let x = Uploaded { op: i, fill: op_ref(r.trace.ops[f]), slot, dst, bytes };
-    assert(uploaded(d, r, e, x)) by {
-        reveal(uploaded);
-    }
-    x
-}
-
-/// Each upload copied what its fill left, except those out of a host cache slot, and a plan with
-/// one of these states no fact about a word.
-pub(super) open spec fn own_filled(
-    raw: DeploymentData,
-    r: Run,
-    ran: IMap<(DeviceId, int), HostWorkEntry>,
-) -> bool {
-    uploads_filled(raw.den(), r, ran) && restore_plans_state_no_word_fact(raw, r)
 }
 
 /// A plan whose unit fills a slot from an inbox states that the two are equal, so it is not the
@@ -590,401 +295,7 @@ pub(super) proof fn lemma_fill_says(
     assert(contract_at(dd, q, u).events@[0].int_post@.len() > 0);
 }
 
-/// What `uploads_filled` says of op `i`.
-proof fn lemma_filled_op(
-    d: Deployment,
-    r: Run,
-    ran: IMap<(DeviceId, int), HostWorkEntry>,
-    i: int,
-) -> (x: (int, (DeviceId, int), (DeviceId, int), (Seq<u8>, DevRange, DevRange)))
-    requires
-        uploads_filled(d, r, ran),
-        0 <= i < r.trace.ops.len() && r.trace.ops[i].staged is Some && finished(r.trace.ops[i]),
-        !unit_host_built(d, r.trace.ops[i].plan, r.trace.ops[i].unit as int),
-        !is_restore_upload(d, r, i),
-    ensures
-        fill_of(d, r, ran, i, x.0, x.1) && upload_entry(r, i, x.2) && upload_copies(
-            r,
-            ran,
-            x.1,
-            x.2,
-            x.3,
-        ),
-{
-    reveal(uploads_filled);
-    assert(r.trace.ops[i] == r.trace.ops[i]);
-    choose|f: int, hk: (DeviceId, int), lu: (DeviceId, int), c: (Seq<u8>, DevRange, DevRange)|
-     #[trigger]
-        fill_of(d, r, ran, i, f, hk) && upload_entry(r, i, lu) && #[trigger] upload_copies(
-            r,
-            ran,
-            hk,
-            lu,
-            c,
-        )
-}
-
-// ---------------------------------------------------------------- 2. A chain from the inbox to a
-// device block
-/// A range that holds `n` bytes from `b`, and is `n` bytes long, starts at `b`.
-pub(super) proof fn lemma_range_at(a: Addr, b: Addr, n: nat)
-    requires
-        0 < n,
-        byte_range(b, n).subset_of(byte_range(a, n)),
-    ensures
-        a == b,
-{
-    assert(byte_range(b, n).contains(b));
-    assert(byte_range(b, n).contains(addr_plus(b, n - 1)));
-}
-
-/// Two ranges with the same bytes have the same length.
-pub(super) proof fn lemma_range_len(a: Addr, b: Addr, n1: nat, n2: nat)
-    requires
-        0 < n2,
-        byte_range(a, n1) == byte_range(b, n2),
-    ensures
-        a == b && n1 == n2,
-{
-    assert(byte_range(b, n2).contains(b) && byte_range(b, n2).contains(addr_plus(b, n2 - 1)));
-    assert(byte_range(a, n1).contains(a) && byte_range(a, n1).contains(addr_plus(a, n1 - 1)));
-}
-
-/// **An upload of the plan's data is an upload in the core's sense**, in each finished record:
-/// event 0 of unit `u`.
-pub(super) proof fn lemma_plan_upload(dd: DeploymentData, r: Run, k: nat, n: int, u: int)
-    requires
-        copies_ok(dd) && readout_facts(dd),
-        unfinished_physical(dd.den(), r, k),
-        0 <= n <= k,
-        0 <= u < dd.plans@[r.invocations[n].plan as int].units@.len(),
-        upload_in(
-            dd.devices@,
-            dd.plans@[r.invocations[n].plan as int].frame,
-            dd.contracts@[dd.plans@[r.invocations[n].plan as int].units@[u].contract.0 as int],
-        ),
-    ensures
-        ({
-            let e = EventRef { step: n as nat, unit: u as nat, local: 0 };
-            is_event(dd.den(), r, e) && is_upload(dd.den(), r, e)
-        }),
-{
-    let d = dd.den();
-    let st = r.invocations[n];
-    let q = st.plan as int;
-    let e = EventRef { step: n as nat, unit: u as nat, local: 0 };
-    lemma_unfinished(d, r, k);
-    lemma_finished_invocations(d, r, k);
-    assert(invocation_physical(d, r.invocations[n]));
-    assert(invocation_shape_ok(d, st) && invocation_args_ok(d, st)) by {
-        reveal(invocation_physical);
-    }
-    lemma_bounds_unit(dd, q, u);
-    lemma_unit_contract(dd, q, u);
-    let kd = dd.contracts@[dd.plans@[q].units@[u].contract.0 as int];
-    let f = dd.plans@[q].frame;
-    assert(d.plans[q].units.len() == dd.plans@[q].units@.len()) by {
-        reveal(PlanData::den);
-    }
-    assert(event_chain_ok(st.units[u]));
-    assert(is_event(d, r, e));
-    let ev = event_of(d, r, e);
-    assert(contract_of(d, q as nat, u) == kd.den() && ev == kd.den().events[0]);
-    assert(ev.launches.len() > 0);
-    lemma_contract_den(kd);
-    lemma_event_den(kd.events@[0]);
-    lemma_upload_den(dd, f, kd);
-    let (kc, _, _) = lemma_copy_planned(dd, q, u, st.args, 0);
-    lemma_copy_one_launch(kc);
-    reveal(is_upload);
-    assert(peer_is_host(d, ev.launches[0]));
-}
-
-/// **A fill leaves the inbox's bytes in its slot.** `f`: the fill's unit, the slot, the inbox, and
-/// how many words the two are long. The event that stored the slot is that fill, since no other
-/// event of the plan writes the slot, and its contract says that slot and inbox are then equal.
-pub(super) proof fn lemma_fill_equal(
-    dd: DeploymentData,
-    r: Run,
-    k: nat,
-    n: int,
-    f: (int, BufferIx, BufferIx, int),
-    e: EventRef,
-    j: int,
-)
-    requires
-        readout_facts(dd),
-        unfinished_physical(dd.den(), r, k),
-        0 <= n <= k && n == e.step,
-        is_event(dd.den(), r, e),
-        r.invocations[n].plan < dd.plans@.len() && fill_states(
-            dd,
-            r.invocations[n].plan as int,
-            f.0,
-            f.1,
-            f.2,
-            f.3,
-        ),
-        only_upload_writes(dd.den(), r.invocations[n].plan, f.0, 0, BufferId(f.1.0 as nat)),
-        const_len(dd.plans@[r.invocations[n].plan as int].frame, f.1.0 as int, 4 * f.3),
-        event_at(r, e).stores.contains(r.invocations[n].args.base[BufferId(f.1.0 as nat)]),
-        0 <= j < 4 * f.3,
-    ensures
-        ({
-            let (m, base) = (event_at(r, e).m1, r.invocations[n].args.base);
-            let (a, b) = (
-                addr_plus(base[BufferId(f.1.0 as nat)], j),
-                addr_plus(base[BufferId(f.2.0 as nat)], j),
-            );
-            m.bytes.contains_key(a) && m.bytes.contains_key(b) && m.bytes[a] == m.bytes[b]
-        }),
-{
-    let d = dd.den();
-    let st = r.invocations[n];
-    let (q, u, l) = (st.plan as int, e.unit as int, e.local as int);
-    let (se, slot) = (event_at(r, e), BufferId(f.1.0 as nat));
-    lemma_unfinished(d, r, k);
-    lemma_finished_invocations(d, r, k);
-    assert(invocation_physical(d, r.invocations[n]));
-    reveal(invocation_physical);
-    assert(st.units[u].events[l] == se);
-    let ev = contract_of(d, st.plan, u).events[l];
-    assert(ints_hold(ev.int_pre, se.m0, st.args) && event_ok(ev, st.args, se));
-    assert(plan_event(d, st.plan, u, l));
-    lemma_const_bytes(dd, st.plan, st.args, f.1.0, 4 * f.3);
-    assert(u == f.0 && l == 0) by {
-        if !(u == f.0 && l == 0) {
-            reveal(only_upload_writes);
-            let a = st.args.base[slot];
-            assert(byte_range(a, (4 * f.3) as nat).contains(a));
-            assert(views_write_bytes(se.m0, st.args, ev.writes).contains(a));
-        }
-    }
-    reveal(fill_states);
-    lemma_bounds_unit(dd, q, u);
-    lemma_unit_contract(dd, q, u);
-    let kf = dd.contracts@[dd.plans@[q].units@[u].contract.0 as int];
-    lemma_contract_den(kf);
-    lemma_event_den(kf.events@[0]);
-    let post = kf.events@[0].int_post@;
-    let i1 = choose|i: int|
-        0 <= i < post.len() && (#[trigger] post[i]).den() == pair_den(f.1, f.2, f.3);
-    let i2 = choose|i: int|
-        0 <= i < post.len() && (#[trigger] post[i]).den() == pair_den(f.2, f.1, f.3);
-    assert(ev.int_post[i1] == post[i1].den() && ev.int_post[i2] == post[i2].den());
-    lemma_pair_bytes(se.m1, st.args, f.1, f.2, f.3);
-    assert(same_byte(se.m1, st.args, f.1.0, f.2.0, j));
-}
-
-/// The three buffers of a chain are there under a record's arguments, as long as the chain's part.
-#[verifier::opaque]
-spec fn chain_placed(dd: DeploymentData, q: nat, args: Args, c: UploadChain, p: InboxPart) -> bool {
-    &&& 0 < c.len && part_len(p) == c.len && 4 * c.fill == c.len && c.by.1 == 0
-    &&& args.base.contains_key(BufferId(c.dev.0 as nat)) && args.base.contains_key(
-        BufferId(c.slot.0 as nat),
-    ) && args.base.contains_key(BufferId(c.inbox.0 as nat))
-    &&& const_len(dd.plans@[q as int].frame, c.slot.0 as int, c.len as int)
-    &&& fill_states(dd, q as int, c.from as int, c.slot, c.inbox, c.fill as int)
-    &&& only_upload_writes(dd.den(), q, c.from as int, 0, BufferId(c.slot.0 as nat))
-}
-
-/// A chain that verified startup checked meets `chain_placed`.
-proof fn lemma_chain_placed(dd: DeploymentData, q: nat, args: Args, c: UploadChain, p: InboxPart)
-    requires
-        q < dd.plans@.len() && args_ok(dd.den(), q, args),
-        chain_ok(dd, q as int, c),
-        part_opened(dd, q as int, p) && p.buffer == c.inbox,
-    ensures
-        chain_placed(dd, q, args, c, p),
-{
-    reveal(chain_ok);
-    let (fr, len) = (dd.plans@[q as int].frame, c.len as int);
-    assert(0 < len && const_len(fr, c.slot.0 as int, len)) by {
-        reveal(slot_whole);
-    }
-    lemma_const_bytes(dd, q, args, c.dev.0, len);
-    lemma_const_bytes(dd, q, args, c.slot.0, len);
-    lemma_const_bytes(dd, q, args, c.inbox.0, len);
-    assert(part_len(p) == len) by {
-        reveal(const_len);
-    }
-    reveal(chain_placed);
-}
-
-/// **The chain's upload copied the whole slot to the whole device block.**
-proof fn lemma_chain_ranges(
-    dd: DeploymentData,
-    r: Run,
-    k: nat,
-    n: int,
-    c: UploadChain,
-    p: InboxPart,
-    x: Uploaded,
-)
-    requires
-        readout_facts(dd),
-        unfinished_physical(dd.den(), r, k),
-        0 < n <= k && r.invocations[n].plan < dd.plans@.len(),
-        chain_ok(dd, r.invocations[n].plan as int, c),
-        chain_placed(dd, r.invocations[n].plan, r.invocations[n].args, c, p),
-        is_event(dd.den(), r, EventRef { step: n as nat, unit: c.by.0 as nat, local: 0 }),
-        uploaded(dd.den(), r, EventRef { step: n as nat, unit: c.by.0 as nat, local: 0 }, x),
-    ensures
-        ({
-            let base = r.invocations[n].args.base;
-            &&& x.dst.addr() == base[BufferId(c.dev.0 as nat)] && x.dst.len() == c.len
-            &&& x.slot.addr() == base[BufferId(c.slot.0 as nat)] && x.slot.len() == c.len
-                && x.bytes.len() == c.len
-        }),
-{
-    let d = dd.den();
-    let (st, u, len) = (r.invocations[n], c.by.0 as int, c.len as int);
-    let q = st.plan as int;
-    let e = EventRef { step: n as nat, unit: u as nat, local: 0 };
-    let (m, args) = (event_at(r, e).m0, st.args);
-    reveal(uploaded);
-    reveal(chain_placed);
-    assert(u < dd.plans@[q].units@.len()) by {
-        reveal(chain_ok);
-    }
-    lemma_bounds_unit(dd, q, u);
-    lemma_unit_contract(dd, q, u);
-    let kd = dd.contracts@[dd.plans@[q].units@[u].contract.0 as int];
-    lemma_contract_den(kd);
-    assert(event_of(d, r, e) == kd.events@[0].den());
-    assert(writes_whole(kd, c.dev, len) && reads_whole(kd, c.slot, len)) by {
-        reveal(chain_ok);
-    }
-    lemma_whole_bytes(kd, c.dev, len, m, args);
-    lemma_whole_reads(kd, c.slot, len, m, args);
-    lemma_range_len(x.dst.addr(), args.base[BufferId(c.dev.0 as nat)], x.dst.len(), len as nat);
-    lemma_range_at(x.slot.addr(), args.base[BufferId(c.slot.0 as nat)], len as nat);
-}
-
-/// Byte `j` that the chain's upload copied is byte `j` of the part. `at`: the run, its finished
-/// records and the record of the upload. `sent`: the chain, its part and the block.
-proof fn lemma_chain_byte(
-    dd: DeploymentData,
-    at: (Run, nat, int),
-    sent: (UploadChain, InboxPart, Seq<u8>),
-    x: Uploaded,
-    j: int,
-)
-    requires
-        readout_facts(dd),
-        ({
-            let ((r, k, n), (c, p, block)) = (at, sent);
-            &&& unfinished_physical(dd.den(), r, k)
-            &&& 0 < n <= k && r.invocations[n].plan < dd.plans@.len()
-            &&& chain_placed(dd, r.invocations[n].plan, r.invocations[n].args, c, p) && p.buffer
-                == c.inbox
-            &&& x.fill.step == n && is_event(dd.den(), r, x.fill)
-            &&& event_at(r, x.fill).stores == x.slot.addrs() && holds_at(
-                event_at(r, x.fill).m1,
-                x.slot@,
-                x.bytes,
-            )
-            &&& x.slot.addr() == r.invocations[n].args.base[BufferId(c.slot.0 as nat)]
-                && x.slot.len() == c.len && x.bytes.len() == c.len
-            &&& part_in_memory(event_at(r, x.fill).m1, r.invocations[n].args, p, block)
-            &&& 0 <= j < c.len
-        }),
-    ensures
-        x.bytes[j] == sent.2[sent.1.start + j],
-{
-    let ((r, k, n), (c, p, block)) = (at, sent);
-    let base = r.invocations[n].args.base;
-    let (slot, inbox) = (base[BufferId(c.slot.0 as nat)], base[BufferId(c.inbox.0 as nat)]);
-    let m1 = event_at(r, x.fill).m1;
-    reveal(chain_placed);
-    assert(x.slot.addrs().contains(slot));
-    lemma_fill_equal(dd, r, k, n, (c.from as int, c.slot, c.inbox, c.fill as int), x.fill, j);
-    assert(m1.bytes[addr_plus(slot, j)] == x.bytes[j]) by {
-        reveal(holds_at);
-        assert(x.slot.device() == x.slot@.device() && x.slot.base() == x.slot@.base());
-        assert(addr_plus(slot, j) == Addr { device: x.slot.device(), offset: x.slot.base() + j });
-    }
-    assert(byte_in(m1, addr_plus(inbox, j), block[p.start + j])) by {
-        reveal(part_in_memory);
-        assert(byte_in(m1, addr_plus(inbox, p.start + j - p.start), block[p.start + j]));
-    }
-}
-
-/// **Part `p` of the block was copied to the device block of chain `c`**, by the chain's upload in
-/// record `n`.
-proof fn lemma_part_sent(
-    dd: DeploymentData,
-    r: Run,
-    ran: IMap<(DeviceId, int), HostWorkEntry>,
-    at: (nat, int),
-    c: UploadChain,
-    p: InboxPart,
-    block: Seq<u8>,
-) -> (o: int)
-    requires
-        copies_ok(dd) && readout_facts(dd),
-        unfinished_physical(dd.den(), r, at.0),
-        host_works_did(dd.den(), r, ran) && host_entries_own(dd.den(), r),
-        own_filled(dd, r, ran),
-        0 < at.1 <= at.0,
-        chain_ok(dd, r.invocations[at.1].plan as int, c),
-        part_opened(dd, r.invocations[at.1].plan as int, p) && p.buffer == c.inbox,
-        p.start <= p.end <= block.len(),
-        forall|e: EventRef| #[trigger]
-            in_records(r, e) && e.step == at.1 ==> part_in_memory(
-                event_at(r, e).m1,
-                r.invocations[at.1].args,
-                p,
-                block,
-            ),
-    ensures
-        part_sent(
-            dd.den(),
-            r,
-            SentPart { record: at.1, part: p, block, to: c.dev },
-            (o, c.by.0 as int, c.by.1 as int),
-        ),
-{
-    let ((k, n), d) = (at, dd.den());
-    let (st, u) = (r.invocations[n], c.by.0 as int);
-    let e = EventRef { step: n as nat, unit: u as nat, local: 0 };
-    assert(st.plan < dd.plans@.len() && args_ok(d, st.plan, st.args)) by {
-        lemma_unfinished(d, r, k);
-        assert(invocation_args_ok(d, st));
-        reveal(PlanData::den);
-        lemma_finished_invocations(d, r, k);
-        assert(invocation_physical(d, r.invocations[n]));
-        reveal(invocation_physical);
-    }
-    lemma_chain_placed(dd, st.plan, st.args, c, p);
-    assert(is_event(d, r, e) && is_upload(d, r, e)) by {
-        reveal(chain_ok);
-        lemma_plan_upload(dd, r, k, n, u);
-    }
-    assert(!says_no_word(dd, st.plan as int)) by {
-        reveal(chain_ok);
-        lemma_fill_says(dd, st.plan as int, c.from as int, c.slot, c.inbox, c.fill as int);
-    }
-    let x = lemma_uploaded(dd, r, ran, k, e);
-    lemma_chain_ranges(dd, r, k, n, c, p, x);
-    reveal(uploaded);
-    reveal(chain_placed);
-    let (dev, s) = (st.args.base[BufferId(c.dev.0 as nat)], staged_mem(x.dst, x.bytes));
-    assert(in_records(r, x.fill));
-    assert forall|j: int| 0 <= j < part_len(p) implies byte_in(
-        s,
-        #[trigger] addr_plus(dev, j),
-        block[p.start + j],
-    ) by {
-        lemma_chain_byte(dd, (r, k, n), (c, p, block), x, j);
-        assert(x.dst.addrs().contains(addr_plus(dev, j)));
-        assert(s.bytes[addr_plus(dev, j)] == x.bytes[j]);
-    }
-    reveal(part_sent);
-    x.op
-}
-
-// ---------------------------------------------------------------- 3. The block that a record was
+// ---------------------------------------------------------------- 2. The block that a record was
 // given
 /// Part `part` of the block was given to a host unit of the listed record `n`, which was submitted
 /// whole.
@@ -1227,8 +538,8 @@ pub(super) open spec fn listed_run<U>(x: Written<U>, r: Run, k: int) -> bool {
         && r.ingress == x.took.values
 }
 
-/// The inbox holds the block at every event of record `k` and at its end, and each device has it
-/// from its upload on.
+/// The inbox holds the block at every event of record `k` and at its end, and each part arrives at
+/// its device block by the copy's channel.
 // verus-lint: allow(bytes): the block that the record was sent, compared whole
 pub(super) open spec fn block_here(
     raw: DeploymentData,
@@ -1237,7 +548,7 @@ pub(super) open spec fn block_here(
     parts: Seq<InboxPart>,
     block: Seq<u8>,
 ) -> bool {
-    &&& block_everywhere(r, k, parts, block) && blocks_sent(raw, r, k, parts, block)
+    &&& block_everywhere(r, k, parts, block) && parts_arrive(raw, r, k, parts, block)
     &&& block_in(invocation_exit(r.invocations[k]), r.invocations[k].args, parts, block)
 }
 
@@ -1368,13 +679,16 @@ pub(super) proof fn lemma_block_here<B: Backend, K: HostKernel<B>>(
         coral_runtime_execution::session::producer::steps_written(raw.den(), r),
         copies_ok(raw) && readout_facts(raw),
         unfinished_physical(raw.den(), r, at.0),
-        host_work_assumptions(raw.den(), r, p.sides.ran()) && restore_plans_state_no_word_fact(
-            raw,
-            r,
-        ),
+        host_work_assumptions(raw.den(), r, p.sides.ran()),
         0 < at.1 <= at.0 && at.1 < p.next && at.0 < r.invocations.len(),
         places_opened(raw, r.invocations[at.1].plan as int, po),
         inbox_given(p.lists.0[at.1].frame, p.lists.0[at.1].ws, po.parts@, block),
+        raw == p.opened.1.raw && path_read(p, raw.den(), r) && copies_ask_none(p, raw.den())
+            && copy_peers_host(raw.den()) && copies_off_staged(raw.den(), r) && !is_update(
+            p,
+            r,
+            at.1,
+        ),
     ensures
         block_here(raw, r, at.1, po.parts@, block),
 {
@@ -1438,7 +752,18 @@ pub(super) proof fn lemma_block_here<B: Backend, K: HostKernel<B>>(
         reveal(part_taken);
         reveal(part_item);
     }
-    lemma_blocks_sent(raw, r, p.sides.ran(), at, ps, block);
+    lemma_records_whole(p, raw.den());
+    assert(parts_arrive(raw, r, n, ps, block)) by {
+        reveal(parts_arrive);
+        assert forall|c: StagedCopy, x: int|
+            #![trigger part_copy(raw, r.invocations[n].plan as int, c), ps[x]]
+            part_copy(raw, r.invocations[n].plan as int, c) && 0 <= x < ps.len() && ps[x].buffer
+                == c.inbox implies exists|m: int, ch: Seq<Patch>| #[trigger]
+            part_arrives(raw.den(), r, (n, m), (ps[x], block), (c, ch)) by {
+            assert(ps.contains(ps[x]));
+            let mp = lemma_part_arrives(p, raw.den(), r, n, c, (ps, ps[x], block));
+        }
+    }
 }
 
 /// The trust assumptions about the host's work, with their premises, and that each upload copied
@@ -1487,6 +812,10 @@ pub(super) proof fn lemma_block_stands<
     let (m, block) = lemma_block_known(p, x, n);
     let po = x.opened[x.lists.2[n].plan as int].spec_table_places();
     assert(listed_run(x, r, n));
+    lemma_arrive_ground(s, w, k, ck);
+    assert(!is_update(p, r, n)) by {
+        lemma_kind_known(s, w, k, ck, n);
+    }
     lemma_block_here(p, x.raw, r, (k, n), po, block);
     assert(block_stands(x, r, n, m, block)) by {
         reveal(block_stands);
@@ -1494,61 +823,37 @@ pub(super) proof fn lemma_block_stands<
     (m, block)
 }
 
-/// `blocks_sent`, shown for one chain and one part at a time.
-proof fn lemma_blocks_sent(
-    raw: DeploymentData,
-    r: Run,
-    ran: IMap<(DeviceId, int), HostWorkEntry>,
-    at: (nat, int),
-    ps: Seq<InboxPart>,
-    block: Seq<u8>,
-)
+/// **What the arrival of a record's block parts reads of the session** (`lemma_part_arrives`).
+pub(super) proof fn lemma_arrive_ground<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(s: ExecutionState<'a, P, L, R, F, B, K, W>, w: Served, k: nat, ck: Checkpoint<F>)
     requires
-        copies_ok(raw) && readout_facts(raw),
-        unfinished_physical(raw.den(), r, at.0),
-        host_works_did(raw.den(), r, ran) && host_entries_own(raw.den(), r),
-        own_filled(raw, r, ran),
-        0 < at.1 <= at.0,
-        forall|i: int|
-            0 <= i < ps.len() ==> part_opened(
-                raw,
-                r.invocations[at.1].plan as int,
-                #[trigger] ps[i],
-            ) && ps[i].start <= ps[i].end <= block.len(),
-        forall|e: EventRef| #[trigger]
-            in_records(r, e) ==> block_in(event_at(r, e).m1, r.invocations[at.1].args, ps, block),
+        serving_at(s, w, k, ck),
     ensures
-        blocks_sent(raw, r, at.1, ps, block),
+        path_read(s.path.view(), w.d, w.r) && copies_ask_none(s.path.view(), w.d),
+        copy_peers_host(w.d) && copies_off_staged(w.d, w.r),
 {
-    reveal(blocks_sent);
-    let n = at.1;
-    assert forall|c: UploadChain, x: int|
-        #![trigger chain_ok(raw, r.invocations[n].plan as int, c), ps[x]]
-        chain_ok(raw, r.invocations[n].plan as int, c) && 0 <= x < ps.len() && ps[x].buffer
-            == c.inbox implies exists|o: int| #[trigger]
-        part_sent(
-            raw.den(),
-            r,
-            SentPart { record: n, part: ps[x], block, to: c.dev },
-            (o, c.by.0 as int, c.by.1 as int),
-        ) by {
-        assert forall|e: EventRef| #[trigger]
-            in_records(r, e) && e.step == n implies part_in_memory(
-            event_at(r, e).m1,
-            r.invocations[n].args,
-            ps[x],
-            block,
-        ) by {
-            reveal(block_in);
-        }
-        let o = lemma_part_sent(raw, r, ran, at, c, ps[x], block);
-        assert(part_sent(
-            raw.den(),
-            r,
-            SentPart { record: n, part: ps[x], block, to: c.dev },
-            (o, c.by.0 as int, c.by.1 as int),
-        ));
+    let (p, d, r) = (s.path.view(), w.d, w.r);
+    lemma_session_ground(s, w, k, ck);
+    lemma_plan_facts(s, w);
+    lemma_ops_met(s, w, k, ck);
+    assert(s.state_holds() && s.is_run(w) && s.run_holds(w));
+    s.lemma_verified();
+    s.lemma_raw_is_deployment();
+    reveal(ExecutionState::is_run);
+    assert(events_touch_own_devices(d)) by {
+        reveal(startup_facts);
+        reveal(rule_checked);
     }
+    assert(path_read(p, d, r));
+    lemma_copies_ask_none(p, d);
 }
 
 /// What the lemmas here read of the session, in one place.
@@ -1580,15 +885,16 @@ pub(super) proof fn lemma_session_ground<
                 && w.sem == sem_of(s.path.startup().served().pe())
             &&& w.r.ingress == x.took.values
             &&& x.kinds.len() == p.lists.2.len() && x.lists.2.len() == x.lists.0.len()
-            &&& host_work_assumptions(w.d, w.r, p.sides.ran()) && restore_plans_state_no_word_fact(
-                x.raw,
-                w.r,
-            )
+            &&& host_work_assumptions(w.d, w.r, p.sides.ran())
         }),
 {
     let (p, h, d, r) = (s.path.view(), s.session(), w.d, w.r);
     assert(s.state_holds() && s.run_holds(w));
-    reveal(ExecutionState::state_holds);
+    s.lemma_path_state_and_numbers();
+    s.lemma_written_right();
+    s.lemma_copies_ok();
+    s.lemma_readout_facts();
+    s.lemma_raw_is_deployment();
     reveal(ExecutionState::run_holds);
     lemma_path(p, d, r);
     lemma_state(p, d);
@@ -1613,11 +919,10 @@ pub(super) proof fn lemma_session_ground<
     lemma_ops_met(s, w, k, ck);
     lemma_sources_stay(d, r, p.sides.ran(), k);
     lemma_filled_by_rules(s, w, k);
-    lemma_restore_plans_state_no_word_fact(p, d, r);
     reveal(written_right);
 }
 
-// ---------------------------------------------------------------- 4. The staged tables' words
+// ---------------------------------------------------------------- 3. The staged tables' words
 /// Batch record `n` with its block, as the proof about the names reads it.
 pub(super) open spec fn read_block<U>(x: Written<U>, r: Run, n: int) -> SentBlock {
     let g = given_block(x, r, n);
@@ -1727,7 +1032,7 @@ proof fn lemma_table_words<
     lemma_words_lines(h, w.d, r, k);
 }
 
-// ---------------------------------------------------------------- 5. What arrives
+// ---------------------------------------------------------------- 4. What arrives
 /// **Each leaf value that the run took in is a leaf value of the served graph's**: at a step whose
 /// stage has the leaf, and no step is padding.
 proof fn lemma_values_there(t: Lineage, w: Served, l: LinksV, v: LeafValueRules)
@@ -2438,7 +1743,8 @@ proof fn lemma_session_values<
     }
     assert(leaf_ground(w.d, l) && w.d.reference_graph.padding.pad is None && t.inv()
         && schema_links(t.schema()) == step_graph_links(l)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_and_leaf_ground();
+        s.lemma_verified();
         reveal(engine_right);
         s.handle.lemma_steps();
     }

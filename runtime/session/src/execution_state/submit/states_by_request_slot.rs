@@ -66,6 +66,14 @@ use coral_runtime_execution::session::{
 use coral_runtime_table_checks::{
     batch::intermediate_offset_nat,
     frame_names::step_numbered,
+    staged_facts::record_states::SpecUnitWords,
+    store_driver::{
+        all_keep, words_match_request_slots, batch_named, lemma_taken_after_wait, own_units_apart,
+        stores_waited,
+    },
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::{
     request_cells::{
         states::{
             at_units, lemma_single_state_writes_go, lemma_single_state_writes_went,
@@ -75,22 +83,17 @@ use coral_runtime_table_checks::{
         },
         UnitWords,
     },
-    staged_facts::record_states::SpecUnitWords,
     request_cells::ways_given::{cuts_whole, lemma_ones_owned, lemma_ways_owned},
-    store_driver::{
-        all_keep, words_match_request_slots, batch_named, lemma_taken_after_wait, own_units_apart,
-        stores_waited,
-    },
 };
 use coral_runtime_table_checks::{
     batch::Batch,
     frame_names::BatchedRequest,
-    request_cells::RequestSlotPages,
     staged_facts::record_states::RequestStateRead,
     store_driver::{StoresWithHistories, RequestStores, RequestStateWords, StoreDrivers},
 };
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::states::{states_came, units_went, RecurrentStatePool};
+use coral_runtime_request_state::request_cells::states::{states_came, units_went, RecurrentStatePool};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::CellContents;
 #[cfg(verus_keep_ghost)]
@@ -104,19 +107,17 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use super::super::{clauses::own_followed, steps::observe::waited};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::{
-        states_seen::{stamps_rise, units_of, units_since, StatesStoreHalf},
-        states_stamped::{
-            lemma_record_stamped, lemma_single_state_writes_stamped, lemma_stamped_sent,
-            lemma_words_empty_or_equal, record_stamped, recorded_words_stamped,
-            words_empty_or_equal,
-        },
+use coral_runtime_table_checks::store_driver::skipped;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    states_seen::{stamps_rise, units_since, StatesStoreHalf},
+    states_stamped::{
+        lemma_record_stamped, lemma_single_state_writes_stamped, lemma_stamped_sent,
+        lemma_words_empty_or_equal, record_stamped, recorded_words_stamped, words_empty_or_equal,
     },
-    store_driver::skipped,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     copy_conflicts::{
         lemma_single_state_writes_conflict_free, lemma_state_steps_conflict_free,
         lemma_way_state_writes_conflict_free, lemma_requests_conflict_free,
@@ -147,11 +148,7 @@ pub(in crate::execution_state) open spec fn batch_in_request_slots(
                 xs[i].steps_before_state,
             )
             // The state that it goes on from is the one that its request slot has.
-            &&& p.stores().units() is Some ==> goes_on_in_slot(
-                p,
-                on[i].0 as int,
-                xs[i].steps.step_before,
-            )
+            &&& p.units() is Some ==> goes_on_in_slot(p, on[i].0 as int, xs[i].steps.step_before)
         }
 }
 
@@ -209,11 +206,7 @@ pub(in crate::execution_state) proof fn lemma_batch_in_request_slots<O: OpList, 
         &&& on[i].1 == r.first + r.count - 1 && r.way == intermediate_offset_nat(
             xs[i].steps_before_state,
         )
-        &&& p.stores().units() is Some ==> goes_on_in_slot(
-            p,
-            on[i].0 as int,
-            xs[i].steps.step_before,
-        )
+        &&& p.units() is Some ==> goes_on_in_slot(p, on[i].0 as int, xs[i].steps.step_before)
     } by {
         assert(batched_request_in_request_slot(
             p,
@@ -257,9 +250,8 @@ proof fn lemma_batch_row(
             } else {
                 None
             }
-            &&& p.stores().units() is Some && p.follows_rounds() ==> round_said(
-                xs[i].steps.step_before,
-            ) == p.last_round(on[i].0 as int)
+            &&& p.units() is Some && p.follows_rounds() ==> round_said(xs[i].steps.step_before)
+                == p.last_round(on[i].0 as int)
         }),
 {
     reveal(batch_in_request_slots);
@@ -311,7 +303,7 @@ proof fn lemma_rounds_have_an_edge<O: OpList, R: StepRule<O>>(
     b: Batch,
 )
     requires
-        h.inv() && parts.len() > 0 && ready(h, parts, x) && h.pages().stores().units() is Some,
+        h.inv() && parts.len() > 0 && ready(h, parts, x) && h.pages().units() is Some,
         batch_as(h.steps(), parts, x.requests@, ends, b),
     ensures
         h.pages().follows_rounds() == !carries_chain(h.steps().schema()),
@@ -364,7 +356,7 @@ proof fn lemma_row_told(
     requires
         links_next(d, parts, x.0) && schema_ok(d.schema()) && !carries_chain(d.schema()),
         batch_as(d, parts, x.0, ends, b) && batch_in_request_slots(p, x.0, x.1, b.den()),
-        p.follows_rounds() && p.stores().units() is Some,
+        p.follows_rounds() && p.units() is Some,
         0 <= i < b.den().len() == parts.len() && x.0[i].steps.count == 1,
     ensures
         row_told_by_slot(p, x.0, x.1, asked_ahead(d, links_of(parts), b.den())[i], i),
@@ -399,7 +391,7 @@ proof fn lemma_told_by_slots<O: OpList, R: StepRule<O>>(
     b: Batch,
 )
     requires
-        h.inv() && parts.len() > 0 && ready(h, parts, x) && h.pages().stores().units() is Some,
+        h.inv() && parts.len() > 0 && ready(h, parts, x) && h.pages().units() is Some,
         batch_as(h.steps(), parts, x.requests@, ends, b),
         h.pages().follows_rounds() ==> one_step_each(x.requests@),
     ensures
@@ -463,10 +455,10 @@ proof fn lemma_ready_request_slots<O: OpList, R: StepRule<O>>(
             &&& x.requests@.len() == on.len() && x.request_slots.counts@.len() == on.len()
             &&& forall|i: int|
                 0 <= i < on.len() ==> (#[trigger] on[i]).0 < s.request_slot_holders().len()
-                    && s.request_slot_holders()[on[i].0 as int] is Some && s.unjudged(
+                    && s.request_slot_holders()[on[i].0 as int] is Some
+                    && h.pages().state_units().unjudged(on[i].0 as int) == 0 && !h.pages().moved(
                     on[i].0 as int,
-                ) == 0 && !h.pages().moved(on[i].0 as int) && h.steps().step_graph().steps.len()
-                    <= on[i].1
+                ) && h.steps().step_graph().steps.len() <= on[i].1
             &&& forall|i: int|
                 0 <= i < on.len() ==> #[trigger] x.request_slots.counts@[i]
                     == x.requests@[i].steps.count
@@ -477,7 +469,7 @@ proof fn lemma_ready_request_slots<O: OpList, R: StepRule<O>>(
     reveal(batched_requests_in_request_slots);
     assert forall|i: int| 0 <= i < on.len() implies (#[trigger] on[i]).0
         < p.stores().request_slot_holders().len()
-        && p.stores().request_slot_holders()[on[i].0 as int] is Some && p.stores().unjudged(
+        && p.stores().request_slot_holders()[on[i].0 as int] is Some && p.state_units().unjudged(
         on[i].0 as int,
     ) == 0 && !p.moved(on[i].0 as int) && d.step_graph().steps.len() <= on[i].1 by {
         assert(batched_request_in_request_slot(
@@ -534,7 +526,7 @@ pub(in crate::execution_state) open spec fn states_of_older_steps(
     p: RequestSlotPages,
     n: nat,
 ) -> bool {
-    p.stores().units() matches Some(u) ==> states_below(u, n)
+    p.units() matches Some(u) ==> states_below(u, n)
 }
 
 /// Each batched request runs one step.
@@ -587,30 +579,26 @@ proof fn lemma_request_slots_ask(
     keeps: int,
 )
     requires
-        p.inv() && p.stores().units() is Some && states_of_older_steps(p, n) && told_by_slots(
-            p,
-            xs,
-            on,
-            a,
-        ) && keeps == 1,
+        p.inv() && p.units() is Some && states_of_older_steps(p, n) && told_by_slots(p, xs, on, a)
+            && keeps == 1,
         forall|i: int|
             0 <= i < on.len() ==> (#[trigger] on[i]).0 < p.stores().request_slot_holders().len()
-                && p.stores().request_slot_holders()[on[i].0 as int] is Some && p.stores().unjudged(
-                on[i].0 as int,
-            ) == 0 && !p.moved(on[i].0 as int) && n <= on[i].1,
+                && p.stores().request_slot_holders()[on[i].0 as int] is Some
+                && p.state_units().unjudged(on[i].0 as int) == 0 && !p.moved(on[i].0 as int) && n
+                <= on[i].1,
         forall|i: int| 0 <= i < on.len() ==> (#[trigger] xs[i]).steps_before_state is None,
     ensures
         single_state_writes_asked(
-            p.stores().units()->0,
-            batched_requests_of_units(p.stores().units()->0, on, keeps),
+            p.units()->0,
+            batched_requests_of_units(p.units()->0, on, keeps),
             a,
             n,
         ),
 {
-    let u = p.stores().units()->0;
+    let u = p.units()->0;
     let g = batched_requests_of_units(u, on, keeps);
     p.lemma_parts();
-    p.stores().lemma_records();
+    p.lemma_units_ready();
     reveal(single_state_writes_asked);
     reveal(request_runs_to);
     reveal(told_by_slots);
@@ -637,27 +625,25 @@ proof fn lemma_request_slots_ask(
 fn words_of_request_slots(p: &RequestSlotPages, on: &[(usize, u64)], keeps: usize) -> (w:
     RequestStateWords)
     requires
-        p.inv() && p.stores().units() is Some && keeps > 0,
+        p.inv() && p.units() is Some && keeps > 0,
         forall|i: int|
             0 <= i < on@.len() ==> (#[trigger] on@[i]).0 < p.stores().request_slot_holders().len()
                 && p.stores().request_slot_holders()[on@[i].0 as int] is Some,
     ensures
-        request_words_said(
-            w.said(),
-            batched_requests_of_units(p.stores().units()->0, on@, keeps as int),
-        ) && w.said().cuts.len() == 0,
+        request_words_said(w.said(), batched_requests_of_units(p.units()->0, on@, keeps as int))
+            && w.said().cuts.len() == 0,
 {
     let mut reads: Vec<RequestStateRead> = Vec::with_capacity(on.len());
     let mut writes: Vec<usize> = Vec::with_capacity(on.len());
-    let ghost all = batched_requests_of_units(p.stores().units()->0, on@, keeps as int).words;
+    let ghost all = batched_requests_of_units(p.units()->0, on@, keeps as int).words;
     let mut i: usize = 0;
     while i < on.len()
         invariant
             i <= on@.len() == all.len() && all == batched_requests_of_units(
-                p.stores().units()->0,
+                p.units()->0,
                 on@,
                 keeps as int,
-            ).words && p.inv() && p.stores().units() is Some && keeps > 0,
+            ).words && p.inv() && p.units() is Some && keeps > 0,
             reads@.len() == i && writes@.len() == i * keeps,
             forall|j: int|
                 0 <= j < on@.len() ==> (#[trigger] on@[j]).0
@@ -910,8 +896,10 @@ fn rows_in_place<S: RequestStores, O: OpList, R: StepRule<O>>(
             asked,
             of.2.den(),
         ) && of.2.wf(),
-        p.stores().units() is Some && own.follows(state_cells(p.stores().units()->0))
-            && states_of_older_steps(*p, of.0.steps().step_graph().steps.len()),
+        p.units() is Some && own.follows(state_cells(p.units()->0)) && states_of_older_steps(
+            *p,
+            of.0.steps().step_graph().steps.len(),
+        ),
     ensures
         r matches Some(k) ==> own.drivers().takes(k) && batch_named::<S>(
             k,
@@ -922,7 +910,7 @@ fn rows_in_place<S: RequestStores, O: OpList, R: StepRule<O>>(
         r matches Some(k) ==> from_units(
             *own,
             k,
-            p.stores().units()->0,
+            p.units()->0,
             x.request_slots.slots_and_last_steps@,
             asked,
             of.0.steps().step_graph().steps.len(),
@@ -932,12 +920,12 @@ fn rows_in_place<S: RequestStores, O: OpList, R: StepRule<O>>(
             k,
             own.keeps(plan as int),
             of.2,
-            p.stores().units()->0.units() as int,
+            p.units()->0.units() as int,
         ),
 {
     let ghost (h, parts, b) = (of.0, of.1, asked);
     let ghost (u, on, n) = (
-        p.stores().units()->0,
+        p.units()->0,
         x.request_slots.slots_and_last_steps@,
         h.steps().step_graph().steps.len(),
     );
@@ -1149,7 +1137,7 @@ impl<
                 of.1,
                 of.2,
             ),
-            p.stores().units() is Some && self.own.follows(state_cells(p.stores().units()->0))
+            p.units() is Some && self.own.follows(state_cells(p.units()->0))
                 && states_of_older_steps(*p, self.handle.steps().step_graph().steps.len()),
             !x.request_slots.without_state && (p.follows_rounds() ==> one_step_each(x.requests@)
                 && x.request_slots.per_step_states is None
@@ -1179,12 +1167,12 @@ impl<
                 k,
                 self.own.keeps(plan as int),
                 of.2,
-                p.stores().units()->0.units() as int,
+                p.units()->0.units() as int,
             ),
             r matches Some(k) ==> !one && from_request_slots(
                 self.own,
                 k,
-                p.stores().units()->0,
+                p.units()->0,
                 x.request_slots,
                 asked_ahead(self.handle.steps(), links_of(of.0), of.2.den()),
                 self.handle.steps().step_graph().steps.len(),
@@ -1195,7 +1183,7 @@ impl<
             reveal(one_step_at_most);
             self.lemma_engine_inv();
             assert(self.own.right()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_own_right();
             }
             lemma_batch_in_request_slots(self.handle, parts, *x, ends, batch);
             lemma_told_by_slots(self.handle, parts, *x, ends, batch);
@@ -1297,20 +1285,16 @@ impl<
             ) && batch_as(self.handle.steps(), parts@, x.requests@, ends, *batch),
         ensures
             r matches Some(k) ==> self.own_stands(k, plan, x.request_slots, batch.den()),
-            r matches Some(k) ==> (self.handle.pages().stores().units() matches Some(u)
+            r matches Some(k) ==> (self.handle.pages().units() matches Some(u)
                 ==> state_words_match_batch::<DriverListOf<L>>(
                 k,
                 self.own.keeps(plan as int),
                 *batch,
                 u.units() as int,
             )),
-            r matches Some(k) ==> self.handle.pages().stores().units() is None
-                ==> own_units_apart::<DriverListOf<L>>(
-                k,
-                self.own.keeps(plan as int),
-                *batch,
-                self.own.drivers().units(),
-            ),
+            r matches Some(k) ==> self.handle.pages().units() is None ==> own_units_apart::<
+                DriverListOf<L>,
+            >(k, self.own.keeps(plan as int), *batch, self.own.drivers().units()),
     {
         if x.request_slots.per_step_states.is_some()
             || x.request_slots.intermediate_states.is_some() || x.request_slots.without_state {
@@ -1318,7 +1302,7 @@ impl<
         }
         proof {
             self.lemma_engine_inv();
-            self.lemma_followed();
+            self.lemma_own_followed();
         }
         if follows_rounds(&self.handle) {
             return None;
@@ -1371,13 +1355,13 @@ impl<
         reveal(ExecutionState::own_stands);
         reveal(stores_waited);
         reveal(RequestSlotPages::same_but_completed);
-        if let (Some(u), Some(v)) = (units_of(old.handle.pages()), units_of(self.handle.pages())) {
+        if let (Some(u), Some(v)) = (old.handle.pages().units(), self.handle.pages().units()) {
             let n = self.handle.steps().step_graph().steps.len();
             self.lemma_engine_inv();
             self.handle.lemma_pages();
             let p = self.handle.pages();
             p.lemma_parts();
-            p.stores().lemma_records();
+            p.lemma_units_ready();
             if !at.without_state {
                 assert(from_units(old.own, own, u, at.slots_and_last_steps@, b, n));
                 lemma_from_units_wait(
@@ -1425,7 +1409,7 @@ impl<
                 of.1,
                 of.2,
             ),
-            p.stores().units() is Some && self.own.follows(state_cells(p.stores().units()->0))
+            p.units() is Some && self.own.follows(state_cells(p.units()->0))
                 && states_of_older_steps(*p, self.handle.steps().step_graph().steps.len()),
             !x.request_slots.without_state,
         ensures
@@ -1447,12 +1431,12 @@ impl<
                 k,
                 self.own.keeps(plan as int),
                 of.2,
-                p.stores().units()->0.units() as int,
+                p.units()->0.units() as int,
             ),
             r matches Ok(k) ==> !one && from_request_slots(
                 self.own,
                 k,
-                p.stores().units()->0,
+                p.units()->0,
                 x.request_slots,
                 asked_ahead(self.handle.steps(), links_of(of.0), of.2.den()),
                 self.handle.steps().step_graph().steps.len(),
@@ -1491,16 +1475,10 @@ pub(in crate::execution_state) open spec fn states_linked<O: OpList, R: StepRule
     at: BatchedRequestSlots,
     k: u64,
 ) -> bool {
-    &&& there.name() == l.states_name() && units_since(seen.seen(), units_of(h.pages()))
-    &&& there.seen() == units_of(l.pages()) && (units_of(h.pages()) is Some == units_of(
-        l.pages(),
-    ) is Some)
-    &&& units_of(h.pages()) is Some ==> units_moved(
-        units_of(h.pages())->0,
-        units_of(l.pages())->0,
-        at,
-        k,
-    )
+    &&& there.name() == l.states_name() && units_since(seen.seen(), h.pages().units())
+    &&& there.seen() == l.pages().units() && (h.pages().units() is Some
+        == l.pages().units() is Some)
+    &&& h.pages().units() is Some ==> units_moved(h.pages().units()->0, l.pages().units()->0, at, k)
 }
 
 impl<
@@ -1522,7 +1500,7 @@ impl<
         at: BatchedRequestSlots,
         b: Seq<BatchedRequest>,
     ) -> bool {
-        units_of(self.handle.pages()) matches Some(u) ==> from_request_slots(
+        self.handle.pages().units() matches Some(u) ==> from_request_slots(
             self.own,
             actions,
             u,
@@ -1532,35 +1510,17 @@ impl<
         )
     }
 
-    /// What the invariant says of the states.
-    pub(in crate::execution_state) proof fn lemma_followed(&self)
-        requires
-            self.holds(),
-        ensures
-            own_followed(
-                self.own,
-                self.recurrent_states,
-                self.handle.states_name(),
-                self.handle.steps().step_graph().steps.len(),
-            ),
-    {
-        reveal(ExecutionState::state_holds);
-    }
-
     /// **The store has what the units hold**, once both halves were compared.
     pub(in crate::execution_state) proof fn lemma_states_now(&self)
         requires
-            self.holds() && units_since(
-                self.recurrent_states.seen(),
-                units_of(self.handle.pages()),
-            ),
+            self.holds() && units_since(self.recurrent_states.seen(), self.handle.pages().units()),
         ensures
-            units_of(self.handle.pages()) matches Some(u) ==> self.own.follows(state_cells(u))
+            self.handle.pages().units() matches Some(u) ==> self.own.follows(state_cells(u))
                 && states_below(u, self.handle.steps().step_graph().steps.len()),
     {
-        self.lemma_followed();
+        self.lemma_own_followed();
         reveal(units_since);
-        if let (Some(a), Some(u)) = (self.recurrent_states.seen(), units_of(self.handle.pages())) {
+        if let (Some(a), Some(u)) = (self.recurrent_states.seen(), self.handle.pages().units()) {
             lemma_states_stay(a, u, self.handle.steps().step_graph().steps.len());
             self.own.lemma_follows(state_cells(a), state_cells(u));
         }
@@ -1650,7 +1610,7 @@ pub(in crate::execution_state) proof fn lemma_ready_batched_requests_conflict_fr
 )
     requires
         parts.len() > 0 && h.inv() && ready(h, parts, x) && !x.request_slots.without_state,
-        units_of(h.pages()) matches Some(u) ==> from_request_slots(
+        h.pages().units() matches Some(u) ==> from_request_slots(
             own,
             actions,
             u,
@@ -1664,7 +1624,7 @@ pub(in crate::execution_state) proof fn lemma_ready_batched_requests_conflict_fr
     let (p, n) = (h.pages(), h.steps().step_graph().steps.len());
     h.lemma_pages();
     lemma_ready_request_slots(h, parts, x);
-    match units_of(p) {
+    match p.units() {
         None => lemma_requests_conflict_free_no_states::<S>(p, actions),
         Some(u) => match (x.request_slots.per_step_states, x.request_slots.intermediate_states) {
             (Some(s), _) => {
@@ -1734,8 +1694,7 @@ pub(in crate::execution_state) proof fn lemma_states_sent<
     requires
         of.0.len() > 0 && ready(was.0, of.0, of.1),
         said is None == touches_no_store(was.0, of.1.request_slots),
-        said matches Some(actions) ==> units_of(was.0.pages()) matches Some(u)
-            ==> from_request_slots(
+        said matches Some(actions) ==> was.0.pages().units() matches Some(u) ==> from_request_slots(
             stores.0,
             actions,
             u,
@@ -1757,7 +1716,7 @@ pub(in crate::execution_state) proof fn lemma_states_sent<
         own_followed(stores.1, now.1, now.0.states_name(), now.0.steps().step_graph().steps.len()),
 {
     let (n, m) = (was.0.steps().step_graph().steps.len(), now.0.steps().step_graph().steps.len());
-    match (units_of(was.0.pages()), units_of(now.0.pages())) {
+    match (was.0.pages().units(), now.0.pages().units()) {
         (Some(a), Some(u)) => {
             lemma_numbers_under(was.0, of.0, of.1);
             reveal(units_since);

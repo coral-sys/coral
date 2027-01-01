@@ -369,7 +369,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_request_buffers<
     ensures
         request_buffers_right(t.new.request_buffers, t.new.kinds@, t.new.handle.steps().requests()),
 {
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_request_buffers_right();
     reveal(quiet_beside);
     let (a, b) = (t.old.handle.steps().requests(), t.new.handle.steps().requests());
     assert(a.steps.is_prefix_of(b.steps));
@@ -403,7 +403,8 @@ proof fn lemma_sent_lineage<
         ),
         request_buffers_right(t.old.request_buffers, t.old.kinds@, s.linked.steps().requests()),
 {
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_engine_right();
+    t.old.lemma_request_buffers_right();
     reveal(engine_right);
     reveal(sent_links);
     reveal(sent_record);
@@ -441,7 +442,8 @@ proof fn lemma_sent_kinds<
             )).take(n as int)
         }),
 {
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_written_right();
     reveal(written_right);
     reveal(numbers_right);
     reveal(sent_links);
@@ -524,7 +526,10 @@ proof fn lemma_old_named<
     assert(names_right(t.old.session(), t.w, p.lists.2.len())) by {
         reveal(ExecutionState::run_holds);
     }
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_written_right();
+    t.old.lemma_caught_up();
+    t.old.lemma_request_buffers_right();
     assert(p.next == t.old.kinds@.len() && t.old.kinds@.len() == p.lists.2.len()) by {
         reveal(numbers_right);
         reveal(written_right);

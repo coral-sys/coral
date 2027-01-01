@@ -66,7 +66,7 @@ use super::super::device_table::buffer_holds_words;
 #[cfg(verus_keep_ghost)]
 use super::super::fact_in;
 #[cfg(verus_keep_ghost)]
-use super::super::record_cells::cached_position_of_step;
+use super::super::record_cells::{cached_position_of_step, cells_at};
 use super::super::record_cells::check_cells;
 use super::super::StagedTable;
 use super::super::record_open::kind_eq;
@@ -329,7 +329,12 @@ pub open spec fn tables_of_pass(
     &&& of.2.cells == ids.cells && of.2.requests == requests.len() && ids.token_count_param.0
         < params.len() && params[ids.token_count_param.0 as int] == of.2.tokens
     &&& forall|m: Mem, args: Args| #[trigger]
-        block_in(m, args, upload_ends(u), bytes) ==> cells_match(m, args, of.0, of.1, of.2)
+        block_in(m, args, upload_ends(u), bytes) ==> cells_say(
+            cells_at(m, args, of.2),
+            of.0,
+            of.1,
+            of.2,
+        )
 }
 
 /// **The block says of the cache write `ids` what `rows` say**: in every memory that has its bytes
@@ -798,7 +803,7 @@ proof fn lemma_ids_hold(
         u.part.start <= u.part.end <= bytes.len(),
         tables_are(ts, seq![InboxPart { buffer: u.dev, ..u.part }], bytes),
         forall|m: Mem, args: Args| #[trigger]
-            staged_in(m, args, ts) ==> cells_match(m, args, of.0, of.1, of.2),
+            staged_in(m, args, ts) ==> cells_say(cells_at(m, args, of.2), of.0, of.1, of.2),
         pages_there(words, ids.width as int, of.0.units) && ids.width * of.1.requests@.len()
             <= words.len(),
         new_steps_apart_from_older(of.0, of.1, ids.cells as int),
@@ -877,12 +882,17 @@ proof fn lemma_ids_of_pass(
         u.part.start <= u.part.end <= bytes.len(),
         tables_are(ts, seq![InboxPart { buffer: u.dev, ..u.part }], bytes),
         forall|m: Mem, args: Args| #[trigger]
-            staged_in(m, args, ts) ==> cells_match(m, args, of.0, of.1, of.2),
+            staged_in(m, args, ts) ==> cells_say(cells_at(m, args, of.2), of.0, of.1, of.2),
     ensures
         ids_of_pass(bytes, params, words, u, at.0, at.1),
 {
     assert forall|m: Mem, args: Args| #[trigger]
-        block_in(m, args, upload_ends(u), bytes) implies cells_match(m, args, of.0, of.1, of.2) by {
+        block_in(m, args, upload_ends(u), bytes) implies cells_say(
+        cells_at(m, args, of.2),
+        of.0,
+        of.1,
+        of.2,
+    ) by {
         let there = seq![InboxPart { buffer: u.dev, ..u.part }];
         assert(block_in(m, args, there, bytes)) by {
             reveal(block_in);

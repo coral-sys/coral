@@ -25,17 +25,15 @@ use crate::staged_facts::page_words::{lemma_buffer_word, table_word};
 use crate::staged_facts::record_states::{StoreCopy, SpecUnitWords};
 #[cfg(verus_keep_ghost)]
 use crate::staged_facts::record_states::{
-    cut_said, lemma_cut_word, lemma_state_words, lemma_unit_words, from_event, starts_copy,
-    starts_from_upload, request_stated, batch_stated, starts_in_run, starts_there,
-    intermediate_states_match_table, words_from_upload, words_in_run, words_there, StoreTableSet,
-    StoreTables,
+    cut_said, lemma_cut_word, lemma_start_word, lemma_state_words, lemma_unit_words, from_event,
+    room, starts_copy, request_stated, batch_stated, store_words_at, units_from_upload,
+    units_in_run, units_say, intermediate_states_match_table, StoreTableSet, StoreTables,
 };
 #[cfg(verus_keep_ghost)]
 use crate::store_driver::{lemma_one_left, one_left, own_cell, unit_of};
 #[cfg(verus_keep_ghost)]
 use crate::store_served::{
-    left_by_number, plan_restores_value, request_starts_in_tables, unit_term, word_unit,
-    store_words_in_tables,
+    left_by_number, plan_restores_value, unit_term, word_unit, store_words_in_tables,
 };
 #[cfg(verus_keep_ghost)]
 use crate::unit_restore::{
@@ -93,6 +91,7 @@ use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
 
 mod word_terms;
+mod terms;
 mod listed;
 mod restored;
 mod events;
@@ -448,12 +447,7 @@ pub open spec fn state_record_facts(
             store_tables(t),
             state_copies(t, cs(st.plan as int)),
             s.units,
-            (s.batches)(j).len(),
             (s.words)(j),
-        ) && request_starts_in_tables(
-            st,
-            store_tables(t),
-            state_copies(t, cs(st.plan as int)),
             (s.batches)(j),
         ),
         None => state_restored_by(d, record_header(st), s.units, rec),
@@ -536,6 +530,41 @@ pub open spec fn say_pair(y: BatchWords, b: int, p: CellStep) -> bool {
     0 <= b < y.requests && (y.has)(b) && p == (unit_of((y.unit)(b)), (y.step)(b))
 }
 
+/// The store's words at the GPU's copy of the tables `t` in memory `m` say what `words` asks of
+/// `batch` (`units_say`).
+// verus-lint: allow(no-new-open-spec): `units_say` at the copy's words
+pub open spec fn copy_says(
+    t: StateWords,
+    m: Mem,
+    args: Args,
+    words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+) -> bool {
+    units_say(
+        store_words_at(m, args, store_copy(t).at, sent_starts(t)),
+        words,
+        batch,
+        room(store_copy(t).at),
+    )
+}
+
+/// The same at the tables in the inbox.
+// verus-lint: allow(no-new-open-spec): `units_say` at the inbox's words
+pub open spec fn inbox_says(
+    t: StateWords,
+    m: Mem,
+    args: Args,
+    words: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+) -> bool {
+    units_say(
+        store_words_at(m, args, store_tables(t).inbox, t.starts),
+        words,
+        batch,
+        room(store_tables(t).inbox),
+    )
+}
+
 /// What a memory with the GPU's copy says of batched request `b`: the store's words, its start and,
 /// if the plan has mid-prompt states, where its own one stands. The plan's tables also speak of
 /// such a batched request.
@@ -547,13 +576,7 @@ spec fn ends_known(
     batch: Seq<BatchedRequest>,
     b: int,
 ) -> bool {
-    &&& words_there(m, args, store_copy(t).at, words) && starts_there(
-        m,
-        args,
-        sent_starts(t),
-        t.rows,
-        batch,
-    )
+    &&& copy_says(t, m, args, words, batch)
     &&& 0 <= b < batch.len() && words.reads.len() == batch.len() && cut_said(
         words.cuts,
         batch,
@@ -626,20 +649,14 @@ proof fn lemma_before_request(
     b: int,
 )
     requires
-        reads_by_tables(f, x) && words_there(m, args, store_tables(x).inbox, words) && starts_there(
-            m,
-            args,
-            x.starts,
-            x.rows,
-            batch,
-        ),
+        reads_by_tables(f, x) && inbox_says(x, m, args, words, batch),
         0 <= b < words.reads.len() && words.reads.len() == batch.len() && words.reads[b].from
             <= x.last,
     ensures
         reads_request(f, m, args, batch_before(words, batch), b),
 {
-    lemma_before_words(x, m, args, words, b);
-    lemma_token_terms(m, args, x.starts, x.rows, batch, b);
+    lemma_before_words(x, m, args, words, batch, b);
+    lemma_token_terms(m, args, (store_tables(x).inbox, x.starts), words, batch, b);
     lemma_key_terms(m, args, b, -3);
     reveal(reads_by_tables);
     lemma_guards_say(
@@ -677,7 +694,7 @@ proof fn lemma_after_request(
     let (b, j) = at;
     lemma_left_name(x, m, args, words, batch, b, j);
     lemma_left_guards(x, m, args, words, batch, b, j);
-    lemma_to_word(x, m, args, words, b, j);
+    lemma_to_word(x, m, args, words, batch, b, j);
     lemma_key_terms(m, args, b, -2);
     reveal(leaves_by_tables);
     reveal(reads_request);
@@ -708,10 +725,8 @@ pub open spec fn one_state_record(
     e: InvocationStateParts,
 ) -> bool {
     says_batch(rec, e.words, e.batch, e.t.keeps as int) && names_request_steps(st.names, e.batch)
-        && store_words_in_tables(st, store_tables(e.t), e.copies, e.units, e.batch.len(), e.words)
-        && request_starts_in_tables(st, store_tables(e.t), e.copies, e.batch) && e.copies.contains(
-        store_copy(e.t),
-    ) && st.args.base.contains_key(e.f.entry.c.layout.pool)
+        && store_words_in_tables(st, store_tables(e.t), e.copies, e.units, e.words, e.batch)
+        && e.copies.contains(store_copy(e.t)) && st.args.base.contains_key(e.f.entry.c.layout.pool)
 }
 
 /// The copy that the state goes by has the store's words and the batch's starts from its upload on.
@@ -723,11 +738,15 @@ proof fn lemma_copy_words_in_tables(
     requires
         one_state_record(st, rec, e),
     ensures
-        words_from_upload(st, writes_by_tables(e.t).by, store_copy(e.t).at, e.words),
-        starts_from_upload(st, writes_by_tables(e.t).by, sent_starts(e.t), e.t.rows, e.batch),
+        units_from_upload(
+            st,
+            writes_by_tables(e.t).by,
+            (store_copy(e.t).at, sent_starts(e.t)),
+            e.words,
+            e.batch,
+        ),
 {
     reveal(store_words_in_tables);
-    reveal(request_starts_in_tables);
     let c = choose|c: int| 0 <= c < e.copies.len() && e.copies[c] == store_copy(e.t);
     assert(e.copies[c].by() == writes_by_tables(e.t).by);
     assert(starts_copy(store_tables(e.t), e.copies[c]) == sent_starts(e.t));
@@ -745,13 +764,7 @@ proof fn lemma_ends_known(
     requires
         one_state_record(st, rec, e) && 0 <= b < e.batch.len() && (e.t.cut is Some
             ==> e.t.starts is Some),
-        words_there(m, st.args, store_copy(e.t).at, e.words) && starts_there(
-            m,
-            st.args,
-            sent_starts(e.t),
-            e.t.rows,
-            e.batch,
-        ),
+        copy_says(e.t, m, st.args, e.words, e.batch),
     ensures
         ends_known(e.t, m, st.args, e.words, e.batch, b),
 {
@@ -766,7 +779,7 @@ proof fn lemma_ends_known(
     e.batch[b].before() is Some)) by {
         reveal(says_batch);
     }
-    reveal(request_starts_in_tables);
+    reveal(store_words_in_tables);
     reveal(intermediate_states_match_table);
     assert(request_stated(store_tables(e.t), e.batch, b)) by {
         reveal(batch_stated);
@@ -832,8 +845,7 @@ proof fn lemma_fact_reads(
     );
     lemma_copy_words_in_tables(st, rec, e);
     reveal(store_words_in_tables);
-    reveal(words_from_upload);
-    reveal(starts_from_upload);
+    reveal(units_from_upload);
     assert(0 <= j < e.t.keeps && leaves_by_tables(f, e.t, j) && f.c == e.f.entry.c && (
     e.t.cut is Some ==> e.t.starts is Some)) by {
         reveal(exits_right);
@@ -856,7 +868,14 @@ proof fn lemma_fact_reads(
         0 <= b < y.requests && #[trigger] reads_request(f, m, st.args, y, b) implies 0 <= (y.unit)(
         b,
     ) < e.units by {
-        lemma_unit_words(m, st.args, store_copy(e.t).at, e.words, b, j);
+        lemma_unit_words(
+            m,
+            st.args,
+            (store_copy(e.t).at, sent_starts(e.t)),
+            e.words,
+            e.batch,
+            (b, j),
+        );
         assert(e.words.writes[b * e.t.keeps + j] < e.units);
     }
     assert forall|b: int|

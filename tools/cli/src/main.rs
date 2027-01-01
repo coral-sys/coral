@@ -825,6 +825,14 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             };
             let workspace = workspace_of(&o.manifest);
+            let stale = cargo_coral::own_build::stale_sources(Path::new(&workspace));
+            if !stale.is_empty() {
+                return fail(format!(
+                    "this cargo-coral was not built from {workspace}/tools/cli ({} differ), so \
+                     it measures with other code: run `cargo run -p cargo-coral -- coral cost ..`",
+                    stale.join(", ")
+                ));
+            }
             let base_root = match o.base.as_ref() {
                 None => None,
                 Some(_) => match base_lock(&workspace) {

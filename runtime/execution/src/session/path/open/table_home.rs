@@ -329,14 +329,14 @@ fn check_table_range_unshared(
     ensures
         r is Ok && update@.len() > 0 ==> forall|q2: int, c: int|
             0 <= q2 < d.plans@.len() && 0 <= c < update@[0].copies@.len()
-                && update@[0].copies@[c].table.0 < d.plans@[q2].frame.buffers@.len()
+                && update@[0].copies@[c].dst.0 < d.plans@[q2].frame.buffers@.len()
                 ==> #[trigger] table_range_unshared(
                 *d,
                 load as int,
                 update@,
                 (*of, hs@),
                 q2,
-                update@[0].copies@[c].table.0 as int,
+                update@[0].copies@[c].dst.0 as int,
             ),
 {
     if update.is_empty() {
@@ -365,18 +365,18 @@ fn check_table_range_unshared(
             update@.len() > 0 && copies@ == update@[0].copies@ && c <= copies@.len()
                 && input_bounds_ok(*d) && all == (*of, hs@) && plans_listed(*d, events@),
             forall|q2: int, c1: int|
-                0 <= q2 < d.plans@.len() && 0 <= c1 < c && copies@[c1].table.0
+                0 <= q2 < d.plans@.len() && 0 <= c1 < c && copies@[c1].dst.0
                     < d.plans@[q2].frame.buffers@.len() ==> #[trigger] table_range_unshared(
                     *d,
                     load as int,
                     update@,
                     all,
                     q2,
-                    copies@[c1].table.0 as int,
+                    copies@[c1].dst.0 as int,
                 ),
         decreases copies@.len() - c,
     {
-        let t = copies[c].table.0;
+        let t = copies[c].dst.0;
         let mut q2: usize = 0;
         while q2 < d.plans.len()
             invariant
@@ -449,14 +449,14 @@ proof fn lemma_table_home(
         of.2 is Some ==> update.len() > 0,
         update.len() > 0 ==> forall|q2: int, c: int|
             0 <= q2 < of.0.plans@.len() && 0 <= c < update[0].copies@.len()
-                && update[0].copies@[c].table.0 < of.0.plans@[q2].frame.buffers@.len()
+                && update[0].copies@[c].dst.0 < of.0.plans@[q2].frame.buffers@.len()
                 ==> #[trigger] table_range_unshared(
                 of.0,
                 of.1,
                 update,
                 homes,
                 q2,
-                update[0].copies@[c].table.0 as int,
+                update[0].copies@[c].dst.0 as int,
             ),
     ensures
         table_range_unshared_by_plan(of, update, homes),
@@ -476,14 +476,14 @@ proof fn lemma_table_home(
         reveal(beside_updates);
         reveal(is_table);
         let c = choose|c: int| 0 <= c < ts.len() && (#[trigger] ts[c]).0 == t;
-        assert(ts[c] == update[0].copies@[c].table);
+        assert(ts[c] == update[0].copies@[c].dst);
         assert(table_range_unshared(
             of.0,
             of.1,
             update,
             homes,
             q2,
-            update[0].copies@[c].table.0 as int,
+            update[0].copies@[c].dst.0 as int,
         ));
         reveal(table_range_unshared);
         assert(buffer_avoids_table(of.0, homes, q, b, q2, t));

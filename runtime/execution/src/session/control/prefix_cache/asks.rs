@@ -395,15 +395,15 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
     }
 
     /// How many states may be kept at present, beside the one that the next request to take a slot
-    /// needs ([`coral_memory_pools::request_slots::Stores::state_places`]). 0: the model keeps
+    /// needs ([`coral_memory_pools::request_slots::StateUnits::state_places`]). 0: the model keeps
     /// none.
     pub fn ask_places(&self) -> (n: usize) {
-        self.pages.stores_now().state_places(false)
+        self.pages.units_now().state_places(false)
     }
 
     /// How many units are free for states. 0: the model keeps none.
     fn state_units(&self) -> (n: usize) {
-        self.pages.stores_now().free_units()
+        self.pages.units_now().free_units()
     }
 
     /// **Frees kept states** (`cache_tidy`): those that serve nobody any more, after the launch,

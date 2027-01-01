@@ -17,12 +17,16 @@
 #[cfg(verus_keep_ghost)]
 use super::super::{
     record_cells::{lemma_next_tokens, tokens_before},
+    record_states::starts_say,
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, lemma_words_of, step_of, word_of, words_of};
+use coral_plan_input_tables::column::width_of;
 use super::super::record_write_runs::{ListWord, RunList, RunTable, RunsWritePlan};
 use super::guarded::{Flat, GuardedLaw, WordSum, Spot};
 use super::laws::{IndexedLaw, IndexedWordSum, WordPlace, IndexSum};
 #[cfg(verus_keep_ghost)]
-use super::{block_lists::*, guarded::*, laws::*, word_at};
+use super::{block_lists::*, guarded::*, laws::*};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 use coral_plan_ir::data::kind_width;
@@ -51,15 +55,36 @@ pub struct StartsAt {
     pub requests: u32,
 }
 
-/// The starts are written: start `s` is the number of batch tokens before batched request `s`.
+/// The words of the starts `w` in block `b`; written, they say what `starts_say` asks.
+// verus-lint: allow(bytes, no-new-open-spec): the words at one column, which every law unfolds
+pub open spec fn starts_words(b: Seq<u8>, w: StartsAt) -> Seq<int> {
+    words_of(b, column_at(w.at, w.kind, w.requests + 1))
+}
+
+/// `starts_say` of the starts in block `b`, read word by word: start `s` is `tokens_before(s)`.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn starts_are(b: Seq<u8>, w: StartsAt, batch: Batch) -> bool {
-    forall|s: int|
-        0 <= s <= w.requests ==> #[trigger] word_at(b, w.at as int, w.kind, s) == tokens_before(
-            batch,
-            s,
-        )
+pub proof fn lemma_starts_word(b: Seq<u8>, w: StartsAt, batch: Batch)
+    requires
+        starts_say(starts_words(b, w), batch.den(), w.requests as int),
+    ensures
+        forall|s: int|
+            0 <= s <= w.requests ==> #[trigger] word_of(
+                b,
+                column_at(w.at, w.kind, w.requests + 1),
+                s,
+            ) == tokens_before(batch, s),
+{
+    reveal(starts_say);
+    batch.lemma_batch();
+    lemma_words_of(b, column_at(w.at, w.kind, w.requests + 1));
+    assert forall|s: int| 0 <= s <= w.requests implies #[trigger] word_of(
+        b,
+        column_at(w.at, w.kind, w.requests + 1),
+        s,
+    ) == tokens_before(batch, s) by {
+        assert(starts_words(b, w).len() == w.requests + 1);
+        assert(starts_words(b, w)[s] == word_of(b, column_at(w.at, w.kind, w.requests + 1), s));
+    }
 }
 
 /// A list as its laws read it: the plan's lists, the list's table of begins, and the starts of the
@@ -77,7 +102,7 @@ pub ghost struct BlockListTables {
 // verus-lint: allow(no-new-open-spec): what verified startup looks at of a table of begins
 pub open spec fn begins_ok(o: BlockListTables) -> bool {
     &&& 0 <= o.begins < o.p.tables@.len() && o.p.tables@[o.begins].word is Begins
-        && o.p.tables@[o.begins].step == word_width(o.p.tables@[o.begins].kind.den())
+        && o.p.tables@[o.begins].step == step_of(o.p.tables@[o.begins].kind)
     &&& o.p.tables@[o.begins].list < o.p.lists@.len() && o.starts.requests == list_of(o).runs
 }
 
@@ -99,7 +124,11 @@ pub open spec fn by(o: BlockListTables) -> ListsAndStarts {
 /// The lists and the starts are written in block `b`, for `batch`.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills
 pub open spec fn left(b: Seq<u8>, w: ListsAndStarts, batch: Batch) -> bool {
-    lists_written(b, w.0, batch) && starts_are(b, w.1, batch)
+    lists_written(b, w.0, batch) && starts_say(
+        starts_words(b, w.1),
+        batch.den(),
+        w.1.requests as int,
+    )
 }
 
 /// **`l` is true of every block in which the lists are written**, whatever the batch is.
@@ -125,20 +154,25 @@ proof fn lemma_begin_word(b: Seq<u8>, o: BlockListTables, batch: Batch, r: int)
         0 <= r <= list_of(o).runs,
     ensures
         list_of(o).runs < o.p.tables@[o.begins].n && 0 < list_of(o).block,
-        word_at(b, o.p.tables@[o.begins].at as int, o.p.tables@[o.begins].kind, r) == begin(
-            batch,
-            list_of(o).block as int,
+        word_of(
+            b,
+            column_at(
+                o.p.tables@[o.begins].at,
+                o.p.tables@[o.begins].kind,
+                o.p.tables@[o.begins].n as int,
+            ),
             r,
-        ),
+        ) == begin(batch, list_of(o).block as int, r),
         begin(batch, list_of(o).block as int, list_of(o).runs as int) <= list_of(o).places,
 {
     let v = lemma_table_of(b, o.p, batch, o.begins);
     let t = o.p.tables@[o.begins];
     reveal(table_there);
     reveal(run_table_words_right);
+    reveal(step_of);
     vstd::arithmetic::div_mod::lemma_div_by_self(t.step as int);
     assert(v[r] == begin(batch, list_of(o).block as int, r));
-    assert(r * 1 == r);
+    reveal(word_of);
 }
 
 /// The steps of run `r` are those between two starts.
@@ -148,14 +182,13 @@ proof fn lemma_start_words(b: Seq<u8>, o: BlockListTables, batch: Batch, r: int)
         left(b, by(o), batch),
         0 <= r < o.starts.requests,
     ensures
-        word_at(b, o.starts.at as int, o.starts.kind, r + 1) - word_at(
+        word_of(b, column_at(o.starts.at, o.starts.kind, o.starts.requests + 1), r + 1) - word_of(
             b,
-            o.starts.at as int,
-            o.starts.kind,
+            column_at(o.starts.at, o.starts.kind, o.starts.requests + 1),
             r,
         ) == tokens_of_run(batch, r),
 {
-    reveal(starts_are);
+    lemma_starts_word(b, o.starts, batch);
     if r < batch.requests@.len() {
         lemma_next_tokens(batch, r);
     }
@@ -295,12 +328,8 @@ fn start_at(s: &StartsAt, c: i64) -> (p: WordPlace)
     requires
         s.requests < u32::MAX,
     ensures
-        p == (WordPlace {
-            from: s.at,
-            kind: s.kind,
-            room: (s.requests + 1) as u32,
-            at: IndexSum { c, d: 1, by: None },
-        }),
+        p.from == s.at && p.kind == s.kind && p.room == s.requests + 1,
+        p.at == (IndexSum { c, d: 1, by: None }),
 {
     WordPlace { from: s.at, kind: s.kind, room: s.requests + 1, at: IndexSum { c, d: 1, by: None } }
 }
@@ -369,10 +398,13 @@ fn size_law(
                 lemma_start_words(b, o, batch, d);
                 lemma_mul_basics(d);
                 lemma_mul_unary_negation(1, d);
-                lemma_mul_basics(word_at(b, s.at as int, s.kind, d));
-                lemma_mul_unary_negation(1, word_at(b, s.at as int, s.kind, d));
-                lemma_mul_basics(word_at(b, s.at as int, s.kind, d + 1));
-                lemma_mul_unary_negation(1, word_at(b, s.at as int, s.kind, d + 1));
+                lemma_mul_basics(word_of(b, column_at(s.at, s.kind, s.requests + 1), d));
+                lemma_mul_unary_negation(1, word_of(b, column_at(s.at, s.kind, s.requests + 1), d));
+                lemma_mul_basics(word_of(b, column_at(s.at, s.kind, s.requests + 1), d + 1));
+                lemma_mul_unary_negation(
+                    1,
+                    word_of(b, column_at(s.at, s.kind, s.requests + 1), d + 1),
+                );
                 lemma_begin_next(batch, l.block as int, d);
                 reveal(line_fits);
                 reveal_with_fuel(words_value, 5);
@@ -420,10 +452,13 @@ fn last_by_run_law(t: &RunTable, l: &RunList, s: &StartsAt, Ghost(o): Ghost<Bloc
                 lemma_last_has_place(batch, l.block as int, d, l.runs as int, l.places as int);
                 lemma_mul_basics(d);
                 lemma_mul_unary_negation(1, d);
-                lemma_mul_basics(word_at(b, s.at as int, s.kind, d));
-                lemma_mul_unary_negation(1, word_at(b, s.at as int, s.kind, d));
-                lemma_mul_basics(word_at(b, s.at as int, s.kind, d + 1));
-                lemma_mul_unary_negation(1, word_at(b, s.at as int, s.kind, d + 1));
+                lemma_mul_basics(word_of(b, column_at(s.at, s.kind, s.requests + 1), d));
+                lemma_mul_unary_negation(1, word_of(b, column_at(s.at, s.kind, s.requests + 1), d));
+                lemma_mul_basics(word_of(b, column_at(s.at, s.kind, s.requests + 1), d + 1));
+                lemma_mul_unary_negation(
+                    1,
+                    word_of(b, column_at(s.at, s.kind, s.requests + 1), d + 1),
+                );
                 reveal(line_fits);
                 reveal_with_fuel(words_value, 4);
                 let y = begin(batch, l.block as int, d);
@@ -488,8 +523,11 @@ fn floor_law(
                 lemma_mul_is_commutative(x.0 as int, d);
                 lemma_mul_basics(d);
                 lemma_mul_unary_negation(1, d);
-                lemma_mul_basics(word_at(b, c.at as int, c.kind, d * x.0));
-                lemma_mul_unary_negation(1, word_at(b, c.at as int, c.kind, d * x.0));
+                lemma_mul_basics(word_of(b, column_at(c.at, c.kind, x.1 as int), d * x.0));
+                lemma_mul_unary_negation(
+                    1,
+                    word_of(b, column_at(c.at, c.kind, x.1 as int), d * x.0),
+                );
                 reveal(line_fits);
                 reveal_with_fuel(words_value, 2);
             }
@@ -544,7 +582,7 @@ proof fn lemma_column_word(
         0 <= k * x.1 < x.2,
         ({
             let (t, l) = (o.p.tables@[x.0], list_of(o));
-            let (w, block) = (word_at(b, t.at as int, t.kind, k * x.1), l.block as int);
+            let (w, block) = (word_of(b, column_at(t.at, t.kind, x.2), k * x.1), l.block as int);
             &&& 0 <= r < l.runs && position_in_run(batch, block, r, k) ==> w == if t.word is Run {
                 r
             } else {
@@ -562,7 +600,10 @@ proof fn lemma_column_word(
     lemma_mul_is_commutative(w, gap);
     lemma_mul_nonnegative(k, gap);
     lemma_mul_inequality(k, t.n - 1, gap);
-    assert(word_at(b, t.at as int, t.kind, k * gap) == v[k]);
+    vstd::arithmetic::mul::lemma_mul_is_associative(k, gap, w);
+    reveal(word_of);
+    reveal(step_of);
+    assert(word_of(b, column_at(t.at, t.kind, x.2), k * gap) == v[k]);
 }
 
 /// How a table with a place for each block is read: `gap` words from place to place, `room` words
@@ -768,10 +809,9 @@ proof fn lemma_column_spot(
         ({
             let t = o.p.tables@[x.0];
             let p = Spot { from: t.at, kind: t.kind, room: x.2, at };
-            spot_fits(bp.1, p, q.0, q.1) && spot_word(bp.0, bp.1, p, q.0, q.1) == word_at(
+            spot_fits(bp.1, p, q.0, q.1) && spot_word(bp.0, bp.1, p, q.0, q.1) == word_of(
                 bp.0,
-                t.at as int,
-                t.kind,
+                column_at(t.at, t.kind, x.2 as int),
                 k * x.1,
             )
         }),
@@ -926,8 +966,8 @@ proof fn lemma_place_line(
     lemma_mul_unary_negation(1, r);
     lemma_mul_basics(k);
     lemma_mul_unary_negation(1, k);
-    lemma_mul_basics(word_at(b, c.at as int, c.kind, k * x.1));
-    lemma_mul_unary_negation(1, word_at(b, c.at as int, c.kind, k * x.1));
+    lemma_mul_basics(word_of(b, column_at(c.at, c.kind, x.2 as int), k * x.1));
+    lemma_mul_unary_negation(1, word_of(b, column_at(c.at, c.kind, x.2 as int), k * x.1));
     lemma_mul_basics(begin(batch, list_of(o).block as int, r));
     lemma_mul_unary_negation(1, begin(batch, list_of(o).block as int, r));
 }
@@ -1013,8 +1053,11 @@ fn past_law(
                 lemma_mul_unary_negation(1, k);
                 lemma_mul_basics(y);
                 lemma_mul_unary_negation(1, y);
-                lemma_mul_basics(word_at(b, c.at as int, c.kind, k * x.0));
-                lemma_mul_unary_negation(1, word_at(b, c.at as int, c.kind, k * x.0));
+                lemma_mul_basics(word_of(b, column_at(c.at, c.kind, x.1 as int), k * x.0));
+                lemma_mul_unary_negation(
+                    1,
+                    word_of(b, column_at(c.at, c.kind, x.1 as int), k * x.0),
+                );
                 lemma_mul_basics(begin(batch, l.block as int, l.runs as int));
                 lemma_mul_unary_negation(1, begin(batch, l.block as int, l.runs as int));
                 reveal(guards_true);
@@ -1098,9 +1141,9 @@ fn add_list(r: &mut ListLaws, p: &RunsWritePlan, s: &StartsAt, i: usize)
         laws_of((*p, *s), *final(r)),
 {
     let t = &p.tables[i];
-    if !matches!(t.word, ListWord::Begins) || t.list >= p.lists.len() || t.step != kind_width(
-        &t.kind,
-    ) as usize {
+    if !matches!(t.word, ListWord::Begins) || t.list >= p.lists.len() || t.step != width_of(
+        t.kind,
+    ) {
         return;
     }
     let l = &p.lists[t.list];

@@ -1,9 +1,10 @@
 //! **What the right tables give**: the named conditions of the cache write's `Apart` fact, from
-//! `cells_match` (which a serving record's block has as it is written, and a pass's block by
+//! `cells_say` (which a serving record's block has as it is written, and a pass's block by
 //! `check_cells`) and the engine's own block table (`block_table`).
 //!
-//! - `lemma_cells_copied`: what holds of the record's block in host memory holds of a device's copy
-//!   of it.
+//! - `lemma_cells_copied`: a GPU buffer that holds a part of the record's block has the block's
+//!   words of a store's tables in that part, at the same words (`tables_in`), so they say what the
+//!   block's say.
 //! - `lemma_slot_is_new`: a cache row that a slot names is a new step's.
 //!
 //! That the cell of a new step held nothing before the record is shown for the request slots
@@ -12,22 +13,24 @@
 //! it follows from the batch's own numbers (`written::cell_laws`).
 #[cfg(verus_keep_ghost)]
 use {
-    super::equal::{bytes_equal, same_byte},
-    super::page_words::{lemma_word_of_bytes, table_word},
+    super::page_words::table_word,
     super::record_cells::{
-        cached_position_of_step, cells_match, first_matches, request_fits, slots_match,
-        lemma_next_tokens, tokens_before, CellTables, BatchPages,
+        cached_position_of_step, cells_at, cells_say, lens_say, slot_words_say, words_say,
+        lemma_cells_at, lemma_next_tokens, request_fits, slots_say, tokens_before, CellTables,
+        CellWords, BatchPages, WindowAt,
+    },
+    super::record_check::{
+        block_in, part_in_memory, parts_apart, parts_cover, parts_inside, InboxPart,
+    },
+    super::record_writer::{cells_for, lies_in, placed},
+    super::written::{
+        cells::cells_of,
+        placed_words::{cells_place, lemma_cells_place, lemma_cells_place_for, lemma_cells_placed},
     },
     crate::batch::Batch,
     coral_plan_ir::ids::BufferIx,
     coral_plan_units::paged_read::TableAt,
-    coral_spec::execution::memory::{addr_plus, read_bytes, word_width, Args, BufferId, Mem},
-    vstd::arithmetic::{
-        mul::{
-            lemma_mul_inequality, lemma_mul_is_commutative, lemma_mul_is_distributive_add,
-            lemma_mul_nonnegative,
-        },
-    },
+    coral_spec::execution::memory::{Args, Mem},
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::WordKindData;
@@ -35,251 +38,142 @@ use vstd::prelude::*;
 
 verus! {
 
-/// Table `x`, of `n` words of kind `kind`, lies in the first `len` bytes of its buffer, and `y`
-/// lies at the same place of its own.
-#[verifier::opaque]
-pub open spec fn same_place(x: TableAt, y: TableAt, kind: WordKindData, n: int, len: int) -> bool {
-    x.at == y.at && 0 <= x.at && word_width(kind.den()) * (x.at + n) <= len
+/// **The parts that cover a block lie inside it.**
+pub proof fn lemma_parts_inside(parts: Seq<InboxPart>, n: int)
+    requires
+        parts_cover(parts, n),
+    ensures
+        parts_inside(parts, n),
+{
+    reveal(parts_cover);
+    reveal(parts_inside);
+    assert forall|i: int| 0 <= i < parts.len() implies (#[trigger] parts[i]).start <= parts[i].end
+        <= n by {
+        lemma_end_below(parts, n, i);
+    }
 }
 
-/// **A copied block has the table's words**: where two buffers hold the same bytes, a table at one
-/// place of both reads the same.
-pub proof fn lemma_word_copied(
-    m: Mem,
-    args: Args,
+/// Part `i` ends no later than the last part.
+proof fn lemma_end_below(parts: Seq<InboxPart>, n: int, i: int)
+    requires
+        parts_cover(parts, n),
+        0 <= i < parts.len(),
+    ensures
+        parts[i].end <= n,
+    decreases parts.len() - i,
+{
+    reveal(parts_cover);
+    if i + 1 < parts.len() {
+        lemma_end_below(parts, n, i + 1);
+        assert(parts[i].end == parts[i + 1].start);
+        assert(parts[i + 1].start <= parts[i + 1].end);
+    }
+}
+
+/// **The tables `t` at the same words of buffer `d`**: where a GPU's copy of the part that holds
+/// them has them.
+#[verifier::opaque]
+pub open spec fn tables_in(t: CellTables, d: u64) -> CellTables {
+    CellTables {
+        starts: TableAt { buf: d, at: t.starts.at },
+        lens: TableAt { buf: d, at: t.lens.at },
+        slots: TableAt { buf: d, at: t.slots.at },
+        window: match t.window {
+            Some(x) => Some(WindowAt { first: TableAt { buf: d, at: x.first.at }, ..x }),
+            None => None,
+        },
+        ..t
+    }
+}
+
+/// **A table that lies in part `p` lies at the same byte of the part's copy in buffer `d`**: the
+/// parts are in buffers of their own, so the part of the table's buffer is `p`.
+pub(in crate::staged_facts) proof fn lemma_placed_in_copy(
+    parts: Seq<InboxPart>,
+    p: InboxPart,
+    d: BufferIx,
     x: TableAt,
-    y: TableAt,
-    of: (WordKindData, int, int),
-    i: int,
+    kind: WordKindData,
+    n: int,
+    from: int,
 )
     requires
-        same_place(x, y, of.0, of.1, of.2),
-        bytes_equal(m, args, x.buf, y.buf, of.2),
-        0 <= i < of.1,
+        parts_apart(parts) && parts.contains(p) && x.buf == p.buffer.0,
+        placed(parts, x, kind, n, from),
     ensures
-        table_word(m, args, y, of.0, i) == table_word(m, args, x, of.0, i),
+        placed(seq![InboxPart { buffer: d, ..p }], TableAt { buf: d.0, at: x.at }, kind, n, from),
 {
-    let (n, k) = (word_width(of.0.den()) as int, x.at + i);
-    lemma_word_of_bytes(m, args, BufferIx(x.buf), of.0, k);
-    lemma_word_of_bytes(m, args, BufferIx(y.buf), of.0, k);
-    assert(x.at == y.at && 0 <= n * k && n * k + n <= of.2) by {
-        reveal(same_place);
-        lemma_mul_is_distributive_add(n, k, 1);
-        lemma_mul_is_commutative(n, k + 1);
-        lemma_mul_is_commutative(n, x.at + of.1);
-        lemma_mul_inequality(k + 1, x.at + of.1, n);
-        lemma_mul_nonnegative(n, k);
+    reveal(placed);
+    reveal(parts_apart);
+    let i = choose|i: int| 0 <= i < parts.len() && #[trigger] lies_in(parts[i], x, kind, n, from);
+    let k = parts.index_of(p);
+    if i < k {
+        assert(parts[i].buffer != parts[k].buffer);
+    } else if k < i {
+        assert(parts[k].buffer != parts[i].buffer);
     }
-    lemma_same_read(m, args, x.buf, y.buf, of.2, (n * k, n as nat));
+    let q = seq![InboxPart { buffer: d, ..p }];
+    assert(lies_in(q[0], TableAt { buf: d.0, at: x.at }, kind, n, from));
 }
 
-/// Equal blocks read the same: `n` bytes at offset `o`, for `at` = `(o, n)`.
-proof fn lemma_same_read(m: Mem, args: Args, a: u64, b: u64, len: int, at: (int, nat))
-    requires
-        bytes_equal(m, args, a, b, len),
-        0 <= at.0,
-        at.0 + at.1 <= len,
-    ensures
-        args.base.contains_key(BufferId(a as nat)),
-        args.base.contains_key(BufferId(b as nat)),
-        read_bytes(m, addr_plus(args.base[BufferId(a as nat)], at.0), at.1) == read_bytes(
-            m,
-            addr_plus(args.base[BufferId(b as nat)], at.0),
-            at.1,
-        ),
-{
-    reveal(bytes_equal);
-    let (ba, bb) = (args.base[BufferId(a as nat)], args.base[BufferId(b as nat)]);
-    let (o, n) = at;
-    assert forall|j: int| 0 <= j < n implies m.bytes.contains_key(
-        #[trigger] addr_plus(addr_plus(ba, o), j),
-    ) by {
-        assert(addr_plus(addr_plus(ba, o), j) == addr_plus(ba, o + j));
-        assert(same_byte(m, args, a, b, o + j));
-    }
-    assert forall|j: int| 0 <= j < n implies m.bytes.contains_key(
-        #[trigger] addr_plus(addr_plus(bb, o), j),
-    ) && m.bytes[addr_plus(addr_plus(bb, o), j)] == m.bytes[addr_plus(addr_plus(ba, o), j)] by {
-        assert(addr_plus(addr_plus(ba, o), j) == addr_plus(ba, o + j));
-        assert(addr_plus(addr_plus(bb, o), j) == addr_plus(bb, o + j));
-        assert(same_byte(m, args, a, b, o + j));
-    }
-    assert(read_bytes(m, addr_plus(ba, o), n)->Some_0 =~= read_bytes(
-        m,
-        addr_plus(bb, o),
-        n,
-    )->Some_0);
-}
-
-/// `there` is `here` in other buffers: the same sizes, and each table at its own place, in the
-/// first `len` bytes.
-#[verifier::opaque]
-pub open spec fn same_tables_at(here: CellTables, there: CellTables, len: int) -> bool {
-    &&& there == CellTables {
-        starts: there.starts,
-        lens: there.lens,
-        slots: there.slots,
-        window: there.window,
-        ..here
-    }
-    &&& match (here.window, there.window) {
-        (None, None) => true,
-        (Some(a), Some(b)) => a.most == b.most && same_place(
-            a.first,
-            b.first,
-            here.kind,
-            here.requests as int,
-            len,
-        ),
-        _ => false,
-    }
-    &&& same_place(here.starts, there.starts, here.kind, here.requests + 1, len)
-    &&& same_place(here.lens, there.lens, here.kind, here.requests as int, len)
-    &&& same_place(here.slots, there.slots, here.slot_kind, here.tokens as int, len)
-}
-
-/// The buffers of `there` hold the bytes of those of `here`, `len` of each. All of them are usually
-/// one block.
-#[verifier::opaque]
-pub open spec fn blocks_equal(
-    m: Mem,
-    args: Args,
-    here: CellTables,
-    there: CellTables,
-    len: int,
-) -> bool {
-    &&& bytes_equal(m, args, here.starts.buf, there.starts.buf, len)
-    &&& bytes_equal(m, args, here.lens.buf, there.lens.buf, len)
-    &&& bytes_equal(m, args, here.slots.buf, there.slots.buf, len)
-    &&& match (here.window, there.window) {
-        (Some(a), Some(b)) => bytes_equal(m, args, a.first.buf, b.first.buf, len),
-        _ => true,
-    }
-}
-
-/// **What was checked in one place holds of a copy**: a record's one block is checked in host
-/// memory, and each device reads its own copy of it.
+/// **A GPU buffer that holds part `p` of the block has the block's words of a store's tables in
+/// that part**, at the same words (`tables_in`), and the same words say the same of them: a
+/// record's one block is checked once, and each GPU reads its own copy of it.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
 pub proof fn lemma_cells_copied(
     m: Mem,
     args: Args,
-    u: BatchPages,
-    batch: Batch,
-    here: CellTables,
-    at: (CellTables, int),
+    parts: Seq<InboxPart>,
+    b: Seq<u8>,
+    t: CellTables,
+    p: InboxPart,
+    d: BufferIx,
 )
     requires
-        cells_match(m, args, u, batch, here),
-        same_tables_at(here, at.0, at.1),
-        blocks_equal(m, args, here, at.0, at.1),
+        part_in_memory(m, args, InboxPart { buffer: d, ..p }, b),
+        parts_apart(parts) && parts_cover(parts, b.len() as int) && parts.contains(p),
+        t.starts.buf == p.buffer.0 && t.lens.buf == p.buffer.0 && t.slots.buf == p.buffer.0,
+        t.window matches Some(x) ==> x.first.buf == p.buffer.0,
+        cells_place(parts, t) is Some,
     ensures
-        cells_match(m, args, u, batch, at.0),
+        cells_at(m, args, tables_in(t, d.0)) == Some(cells_of(b, cells_place(parts, t)->0)),
+        forall|x: Option<CellWords>, u: BatchPages, bt: Batch|
+            cells_say(x, u, bt, t) ==> #[trigger] cells_say(x, u, bt, tables_in(t, d.0)),
 {
-    let (there, len) = at;
-    reveal(cells_match);
-    reveal(same_tables_at);
-    reveal(blocks_equal);
-    let n = batch.requests@.len() as int;
-    assert(0 <= tokens_before(batch, n)) by {
-        if n > 0 {
-            lemma_token_in_range(batch, n - 1, n);
-        } else {
-            batch.lemma_batch();
-        }
+    let (w, there, q) = (
+        cells_place(parts, t)->0,
+        tables_in(t, d.0),
+        seq![InboxPart { buffer: d, ..p }],
+    );
+    lemma_cells_place_for(parts, t);
+    reveal(tables_in);
+    let n = t.requests as int;
+    lemma_placed_in_copy(parts, p, d, t.starts, t.kind, n + 1, w.starts_at as int);
+    lemma_placed_in_copy(parts, p, d, t.lens, t.kind, n, w.lens_at as int);
+    lemma_placed_in_copy(parts, p, d, t.slots, t.slot_kind, t.tokens as int, w.slots_at as int);
+    if let Some(x) = t.window {
+        lemma_placed_in_copy(parts, p, d, x.first, t.kind, n, (w.first_at->0) as int);
     }
-    assert forall|s: int| 0 <= s <= there.requests implies #[trigger] table_word(
-        m,
-        args,
-        there.starts,
-        there.kind,
-        s,
-    ) == table_word(m, args, here.starts, here.kind, s) by {
-        lemma_word_copied(
-            m,
-            args,
-            here.starts,
-            there.starts,
-            (here.kind, here.requests + 1, len),
-            s,
-        );
+    assert(cells_for(w, there, q));
+    assert(parts_apart(q) && parts_inside(q, b.len() as int)) by {
+        lemma_parts_inside(parts, b.len() as int);
+        reveal(parts_apart);
+        reveal(parts_inside);
+        assert(parts[parts.index_of(p)] == p);
     }
-    assert forall|s: int| 0 <= s < there.requests implies #[trigger] table_word(
-        m,
-        args,
-        there.lens,
-        there.kind,
-        s,
-    ) == table_word(m, args, here.lens, here.kind, s) by {
-        lemma_word_copied(
-            m,
-            args,
-            here.lens,
-            there.lens,
-            (here.kind, here.requests as int, len),
-            s,
-        );
+    lemma_cells_place(q, there, w);
+    assert(block_in(m, args, q, b)) by {
+        reveal(block_in);
     }
-    assert forall|k: int| 0 <= k < there.tokens implies #[trigger] table_word(
-        m,
-        args,
-        there.slots,
-        there.slot_kind,
-        k,
-    ) == table_word(m, args, here.slots, here.slot_kind, k) by {
-        lemma_word_copied(
-            m,
-            args,
-            here.slots,
-            there.slots,
-            (here.slot_kind, here.tokens as int, len),
-            k,
-        );
-    }
-    assert forall|s: int| 0 <= s < there.requests implies #[trigger] first_matches(
-        m,
-        args,
-        u,
-        there,
-        s,
-    ) by {
-        reveal(first_matches);
-        assert(first_matches(m, args, u, here, s));
-        if let (Some(a), Some(b)) = (here.window, there.window) {
-            lemma_word_copied(m, args, a.first, b.first, (here.kind, here.requests as int, len), s);
-        }
-    }
-    assert forall|s: int| 0 <= s < n implies slots_match(
-        m,
-        args,
-        u,
-        batch,
-        there,
-        s,
-        (#[trigger] batch.requests@[s]).count as int,
-    ) && request_fits(u, s, batch.requests@[s], there) by {
-        assert(slots_match(m, args, u, batch, here, s, batch.requests@[s].count as int)
-            && request_fits(u, s, batch.requests@[s], here));
-        reveal(slots_match);
+    lemma_cells_placed(m, args, q, b, there);
+    assert forall|x: Option<CellWords>, u: BatchPages, bt: Batch|
+        cells_say(x, u, bt, t) implies #[trigger] cells_say(x, u, bt, there) by {
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(slot_words_say);
+        reveal(slots_say);
         reveal(request_fits);
-        lemma_token_in_range(batch, s, n);
-    }
-}
-
-/// The batch tokens of batched request `s` lie between 0 and those of the first `n` batched
-/// requests.
-proof fn lemma_token_in_range(batch: Batch, s: int, n: int)
-    requires
-        0 <= s < n <= batch.requests@.len(),
-    ensures
-        0 <= tokens_before(batch, s),
-        tokens_before(batch, s) + batch.requests@[s].count <= tokens_before(batch, n),
-    decreases n,
-{
-    lemma_next_tokens(batch, n - 1);
-    lemma_next_tokens(batch, s);
-    if s < n - 1 {
-        lemma_token_in_range(batch, s, n - 1);
-    } else if s > 0 {
-        lemma_token_in_range(batch, s - 1, s);
     }
 }
 
@@ -303,22 +197,31 @@ pub proof fn lemma_slot_is_new(
     v: int,
 )
     requires
-        cells_match(m, args, u, batch, t),
+        cells_say(cells_at(m, args, t), u, batch, t),
         0 <= k < t.tokens,
         table_word(m, args, t.slots, t.slot_kind, k) == Some(v),
         0 <= v,
     ensures
         !no_new_step(u, batch, t.cells as int, v),
 {
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
     reveal(no_new_step);
+    lemma_cells_at(m, args, t);
+    let w = cells_at(m, args, t)->Some_0;
     if k < tokens_before(batch, batch.requests@.len() as int) {
         let s = lemma_request_of_token(batch, batch.requests@.len() as int, k);
         let i = k - tokens_before(batch, s);
-        assert(slots_match(m, args, u, batch, t, s, batch.requests@[s].count as int));
-        reveal(slots_match);
-        assert(table_word(m, args, t.slots, t.slot_kind, tokens_before(batch, s) + i) == Some(
-            cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i),
+        assert(slots_say(w.slots, u, batch, t.cells as int, s, batch.requests@[s].count as int));
+        reveal(slots_say);
+        assert(w.slots[tokens_before(batch, s) + i] == cached_position_of_step(
+            u,
+            s,
+            batch.requests@[s],
+            t.cells as int,
+            i,
         ));
     }
 }

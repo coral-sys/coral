@@ -32,8 +32,6 @@ allow = [
   { file = "runtime/table-checks/src/store_driver/by_request_slot.rs", item = "left_in" },
   # submission_collected: the owed output at one place of one record. It stands behind its `exists`; None without one.
   { file = "runtime/session/src/execution_state/steps/observe.rs", item = "submission_collected" },
-  # far_part: the part of a block that lies on one more device of a witness memory; `far` puts each part on a device of its own.
-  { file = "runtime/session/src/execution_state/proved/records_upload.rs", item = "far_part" },
   # up_of: the occurrence of the upload that sent one table copy; `sent_on` says there is one.
   { file = "runtime/session/src/execution_state/proved/records_upload/runs/submitted.rs", item = "up_of" },
   # place_of: the one place of a tensor's name in the files. `names_tensor` says that it is the only one, and
@@ -80,4 +78,8 @@ allow = [
   { file = "runtime/plugin/src/plugin/request_map/resumption/request_inputs.rs", item = "asker_of" },
   # the_word: the word of a slot's name. `is_given`, which `launch` promises, says beside it that there is one and no second.
   { file = "plan/contract-builders/src/said.rs", item = "the_word" },
+  # exit_pair (a witness crate): a pair that the plan's exit fact names in a cell. It stands behind `exit_speaks_of`, which each user has first (`lemma_exit_pair`).
+  { file = "tests/witness/hybrid-launch/src/batch.rs", item = "exit_pair" },
+  # block_of (a witness crate): the table whose upload block holds an address. The blocks lie apart (`blocks_apart`), so one at the most holds it; `upload_mem` asks it only behind the `exists` that one does.
+  { file = "tests/witness/hybrid-launch/src/launch.rs", item = "block_of" },
 ]

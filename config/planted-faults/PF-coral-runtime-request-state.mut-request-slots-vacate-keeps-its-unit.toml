@@ -1,0 +1,9 @@
+# Control: A request slot that is left gives back its pages and not its unit.
+# Verus refuses RequestSlotPages::vacate: a request slot has a unit just where it has a holder (units_match_slots).
+[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-vacate-keeps-its-unit"]
+site = "runtime/request-state/src/request_cells/over.rs::RequestSlotPages::vacate"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-vacate-keeps-its-unit".edit]]
+file = "runtime/request-state/src/request_cells/over.rs"
+fn = "RequestSlotPages::vacate"
+replace = 'self.units.release(q);'
+with = ''

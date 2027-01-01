@@ -369,7 +369,9 @@ pub(super) proof fn lemma_preempt_quiet<
     let d = old.path.startup().served().d();
     reveal(preempt_out);
     assert(path_state(p, d) && old.path.inv() && old.policy.inv(old.handle.name())) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_state();
+        old.lemma_path_inv();
+        old.lemma_engine_right();
         reveal(engine_right);
     }
     lemma_state(p, d);
@@ -408,7 +410,8 @@ proof fn lemma_preempt_number<
 {
     let (e, p, l) = (t.old.delivery.emitter(), a.x.run, t.old.later());
     reveal(preempt_out);
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_runs_right();
+    t.old.lemma_requests_admitted();
     e.lemma_submitted(p);
     assert(!is_later(l, p)) by {
         reveal(runs_right);
@@ -460,7 +463,10 @@ proof fn lemma_preempt_lists<
     );
     lemma_preempt_number(t, a);
     reveal(preempt_out);
-    reveal(ExecutionState::state_holds);
+    old.lemma_runs_right();
+    old.lemma_delivered_matches_outputs();
+    old.lemma_kept_noted();
+    old.lemma_requests_admitted();
     new.delivery.lemma_emit::<L::Ops, R>(&h1.outputs(), &h1.rule(), h1.steps().schema(), z);
     e1.lemma_live_admitted::<L::Ops, R>(&h1.rule(), c);
     e0.lemma_submitted(c);

@@ -1,8 +1,0 @@
-# Control: a store with a sliding window has pages of another size, so a mark ends in the middle of one.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-cacheable-other-cells"]
-site = "runtime/table-checks/src/request_cells/shared.rs::RequestSlotPages::reusable_prefix_shape"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-cacheable-other-cells".edit]]
-file = "runtime/table-checks/src/request_cells/shared.rs"
-fn = "reusable_prefix_shape"
-replace = 'self.cells[e] != n || '
-with = ''

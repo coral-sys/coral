@@ -71,6 +71,12 @@ use coral_spec::execution::memory::{decode_word, word_width};
 use coral_spec::serving::request::ReqId;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::StepId;
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::graph::StageId;
+#[cfg(verus_keep_ghost)]
+use coral_plan_units::key_forms::StageUses;
+#[cfg(verus_keep_ghost)]
+use coral_spec::serving::links::LinksV;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::{
@@ -502,6 +508,27 @@ pub(in crate::execution_state) fn batched_requests_below(
     true
 }
 
+/// A link whose last step is of stage `r.last`, and whose inner steps (if any) of `r.inner`,
+/// has only new steps of stages that `p` serves for batch tokens, when both stages do.
+proof fn lemma_row_serves(
+    p: Seq<StageUses>,
+    d: Lineage,
+    l: StepsToLink,
+    lk: LinksV,
+    r: BatchedRequestEnds,
+    n: int,
+)
+    requires
+        stages_match_link(d, l, lk, r),
+        n == new_steps(d.schema(), l),
+        serves_at(p, StageId(stage_num(d.schema(), r.last) as nat), Use::BatchToken),
+        n > 1 ==> serves_at(p, StageId(stage_num(d.schema(), r.inner) as nat), Use::BatchToken),
+    ensures
+        forall|j: int| 0 <= j < n ==> serves_at(p, #[trigger] d.stage_after(l, j), Use::BatchToken),
+{
+    reveal(stages_match_link);
+}
+
 impl<
     'a,
     P: PageReusePolicy,
@@ -692,7 +719,7 @@ impl<
         ensures
             self.handle.output(t)->0.count() > 0,
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_engine_right();
         reveal(ExecutionState::run_holds);
         reveal(engine_right);
         reveal(delivery_right);
@@ -722,7 +749,8 @@ impl<
             }),
     {
         let (x, s, l) = (self.reads.output(n)->0, self.handle.steps(), self.links());
-        reveal(ExecutionState::state_holds);
+        self.lemma_readouts_holds();
+        self.lemma_requests_admitted();
         reveal(ExecutionState::run_holds);
         lemma_output_waits(self.reads, n);
         assert(x.out@.wf() && self.stitched(w).m.contains_key(x.note.req)) by {
@@ -768,7 +796,9 @@ impl<
                 && self.handle.steps().schema().input_form.codec is Int,
             readouts_holds(self.reads) && self.request_buffers.inv(),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_engine_right();
+        self.lemma_readouts_holds();
+        self.lemma_request_buffers_right();
         reveal(engine_right);
         reveal(request_buffers_right);
         self.handle.lemma_steps();
@@ -781,7 +811,7 @@ impl<
         ensures
             self.reads.output(n) is None,
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_gave_right();
         reveal(gave_right);
         let i = choose|i: int|
             0 <= i < self.gave@[q.0]@.len() && #[trigger] self.gave@[q.0]@[i] == (n, s.0 as usize);
@@ -832,7 +862,8 @@ impl<
                 &&& o.served().raw().den() == o.served().d() && n == o.served().d().plans.len()
             }),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_raw_is_deployment();
+        self.lemma_plans_right();
         reveal(plans_right);
         self.path.lemma_view_opened();
     }
@@ -1222,7 +1253,7 @@ impl<
     {
         let ghost w = self.lemma_a_run();
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_requests_admitted();
             self.lemma_emitter(w);
         }
         let chain = self.handle.schema().chain;
@@ -1261,7 +1292,7 @@ impl<
     {
         let ghost w = self.lemma_a_run();
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_readouts_holds();
             self.lemma_emitter(w);
         }
         let mut out: Vec<Option<ReadyFeed<'_>>> = Vec::with_capacity(requests.len());
@@ -1452,6 +1483,27 @@ impl<
         most_batched_requests(kind, cells, top, n)
     }
 
+    /// The steps that `x` gives each batched request are as many as its link adds (`ready`).
+    proof fn lemma_steps_per_link(&self, parts: Seq<InvocationPart>, x: ResolvedBatchedRequests)
+        requires
+            ready(self.handle, parts, x),
+        ensures
+            x.requests@.len() == parts.len(),
+            forall|k: int|
+                0 <= k < parts.len() ==> #[trigger] x.requests@[k].steps.count == new_steps(
+                    self.handle.steps().schema(),
+                    parts[k].link,
+                ),
+    {
+        let d = self.handle.steps();
+        assert forall|k: int| 0 <= k < parts.len() implies #[trigger] x.requests@[k].steps.count
+            == new_steps(d.schema(), parts[k].link) by {
+            let (l, n) = (parts[k].link, x.requests@[k].steps);
+            assert(link_ready(d, l) && next_are(d, l, n.first as int, n));
+            lemma_next_first(d, l, n.first as int, n);
+        }
+    }
+
     /// **Refuses a batched request whose new steps are of a stage that plan `q` does not serve**
     /// (`stages_in_plan`): a round sent to a plan of prompts, or a prompt sent to a plan of
     /// rounds. `x`: the rows as they were looked up; `ends`: the stages of their steps.
@@ -1491,17 +1543,25 @@ impl<
         }
         let p = keys.plans[q].stages.as_slice();
         let g = self.handle.schema();
+        proof {
+            self.lemma_steps_per_link(parts@, *x);
+        }
         let mut i: usize = 0;
         while i < ends.len()
             invariant
-                i <= ends@.len() == parts@.len() && ready(self.handle, parts@, *x) && *g
-                    == d.schema() && d == self.handle.steps() && p@ == stages,
-                forall|i: int|
-                    0 <= i < parts@.len() ==> stages_match_link(
+                i <= ends@.len() == parts@.len() == x.requests@.len() && *g == d.schema() && p@
+                    == stages,
+                forall|k: int|
+                    0 <= k < parts@.len() ==> #[trigger] x.requests@[k].steps.count == new_steps(
+                        d.schema(),
+                        parts@[k].link,
+                    ),
+                forall|k: int|
+                    0 <= k < parts@.len() ==> stages_match_link(
                         d,
-                        (#[trigger] parts@[i]).link,
+                        (#[trigger] parts@[k]).link,
                         self.links(),
-                        ends@[i],
+                        ends@[k],
                     ),
                 forall|k: int, j: int|
                     0 <= k < i && 0 <= j < new_steps(d.schema(), parts@[k].link) ==> serves_at(
@@ -1511,20 +1571,22 @@ impl<
                     ),
             decreases ends@.len() - i,
         {
-            proof {
-                let (l, n) = (parts@[i as int].link, x.requests@[i as int].steps);
-                assert(link_ready(d, l) && next_are(d, l, n.first as int, n));
-                lemma_next_first(d, l, n.first as int, n);
-                assert(n.count == new_steps(d.schema(), l));
-                reveal(stages_match_link);
-                assert(stages_match_link(d, parts@[i as int].link, self.links(), ends@[i as int]));
-            }
             let many = x.requests[i].steps.count > 1;
             if !serves_rows(p, stage_number(g, ends[i].last)) || many && !serves_rows(
                 p,
                 stage_number(g, ends[i].inner),
             ) {
                 return Err(CallRefusal::BadBinding);
+            }
+            proof {
+                lemma_row_serves(
+                    stages,
+                    d,
+                    parts@[i as int].link,
+                    self.links(),
+                    ends@[i as int],
+                    x.requests@[i as int].steps.count as int,
+                );
             }
             i += 1;
         }

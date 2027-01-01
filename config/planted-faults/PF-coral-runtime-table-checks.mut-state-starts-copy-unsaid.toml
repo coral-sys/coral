@@ -1,16 +1,15 @@
-# Control: nothing says that a GPU's row starts are those that went up, only the inbox's (expected refusal: state_records.rs::lemma_copy_words_in_tables).
+# Control: nothing says that a GPU's copy has the store's words and row starts that went up, only the inbox's (expected refusal: state_records.rs::lemma_copy_words_in_tables).
 [planted_features.expect."PF-coral-runtime-table-checks.mut-state-starts-copy-unsaid"]
 site = "runtime/table-checks/src/state_records.rs::lemma_copy_words_in_tables"
 [[planted_features.expect."PF-coral-runtime-table-checks.mut-state-starts-copy-unsaid".edit]]
 file = "runtime/table-checks/src/store_served.rs"
-fn = "request_starts_in_tables"
+fn = "store_words_in_tables"
 replace = '''
-&&& forall|c: int|
-        0 <= c < copies.len() ==> starts_from_upload(
+            && units_from_upload(
             st,
-            (#[trigger] copies[c]).by(),
-            starts_copy(t, copies[c]),
-            t.inbox.requests,
+            copies[c].by(),
+            (copies[c].at, starts_copy(t, copies[c])),
+            words,
             batch,
         )'''
 with = ''

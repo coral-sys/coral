@@ -6,7 +6,7 @@
 use super::full::{others_same, steps_stay};
 use super::full::whole_pages;
 use coral_collections::nested_lists::NestedLists;
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::graph::StepId;
 #[cfg(verus_keep_ghost)]

@@ -17,7 +17,6 @@ path = "src/lib.rs"
 [dependencies]
 vstd.workspace = true
 coral-collections = { path = "../../support/collections", version = "0.1.0" }
-coral-memory-pools = { path = "../../std/memory/pools", version = "0.1.0" }
 coral-runtime-session-tables = { path = "../session-tables", version = "0.1.0" }
 coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
 coral-math = { path = "../../support/math", version = "0.1.0" }

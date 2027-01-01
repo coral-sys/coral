@@ -200,7 +200,9 @@ sign = [
     "coral/runtime/session/src",
     "coral/runtime/session-tables/src",
     "coral/runtime/runner/src",
+    "coral/runtime/staged-copies/src",  # what a GPU's log leaves in its memory, and the channel of patches
     "coral/runtime/table-checks/src",
+    "coral/runtime/request-state/src",
     "coral/plan/dataflow/src/guarded_words.rs",  # what a law of a block's words says
     "coral/plan/dataflow/src/store_cells.rs",  # `reads_store`: that a read of closed blocks reads the store's own cells
     "coral/plan/dataflow/src/closed_block_reads.rs",  # `closed_blocks_from`: which unit is said to have written what such a read finds of its own record
@@ -234,6 +236,7 @@ sign = [
     "coral/std/rewrites/quant/src/fp8.rs",
     "coral/std/rewrites/dense/src/partition/laws.rs",
     "coral/plan/devices/src/model_bytes.rs",
+    "coral/plan/verifier/src/const_len.rs",  # `const_len`: a buffer of constant length, moved from runtime/table-checks
     "coral/plan/verifier/src/model_wire.rs",  # `same_model`: that the served model is the one that was named
     "coral/std/backends/gpu/src/files.rs",  # `kernels_pinned`, `picks_pinned`: the picks with what the target says that their library asks (`takes`)
     "coral/std/backends/gpu/src/backend.rs",  # `SimtCore::holds_code`, `kernel_code`

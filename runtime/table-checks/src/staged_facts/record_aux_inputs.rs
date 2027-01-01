@@ -20,10 +20,17 @@
 //! of values takes no record in which a token reads a value (`no_value_read`): such a port has no
 //! member there, and no kernel would find the value. A plan without the tables of groups takes no
 //! record in which tokens are computed together (`every_batch_token_alone`).
-//! `record_open_aux_inputs` finds the tables, `kept_block::aux_inputs` writes them.
+//! What the tables say (`aux_say`) is a statement about their words as numbers, with no memory: the
+//! check says it of the block's words (`written::placed_words::aux_in`), the writers of the words
+//! they write (`written::aux_inputs::aux_of`, `written::lows`). `record_open_aux_inputs` finds the
+//! tables, `kept_block::aux_inputs` writes them.
 #[cfg(verus_keep_ghost)]
 use super::{
-    page_words::table_word, record_feed::FeedAt, record_open_feed::feed_read,
+    kept_block::aux_inputs::{aux_input_word, AuxiliaryInputColumn},
+    record_check::{block_aux_say, InboxPart},
+    record_feed::FeedAt,
+    written::placed_words::{aux_in, block_words},
+    record_open_feed::feed_read,
     record_open_groups::group_port,
 };
 #[cfg(verus_keep_ghost)]
@@ -33,8 +40,6 @@ use coral_plan_units::key_forms::{is_const, steps_alone, value_group};
 use coral_plan_units::paged_read::TableAt;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::kept_values_kind::{reads_value_tables, ValueUnitTables};
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{Args, Mem};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
@@ -103,55 +108,6 @@ pub struct TokenAuxiliaryInput {
     pub pos: u32,
 }
 
-/// Word `t` of table `x` is `w` of the batch token `t`, if that is a live one, and otherwise 0.
-// verus-lint: allow(no-new-open-spec): one word of a table
-pub open spec fn says(
-    m: Mem,
-    args: Args,
-    x: TableAt,
-    tokens: Seq<TokenAuxiliaryInput>,
-    w: spec_fn(TokenAuxiliaryInput) -> int,
-    t: int,
-) -> bool {
-    table_word(m, args, x, WordKindData::I32, t) == Some(
-        if t < tokens.len() {
-            w(tokens[t])
-        } else {
-            0int
-        },
-    )
-}
-
-/// What the table that counts a token's values says of it. It has a name of its own because a
-/// trigger cannot hold a closure.
-// verus-lint: allow(no-new-open-spec): one closure, named for the trigger
-pub open spec fn has_value_word() -> spec_fn(TokenAuxiliaryInput) -> int {
-    |r: TokenAuxiliaryInput|
-        if r.unit is Some {
-            1int
-        } else {
-            0
-        }
-}
-
-/// What the table of the values' units says of a token: the unit that it reads, or 0.
-// verus-lint: allow(no-new-open-spec): one closure, named as the others
-pub open spec fn unit_says() -> spec_fn(TokenAuxiliaryInput) -> int {
-    |r: TokenAuxiliaryInput|
-        if r.unit is Some {
-            (r.unit->0).1 as int
-        } else {
-            0
-        }
-}
-
-/// What the table of the groups' ends says of a token: the position after the last one of its
-/// group.
-// verus-lint: allow(no-new-open-spec): one closure, named for the trigger
-pub open spec fn high_says() -> spec_fn(TokenAuxiliaryInput) -> int {
-    |r: TokenAuxiliaryInput| r.last + 1
-}
-
 /// The first position that the token reads through a window of `back` positions: the window's own,
 /// or the first of the token's group if that is earlier.
 // verus-lint: allow(no-new-open-spec): one number, which the names proof compares with the graph's window
@@ -168,58 +124,151 @@ pub open spec fn first_of(r: TokenAuxiliaryInput, back: int) -> int {
     }
 }
 
-/// Each token's word says where its reads start: `first_of` through the window, 0 for the whole
-/// request.
-#[verifier::opaque]
-pub open spec fn starts_said(
-    m: Mem,
-    args: Args,
-    g: GroupTables,
-    n: int,
-    tokens: Seq<TokenAuxiliaryInput>,
-) -> bool {
-    &&& g.near matches Some(x) ==> forall|t: int|
-        0 <= t < n ==> #[trigger] table_word(m, args, x.0, WordKindData::I32, t) == Some(
-            if t < tokens.len() {
-                first_of(tokens[t], x.1 as int)
-            } else {
-                0int
-            },
-        )
-    &&& g.whole matches Some(x) ==> forall|t: int|
-        0 <= t < n ==> #[trigger] table_word(m, args, x.0, WordKindData::I32, t) == Some(0int)
+/// The words of a plan's tables of auxiliary inputs, as numbers, one for each batch token that the
+/// plan has room for; `None` where the plan has no such table. What they say (`aux_say`) speaks of
+/// these values alone, so a memory whose words are equal says the same.
+pub ghost struct AuxWords {
+    /// Whether the token reads a value.
+    pub has: Option<Seq<int>>,
+    /// The unit that holds it.
+    pub unit: Option<Seq<int>>,
+    /// The row that a kernel takes for it.
+    pub at: Option<Seq<int>>,
+    /// One past the last position of its group.
+    pub high: Option<Seq<int>>,
+    /// Its request, by its place in the batch.
+    pub req: Option<Seq<int>>,
+    /// Its position there.
+    pub pos: Option<Seq<int>>,
+    /// The first position that it reads through a window.
+    pub near: Option<Seq<int>>,
+    /// The first position that it reads of its whole request.
+    pub whole: Option<Seq<int>>,
 }
 
-/// **Every table says what the session gave**, for each batch token that the plan has room for, in
-/// memory `m` under `args`.
+/// Words `ws` are column `c` of the batch tokens `tokens`: one for each of the `n` that the plan
+/// has room for, and 0 past the last live one.
 #[verifier::opaque]
-pub open spec fn aux_inputs_match(
-    m: Mem,
-    args: Args,
+pub open spec fn column_says(
+    ws: Seq<int>,
+    n: int,
+    tokens: Seq<TokenAuxiliaryInput>,
+    c: AuxiliaryInputColumn,
+) -> bool {
+    ws.len() == n && forall|t: int| 0 <= t < n ==> #[trigger] ws[t] == aux_input_word(tokens, c, t)
+}
+
+/// Words `ws` say where the reads of each of the `n` batch tokens start: through a window of `back`
+/// positions (`first_of`), or with no window (`None`) at 0, the first position of its request. 0
+/// past the last live one.
+#[verifier::opaque]
+pub open spec fn starts_say(
+    ws: Seq<int>,
+    n: int,
+    tokens: Seq<TokenAuxiliaryInput>,
+    back: Option<int>,
+) -> bool {
+    ws.len() == n && forall|t: int|
+        0 <= t < n ==> #[trigger] ws[t] == if t < tokens.len() && back is Some {
+            first_of(tokens[t], back->0)
+        } else {
+            0int
+        }
+}
+
+/// **What the words of the tables of auxiliary inputs say**, of tables with room for `room.0`
+/// batch tokens, whose window reads `room.1` positions: each table that is there has, for each live
+/// batch token, what the session gave (`tokens`), and 0 past the last one. The writers say it of
+/// the words they write (`aux_of`), the check of the block's words (`aux_in`).
+#[verifier::opaque]
+pub open spec fn aux_say(w: AuxWords, room: (int, int), tokens: Seq<TokenAuxiliaryInput>) -> bool {
+    let n = room.0;
+    &&& w.has matches Some(x) ==> column_says(x, n, tokens, AuxiliaryInputColumn::Has)
+    &&& w.unit matches Some(x) ==> column_says(x, n, tokens, AuxiliaryInputColumn::Unit)
+    &&& w.at matches Some(x) ==> column_says(x, n, tokens, AuxiliaryInputColumn::ValueIndex)
+    &&& w.high matches Some(x) ==> column_says(x, n, tokens, AuxiliaryInputColumn::High)
+    &&& w.req matches Some(x) ==> column_says(x, n, tokens, AuxiliaryInputColumn::Req)
+    &&& w.pos matches Some(x) ==> column_says(x, n, tokens, AuxiliaryInputColumn::Pos)
+    &&& w.near matches Some(x) ==> starts_say(x, n, tokens, Some(room.1))
+    &&& w.whole matches Some(x) ==> starts_say(x, n, tokens, None)
+}
+
+/// The room of the tables `f`: batch tokens, and the positions of the window.
+// verus-lint: allow(no-new-open-spec): two fields, which every reader of `aux_say` unfolds
+pub open spec fn room_of(f: AuxiliaryInputTables) -> (int, int) {
+    (
+        f.tokens as int,
+        match f.groups {
+            Some(g) => match g.near {
+                Some(x) => x.1 as int,
+                None => 0,
+            },
+            None => 0,
+        },
+    )
+}
+
+/// **Word `t` of each table of values is what the session gave the live batch token `t`**, in
+/// words `w` that say what `aux_say` asks.
+pub proof fn lemma_value_word(
+    w: AuxWords,
     f: AuxiliaryInputTables,
     tokens: Seq<TokenAuxiliaryInput>,
-) -> bool {
-    &&& tokens.len() <= f.tokens
-    &&& f.values matches Some(v) ==> of_kind(tokens, v.kind) && forall|t: int|
-        0 <= t < f.tokens ==> {
-            &&& #[trigger] says(m, args, v.has, tokens, has_value_word(), t)
-            &&& says(m, args, v.unit, tokens, unit_says(), t)
-            &&& v.at matches Some(x) ==> says(
-                m,
-                args,
-                x,
-                tokens,
-                |r: TokenAuxiliaryInput| r.at as int,
-                t,
+    t: int,
+)
+    requires
+        aux_say(w, room_of(f), tokens) && tokens.len() <= f.tokens && 0 <= t < tokens.len(),
+        f.values matches Some(v) && w.has is Some && w.unit is Some && (v.at is Some
+            ==> w.at is Some),
+    ensures
+        ({
+            let (v, r) = (f.values->0, tokens[t]);
+            &&& w.has->0.len() == f.tokens && w.unit->0.len() == f.tokens
+            &&& w.has->0[t] == if r.unit is Some {
+                1int
+            } else {
+                0
+            }
+            &&& w.unit->0[t] == if r.unit is Some {
+                (r.unit->0).1 as int
+            } else {
+                0
+            }
+            &&& v.at is Some ==> w.at->0.len() == f.tokens && w.at->0[t] == r.at as int
+        }),
+{
+    reveal(aux_say);
+    reveal(column_says);
+}
+
+/// **Word `t` of each table of groups is what the session gave the live batch token `t`**, in words
+/// `w` that say what `aux_say` asks.
+pub proof fn lemma_group_word(
+    w: AuxWords,
+    f: AuxiliaryInputTables,
+    tokens: Seq<TokenAuxiliaryInput>,
+    t: int,
+)
+    requires
+        aux_say(w, room_of(f), tokens) && tokens.len() <= f.tokens && 0 <= t < tokens.len(),
+        f.groups matches Some(g) && w.high is Some && w.req is Some && w.pos is Some && (
+        g.near is Some ==> w.near is Some) && (g.whole is Some ==> w.whole is Some),
+    ensures
+        ({
+            let (g, r, n) = (f.groups->0, tokens[t], f.tokens as int);
+            &&& w.high->0.len() == n && w.high->0[t] == r.last + 1
+            &&& w.req->0.len() == n && w.req->0[t] == r.req as int
+            &&& w.pos->0.len() == n && w.pos->0[t] == r.pos as int
+            &&& g.near matches Some(x) ==> w.near->0.len() == n && w.near->0[t] == first_of(
+                r,
+                x.1 as int,
             )
-        }
-    &&& f.groups matches Some(g) ==> forall|t: int|
-        0 <= t < f.tokens ==> {
-            &&& #[trigger] says(m, args, g.high, tokens, high_says(), t)
-            &&& says(m, args, g.req, tokens, |r: TokenAuxiliaryInput| r.req as int, t)
-            &&& says(m, args, g.pos, tokens, |r: TokenAuxiliaryInput| r.pos as int, t)
-        }
-    &&& f.groups matches Some(g) ==> starts_said(m, args, g, f.tokens as int, tokens)
+            &&& g.whole is Some ==> w.whole->0.len() == n && w.whole->0[t] == 0int
+        }),
+{
+    reveal(aux_say);
+    reveal(column_says);
+    reveal(starts_say);
 }
 
 /// Each value that a token reads is of kind `kind`.
@@ -239,22 +288,6 @@ pub open spec fn no_value_read(tokens: Seq<TokenAuxiliaryInput>) -> bool {
 #[verifier::opaque]
 pub open spec fn every_batch_token_alone(tokens: Seq<TokenAuxiliaryInput>) -> bool {
     forall|t: int| 0 <= t < tokens.len() ==> (#[trigger] tokens[t]).first == tokens[t].last
-}
-
-/// **What a record's block says of its batch tokens, `tokens`, for a plan with the tables `f`.**
-/// Without tables of values no token reads one, and without tables of groups each token is computed
-/// alone. So a plan for text, whose ports may read a group in the form of a window, takes no record
-/// in which a group has two tokens.
-// verus-lint: allow(no-new-open-spec): the clause of block_checked, by whether the plan has the tables
-pub open spec fn aux_inputs_said(
-    m: Mem,
-    args: Args,
-    f: Option<AuxiliaryInputTables>,
-    tokens: Seq<TokenAuxiliaryInput>,
-) -> bool {
-    &&& f matches Some(x) ==> aux_inputs_match(m, args, x, tokens)
-    &&& !(f matches Some(x) && x.values is Some) ==> no_value_read(tokens)
-    &&& !(f matches Some(x) && x.groups is Some) ==> every_batch_token_alone(tokens)
 }
 
 /// Whether a plan takes these batch tokens. `values`: the kind of value for which it has tables.
@@ -304,76 +337,85 @@ pub fn token_aux_inputs_supported(
 
 /// Case: a token of an image in a record of a plan for text is refused, even if nobody says that it
 /// reads a value, because its group has several tokens.
+// verus-lint: allow(bytes): the block's bytes, which the check judges
 proof fn lemma_group_without_tables_refused(
-    m: Mem,
-    args: Args,
+    b: Seq<u8>,
+    parts: Seq<InboxPart>,
     tokens: Seq<TokenAuxiliaryInput>,
     t: int,
 )
     requires
         0 <= t < tokens.len() && tokens[t].first != tokens[t].last,
     ensures
-        !aux_inputs_said(m, args, None, tokens),
+        !block_aux_say(b, parts, None, tokens),
 {
+    reveal(block_aux_say);
     reveal(every_batch_token_alone);
 }
 
 /// Case: a plan without tables takes no record with a token that reads a value.
+// verus-lint: allow(bytes): the block's bytes, which the check judges
 proof fn lemma_value_without_tables_refused(
-    m: Mem,
-    args: Args,
+    b: Seq<u8>,
+    parts: Seq<InboxPart>,
     tokens: Seq<TokenAuxiliaryInput>,
     t: int,
 )
     requires
         0 <= t < tokens.len() && tokens[t].unit is Some,
     ensures
-        !aux_inputs_said(m, args, None, tokens),
+        !block_aux_say(b, parts, None, tokens),
 {
+    reveal(block_aux_say);
     reveal(no_value_read);
 }
 
-/// Case: a table does not match if its word for a live token names another unit than the session
+/// Case: a block is refused if a table's word for a live token names another unit than the session
 /// gave, whatever else is right. So a block that tells a kernel of a neighbour's unit is refused.
+// verus-lint: allow(bytes): the block's bytes, which the check judges
 proof fn lemma_other_unit_refused(
-    m: Mem,
-    args: Args,
+    b: Seq<u8>,
+    parts: Seq<InboxPart>,
     f: AuxiliaryInputTables,
     tokens: Seq<TokenAuxiliaryInput>,
     t: int,
 )
     requires
         f.values is Some && 0 <= t < tokens.len() && tokens[t].unit is Some,
-        table_word(m, args, f.values->0.unit, WordKindData::I32, t) != Some(
-            (tokens[t].unit->0).1 as int,
-        ),
+        block_words(parts, b, f.values->0.unit, WordKindData::I32, f.tokens as nat) matches Some(ws)
+            && ws[t] != (tokens[t].unit->0).1 as int,
     ensures
-        !aux_inputs_match(m, args, f, tokens),
+        !block_aux_say(b, parts, Some(f), tokens),
 {
-    reveal(aux_inputs_match);
-    if aux_inputs_match(m, args, f, tokens) {
-        assert(says(m, args, f.values->0.has, tokens, has_value_word(), t));
+    if block_aux_say(b, parts, Some(f), tokens) {
+        reveal(block_aux_say);
+        reveal(aux_in);
+        lemma_value_word(aux_in(parts, b, f)->0, f, tokens, t);
     }
 }
 
-/// Case: a table does not match either if it sends the kernel to the rows of another unit (`at`),
-/// even with the right unit in the key.
+/// Case: a block is refused either if it sends the kernel to the rows of another unit (`at`), even
+/// with the right unit in the key.
+// verus-lint: allow(bytes): the block's bytes, which the check judges
 proof fn lemma_other_at_refused(
-    m: Mem,
-    args: Args,
+    b: Seq<u8>,
+    parts: Seq<InboxPart>,
     f: AuxiliaryInputTables,
     tokens: Seq<TokenAuxiliaryInput>,
     t: int,
 )
     requires
         f.values matches Some(v) && v.at is Some && 0 <= t < tokens.len(),
-        table_word(m, args, f.values->0.at->0, WordKindData::I32, t) != Some(tokens[t].at as int),
+        block_words(parts, b, f.values->0.at->0, WordKindData::I32, f.tokens as nat) matches Some(
+            ws,
+        ) && ws[t] != tokens[t].at as int,
     ensures
-        !aux_inputs_match(m, args, f, tokens),
+        !block_aux_say(b, parts, Some(f), tokens),
 {
-    reveal(aux_inputs_match);
-    if aux_inputs_match(m, args, f, tokens) {
-        assert(says(m, args, f.values->0.has, tokens, has_value_word(), t));
+    if block_aux_say(b, parts, Some(f), tokens) {
+        reveal(block_aux_say);
+        reveal(aux_in);
+        lemma_value_word(aux_in(parts, b, f)->0, f, tokens, t);
     }
 }
 

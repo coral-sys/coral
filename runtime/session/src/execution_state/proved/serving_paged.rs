@@ -28,10 +28,15 @@ use super::serving_left::{
     lemma_reader_restores_none, lemma_reader_stores_none, lemma_stepless_reads_none,
 };
 #[cfg(verus_keep_ghost)]
-use super::table_held::units_find;
-#[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::cache_slots::{
-    device_tables, lemma_fact_den, lemma_slots_checked, lemma_tables_at_exit, lemma_tables_placed,
+    device_tables, lemma_fact_den, lemma_part_copied, lemma_slots_checked, lemma_tables_placed,
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::cell_facts::{lemma_cells_copied, lemma_parts_inside};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::written::{
+    cells::cells_of,
+    placed_words::{cells_place, lemma_cells_placed},
 };
 use coral_runtime_execution::session::covers::JudgedTables;
 #[cfg(verus_keep_ghost)]
@@ -91,15 +96,19 @@ use coral_runtime_table_checks::staged_facts::exit_lens::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::page_words::buffer_word;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::{cells_match, lens_judged, request_fits};
+use coral_runtime_table_checks::staged_facts::record_cells::{
+    cells_at, cells_say, lens_say, words_say, lens_judged, request_fits, CellWords,
+};
 use coral_runtime_table_checks::staged_facts::record_check::{InvocationCheckInputs, InvocationPlaces};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_check::{block_checked, block_in, stores_match};
-use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
+use coral_runtime_table_checks::staged_facts::record_check::{
+    block_cells_say, block_checked, block_in, part_in_memory, parts_apart, parts_cover,
+};
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_open::{
     apart_at, apart_in, apart_of, box_holds, boxes_hold, cells_everywhere, cells_opened,
-    cells_placed, chain_ok, lemma_chain_off_host, part_of, places_opened, stands_before,
+    cells_placed, lemma_part_off_host, part_copy, part_of, places_opened, stands_before,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::step_write::store_of;
@@ -323,7 +332,13 @@ pub(super) open spec fn tables_hold<U>(
             let st = r.invocations[notes.1[i] as int];
             &&& buffer_holds_words(invocation_entry(st), st.args, b, notes.0[i].update.after)
             &&& buffer_holds_words(invocation_exit(st), st.args, b, notes.0[i].update.after)
-            &&& units_find(st, b, notes.0[i].update.after)
+            &&& forall|u: int|
+                0 <= u < st.units.len() ==> buffer_holds_words(
+                    entry(#[trigger] st.units[u]),
+                    st.args,
+                    b,
+                    notes.0[i].update.after,
+                )
         }
 }
 
@@ -722,7 +737,7 @@ pub(super) proof fn lemma_older_not_run<U>(g: Paging<U>, n: int, at: (int, int))
 /// own.
 proof fn lemma_ids_opened(d: DeploymentData, p: int, po: InvocationPlaces, ids: KvIds) -> (x: (
     KvIds,
-    UploadChain,
+    StagedCopy,
     int,
 ))
     requires
@@ -760,9 +775,13 @@ proof fn lemma_ids_opened(d: DeploymentData, p: int, po: InvocationPlaces, ids: 
             (u, j, i),
         );
     reveal(apart_of);
-    let (ids2, c) = choose|ids2: KvIds, c: UploadChain|
+    let (ids2, c) = choose|ids2: KvIds, c: StagedCopy|
         a.den() == kv_fact(ids2) && po.cells@[e].blocks@.contains(ids2.block)
-            && #[trigger] cells_opened(d, p, po.cells@[e].at, ids2, c) && stands_before(c.by, u, j);
+            && #[trigger] cells_opened(d, p, po.cells@[e].at, ids2, c) && stands_before(
+            (c.upload, 0usize),
+            u,
+            j,
+        );
     lemma_kv_same(ids2, ids);
     (ids2, c, e)
 }
@@ -780,7 +799,7 @@ ghost struct ExitRead {
     /// The cache fact.
     ids: KvIds,
     /// The chain of copies that brings its block.
-    chain: UploadChain,
+    chain: StagedCopy,
     /// The place of its store among the plan's.
     store: int,
     /// The fact's length guard.
@@ -1049,11 +1068,11 @@ proof fn lemma_paged_off_host(d: DeploymentData, q: int, po: InvocationPlaces, f
     lemma_paged_there(a, b);
     let o = lemma_exit_guard(d, q, po, y);
     let (ids, c) = (o.ids, o.chain);
-    assert(chain_ok(d, q, c) && ids.lens.buf == c.dev.0) by {
+    assert(part_copy(d, q, c) && ids.lens.buf == c.dst.0) by {
         reveal(cells_opened);
         reveal(cells_placed);
     }
-    lemma_chain_off_host(d, q, c);
+    lemma_part_off_host(d, q, c);
     let (v, w) = (a->Stores_view, b->Stores_view);
     assert forall|i: int| 0 <= i < v.cells@.len() implies !on_host(
         d,
@@ -1084,14 +1103,16 @@ pub(super) proof fn lemma_pages_at(
         buffer_holds_words(m, args, BufferIx(key.table), words),
         pages_there(words, width, j.pages.units),
         key.width == width && key.kind is I32 && k * key.rows == j.cells.cells,
-        exists|m2: Mem, a2: Args| cells_match(m2, a2, j.pages, j.batch, j.cells),
+        exists|w: Option<CellWords>| cells_say(w, j.pages, j.batch, j.cells),
     ensures
         pages_at(m, args, key, k, j),
 {
     reveal(pages_at);
-    let (m2, a2) = choose|m2: Mem, a2: Args| cells_match(m2, a2, j.pages, j.batch, j.cells);
+    let w = choose|w: Option<CellWords>| cells_say(w, j.pages, j.batch, j.cells);
     let c = j.cells.cells as int;
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
     assert forall|s: int, p: int|
         0 <= s < j.batch.requests@.len() && 0 <= p && (first_listed_page(j, s) + p) * j.cells.cells
             < j.batch.requests@[s].old + j.batch.requests@[s].count implies #[trigger] page_read(
@@ -1159,8 +1180,27 @@ proof fn lemma_store_matches<U>(g: Paging<U>, n: int, e: int)
         ({
             let (st, m) = (g.lw.r.invocations[n], given_block(g.x, g.lw.r, n).0);
             &&& m.cells == g.x.opened[st.plan as int].spec_table_places().cells@
-            &&& cells_match(invocation_entry(st), st.args, m.pages[e], m.batch->0, m.cells[e].at)
-                && cells_match(invocation_exit(st), st.args, m.pages[e], m.batch->0, m.cells[e].at)
+            &&& cells_say(
+                cells_at(invocation_entry(st), st.args, m.cells[e].at),
+                m.pages[e],
+                m.batch->0,
+                m.cells[e].at,
+            ) && cells_say(
+                cells_at(invocation_exit(st), st.args, m.cells[e].at),
+                m.pages[e],
+                m.batch->0,
+                m.cells[e].at,
+            )
+            &&& parts_apart(m.parts) && parts_cover(
+                m.parts,
+                given_block(g.x, g.lw.r, n).1.len() as int,
+            )
+            &&& cells_place(m.parts, m.cells[e].at) matches Some(w) && cells_say(
+                Some(cells_of(given_block(g.x, g.lw.r, n).1, w)),
+                m.pages[e],
+                m.batch->0,
+                m.cells[e].at,
+            )
         }),
 {
     let (x, r) = (g.x, g.lw.r);
@@ -1177,7 +1217,11 @@ proof fn lemma_store_matches<U>(g: Paging<U>, n: int, e: int)
         assert(invocation_entry(st) == st.units[0].events[0].m0);
     }
     reveal(block_checked);
-    reveal(stores_match);
+    reveal(block_cells_say);
+    assert(cells_place(m.parts, m.cells[e].at) is Some);
+    lemma_parts_inside(m.parts, block.len() as int);
+    lemma_cells_placed(invocation_entry(st), st.args, m.parts, block, m.cells[e].at);
+    lemma_cells_placed(invocation_exit(st), st.args, m.parts, block, m.cells[e].at);
 }
 
 /// **The record's tables of the store, in its inbox at its start and at its end**, are those of its
@@ -1192,8 +1236,17 @@ proof fn lemma_tables_match<U>(g: Paging<U>, n: int)
             let (st, j) = (g.lw.r.invocations[n], paged_at(g, n).tables);
             let po = g.x.opened[st.plan as int].spec_table_places();
             &&& g.e < po.cells@.len() && po.cells@[g.e].at == j.cells
-            &&& cells_match(invocation_entry(st), st.args, j.pages, j.batch, j.cells)
-                && cells_match(invocation_exit(st), st.args, j.pages, j.batch, j.cells)
+            &&& cells_say(
+                cells_at(invocation_entry(st), st.args, j.cells),
+                j.pages,
+                j.batch,
+                j.cells,
+            ) && cells_say(
+                cells_at(invocation_exit(st), st.args, j.cells),
+                j.pages,
+                j.batch,
+                j.cells,
+            )
             &&& po.requests_param matches Some(p) ==> judged(invocation_entry(st), st.args, j, p)
         }),
 {
@@ -1357,7 +1410,6 @@ pub(super) proof fn lemma_table_there<U>(
         places,
         j,
     ) by {
-        reveal(units_find);
         lemma_pages_at(entry(st.units[u]), st.args, key, places, j, words, t.width);
     }
 }
@@ -1627,14 +1679,11 @@ proof fn lemma_exit_reads<U>(g: Paging<U>, m: int, y: int, of: (AssertData, Page
     assert(part_of(po.parts@, c.inbox.0)) by {
         reveal(places_opened);
     }
-    lemma_tables_at_exit(
-        dx,
-        r,
-        (g.lw.last_record, m),
-        (po, block),
-        (c, t, there.cells),
-        (there.pages, j.batch),
+    let (xm, at) = (
+        invocation_exit(st),
+        lemma_part_copied(dx, r, (g.lw.last_record, m), (po, block), c),
     );
+    lemma_cells_copied(xm, st.args, made.parts, block, t, at, c.dst);
     lemma_batch_counted(made, block, st.args, o.len.reqs);
     assert(judged(invocation_exit(st), st.args, there, o.len.reqs)) by {
         reveal(judged);

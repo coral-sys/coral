@@ -1,0 +1,9 @@
+# Control: the request slots promise only that a unit of a state which a record reads or writes has the number of the record before it, so it could be free while the record runs.
+# Verus refuses `RequestSlotPages::lemma_noted_kept`.
+[planted_features.expect."PF-coral-runtime-request-state.mut-noted-unit-of-the-record-before"]
+site = "runtime/request-state/src/request_cells/stamps.rs::RequestSlotPages::lemma_noted_kept"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-noted-unit-of-the-record-before".edit]]
+file = "runtime/request-state/src/request_cells/stamps.rs"
+fn = "noted"
+replace = 'u.at(x).used >= n + 1'
+with = 'u.at(x).used >= n'

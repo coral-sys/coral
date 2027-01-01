@@ -1,0 +1,8 @@
+# Control: A Free region whose launch has not completed is given out to be written. Verus refuses acquire.
+[planted_features.expect."PF-coral-slot-ownership.mut-slot-taken-while-in-flight"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::acquire"
+[[planted_features.expect."PF-coral-slot-ownership.mut-slot-taken-while-in-flight".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::acquire"
+replace = 'old(held)@[LeaseKey::Free(g)].since() <= old(self).completed(),'
+with = 'true,'

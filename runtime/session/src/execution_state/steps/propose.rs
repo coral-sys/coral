@@ -62,13 +62,9 @@ use coral_runtime_execution::session::readouts::notes::InFlight;
 use coral_runtime_table_checks::staged_facts::record_check::plain::plain_checked;
 use coral_runtime_table_checks::staged_facts::record_check::plain::PlainCheckInputs;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::{
-        states::state_cells,
-        states_seen::{units_of, units_since},
-    },
-    store_driver::{restores_one_state, records_longer, RestoredStateAt},
-};
+use coral_runtime_table_checks::store_driver::{restores_one_state, records_longer, RestoredStateAt};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{states::state_cells, states_seen::units_since};
 #[cfg(verus_keep_ghost)]
 use super::super::proved::copies_kept::with_restore_applied;
 #[cfg(verus_keep_ghost)]
@@ -263,12 +259,12 @@ pub(in crate::execution_state) open spec fn engine_after_pass<
         Some(c) => {
             &&& copy_was_restored(h0, h1, c, (t.old.kinds@.len() + 1) as u64) && t.old.kinds@.len()
                 < u64::MAX && h1.names_stay(h0)
-            &&& units_since(t.old.recurrent_states.seen(), units_of(h0.pages()))
+            &&& units_since(t.old.recurrent_states.seen(), h0.pages().units())
             &&& t.new.policy.inv(h1.name()) && host_cache_same(
                 t.old.policy.host_cache,
                 t.new.policy.host_cache,
             ) && t.new.recurrent_states.name() == t.old.recurrent_states.name()
-                && t.new.recurrent_states.seen() == units_of(h1.pages())
+                && t.new.recurrent_states.seen() == h1.pages().units()
         },
     }
 }

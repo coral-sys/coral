@@ -65,7 +65,7 @@ use coral_runtime_table_checks::{
         record_states::{RequestStateRead, SpecUnitWords},
     },
     store_driver::{has_words_match_batch, part_of, RequestStores, StoreDrivers},
-    store_served::{request_starts_in_tables, store_words_in_tables},
+    store_served::store_words_in_tables,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{step_graph_links, schema_links, schema_ok};
@@ -193,8 +193,7 @@ proof fn lemma_record_flagged<S: PlacedList>(
                 assert(S::tables(d, n, st.plan as int)[g] is Some);
             }
             <S::Own as RequestStores>::lemma_has(x, batch, s.asked[j].keeps, 0, g);
-            assert(store_words_in_tables(st, t, copies[g], s.units[g], batch.len(), words(g)));
-            assert(request_starts_in_tables(st, t, copies[g], batch));
+            assert(store_words_in_tables(st, t, copies[g], s.units[g], words(g), batch));
             if !(st == of.0 && batch == of.1) {
                 assert(t.inbox.keeps == 1) by {
                     reveal(all_keep);
@@ -213,7 +212,6 @@ proof fn lemma_record_flagged<S: PlacedList>(
             }
             let y = copies[g][c];
             reveal(store_words_in_tables);
-            reveal(request_starts_in_tables);
             reveal(flags_shown);
         }
     }

@@ -1,8 +1,0 @@
-# Control: a trip ends while one store lacks a page still, as a window that came without the whole text; check_restore_completes must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-ends-one-store-short"]
-site = "runtime/table-checks/src/request_cells/host_transfers/restore.rs::RequestSlotPages::check_restore_completes"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-ends-one-store-short".edit]]
-file = "runtime/table-checks/src/request_cells/host_transfers/restore.rs"
-fn = "check_restore_completes"
-replace = 'if there != all {'
-with = 'if false {'

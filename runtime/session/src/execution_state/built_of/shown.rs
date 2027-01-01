@@ -651,7 +651,7 @@ impl<
         let x = ShownRound { number, before, back, request: request.0, stage };
         proof {
             let l = self.handle.steps();
-            reveal(ExecutionState::state_holds);
+            self.lemma_engine_right();
             reveal(clauses::engine_right);
             lemma_step_graph_links(R::links(self.handle.rule().words()));
             lemma_input_edge(l.schema());
@@ -681,7 +681,8 @@ impl<
             self.lemma_engine_inv();
             self.handle.lemma_steps();
             let w = self.lemma_a_run();
-            reveal(ExecutionState::state_holds);
+            self.lemma_engine_right();
+            self.lemma_requests_admitted();
             reveal(ExecutionState::run_holds);
             reveal(clauses::engine_right);
             reveal(delivery_right);

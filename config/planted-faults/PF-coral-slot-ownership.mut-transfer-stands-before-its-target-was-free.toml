@@ -1,0 +1,8 @@
+# Control: A transfer's record may stand earlier in the queue's order than the launches that last used its target, since its target's Free lease need not be stamped by the time it began. Verus refuses copy_into, at the log's order.
+[planted_features.expect."PF-coral-slot-ownership.mut-transfer-stands-before-its-target-was-free"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::copy_into"
+[[planted_features.expect."PF-coral-slot-ownership.mut-transfer-stands-before-its-target-was-free".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::copy_into"
+replace = 'free.since() <= free.lent_at()'
+with = 'true'

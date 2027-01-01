@@ -96,18 +96,14 @@ use coral_runtime_table_checks::{
         record_check::{block_checked, InvocationCheckInputs},
         record_open_stores::stores_opened,
         record_states::{
-            all_stated, lives_counted, no_store, batch_stated, starts_copy, starts_from_upload,
-            words_from_upload,
+            all_stated, lives_counted, no_store, batch_stated, starts_copy, units_from_upload,
         },
     },
     store_driver::{
         restores_one_state, part_of, batch_named, tells, cells_of_actions, words_inside,
         StoresWithHistories, RequestStores, StoreDrivers,
     },
-    store_served::{
-        batch_ran, cell_read, fact_cell, names_no_number, request_starts_in_tables,
-        store_words_in_tables,
-    },
+    store_served::{batch_ran, cell_read, fact_cell, names_no_number, store_words_in_tables},
     stores::{lemma_list_sourced, list_sourced},
     unit_restore::record_header,
 };
@@ -494,14 +490,7 @@ proof fn lemma_kernels_read_store_words<U>(
                 of.0.recurrent_states[t]->0,
             );
             let copies = x.opened[st.plan as int].spec_table_places().copies@[t];
-            &&& request_starts_in_tables(st, s, copies, batch) && store_words_in_tables(
-                st,
-                s,
-                copies,
-                units,
-                batch.len(),
-                of.0.words[t],
-            )
+            store_words_in_tables(st, s, copies, units, of.0.words[t], batch)
         }),
 {
     let (d, r, st) = (x.raw, w.r, w.r.invocations[j]);
@@ -523,16 +512,12 @@ proof fn lemma_kernels_read_store_words<U>(
         reveal(invocation_physical);
     }
     let (s, copies) = (m.recurrent_states[t]->0, po.copies@[t]);
-    assert forall|c: int| 0 <= c < copies.len() implies words_from_upload(
-        st,
-        (#[trigger] copies[c]).by(),
-        copies[c].at,
-        m.words[t],
-    ) && starts_from_upload(
+    assert forall|c: int| 0 <= c < copies.len() implies (#[trigger] copies[c]).at.requests
+        == s.inbox.requests && units_from_upload(
         st,
         copies[c].by(),
-        starts_copy(s, copies[c]),
-        s.inbox.requests,
+        (copies[c].at, starts_copy(s, copies[c])),
+        m.words[t],
         store_batch(x.kinds[j]),
     ) by {
         lemma_words_from_upload(d, r, (w.last_record, j), po, m, block, (t, c));
@@ -554,7 +539,6 @@ proof fn lemma_kernels_read_store_words<U>(
         assert(m.recurrent_states[t] is Some);
     }
     reveal(words_inside);
-    reveal(request_starts_in_tables);
     reveal(store_words_in_tables);
 }
 
@@ -909,12 +893,14 @@ pub(super) proof fn lemma_session_known<
         s.own.plans(),
         x.opened,
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_right();
+        s.lemma_own_stores_match_records();
+        s.lemma_own_opened();
     }
     assert(grows(r.step_graph, x.step_graph)) by {
         reveal(grows);
         reveal(ExecutionState::is_run);
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         assert(r.step_graph.steps =~= x.step_graph.steps.subrange(
             0,
@@ -1089,7 +1075,7 @@ pub(super) proof fn lemma_rounds_by_rows<
     lemma_ground(s, w, k, ck);
     lemma_session_ground(s, w, k, ck);
     assert(schema_ok(g) && schema_links(g) == step_graph_links(s.links())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         s.handle.lemma_steps();
         s.handle.steps().lemma_schema();

@@ -242,7 +242,8 @@ pub(in crate::execution_state) proof fn lemma_session_reads_waited<
         reveal(startup_facts);
     }
     assert(path_state(p, v.d()) && copies_ok(h.opened.1.raw)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
+        s.lemma_copies_ok();
     }
     lemma_session_runs(h, v.pe(), w.d, w.r);
     lemma_path_reads(p, h, v.pe(), w.d, w.r);

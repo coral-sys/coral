@@ -2,20 +2,20 @@
 //! row, to a request's pages. A step sends a few runs of whole rows, one record for each run, and
 //! the device keeps the rest from record to record.
 //!
-//! `copied_words_below` is what a device holds after the first `k` records of an update
-//! ([`TableUpdate`]). It begins as the words before the update (`lemma_update_begins`), whatever
-//! leaves the table alone keeps it (`lemma_copied_words_unchanged`), and after the last record it
-//! is the words after the update (`lemma_update_done`). A deployment has a copy on each GPU, and
-//! each record writes all of them. That each record's upload advances the copy by one run is proved
-//! of the running session, from the logs: `execution_state/needs_proof/table_held.rs` in the
-//! session crate follows the copy on each GPU over the whole run (`lemma_table_held`).
+//! An update ([`TableUpdate`]) says what it sends (`update_of`): runs of new words, and the old
+//! words everywhere else. A deployment has a copy on each GPU, and each record writes all of them.
+//! That a GPU's copy holds the last update's words is proved of the running session, from the logs:
+//! the runs arrive as patches of a channel (`records_upload::lemma_runs_content` in the session
+//! crate).
 #[cfg(verus_keep_ghost)]
 use {super::page_words::buffer_word, coral_spec::execution::memory::decode_word};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
 use super::table_runs::RUNS_MOST;
+#[cfg(verus_keep_ghost)]
 use coral_plan_ir::ids::BufferIx;
+#[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::{Args, Mem};
 use vstd::prelude::*;
 
@@ -172,117 +172,6 @@ pub open spec fn update_of(u: TableUpdate) -> bool {
         0 <= i < u.after.len() && !#[trigger] in_runs(u.sent, u.width, u.sent.len() as int, i)
             ==> u.held && u.after[i] == u.before[i]
     &&& !u.held ==> u.sent.len() == 1
-}
-
-/// Word `i` of the copy after the first `k` records: the new one if one of them sent it, else the
-/// old one, if the device held it.
-// verus-lint: allow(no-new-open-spec): a choice between two words
-pub open spec fn copied_word_below(u: TableUpdate, k: int, i: int) -> Option<int> {
-    if in_runs(u.sent, u.width, k, i) {
-        Some(u.after[i] as int)
-    } else if u.held {
-        Some(u.before[i] as int)
-    } else {
-        None
-    }
-}
-
-/// **What buffer `b` holds after the first `k` records of an update.**
-#[verifier::opaque]
-pub open spec fn copied_words_below(
-    m: Mem,
-    args: Args,
-    b: BufferIx,
-    u: TableUpdate,
-    k: int,
-) -> bool {
-    forall|i: int|
-        0 <= i < u.after.len() && copied_word_below(u, k, i) is Some ==> #[trigger] buffer_word(
-            m,
-            args,
-            b,
-            WordKindData::I32,
-            i,
-        ) == copied_word_below(u, k, i)
-}
-
-/// Before the first record, the device holds the old words, or nothing is known of what it holds.
-pub proof fn lemma_update_begins(m: Mem, args: Args, b: BufferIx, u: TableUpdate)
-    requires
-        update_of(u),
-        u.held ==> buffer_holds_words(m, args, b, u.before),
-    ensures
-        copied_words_below(m, args, b, u, 0),
-{
-    reveal(copied_words_below);
-    reveal(in_runs);
-    reveal(update_of);
-    reveal(buffer_holds_words);
-}
-
-/// **After the last record the device holds the new words.**
-pub proof fn lemma_update_done(m: Mem, args: Args, b: BufferIx, u: TableUpdate)
-    requires
-        update_of(u),
-        copied_words_below(m, args, b, u, u.sent.len() as int),
-    ensures
-        buffer_holds_words(m, args, b, u.after),
-{
-    reveal(update_of);
-    reveal(copied_words_below);
-    reveal(buffer_holds_words);
-    assert forall|i: int| 0 <= i < u.after.len() implies #[trigger] buffer_word(
-        m,
-        args,
-        b,
-        WordKindData::I32,
-        i,
-    ) == Some(u.after[i] as int) by {
-        assert(copied_word_below(u, u.sent.len() as int, i) == Some(u.after[i] as int));
-    }
-}
-
-// ---------------------------------------------------------------- The copies on the GPUs
-/// Where one GPU has its copy, in the memory of one moment.
-pub ghost struct GpuTable {
-    /// The GPU's memory.
-    pub mem: Mem,
-    /// The arguments of a record that names the table.
-    pub args: Args,
-    /// The table's buffer there.
-    pub buf: BufferIx,
-}
-
-/// The first `n` words of the table read the same at `x` and at `y`.
-#[verifier::opaque]
-pub open spec fn table_words_unchanged(x: GpuTable, y: GpuTable, n: int) -> bool {
-    forall|i: int|
-        0 <= i < n ==> #[trigger] buffer_word(y.mem, y.args, y.buf, WordKindData::I32, i)
-            == buffer_word(x.mem, x.args, x.buf, WordKindData::I32, i)
-}
-
-/// A table that reads the same keeps what it held of an update.
-pub proof fn lemma_copied_words_unchanged(x: GpuTable, y: GpuTable, u: TableUpdate, k: int)
-    requires
-        table_words_unchanged(x, y, u.after.len() as int),
-        copied_words_below(x.mem, x.args, x.buf, u, k),
-    ensures
-        copied_words_below(y.mem, y.args, y.buf, u, k),
-{
-    reveal(table_words_unchanged);
-    reveal(copied_words_below);
-}
-
-/// **A table that reads the same keeps the words that it holds.**
-pub proof fn lemma_table_rests(x: GpuTable, y: GpuTable, words: Seq<u32>)
-    requires
-        table_words_unchanged(x, y, words.len() as int),
-        buffer_holds_words(x.mem, x.args, x.buf, words),
-    ensures
-        buffer_holds_words(y.mem, y.args, y.buf, words),
-{
-    reveal(table_words_unchanged);
-    reveal(buffer_holds_words);
 }
 
 } // verus!

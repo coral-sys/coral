@@ -1,0 +1,13 @@
+# Control: A transfer ends before the session marked it complete. Verus refuses end.
+[planted_features.expect."PF-coral-slot-ownership.mut-transfer-ends-unmarked"]
+site = "support/slot-ownership/src/transfer.rs::AsyncTransferPin::end"
+[[planted_features.expect."PF-coral-slot-ownership.mut-transfer-ends-unmarked".edit]]
+file = "support/slot-ownership/src/transfer.rs"
+fn = "AsyncTransferPin::end"
+replace = 'old(owner).transfers().contains_key(self.id()),'
+with = 'true,'
+[[planted_features.expect."PF-coral-slot-ownership.mut-transfer-ends-unmarked".edit]]
+file = "support/slot-ownership/src/transfer.rs"
+fn = "AsyncTransferPin::end"
+replace = 'old(owner).transfers()[self.id()] is Done,'
+with = 'true,'

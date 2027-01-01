@@ -627,7 +627,7 @@ pub(super) proof fn lemma_list_words_right(b: Seq<u8>, t: RunTable, l: RunList, 
     ensures
         run_table_words_right(t, l, batch, v) && table_there(b, t, v),
 {
-    let (c, w, step) = (list_column(t), word_width(t.kind.den()) as int, t.step as int);
+    let c = list_column(t);
     let v = Seq::new(t.n as nat, |k: int| word_of(b, c, k) as i64);
     assert forall|k: int| 0 <= k < t.n implies #[trigger] v[k] == word_of(b, c, k) by {
         lemma_word_small(b, t, l, batch, k);
@@ -652,18 +652,6 @@ pub(super) proof fn lemma_list_words_right(b: Seq<u8>, t: RunTable, l: RunList, 
     }
     assert(table_there(b, t, v)) by {
         reveal(table_there);
-        vstd::arithmetic::div_mod::lemma_fundamental_div_mod(step, w);
-        assert forall|k: int| 0 <= k < t.n implies super::super::written::word_at(
-            b,
-            t.at as int,
-            t.kind,
-            k * (step / w),
-        ) == #[trigger] v[k] by {
-            vstd::arithmetic::mul::lemma_mul_is_associative(k, step / w, w);
-            vstd::arithmetic::mul::lemma_mul_is_commutative(step / w, w);
-            reveal(word_of);
-            reveal(super::super::written::word_at);
-        }
     }
     v
 }

@@ -1,8 +1,0 @@
-# Control: a piece of a prompt names the unit of its one state in the first place of its batched request, as the state after its first step. RequestSlotPages::step_words must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-step-words-piece-in-the-first-place"]
-site = "runtime/table-checks/src/request_cells/step_words.rs::RequestSlotPages::step_words"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-step-words-piece-in-the-first-place".edit]]
-file = "runtime/table-checks/src/request_cells/step_words.rs"
-fn = "RequestSlotPages::step_words"
-replace = '                keeps - 1'
-with = '                0'

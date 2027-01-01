@@ -33,13 +33,11 @@ use coral_runtime_execution::session::{
 };
 use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    frame_names::BatchedRequest,
-    request_cells::{
-        states::{state_cells, RecurrentStatePool},
-        states_seen::{units_of, units_since},
-    },
-    store_driver::unit_of,
+use coral_runtime_table_checks::{frame_names::BatchedRequest, store_driver::unit_of};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    states::{state_cells, RecurrentStatePool},
+    states_seen::units_since,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::{
@@ -188,7 +186,7 @@ pub(in crate::execution_state) proof fn lemma_state_there<
     requires
         s.holds() && w.right(s.handle.steps(), s.handle.pages()) && units_since(
             s.recurrent_states.seen(),
-            units_of(s.handle.pages()),
+            s.handle.pages().units(),
         ) && s.handle.steps().schema().values@.len() == 0,
         b.wf() && b.den() == seq![BatchedRequest { chain: w.chain, first: 0, count: 0, way: None }]
             && b.held@ == Map::<(nat, nat), StepId>::empty(),
@@ -218,7 +216,7 @@ pub(in crate::execution_state) proof fn lemma_state_there<
     reveal(RecurrentStatePool::no_state_new);
     let (u, now, device_place) = (
         s.recurrent_states.seen()->0,
-        units_of(s.handle.pages())->0,
+        s.handle.pages().units()->0,
         pages[0].device_place as int,
     );
     assert(now.state_in(device_place) is Some);

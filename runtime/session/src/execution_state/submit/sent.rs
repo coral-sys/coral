@@ -54,10 +54,8 @@ use {
         lemma_one_rows, last_step_of_link, runs_one, table_order, OpList,
     },
     coral_runtime_output_streams::emit::Emitter,
-    coral_runtime_table_checks::{
-        frame_names::last_step::OneRequestInvocation,
-        request_cells::copy_conflicts::requests_conflict_free,
-    },
+    coral_runtime_table_checks::frame_names::last_step::OneRequestInvocation,
+    coral_runtime_request_state::request_cells::copy_conflicts::requests_conflict_free,
     coral_runtime_execution::session::leaves_given::leaf_value_rules,
     coral_runtime_execution::session::names::staged::gives_as,
     coral_runtime_execution::session::path::PathFault,
@@ -641,7 +639,15 @@ impl<
                 &&& self.request_buffers.inv()
             }),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_state_and_numbers();
+        self.lemma_path_inv();
+        self.lemma_readouts_holds();
+        self.lemma_engine_right();
+        self.lemma_watermark_right();
+        self.lemma_caught_up();
+        self.lemma_written_right();
+        self.lemma_notes_ran();
+        self.lemma_request_buffers_right();
         let (p, d) = (self.path.view(), self.path.startup().served().d());
         lemma_state(p, d);
         coral_runtime_execution::session::path::calls::given::lemma_number_lists(p, d);
@@ -1501,7 +1507,9 @@ impl<
             ),
             input_edge(self.handle.steps().schema()) == Some(self.links().input_edge),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_state();
+        self.lemma_engine_right();
+        self.lemma_stores_right();
         reveal(engine_right);
         let (p, h, l) = (self.path.view(), self.handle, self.links());
         lemma_state(p, self.path.startup().served().d());
@@ -1525,7 +1533,7 @@ impl<
                 self.links(),
             ),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_engine_and_leaf_ground();
         reveal(engine_right);
         reveal(coral_runtime_execution::session::leaves_given::leaf_ground);
         reveal(coral_plan_ir::plugin::links::links_ok);
@@ -1798,7 +1806,8 @@ impl<
             e.submitted(),
             e.next_id(),
         ) && delivered_matches_outputs(a, t, self.path.startup().served().pe().codecs)) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_runs_right();
+            self.lemma_delivered_matches_outputs();
         }
         assert(e.submitted().contains_key(q)) by {
             super::super::theorem::lemma_emitter_kept(*self);

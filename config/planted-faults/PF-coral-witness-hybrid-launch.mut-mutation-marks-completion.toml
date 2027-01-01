@@ -1,0 +1,8 @@
+# Control: A store call says that the device finished every launch. Verus refuses take_free_page: a store call keeps the completion evidence.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-mutation-marks-completion"]
+site = "tests/witness/hybrid-launch/src/mutations.rs::PagedCacheStore::take_free_page"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-mutation-marks-completion".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+fn = "PagedCacheStore::take_free_page"
+replace = 'owner.acquire(self.leases.borrow_mut(), g);'
+with = 'owner.acquire(self.leases.borrow_mut(), g); owner.lemma_held(self.leases.borrow()); owner.mark_complete(owner.launched());'

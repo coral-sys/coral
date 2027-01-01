@@ -10,9 +10,10 @@ use {
     super::super::device_table::buffer_holds_words,
     super::super::{Upload, fact_in},
     super::super::page_words::{PageTables, buffer_word, old_length, table_word},
+    super::super::record_states::starts_say,
     super::super::record_cells::{
-        CellTables, BatchPages, cached_position_of_step, cells_match, lemma_next_tokens,
-        request_fits, slots_match, tokens_before,
+        CellTables, BatchPages, cells_at, cells_say, lens_say, slot_words_say, words_say,
+        lemma_cells_at, lemma_next_tokens, lemma_step_slot, request_fits, tokens_before,
     },
     super::{
         KvApartAt, KvIds, family_defined, first_page, kv_fact, kv_left_family, kv_right_family,
@@ -102,7 +103,11 @@ proof fn lemma_right_words(
 {
     let (up, t) = (upload_without_staging(m, args), tables_of(ids, of.1.requests@.len() as int));
     reveal(slot_given);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    lemma_cells_at(m, args, of.2);
     assert forall|i: int| 0 <= i < t.rows implies #[trigger] table_word(
         up.end@,
         up.args@,
@@ -159,7 +164,13 @@ proof fn lemma_old_is(
             == of.1.requests@[r].old,
 {
     reveal(slot_given);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    reveal(starts_say);
+    of.1.lemma_batch();
+    lemma_cells_at(m, args, of.2);
     reveal(old_length);
     lemma_next_tokens(of.1, r);
     assert(table_word(m, args, of.2.starts, of.2.kind, r) == Some(tokens_before(of.1, r)));
@@ -199,7 +210,10 @@ proof fn lemma_read_entry(
     lemma_mul_is_commutative(c, q);
     lemma_fundamental_div_mod_converse(y, c, q, e);
     assert(j < n) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(slot_words_say);
         reveal(request_fits);
         assert(request_fits(u, r, batch.requests@[r], t));
         if n <= j {
@@ -208,7 +222,10 @@ proof fn lemma_read_entry(
         }
     }
     assert(page_at(words, ids.width as int, u.units, r, j)) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(slot_words_say);
         reveal(pages_in_table_below);
     }
     let w = ids.width * r + j;
@@ -293,16 +310,14 @@ proof fn lemma_slots(
 {
     let (u, batch, t) = of;
     reveal(slot_given);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    lemma_cells_at(m, args, t);
     if k < tokens_before(batch, batch.requests@.len() as int) {
         let s = lemma_request_of_token(batch, batch.requests@.len() as int, k);
-        assert(slots_match(m, args, u, batch, t, s, batch.requests@[s].count as int));
-        reveal(slots_match);
-        let i = k - tokens_before(batch, s);
-        let position = cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i);
-        assert(table_word(m, args, t.slots, t.slot_kind, tokens_before(batch, s) + i) == Some(
-            position,
-        ));
+        lemma_step_slot(m, args, u, batch, t, (s, k - tokens_before(batch, s)));
     } else {
         assert(table_word(m, args, t.slots, t.slot_kind, k) == Some(-1int));
     }
@@ -372,7 +387,10 @@ pub proof fn lemma_kv_fact_cells(
     let p = |v: int| !no_new_step(of.0, of.1, ids.cells as int, v);
     assert(ids.cells > 0) by {
         reveal(slot_given);
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(slot_words_say);
     }
     let up = upload_without_staging(m, args);
     let at = KvApartAt {

@@ -378,7 +378,10 @@ impl<
             ),
     {
         assert(self.run_holds(w));
-        reveal(ExecutionState::state_holds);
+        self.lemma_engine_right();
+        self.lemma_readouts_holds();
+        self.lemma_own_right();
+        self.lemma_requests_admitted();
         reveal(ExecutionState::run_holds);
         reveal(engine_right);
         reveal(delivery_right);
@@ -535,7 +538,7 @@ impl<
             self.runs.later@,
             self.handle.outputs().client_by_later_run(),
         );
-        reveal(ExecutionState::state_holds);
+        self.lemma_runs_right();
         reveal(runs_right);
         reveal(is_later);
         if whose.contains_key(n) {
@@ -644,7 +647,8 @@ impl<
         ensures
             whose_right(self.handle.outputs().client_by_later_run(), self.later()),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_runs_right();
+        self.lemma_requests_admitted();
         reveal(runs_right);
         reveal(whose_right);
         reveal(requests_admitted);

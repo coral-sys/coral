@@ -64,7 +64,7 @@ pub(super) proof fn lemma_copy_of(
         is_table(rows_of(us, Some(size)), b),
         0 <= x < us.len(),
     ensures
-        0 <= c < us[x].copies@.len() && us[x].copies@[c].table == b,
+        0 <= c < us[x].copies@.len() && us[x].copies@[c].dst == b,
 {
     reveal(table_opened);
     reveal(updates_opened);
@@ -72,7 +72,7 @@ pub(super) proof fn lemma_copy_of(
     let ts = tables_of(us[0]);
     let c = choose|c: int| 0 <= c < ts.len() && #[trigger] ts[c] == b;
     assert(tables_of(us[x]) == tables_of(us[0]));
-    assert(tables_of(us[x])[c] == us[x].copies@[c].table);
+    assert(tables_of(us[x])[c] == us[x].copies@[c].dst);
     c
 }
 

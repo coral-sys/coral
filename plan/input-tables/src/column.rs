@@ -51,11 +51,99 @@ impl Column {
     }
 }
 
+/// **`n` words of `kind` side by side from byte `at` on**: the column of a table whose words follow
+/// one another.
+// verus-lint: allow(no-new-open-spec): four fields, which every reader of a table's words unfolds
+pub open spec fn column_at(at: usize, kind: WordKindData, n: int) -> Column {
+    Column { at, step: step_of(kind), n: n as usize, kind }
+}
+
+/// The bytes of a word of `kind`, as the step of a column whose words follow one another. Opaque:
+/// a law that reads words of such a column has no case of the kind to search; what computes a
+/// byte's place reveals it.
+#[verifier::opaque]
+pub open spec fn step_of(kind: WordKindData) -> usize {
+    word_width(kind.den()) as usize
+}
+
+/// The bytes of a word.
+pub fn width_of(k: WordKindData) -> (w: usize)
+    ensures
+        w == word_width(k.den()) && w == step_of(k),
+{
+    proof {
+        reveal(step_of);
+    }
+    match k {
+        WordKindData::U8 => 1,
+        WordKindData::U32 | WordKindData::I32 => 4,
+        WordKindData::U64 | WordKindData::I64 => 8,
+    }
+}
+
+/// `column_at`, as running code.
+pub fn pack(at: usize, kind: WordKindData, n: usize) -> (c: Column)
+    ensures
+        c == column_at(at, kind, n as int),
+{
+    Column { at, step: width_of(kind), n, kind }
+}
+
 /// Word `i` of `c` in the block `b`.
 // verus-lint: allow(bytes): the block's bytes are what this crate is about
 #[verifier::opaque]
 pub open spec fn word_of(b: Seq<u8>, c: Column, i: int) -> int {
     word_at(b, c.first(i), c.kind.den())
+}
+
+/// **The words of `c` in the block `b`**, as numbers: a table's meaning is a statement about
+/// these, with no memory and no address. Whether a word is signed is decided by `c.kind` alone
+/// (`word_of`): starts, lengths and slot mappings are `I32` (-1 is "none"), block table pages are
+/// `U32` words read as `I32`.
+// verus-lint: allow(bytes): the block's bytes are what this crate is about
+#[verifier::opaque]
+pub open spec fn words_of(b: Seq<u8>, c: Column) -> Seq<int> {
+    Seq::new(c.n as nat, |i: int| word_of(b, c, i))
+}
+
+/// `words_of` has a word for each of `c`, and word `i` is `word_of`'s.
+// verus-lint: allow(bytes): the block's bytes are what this crate is about
+pub proof fn lemma_words_of(b: Seq<u8>, c: Column)
+    ensures
+        words_of(b, c).len() == c.n,
+        forall|i: int| 0 <= i < c.n ==> #[trigger] words_of(b, c)[i] == word_of(b, c, i),
+{
+    reveal(words_of);
+}
+
+/// Two blocks whose words of `c` agree one by one have the same words of `c`.
+// verus-lint: allow(bytes): the block's bytes are what this crate is about
+pub proof fn lemma_words_same(b: Seq<u8>, d: Seq<u8>, c: Column)
+    requires
+        forall|i: int| 0 <= i < c.n ==> #[trigger] word_of(b, c, i) == word_of(d, c, i),
+    ensures
+        words_of(b, c) == words_of(d, c),
+{
+    reveal(words_of);
+    assert(words_of(b, c) =~= words_of(d, c));
+}
+
+/// **A column that shares no byte with `c` has the same words after `c` was written.**
+// verus-lint: allow(bytes): the block's bytes are what this crate is about
+pub proof fn lemma_words_stay(old: Seq<u8>, new: Seq<u8>, c: Column, d: Column)
+    requires
+        only(old, new, c) && apart(c, d) && d.wf(old.len() as int),
+    ensures
+        words_of(new, d) == words_of(old, d),
+{
+    assert forall|i: int| 0 <= i < d.n implies #[trigger] word_of(new, d, i) == word_of(
+        old,
+        d,
+        i,
+    ) by {
+        lemma_column_stays(old, new, c, d, i);
+    }
+    lemma_words_same(new, old, d);
 }
 
 /// No byte is a word's of both.

@@ -3,7 +3,7 @@
 //! (`request_cells::moves`), and returns `false` or 0 if it is not allowed.
 use super::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::Stores;
 #[cfg(verus_keep_ghost)]
@@ -95,7 +95,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             ok ==> (q < final(self).pages().stores().request_slot_holders().len()
                 && final(self).pages().stores().request_slot_holders()[q as int] is Some
                 && final(self).pages().chain(q as int).len() == 0
-                && final(self).pages().stores().unjudged(q as int) == 0),
+                && final(self).pages().state_units().unjudged(q as int) == 0),
             ok ==> forall|e: int|
                 0 <= e < final(self).pages().stores().count()
                     ==> #[trigger] final(self).pages().stores().holds_exactly_closed_pages(
@@ -103,9 +103,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     q as int,
                     Seq::empty(),
                 ),
-            ok ==> (final(self).pages().stores().units() matches Some(u) ==> u.prior_step(
-                q as int,
-            ) is None) && !final(self).pages().copy_in_flight(q as int),
+            ok ==> (final(self).pages().units() matches Some(u) ==> u.prior_step(q as int) is None)
+                && !final(self).pages().copy_in_flight(q as int),
     {
         self.claim_or_reclaim_request_slot(q, false)
     }
@@ -126,7 +125,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             ok ==> (q < final(self).pages().stores().request_slot_holders().len()
                 && final(self).pages().stores().request_slot_holders()[q as int] is Some
                 && final(self).pages().chain(q as int).len() == 0
-                && final(self).pages().stores().unjudged(q as int) == 0),
+                && final(self).pages().state_units().unjudged(q as int) == 0),
             ok ==> forall|e: int|
                 0 <= e < final(self).pages().stores().count()
                     ==> #[trigger] final(self).pages().stores().holds_exactly_closed_pages(
@@ -134,9 +133,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     q as int,
                     Seq::empty(),
                 ),
-            ok ==> (final(self).pages().stores().units() matches Some(u) ==> u.prior_step(
-                q as int,
-            ) is None) && !final(self).pages().copy_in_flight(q as int),
+            ok ==> (final(self).pages().units() matches Some(u) ==> u.prior_step(q as int) is None)
+                && !final(self).pages().copy_in_flight(q as int),
     {
         proof {
             broadcast use crate::session::control::pass_positions::group_names;

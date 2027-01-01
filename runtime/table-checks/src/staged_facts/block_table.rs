@@ -36,13 +36,16 @@ use vstd::slice::slice_subrange;
 mod rows;
 mod front;
 
-use rows::{put_word, same_words};
+use rows::same_words;
+use coral_plan_input_tables::word::put_word;
+use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
 use rows::{
     lemma_below_put, lemma_had_next, lemma_next_patch, lemma_one_more, lemma_one_number,
     lemma_others_rest, lemma_patched, lemma_put_outside, lemma_renumbered, lemma_row_below,
     lemma_row_noted, lemma_row_put, lemma_rows_kept, lemma_run_inside, lemma_run_right,
-    lemma_runs_sent, lemma_stands_after, lemma_vouched_after, lemma_zeros,
+    lemma_runs_sent, lemma_stands_after, lemma_vouched_after, lemma_word_put, lemma_word_room,
+    lemma_zeros,
 };
 #[cfg(verus_keep_ghost)]
 pub(super) use rows::lemma_patched_fills;
@@ -957,7 +960,16 @@ impl BlockTable {
                 lemma_next_patch(self, changes@, k as int);
             }
             if first <= i && i - first < count {
-                put_word(&mut bytes, i - first, u, Ghost((first as int, count as int, words)));
+                let ghost before = bytes@;
+                let ghost of = (first as int, count as int, words);
+                proof {
+                    lemma_word_room(bytes@, of, (i - first) as int);
+                }
+                let _ = bytes.len();
+                put_word(bytes.as_mut_slice(), 4 * (i - first), WordKindData::I32, u as i64);
+                proof {
+                    lemma_word_put((before, bytes@), of, (i - first) as int, u);
+                }
             } else {
                 proof {
                     lemma_put_outside(bytes@, (first as int, count as int, words), i as int, u);
@@ -1140,7 +1152,16 @@ impl BlockTable {
                 lemma_next_patch(&o, c@, k as int);
             }
             let ghost words = self.words@;
-            put_word(&mut self.bytes, i, u, Ghost((0, words.len() as int, words)));
+            let ghost before = self.bytes@;
+            let ghost of = (0int, words.len() as int, words);
+            proof {
+                lemma_word_room(self.bytes@, of, i as int);
+            }
+            let _ = self.bytes.len();
+            put_word(self.bytes.as_mut_slice(), 4 * i, WordKindData::I32, u as i64);
+            proof {
+                lemma_word_put((before, self.bytes@), of, i as int, u);
+            }
             self.words.set(i, u);
             proof {
                 lemma_below_put(words, self.pool(), i as int, u);

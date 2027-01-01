@@ -5,5 +5,5 @@ site = "runtime/execution/src/session/control/prefix_cache.rs::PrefixCacheCoordi
 [[planted_features.expect."PF-coral-runtime-execution.mut-cache-hit-without-state".edit]]
 file = "runtime/execution/src/session/control/prefix_cache.rs"
 fn = "PrefixCacheCoordinator::look_with"
-replace = 'let pages = if s.keeps_states() {'
-with = 'let pages = if s.keeps_states() && upto == 0 {'
+replace = 'let pages = if units.keeps_states() {'
+with = 'let pages = if units.keeps_states() && upto == 0 {'

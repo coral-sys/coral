@@ -4,5 +4,5 @@ site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_store
 [[planted_features.expect."PF-coral-runtime-table-checks.mut-store-upload-unsaid".edit]]
 file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
 fn = "check_store"
-replace = 'if to.upload.0 as u64 != c.by.0 as u64 || to.upload.1 as u64 != c.by.1 as u64 {'
+replace = 'if to.upload.0 as u64 != c.upload as u64 || to.upload.1 != 0 {'
 with = 'if false {'

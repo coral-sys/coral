@@ -23,16 +23,15 @@ use super::rows::{gpu_feeds, BatchSource};
 #[cfg(verus_keep_ghost)]
 use super::{
     beside::{beside_is, beside_room},
-    block::{input_alike, room_in, says},
-    aux_inputs::{aux_inputs_are, aux_inputs_room, aux_input_word, AuxiliaryInputColumn},
-    cells::{lemma_packed_word, request_cells_written},
-    feed::{feed_are, feed_room, FeedColumn},
+    block::{input_alike, lemma_leaf_says, room_in, says},
+    aux_inputs::{aux_inputs_room, AuxiliaryInputColumn},
+    cells::request_cells_written,
+    feed::feed_room,
     leaf::{first_of, lemma_first_next, request_input_written, steps_of},
     lists::{lemma_list_words_right, list_column, list_room},
-    picks::request_picks,
     tables::{
         unit_asks_of, beside_in, aux_inputs_at, aux_inputs_in, const_in, element_in, element_is,
-        feed_in, has_table, leaf_in, list_in, list_used, lists_in, packed_at, part_at, picks_in,
+        feed_in, has_table, leaf_in, list_in, list_used, lists_in, part_at, picks_in,
         plan_window_in, state_in, store_in, tables_right, whole_in, window_in,
     },
     units::ReadWord,
@@ -41,17 +40,21 @@ use super::{
 };
 #[cfg(verus_keep_ghost)]
 use super::super::{
-    record_cells::{cached_position_of_step, lemma_next_tokens, tokens_before},
-    record_feed::feeding_step_of,
-    record_picks::{output_count_before, gives, lemma_emitting, output_token, output_step},
-    record_states::{unit_at, intermediate_states_match_table, state_read_at, SpecUnitWords},
+    record_cells::{lemma_next_tokens, tokens_before, words_say},
+    record_aux_inputs::{aux_say, column_says},
+    record_feed::{feed_say, FeedColumn},
+    record_picks::{gives, output_step, picks_match},
+    record_states::{
+        cuts_say, intermediate_states_match_table, part_says, reads_say, starts_say, state_read_at,
+        unit_at, units_say, units_listed, writes_say, SpecUnitWords,
+    },
     written::{
-        aux_inputs::{aux_inputs_written, column_written},
-        cells::{cells_written, lemma_starts_rise, slots_written},
+        aux_inputs::aux_of,
+        cells::{cells_of, lemma_starts_rise, write_room},
         const_laws::{const_written, consts_written},
-        feed::{fed_token_written, feed_written},
+        feed::feed_words,
         leaf::{leaf_output, item_holds, items_used, leaf_word, leaf_written},
-        picks::{picks_of, picks_written},
+        picks::pick_words,
         block::env_grows,
         beside::{beside_word, beside_written},
         block_lists::{
@@ -67,24 +70,21 @@ use super::super::{
             beside_there, block_written, rest_written, store_written, values_written, window_there,
             StepGives,
         },
-        states::{
-            cuts_written, own_state_written, part_written, read_written, reads_written,
-            starts_written, state_fits, states_written, units_written,
-        },
-        word_at,
+        states::{own_state_written, state_fits, states_written, store_words_of, units_room},
     },
 };
 #[cfg(verus_keep_ghost)]
 use crate::{
     batch::Batch,
-    frame_names::{
-        batch_steps, lemma_batch_len, lemma_batch_steps, first_token_index, BatchedRequest,
-    },
+    frame_names::{batch_steps, lemma_batch_len, lemma_batch_steps, BatchedRequest},
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::column::Column;
 #[cfg(verus_keep_ghost)]
-use coral_plan_input_tables::{column::word_of, table::empty_from};
+use coral_plan_input_tables::{
+    column::{column_at, lemma_words_of, step_of, word_of, words_of},
+    table::empty_from,
+};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::eval::Env;
 #[cfg(verus_keep_ghost)]
@@ -156,17 +156,14 @@ pub proof fn lemma_columns_give_cells<R: BatchSource>(
                 e as int,
             ).first_of(s) == 0,
     ensures
-        cells_written(b, w, source.pages(e as int), source.batch()),
+        w.requests < usize::MAX,
+        words_say(cells_of(b, w), source.pages(e as int), source.batch(), write_room(w)),
 {
     reveal(store_in);
-    let (batch, u, n) = (
-        source.batch(),
-        source.pages(e as int),
-        source.batch().requests@.len() as int,
-    );
-    let starts = packed_at(w.starts_at, w.requests + 1, w.kind);
-    let lens = packed_at(w.lens_at, w.requests as int, w.kind);
-    let slots = packed_at(w.slots_at, w.tokens as int, w.slot_kind);
+    let u = source.pages(e as int);
+    let starts = column_at(w.starts_at, w.kind, w.requests + 1);
+    let lens = column_at(w.lens_at, w.kind, w.requests as int);
+    let slots = column_at(w.slots_at, w.slot_kind, w.tokens as int);
     lemma_one_says(b, ts, source, BlockColumn { at: starts, what: ColumnContent::Starts });
     lemma_one_says(b, ts, source, BlockColumn { at: lens, what: ColumnContent::Lens });
     lemma_one_says(
@@ -181,75 +178,23 @@ pub proof fn lemma_columns_give_cells<R: BatchSource>(
             ts,
             source,
             BlockColumn {
-                at: packed_at(at, w.requests as int, w.kind),
+                at: column_at(at, w.kind, w.requests as int),
                 what: ColumnContent::Firsts(e),
             },
         );
+        let c = column_at(at, w.kind, w.requests as int);
+        lemma_words_of(b, c);
+        reveal(says);
+        assert forall|s: int| 0 <= s < w.requests implies #[trigger] u.first_of(s) == words_of(
+            b,
+            c,
+        )[s] by {
+            assert(word_of(b, c, s) == words_of(b, c)[s]);
+        }
     }
     reveal(says);
     reveal(room_in);
-    reveal(cells_written);
-    lemma_starts_rise(batch, 0, n);
-    assert forall|s: int| 0 <= s <= w.requests implies #[trigger] word_at(
-        b,
-        w.starts_at as int,
-        w.kind,
-        s,
-    ) == tokens_before(batch, s) by {
-        lemma_packed_word(b, starts, s);
-    }
-    assert forall|s: int| 0 <= s < w.requests implies #[trigger] word_at(
-        b,
-        w.lens_at as int,
-        w.kind,
-        s,
-    ) == if s < n {
-        batch.requests@[s].old + batch.requests@[s].count
-    } else {
-        0
-    } by {
-        lemma_packed_word(b, lens, s);
-    }
-    if let Some(at) = w.first_at {
-        assert forall|s: int| 0 <= s < w.requests implies #[trigger] word_at(
-            b,
-            at as int,
-            w.kind,
-            s,
-        ) == u.first_of(s) by {
-            lemma_packed_word(b, packed_at(at, w.requests as int, w.kind), s);
-        }
-    }
-    assert forall|s: int| 0 <= s < n implies #[trigger] slots_written(b, w, u, batch, s) by {
-        reveal(slots_written);
-        assert(request_cells_written(
-            b,
-            slots,
-            u,
-            batch,
-            s,
-            w.cells as int,
-            batch.requests@[s].count as int,
-        ));
-        reveal(request_cells_written);
-        assert forall|i: int| 0 <= i < batch.requests@[s].count implies word_at(
-            b,
-            w.slots_at as int,
-            w.slot_kind,
-            tokens_before(batch, s) + i,
-        ) == #[trigger] cached_position_of_step(u, s, batch.requests@[s], w.cells as int, i) by {
-            lemma_packed_word(b, slots, tokens_before(batch, s) + i);
-        }
-    }
-    assert forall|k: int| tokens_before(batch, n) <= k < w.tokens implies #[trigger] word_at(
-        b,
-        w.slots_at as int,
-        w.slot_kind,
-        k,
-    ) == -1 by {
-        reveal(empty_from);
-        lemma_packed_word(b, slots, k);
-    }
+    reveal(words_say);
 }
 
 /// **The picks are written.**
@@ -266,63 +211,47 @@ pub proof fn lemma_columns_give_picks<R: BatchSource>(
             ts.len() as int,
         ),
     ensures
-        picks_written(b, w, source.batch()),
+        picks_match(pick_words(b, w), source.batch()),
 {
-    let (batch, n) = (source.batch(), source.batch().requests@.len() as int);
-    let c = packed_at(w.at, w.entries as int, w.kind);
+    let c = column_at(w.at, w.kind, w.entries as int);
     lemma_one_says(b, ts, source, BlockColumn { at: c, what: ColumnContent::Picks });
     reveal(says);
-    reveal(picks_written);
-    lemma_emitting(batch, 0, n);
-    assert forall|s: int| 0 <= s < n implies #[trigger] picks_of(b, w, batch, s) by {
-        reveal(picks_of);
-        assert(request_picks(b, c, batch, s));
-        reveal(request_picks);
-        assert forall|j: int| 0 <= j < batch.requests@[s].emit_count() implies word_at(
-            b,
-            w.at as int,
-            w.kind,
-            output_count_before(batch, s) + j,
-        ) == #[trigger] output_token(batch, s, j) by {
-            lemma_packed_word(b, c, output_count_before(batch, s) + j);
-        }
-    }
-    assert forall|k: int| output_count_before(batch, n) <= k < w.entries implies #[trigger] word_at(
-        b,
-        w.at as int,
-        w.kind,
-        k,
-    ) == 0 by {
-        reveal(empty_from);
-        lemma_packed_word(b, c, k);
-    }
 }
 
 /// Word `r` of the second part is word `r + rows` of the table.
 // verus-lint: allow(bytes): the block's bytes, which the writer fills
 proof fn lemma_second_part(b: Seq<u8>, w: StateWritePlan, r: int)
+    requires
+        part_at(w) <= usize::MAX,
     ensures
-        word_at(b, part_at(w), w.kind, r) == word_at(b, w.to_at as int, w.kind, r + 1 * w.requests),
+        word_of(b, column_at(part_at(w) as usize, w.kind, w.requests as int), r) == word_of(
+            b,
+            column_at(w.to_at, w.kind, w.requests * w.keeps),
+            r + 1 * w.requests,
+        ),
 {
-    reveal(word_at);
+    reveal(word_of);
+    reveal(step_of);
     let x = word_width(w.kind.den()) as int;
     vstd::arithmetic::mul::lemma_mul_is_distributive_add_other_way(x, r, w.requests as int);
 }
 
-/// What the tables of the written units say. The units and the cuts are written, and the store
-/// lists `keeps` units for each batched request. Each batched request leaves a mid-prompt state
-/// exactly if the plan has a table of cuts. Without a table of starts each runs one token, and
-/// without a table of cells each reads cell 0. If one table serves for reading and writing, it
-/// holds the units that are read.
+/// What the tables of the written units say, of the block's words (`store_words_of`). The units and
+/// the cuts are written, and the store lists `keeps` units for each batched request. Each batched
+/// request leaves a mid-prompt state exactly if the plan has a table of cuts. Without a table of
+/// starts each runs one token, and without a table of cells each reads cell 0. If one table serves
+/// for reading and writing, it holds the units that are read.
 // verus-lint: allow(bytes): the block's bytes, which the writer fills
 #[verifier::opaque]
-spec fn units_say(
+spec fn columns_say(
     b: Seq<u8>,
     w: StateWritePlan,
     said: SpecUnitWords,
     batch: Seq<BatchedRequest>,
 ) -> bool {
-    &&& units_written(b, w, said.writes) && cuts_written(b, w, said.cuts)
+    let x = store_words_of(b, w);
+    &&& writes_say(x, said.writes, units_room(w)) && cuts_say(x.cut, said.cuts, w.requests as int)
+    &&& w.requests < usize::MAX && x.to.len() == w.requests * w.keeps
     &&& said.writes.len() == said.reads.len() * w.keeps && intermediate_states_match_table(
         w.cut_at is Some,
         batch,
@@ -331,13 +260,10 @@ spec fn units_say(
         0 <= r < batch.len() ==> (#[trigger] batch[r]).count == 1
     &&& w.cell_at is None ==> forall|r: int| (#[trigger] state_read_at(said.reads, r)).1 == 0
     &&& one_table(w) ==> forall|r: int|
-        0 <= r < w.requests ==> #[trigger] word_at(b, w.from_at as int, w.kind, r) == state_read_at(
-            said.reads,
-            r,
-        ).0
+        0 <= r < w.requests ==> #[trigger] x.from[r] == state_read_at(said.reads, r).0
 }
 
-/// `units_say` holds where all written units stand in one table.
+/// `columns_say` holds where all written units stand in one table.
 // verus-lint: allow(bytes): the block's bytes, which the writer fills
 proof fn lemma_columns_give_units<R: BatchSource>(
     b: Seq<u8>,
@@ -350,9 +276,10 @@ proof fn lemma_columns_give_units<R: BatchSource>(
             && all_room(ts, batch, ts.len() as int),
         one_table(w) ==> batch.said(w.store as int).stays(),
     ensures
-        units_say(b, w, batch.said(w.store as int), batch.batch().den()),
+        columns_say(b, w, batch.said(w.store as int), batch.batch().den()),
 {
-    let to = packed_at(w.to_at, w.requests * w.keeps, w.kind);
+    reveal(store_words_of);
+    let to = column_at(w.to_at, w.kind, w.requests * w.keeps);
     assert(w.requests < usize::MAX && w.requests * w.keeps <= usize::MAX && ts.contains(
         BlockColumn { at: to, what: ColumnContent::Unit(w.store, unit_asks_of(w)) },
     )) by {
@@ -365,29 +292,32 @@ proof fn lemma_columns_give_units<R: BatchSource>(
         BlockColumn { at: to, what: ColumnContent::Unit(w.store, unit_asks_of(w)) },
     );
     reveal(says);
+    reveal(units_listed);
     reveal(room_in);
     batch.batch().lemma_batch();
-    let said = batch.said(w.store as int);
-    assert forall|i: int| 0 <= i < w.requests * w.keeps implies #[trigger] word_at(
-        b,
-        w.to_at as int,
-        w.kind,
-        i,
-    ) == unit_at(said.writes, i) by {
-        lemma_packed_word(b, to, i);
-    }
+    let from = column_at(w.from_at, w.kind, w.requests as int);
+    lemma_words_of(b, to);
+    lemma_words_of(b, from);
+    let (said, x) = (batch.said(w.store as int), store_words_of(b, w));
     if one_table(w) {
         vstd::arithmetic::mul::lemma_mul_basics(w.requests as int);
         reveal(SpecUnitWords::stays);
+        assert forall|r: int| 0 <= r < w.requests implies #[trigger] x.from[r] == state_read_at(
+            said.reads,
+            r,
+        ).0 by {
+            assert(x.from[r] == word_of(b, from, r) && word_of(b, from, r) == word_of(b, to, r)
+                && x.to[r] == word_of(b, to, r));
+        }
     }
-    reveal(units_written);
-    reveal(cuts_written);
+    reveal(writes_say);
+    reveal(cuts_say);
     reveal(intermediate_states_match_table);
-    reveal(units_say);
+    reveal(columns_say);
 }
 
-/// `units_say` holds where the written units stand in two tables, one for the mid-prompt states and
-/// one for the last states, and a third says where the mid-prompt states lie.
+/// `columns_say` holds where the written units stand in two tables, one for the mid-prompt states
+/// and one for the last states, and a third says where the mid-prompt states lie.
 // verus-lint: allow(bytes): the block's bytes, which the writer fills
 proof fn lemma_columns_give_parts<R: BatchSource>(
     b: Seq<u8>,
@@ -399,13 +329,14 @@ proof fn lemma_columns_give_parts<R: BatchSource>(
         w.cut_at is Some && state_in(ts, w) && tables_match_batch(b, ts, batch, ts.len() as int)
             && all_room(ts, batch, ts.len() as int),
     ensures
-        units_say(b, w, batch.said(w.store as int), batch.batch().den()),
+        columns_say(b, w, batch.said(w.store as int), batch.batch().den()),
 {
+    reveal(store_words_of);
     let (s, asks, n) = (w.cut_at->0, unit_asks_of(w), w.requests as int);
     let (one, two, cut) = (
-        packed_at(w.to_at, n, w.kind),
-        packed_at(part_at(w) as usize, n, w.kind),
-        packed_at(s.0, w.requests + 1, s.1),
+        column_at(w.to_at, w.kind, n),
+        column_at(part_at(w) as usize, w.kind, n),
+        column_at(s.0, s.1, w.requests + 1),
     );
     assert(w.requests < usize::MAX && w.requests * w.keeps <= usize::MAX && w.keeps == 2 && part_at(
         w,
@@ -436,33 +367,125 @@ proof fn lemma_columns_give_parts<R: BatchSource>(
         BlockColumn { at: cut, what: ColumnContent::Cut(w.store, (w.requests + 1) as usize) },
     );
     reveal(says);
+    reveal(units_listed);
     reveal(room_in);
     batch.batch().lemma_batch();
-    let said = batch.said(w.store as int);
+    let to = column_at(w.to_at, w.kind, n * w.keeps);
+    lemma_words_of(b, to);
+    lemma_words_of(b, one);
+    lemma_words_of(b, two);
+    lemma_words_of(b, cut);
+    let (said, x) = (batch.said(w.store as int), store_words_of(b, w));
+    assert(x.to.len() == n + n) by {
+        vstd::arithmetic::mul::lemma_mul_is_distributive_add(n, 1, 1);
+        vstd::arithmetic::mul::lemma_mul_basics(n);
+        assert(w.requests * w.keeps == n * 2);
+    }
+    vstd::arithmetic::mul::lemma_mul_basics(n);
     assert forall|r: int, j: int|
-        0 <= r < w.requests && 0 <= j < w.keeps implies #[trigger] part_written(
-        b,
-        w,
+        0 <= r < w.requests && 0 <= j < w.keeps implies #[trigger] part_says(
+        x,
         said.writes,
+        units_room(w),
         r,
         j,
     ) by {
         assert(j == 0 || j == 1);
         if j == 0 {
-            lemma_packed_word(b, one, r);
+            assert(r + 0 * n == r && r * w.keeps + 0 == r * w.keeps);
+            assert(word_of(b, one, r) == word_of(b, to, r)) by {
+                reveal(word_of);
+            }
         } else {
-            lemma_packed_word(b, two, r);
             lemma_second_part(b, w, r);
+            assert(r + 1 * n == r + n);
+            assert(word_of(b, two, r) == word_of(b, to, r + n));
         }
     }
-    assert forall|r: int| 0 <= r <= w.requests implies #[trigger] word_at(b, s.0 as int, s.1, r)
-        == said.cuts[r] by {
-        lemma_packed_word(b, cut, r);
+    assert forall|r: int| 0 <= r <= w.requests implies #[trigger] (x.cut->0)[r] == said.cuts[r] by {
+        assert((x.cut->0)[r] == unit_at(said.cuts, r));
     }
-    reveal(units_written);
-    reveal(cuts_written);
+    reveal(writes_say);
+    reveal(cuts_say);
     reveal(intermediate_states_match_table);
-    reveal(units_say);
+    reveal(columns_say);
+}
+
+/// The words that the batched requests read, from the block's columns: `reads_say` of the block's
+/// words.
+// verus-lint: allow(bytes): the block's bytes, which the writer fills
+proof fn lemma_columns_give_reads<R: BatchSource>(
+    b: Seq<u8>,
+    ts: Seq<BlockColumn>,
+    w: StateWritePlan,
+    source: &R,
+)
+    requires
+        state_in(ts, w) && tables_match_batch(b, ts, source, ts.len() as int) && all_room(
+            ts,
+            source,
+            ts.len() as int,
+        ),
+        columns_say(b, w, source.said(w.store as int), source.batch().den()),
+    ensures
+        reads_say(store_words_of(b, w), source.said(w.store as int).reads, w.requests as int),
+{
+    reveal(store_words_of);
+    reveal(state_in);
+    let (from, has) = (
+        column_at(w.from_at, w.kind, w.requests as int),
+        column_at(w.has_at, w.has_kind, w.requests as int),
+    );
+    if !one_table(w) {
+        lemma_one_says(
+            b,
+            ts,
+            source,
+            BlockColumn { at: from, what: ColumnContent::Read(w.store, ReadWord::From) },
+        );
+    }
+    lemma_one_says(
+        b,
+        ts,
+        source,
+        BlockColumn { at: has, what: ColumnContent::Read(w.store, ReadWord::Has) },
+    );
+    if let Some(at) = w.cell_at {
+        lemma_one_says(
+            b,
+            ts,
+            source,
+            BlockColumn {
+                at: column_at(at, w.kind, w.requests as int),
+                what: ColumnContent::Read(w.store, ReadWord::Cell),
+            },
+        );
+    }
+    reveal(says);
+    reveal(room_in);
+    reveal(columns_say);
+    source.batch().lemma_batch();
+    let (said, x) = (source.said(w.store as int), store_words_of(b, w));
+    lemma_words_of(b, from);
+    lemma_words_of(b, has);
+    if let Some(at) = w.cell_at {
+        lemma_words_of(b, column_at(at, w.kind, w.requests as int));
+    }
+    reveal(reads_say);
+    assert forall|r: int| 0 <= r < w.requests implies {
+        let y = #[trigger] state_read_at(said.reads, r);
+        &&& x.from[r] == y.0 && x.has[r] == y.2
+        &&& match x.cell {
+            Some(c) => c[r] == y.1,
+            None => y.1 == 0,
+        }
+    } by {
+        assert(word_of(b, from, r) == x.from[r]);
+        assert(word_of(b, has, r) == x.has[r]);
+        if let Some(at) = w.cell_at {
+            assert(word_of(b, column_at(at, w.kind, w.requests as int), r) == (x.cell->0)[r]);
+        }
+    }
 }
 
 /// **What store of units `w.store` says is written**: the words that the batched requests read, the
@@ -486,97 +509,62 @@ pub proof fn lemma_columns_give_state<R: BatchSource>(
     ensures
         own_state_written(b, w, words, source.batch().den()),
 {
-    reveal(state_in);
-    let (batch, n) = (source.batch(), source.batch().requests@.len() as int);
-    let (from, has) = (
-        packed_at(w.from_at, w.requests as int, w.kind),
-        packed_at(w.has_at, w.requests as int, w.has_kind),
-    );
-    if !one_table(w) {
-        lemma_one_says(
-            b,
-            ts,
-            source,
-            BlockColumn { at: from, what: ColumnContent::Read(w.store, ReadWord::From) },
-        );
-    }
-    lemma_one_says(
-        b,
-        ts,
-        source,
-        BlockColumn { at: has, what: ColumnContent::Read(w.store, ReadWord::Has) },
-    );
-    if let Some(at) = w.cell_at {
+    reveal(store_words_of);
+    let batch = source.batch();
+    let said = source.said(w.store as int);
+    assert(w.store < words.len() && said.reads.len() == batch.requests@.len() <= w.requests) by {
+        reveal(state_in);
+        reveal(room_in);
         lemma_one_says(
             b,
             ts,
             source,
             BlockColumn {
-                at: packed_at(at, w.requests as int, w.kind),
-                what: ColumnContent::Read(w.store, ReadWord::Cell),
+                at: column_at(w.has_at, w.has_kind, w.requests as int),
+                what: ColumnContent::Read(w.store, ReadWord::Has),
             },
         );
+        reveal(says);
+        batch.lemma_batch();
     }
-    if let Some(s) = w.starts_at {
-        lemma_one_says(
-            b,
-            ts,
-            source,
-            BlockColumn { at: packed_at(s.0, w.requests + 1, s.1), what: ColumnContent::Starts },
-        );
-    }
-    reveal(says);
-    reveal(room_in);
-    batch.lemma_batch();
-    let said = source.said(w.store as int);
     assert(words[w.store as int] == said);
+    batch.lemma_batch();
     if w.cut_at is Some {
         lemma_columns_give_parts(b, ts, w, source);
     } else {
         lemma_columns_give_units(b, ts, w, source);
     }
-    reveal(units_say);
+    lemma_columns_give_reads(b, ts, w, source);
+    assert(store_words_of(b, w).starts matches Some(c) ==> starts_say(
+        c,
+        batch.den(),
+        w.requests as int,
+    )) by {
+        reveal(state_in);
+        reveal(columns_say);
+        if let Some(s) = w.starts_at {
+            let col = BlockColumn {
+                at: column_at(s.0, s.1, w.requests + 1),
+                what: ColumnContent::Starts,
+            };
+            lemma_one_says(b, ts, source, col);
+            reveal(says);
+        }
+    }
+    reveal(columns_say);
+    lemma_words_of(b, column_at(w.from_at, w.kind, w.requests as int));
+    lemma_words_of(b, column_at(w.has_at, w.has_kind, w.requests as int));
+    if let Some(at) = w.cell_at {
+        lemma_words_of(b, column_at(at, w.kind, w.requests as int));
+    }
+    if let Some(s) = w.cut_at {
+        lemma_words_of(b, column_at(s.0, s.1, w.requests + 1));
+    }
     assert(state_fits(w, said, batch.den())) by {
         reveal(state_fits);
+        batch.lemma_batch();
     }
-    assert(reads_written(b, w, said.reads)) by {
-        reveal(reads_written);
-        assert forall|r: int| 0 <= r < w.requests implies #[trigger] read_written(
-            b,
-            w,
-            state_read_at(said.reads, r),
-            r,
-        ) by {
-            reveal(read_written);
-            if !one_table(w) {
-                lemma_packed_word(b, from, r);
-            }
-            lemma_packed_word(b, has, r);
-            if let Some(at) = w.cell_at {
-                lemma_packed_word(b, packed_at(at, w.requests as int, w.kind), r);
-            }
-        }
-    }
-    assert(starts_written(b, w, batch.den())) by {
-        reveal(starts_written);
-        if let Some(s) = w.starts_at {
-            assert forall|r: int| 0 <= r <= w.requests implies #[trigger] word_at(
-                b,
-                s.0 as int,
-                s.1,
-                r,
-            ) == first_token_index(
-                batch.den(),
-                if r < n {
-                    r
-                } else {
-                    n
-                },
-            ) by {
-                lemma_packed_word(b, packed_at(s.0, w.requests + 1, s.1), r);
-            }
-        }
-    }
+    reveal(units_say);
 }
 
 /// **A word that is the same in every record holds its number.**
@@ -595,11 +583,10 @@ proof fn lemma_columns_give_const<R: BatchSource>(
     ensures
         const_written(b, c),
 {
-    let at = packed_at(c.at, 1, c.kind);
+    let at = column_at(c.at, c.kind, 1);
     lemma_one_says(b, ts, batch, BlockColumn { at, what: ColumnContent::Word(c.value) });
     reveal(says);
     reveal(empty_from);
-    lemma_packed_word(b, at, 0);
 }
 
 /// What the owner of the batch says of input `x`: the words that it gives are the input's values at
@@ -698,9 +685,10 @@ proof fn lemma_item_is_value<R: BatchSource>(
             let i = choose|i: int| 0 <= i < ts.len() && element_is(#[trigger] ts[i], s, x, j);
             let c = ts[i].at;
             assert(says(b, ts[i], source) && room_in(ts[i], source));
-            reveal(says);
-            reveal(room_in);
+            lemma_leaf_says(b, ts[i], source, (x as usize, s.picked_only, j as usize));
+            assert((x as usize) as int == x && (j as usize) as int == j);
             assert(request_input_written(b, c, source, (x, s.picked_only, j), r));
+            reveal(room_in);
             reveal(request_input_written);
             assert(word_of(b, c, k) == source.leaf_at(x, r, from + d, j));
             reveal(word_of);
@@ -1060,6 +1048,8 @@ proof fn lemma_columns_give_rest<R: BatchSource>(
             let i = choose|i: int| 0 <= i < ts.len() && element_is(#[trigger] ts[i], s, x, j);
             let c = ts[i].at;
             assert(says(b, ts[i], source) && room_in(ts[i], source));
+            // The column is a leaf, so `says` opens to that arm alone.
+            assert(ts[i].what == ColumnContent::Leaf(x as usize, s.picked_only, j as usize));
             reveal(says);
             reveal(empty_from);
             if r >= c.n {
@@ -1102,8 +1092,8 @@ proof fn lemma_columns_give_window<R: BatchSource>(
         source.batch().requests@.len() as int,
     );
     let (listed, low) = (
-        packed_at(w.listed.0, at.requests as int, w.listed.1),
-        packed_at(w.low.0, at.tokens as int, w.low.1),
+        column_at(w.listed.0, w.listed.1, at.requests as int),
+        column_at(w.low.0, w.low.1, at.tokens as int),
     );
     lemma_one_says(
         b,
@@ -1116,36 +1106,26 @@ proof fn lemma_columns_give_window<R: BatchSource>(
     reveal(room_in);
     reveal(window_written);
     lemma_starts_rise(batch, 0, n);
-    assert forall|s: int| 0 <= s < at.requests implies #[trigger] word_at(
-        b,
-        w.listed.0 as int,
-        w.listed.1,
-        s,
-    ) == if s < n {
+    assert forall|s: int| 0 <= s < at.requests implies #[trigger] word_of(b, listed, s) == if s
+        < n {
         listed_of(batch, u, at.cells as int, s)
     } else {
         0
-    } by {
-        lemma_packed_word(b, listed, s);
-    }
-    assert forall|s: int, i: int| #[trigger] runs(batch, s, i) implies word_at(
+    } by {}
+    assert forall|s: int, i: int| #[trigger] runs(batch, s, i) implies word_of(
         b,
-        w.low.0 as int,
-        w.low.1,
+        low,
         tokens_before(batch, s) + i,
     ) == lowest(batch.requests@[s].old + i, w.back as int) by {
         assert(request_lows(b, low, batch, w.back as int, s, batch.requests@[s].count as int));
         reveal(request_lows);
-        lemma_packed_word(b, low, tokens_before(batch, s) + i);
     }
-    assert forall|t: int| tokens_before(batch, n) <= t < at.tokens implies #[trigger] word_at(
+    assert forall|t: int| tokens_before(batch, n) <= t < at.tokens implies #[trigger] word_of(
         b,
-        w.low.0 as int,
-        w.low.1,
+        low,
         t,
     ) == 0 by {
         reveal(empty_from);
-        lemma_packed_word(b, low, t);
     }
 }
 
@@ -1231,17 +1211,20 @@ proof fn lemma_split_list_written<R: BatchSource>(
             batch.batch(),
         ),
 {
-    let c = packed_at(t.at, t.n as int, t.kind);
+    let c = column_at(t.at, t.kind, t.n as int);
     lemma_one_says(b, ts, batch, BlockColumn { at: c, what: ColumnContent::Beside(t) });
     reveal(says);
     reveal(room_in);
     reveal(beside_is);
     reveal(beside_room);
     reveal(beside_written);
-    assert forall|k: int| 0 <= k < t.n implies #[trigger] word_at(b, t.at as int, t.kind, k)
-        == beside_word(t.word, t.keeps as int, batch.said(t.store as int), batch.batch(), k) by {
-        lemma_packed_word(b, c, k);
-    }
+    assert forall|k: int| 0 <= k < t.n implies #[trigger] word_of(b, c, k) == beside_word(
+        t.word,
+        t.keeps as int,
+        batch.said(t.store as int),
+        batch.batch(),
+        k,
+    ) by {}
 }
 
 /// **The feed table is written**: for each batch token whether the GPU feeds it, and which kept
@@ -1259,12 +1242,12 @@ proof fn lemma_columns_give_feed<R: BatchSource>(
             ts.len() as int,
         ),
     ensures
-        batch.fed() matches Some(x) && feed_written(b, w, x.ups, x.prev),
+        batch.fed() matches Some(x) && feed_say(feed_words(b, w), x.ups, x.prev),
 {
     reveal(feed_in);
     let (has, src) = (
-        packed_at(w.has_at, w.tokens as int, WordKindData::I32),
-        packed_at(w.src_at, w.tokens as int, WordKindData::I32),
+        column_at(w.has_at, WordKindData::I32, w.tokens as int),
+        column_at(w.src_at, WordKindData::I32, w.tokens as int),
     );
     lemma_one_says(
         b,
@@ -1281,22 +1264,12 @@ proof fn lemma_columns_give_feed<R: BatchSource>(
     reveal(says);
     reveal(room_in);
     reveal(feed_room);
-    reveal(feed_written);
-    let x = batch.fed()->0;
-    assert forall|t: int| 0 <= t < w.tokens implies #[trigger] fed_token_written(
-        b,
-        w,
-        feeding_step_of(x.ups, t),
-        x.prev,
-        t,
-    ) by {
-        reveal(fed_token_written);
-        lemma_packed_word(b, has, t);
-        lemma_packed_word(b, src, t);
-    }
+    reveal(feed_say);
+    lemma_words_of(b, has);
 }
 
-/// One column of the tables of values and of groups is written.
+/// One column of the tables of values and of groups is written: its words are column `w` of the
+/// batch tokens.
 proof fn lemma_columns_give_word<R: BatchSource>(
     b: Seq<u8>,
     ts: Seq<BlockColumn>,
@@ -1309,24 +1282,20 @@ proof fn lemma_columns_give_word<R: BatchSource>(
         aux_inputs_at(ts, at, n, w) && tables_match_batch(b, ts, batch, ts.len() as int)
             && all_room(ts, batch, ts.len() as int),
     ensures
-        column_written(b, at as int, n as int, batch.token_aux_inputs(), w)
-            && batch.token_aux_inputs().len() <= n,
+        column_says(
+            words_of(b, column_at(at, WordKindData::I32, n as int)),
+            n as int,
+            batch.token_aux_inputs(),
+            w,
+        ),
 {
-    let c = packed_at(at, n as int, WordKindData::I32);
+    let c = column_at(at, WordKindData::I32, n as int);
     lemma_one_says(b, ts, batch, BlockColumn { at: c, what: ColumnContent::AuxiliaryInput(w) });
     reveal(says);
-    reveal(room_in);
-    reveal(aux_inputs_room);
-    reveal(column_written);
-    assert forall|t: int| 0 <= t < n implies #[trigger] word_at(b, at as int, WordKindData::I32, t)
-        == aux_input_word(batch.token_aux_inputs(), w, t) by {
-        lemma_packed_word(b, c, t);
-        assert(word_of(b, c, t) == aux_input_word(batch.token_aux_inputs(), w, t));
-    }
 }
 
-/// **The tables of values and of groups are written**: for each batch token, what the session says
-/// of it.
+/// **The tables of values and of groups are written**: their words say what `aux_say` asks, for
+/// each batch token what the session says of it.
 proof fn lemma_aux_input_tables_written<R: BatchSource>(
     b: Seq<u8>,
     ts: Seq<BlockColumn>,
@@ -1340,10 +1309,11 @@ proof fn lemma_aux_input_tables_written<R: BatchSource>(
             ts.len() as int,
         ),
     ensures
-        aux_inputs_written(b, w, batch.token_aux_inputs()),
+        aux_say(aux_of(b, w), (w.tokens as int, 0), batch.token_aux_inputs()),
 {
     reveal(aux_inputs_in);
-    reveal(aux_inputs_written);
+    reveal(aux_say);
+    reveal(aux_of);
     if let Some(v) = w.values {
         lemma_columns_give_word(b, ts, v.has_at, w.tokens, AuxiliaryInputColumn::Has, batch);
         lemma_columns_give_word(b, ts, v.unit_at, w.tokens, AuxiliaryInputColumn::Unit, batch);

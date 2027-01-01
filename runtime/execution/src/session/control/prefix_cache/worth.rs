@@ -2,22 +2,18 @@
 //! request goes on after a page only from the state after it, and a state is large: a store has a
 //! hundred or so, beside many thousand pages. Which of them goes next is advice, of whoever makes
 //! the cache's tree ([`StateOrder`]): it names a state, and here that one is looked up and its unit
-//! let go. That the cache, the pools and the units still agree afterwards
-//! (`PrefixCacheCoordinator::right`) is proved, whatever was named.
+//! let go. That the cache and the units still agree afterwards
+//! (`PrefixCacheCoordinator::states_kept`) is proved, whatever was named.
 use crate::session::control::marks::states::{MayGive, StateName, StateOrder};
 use crate::session::control::marks::{CachedPageId, PrefixMarks};
 use super::PrefixCacheCoordinator;
 #[cfg(verus_keep_ghost)]
-use super::maps;
-#[cfg(verus_keep_ghost)]
 use coral_memory_pools::cached::states_right;
 #[cfg(verus_keep_ghost)]
-use coral_memory_pools::request_slots::units_stand;
-#[cfg(verus_keep_ghost)]
-use coral_memory_pools::request_slots::ways::{
-    lemma_but_itself, lemma_but_twice, lemma_fronts_stay, pools_right,
+use coral_memory_pools::request_slots::{
+    lemma_same_slots_itself, lemma_same_slots_twice, same_slots, units_stand,
 };
-pub use coral_memory_pools::request_slots::{PageToOffer, Stores};
+pub use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::units::RecurrentStatePool;
 use vstd::prelude::*;
@@ -35,18 +31,16 @@ pub open spec fn fewer_states(
         b.claimed(n) ==> a.claimed(n)
 }
 
-/// Only states were freed: the request slots, the waiting pages and every store are unchanged.
+/// Only states were freed: the units stand as they were, every request slot keeps its unit, and the
+/// cache has no state that it did not have before.
 #[verifier::opaque]
-pub open spec fn only_states_freed(was: Stores, now: Stores) -> bool {
-    &&& now.inv() && now.unchanged_except(was, -1) && now.request_slot_holders()
-        == was.request_slot_holders() && now.marks() == was.marks() && now.next() == was.next()
-        && now.count() == was.count()
-    &&& forall|e: int| 0 <= e < was.count() ==> #[trigger] now.store(e) == was.store(e)
-    &&& units_stand(was.units(), now.units(), -1) && fewer_states(was.units(), now.units())
+pub open spec fn only_states_freed(was: StateUnits, now: StateUnits) -> bool {
+    now.inv() && units_stand(was.units(), now.units(), -1) && same_slots(was.units(), now.units())
+        && fewer_states(was.units(), now.units())
 }
 
 /// `only_states_freed` is transitive.
-proof fn lemma_only_states_freed_transitive(a: Stores, b: Stores, c: Stores)
+proof fn lemma_only_states_freed_transitive(a: StateUnits, b: StateUnits, c: StateUnits)
     requires
         only_states_freed(a, b) && only_states_freed(b, c),
     ensures
@@ -54,19 +48,16 @@ proof fn lemma_only_states_freed_transitive(a: Stores, b: Stores, c: Stores)
 {
     reveal(only_states_freed);
     reveal(fewer_states);
-    lemma_but_twice(a, b, c, -1, -1);
+    lemma_same_slots_twice(a.units(), b.units(), c.units());
     if let (Some(u), Some(v), Some(w)) = (a.units(), b.units(), c.units()) {
         w.lemma_but_twice(v, u, -1);
         reveal(RecurrentStatePool::unchanged_except);
         reveal(RecurrentStatePool::no_state_new);
     }
-    assert forall|e: int| 0 <= e < a.count() implies #[trigger] c.store(e) == a.store(e) by {
-        assert(b.store(e) == a.store(e));
-    }
 }
 
 /// `only_states_freed` is reflexive.
-pub(super) proof fn lemma_only_states_freed_reflexive(a: Stores)
+pub(super) proof fn lemma_only_states_freed_reflexive(a: StateUnits)
     requires
         a.inv(),
     ensures
@@ -74,38 +65,33 @@ pub(super) proof fn lemma_only_states_freed_reflexive(a: Stores)
 {
     reveal(only_states_freed);
     reveal(fewer_states);
-    lemma_but_itself(a);
+    lemma_same_slots_itself(a.units());
     if let Some(u) = a.units() {
         u.lemma_itself(-1);
     }
 }
 
 impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
-    /// The cache's invariants also hold with fewer states: a page may record a state that is gone.
-    proof fn lemma_right_with_fewer(&self, was: Stores, now: Stores, run: Loc)
+    /// The cache's states are kept with fewer states too: a page may record a state that is gone.
+    proof fn lemma_states_kept_with_fewer(&self, was: StateUnits, now: StateUnits)
         requires
-            self.right(was, run) && only_states_freed(was, now),
+            self.states_kept(was.units()) && only_states_freed(was, now),
         ensures
-            self.right(now, run),
+            self.states_kept(now.units()),
     {
         reveal(only_states_freed);
         reveal(fewer_states);
         reveal(states_right);
-        reveal(pools_right);
-        assert forall|e: int| 0 <= e < was.count() implies #[trigger] now.store(e) == was.store(
-            e,
-        ) by {}
-        lemma_fronts_stay(was, now, self.cache.stores_per_mark(), -1);
     }
 }
 
 /// One state was freed.
-proof fn lemma_one_state_freed(was: Stores, now: Stores, n: nat)
+proof fn lemma_one_state_freed(was: StateUnits, now: StateUnits, n: nat)
     requires
-        now.inv() && now.unchanged_except(was, -1) && now.request_slot_holders()
-            == was.request_slot_holders() && now.marks() == was.marks() && now.next() == was.next(),
-        forall|e: int| 0 <= e < was.count() ==> #[trigger] now.store(e) == was.store(e),
-        units_stand(was.units(), now.units(), -1),
+        now.inv() && units_stand(was.units(), now.units(), -1) && same_slots(
+            was.units(),
+            now.units(),
+        ),
         (was.units(), now.units()) matches (Some(a), Some(b)) ==> b.fewer_of(a, n),
     ensures
         only_states_freed(was, now),
@@ -113,65 +99,66 @@ proof fn lemma_one_state_freed(was: Stores, now: Stores, n: nat)
     reveal(only_states_freed);
     reveal(fewer_states);
     reveal(RecurrentStatePool::fewer_of);
-    reveal(Stores::slots_unchanged_except);
 }
 
 /// Frees the state that `at` names, if it exists.
 fn evict_kept_state<C: PrefixMarks>(
     prefix_cache: &PrefixCacheCoordinator<C>,
-    s: &mut Stores,
+    u: &mut StateUnits,
     at: StateName,
-    Ghost(run): Ghost<Loc>,
 )
     requires
-        prefix_cache.right(*old(s), run) && old(s).inv(),
+        prefix_cache.states_kept(old(u).units()) && old(u).inv(),
     ensures
-        prefix_cache.right(*final(s), run) && only_states_freed(*old(s), *final(s))
-            && final(s).inv(),
+        prefix_cache.states_kept(final(u).units()) && only_states_freed(*old(u), *final(u))
+            && final(u).inv(),
 {
-    let ghost was = *s;
-    let _went = s.withdraw_offered_state_in(at.step, at.unit);
+    let ghost was = *u;
+    let _went = u.withdraw_offered_state_in(at.step, at.unit);
     proof {
-        lemma_one_state_freed(was, *s, at.step as nat);
-        prefix_cache.lemma_right_with_fewer(was, *s, run);
+        lemma_one_state_freed(was, *u, at.step as nat);
+        prefix_cache.lemma_states_kept_with_fewer(was, *u);
     }
 }
 
 /// How many states are asked for in one call at most: two for each unit, since the order may name a
 /// state that was already freed with its page.
-fn most_named(s: &Stores) -> (n: usize)
+fn most_named(u: &StateUnits) -> (n: usize)
     requires
-        s.inv(),
+        u.inv(),
 {
-    let all = s.all_units();
+    let all = u.all_units();
     all.saturating_add(all)
 }
 
 /// **Frees the states that no request needs any more** ([`StateOrder::next_needless`]). It is
-/// called after the launch, once the new pages are in the tree.
+/// called after the launch, once the new pages are in the tree. `s`: the stores that the cache is
+/// right for; they do not change.
 pub fn needless_go<C: PrefixMarks>(
     order: &mut C::States,
     prefix_cache: &PrefixCacheCoordinator<C>,
-    s: &mut Stores,
+    u: &mut StateUnits,
+    Ghost(s): Ghost<Stores>,
     Ghost(run): Ghost<Loc>,
 )
     requires
-        prefix_cache.right(*old(s), run) && old(s).inv(),
+        prefix_cache.right(s, run) && prefix_cache.states_kept(old(u).units()) && old(u).inv(),
     ensures
-        prefix_cache.right(*final(s), run) && final(s).inv() && only_states_freed(
-            *old(s),
-            *final(s),
+        prefix_cache.states_kept(final(u).units()) && final(u).inv() && only_states_freed(
+            *old(u),
+            *final(u),
         ),
 {
-    let ghost first = *s;
+    let ghost first = *u;
     proof {
         lemma_only_states_freed_reflexive(first);
     }
-    let mut left = most_named(s);
+    let mut left = most_named(u);
     let mut begins = true;
     while left > 0
         invariant
-            prefix_cache.right(*s, run) && s.inv() && only_states_freed(first, *s),
+            prefix_cache.right(s, run) && prefix_cache.states_kept(u.units()) && u.inv()
+                && only_states_freed(first, *u),
         decreases left,
     {
         left -= 1;
@@ -186,13 +173,13 @@ pub fn needless_go<C: PrefixMarks>(
         let Some(at) = next else {
             break;
         };
-        let ghost mid = *s;
-        evict_kept_state(prefix_cache, s, at, Ghost(run));
+        let ghost mid = *u;
+        evict_kept_state(prefix_cache, u, at);
         proof {
-            lemma_only_states_freed_transitive(first, mid, *s);
+            lemma_only_states_freed_transitive(first, mid, *u);
         }
     }
-    let there: &Stores = s;
+    let there: &StateUnits = u;
     order.forget_removed_states(
         |at: StateName| -> (b: bool) { there.state_is_in_state_unit(at.step, at.unit) },
     );
@@ -205,36 +192,38 @@ pub fn needless_go<C: PrefixMarks>(
 pub fn evict_states_for_places<C: PrefixMarks>(
     order: &mut C::States,
     prefix_cache: &PrefixCacheCoordinator<C>,
-    s: &mut Stores,
+    u: &mut StateUnits,
     who: (bool, MayGive),
     want: usize,
+    Ghost(s): Ghost<Stores>,
     Ghost(run): Ghost<Loc>,
 )
     requires
-        prefix_cache.right(*old(s), run) && old(s).inv(),
+        prefix_cache.right(s, run) && prefix_cache.states_kept(old(u).units()) && old(u).inv(),
     ensures
-        prefix_cache.right(*final(s), run) && final(s).inv() && only_states_freed(
-            *old(s),
-            *final(s),
+        prefix_cache.states_kept(final(u).units()) && final(u).inv() && only_states_freed(
+            *old(u),
+            *final(u),
         ),
 {
-    let ghost first = *s;
+    let ghost first = *u;
     let (for_request, may) = who;
-    if s.state_places(for_request) >= want {
+    if u.state_places(for_request) >= want {
         proof {
             lemma_only_states_freed_reflexive(first);
         }
         return;
     }
-    needless_go(order, prefix_cache, s, Ghost(run));
-    let mut left = most_named(s);
-    while left > 0 && s.state_places(for_request) < want
+    needless_go(order, prefix_cache, u, Ghost(s), Ghost(run));
+    let mut left = most_named(u);
+    while left > 0 && u.state_places(for_request) < want
         invariant
-            prefix_cache.right(*s, run) && s.inv() && only_states_freed(first, *s),
+            prefix_cache.right(s, run) && prefix_cache.states_kept(u.units()) && u.inv()
+                && only_states_freed(first, *u),
         decreases left,
     {
         left -= 1;
-        let there: &Stores = s;
+        let there: &StateUnits = u;
         let next = order.next_to_give(
             may,
             |at: StateName| -> (b: bool) { there.state_rests_at(at.step, at.unit) },
@@ -246,14 +235,14 @@ pub fn evict_states_for_places<C: PrefixMarks>(
         let Some(at) = next else {
             break;
         };
-        if !s.state_rests_at(at.step, at.unit) {
+        if !u.state_rests_at(at.step, at.unit) {
             // Whatever the order named, freeing a state that is about to be read makes no place.
             continue;
         }
-        let ghost mid = *s;
-        evict_kept_state(prefix_cache, s, at, Ghost(run));
+        let ghost mid = *u;
+        evict_kept_state(prefix_cache, u, at);
         proof {
-            lemma_only_states_freed_transitive(first, mid, *s);
+            lemma_only_states_freed_transitive(first, mid, *u);
         }
     }
 }
@@ -264,14 +253,15 @@ pub fn evict_states_for_places<C: PrefixMarks>(
 pub fn device_only_state_count<C: PrefixMarks>(
     order: &C::States,
     prefix_cache: &PrefixCacheCoordinator<C>,
-    s: &Stores,
+    u: &StateUnits,
+    Ghost(s): Ghost<Stores>,
     Ghost(run): Ghost<Loc>,
 ) -> (n: usize)
     requires
-        prefix_cache.right(*s, run) && s.inv(),
+        prefix_cache.right(s, run),
 {
     order.alone(
-        |at: StateName| -> (b: bool) { s.state_is_in_state_unit(at.step, at.unit) },
+        |at: StateName| -> (b: bool) { u.state_is_in_state_unit(at.step, at.unit) },
         |at: CachedPageId| -> (b: bool)
             requires
                 prefix_cache.cache.inv(),

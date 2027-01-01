@@ -210,7 +210,20 @@ pub open spec fn served_kind(d: DeploymentData, f: PageFacts) -> KeptKind {
         ends: |p: int| end_place(f.exits[p]),
         leaves: |p: int| left_pairs(f.exits[p]),
         stores: |p: int| named_cells(d.den(), p as nat, f.entry.c.places),
+        named: served_named(d, f),
     }
+}
+
+/// The units that a page kind names for plan `p`: those that hold a cell of its reads or of its
+/// stores (its kernels' reads stay on its listed pages).
+// verus-lint: allow(no-new-open-spec): one call, the `named` field of served_kind
+pub open spec fn served_named(d: DeploymentData, f: PageFacts) -> spec_fn(int) -> CellList {
+    |p: int|
+        listed_units(
+            f.entry.c.rows_per_page,
+            pairs_of(f.entry),
+            named_cells(d.den(), p as nat, f.entry.c.places),
+        )
 }
 
 // ---------------------------------------------------------------- What a check compares

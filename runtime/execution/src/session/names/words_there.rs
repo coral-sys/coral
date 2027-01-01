@@ -3,13 +3,15 @@
 //!
 //! The premises about the record (`rows_read`) are those of the cache slots
 //! (`cache_slots::lemma_slots_checked`): the block passed the record check, it stays in the inbox
-//! at every event (`block_everywhere`), and each device's upload staged it (`blocks_sent`, a named
+//! at every event (`block_everywhere`), and each device's upload staged it (`parts_arrive`, a named
 //! fact of the staging slots). The premise about the plan is `names_words`, checked when the
 //! session opens: a name reads the inbox, or a device block whose upload comes before the unit.
 //!
 //! Nothing is said of a record in flight, or of one that failed half way: their units may not have
 //! run.
 #![cfg_attr(not(verus_keep_ghost), allow(unused_imports, dead_code))]
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use super::groups_held::of_group;
 #[cfg(verus_keep_ghost)]
@@ -37,21 +39,26 @@ use super::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::batch::BatchEntry;
 #[cfg(verus_keep_ghost)]
-use crate::session::cache_slots::{
-    block_everywhere, blocks_sent, lemma_inbox_copied, lemma_tables_copied,
-};
+use crate::session::cache_slots::{block_everywhere, lemma_part_copied, parts_arrive};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    cell_facts::{lemma_word_copied, same_place, same_tables_at},
+    cell_facts::{lemma_cells_copied, lemma_parts_inside, tables_in},
     params_are,
-    page_words::table_word,
-    record_cells::{cells_match, CellTables, BatchPages},
-    record_check::{block_checked, block_in, params_counted},
-    record_exits::{lemma_picked_word, picked_index},
-    record_feed::{
-        feed_matches, lemma_feed_copied, lemma_feed_port, feeding_step_of, FeedAt, FeedGiven,
+    page_words::{table_word, table_words},
+    record_cells::{cells_at, cells_say, slot_words_say, words_say, CellTables, BatchPages},
+    record_check::{
+        block_cells_say, block_checked, block_in, params_counted, part_in_memory, InboxPart,
     },
-    record_open::{chain_ok, part_of, places_opened, stands_before, UploadChain},
+    record_exits::{lemma_picked_word, picked_index},
+    record_feed::{feed_at, feed_say, lemma_feed_port, feeding_step_of, FeedAt, FeedGiven},
+    record_open::{part_copy, part_of, places_opened, stands_before, within_copy},
+    written::{
+        cells::cells_of,
+        placed_words::{
+            block_words, cells_place, feed_in, lemma_cells_placed, lemma_placed_table,
+            lemma_table_copied,
+        },
+    },
     record_open_feed::{feed_opened, feed_port, feed_read, covers_tokens, table_before},
     record_picks::{picks_match, PicksAt},
     rows_param::param_term,
@@ -100,8 +107,6 @@ use coral_theorems::execution::run::invocation_physical;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::{invocation_args_ok, invocation_shape_ok};
 use coral_runtime_table_checks::staged_facts::record_check::{InvocationCheckInputs, InvocationPlaces};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_check::stores_match;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
@@ -132,7 +137,7 @@ pub open spec fn rows_read(dx: DeploymentData, r: Run, n: int, s: SentBlock, bt:
         && s.made.picks == s.table_places.picks && s.made.requests_param
         == s.table_places.requests_param
     &&& s.made.batch == Some(bt)
-    &&& block_everywhere(r, n, s.table_places.parts@, s.block) && blocks_sent(
+    &&& block_everywhere(r, n, s.table_places.parts@, s.block) && parts_arrive(
         dx,
         r,
         n,
@@ -149,37 +154,30 @@ pub open spec fn block_read(dx: DeploymentData, r: Run, n: int, s: SentBlock, bt
         == s.table_places.aux_inputs
 }
 
-/// What the block says of the memory where unit `u` starts: the inbox holds the batch's row tables
-/// and pick table.
+/// What the block says of the memory where unit `u` starts: the inbox holds the batch's pick table.
 proof fn lemma_block_tables(dx: DeploymentData, r: Run, n: int, s: SentBlock, bt: Batch, u: int)
     requires
         rows_read(dx, r, n, s, bt),
         0 <= u < r.invocations[n].units.len(),
         0 < r.invocations[n].units[u].events.len(),
     ensures
-        s.table_places.cells@.len() > 0 ==> stores_match(
+        s.table_places.picks matches Some(t) ==> (table_words(
             entry(r.invocations[n].units[u]),
             r.invocations[n].args,
-            s.made.pages,
-            bt,
-            s.table_places.cells@,
-        ),
-        s.table_places.picks matches Some(t) ==> picks_match(
-            entry(r.invocations[n].units[u]),
-            r.invocations[n].args,
-            bt,
-            t,
-        ),
+            t.at,
+            t.kind,
+            t.entries as nat,
+        ) matches Some(ws) && picks_match(ws, bt)),
 {
     reveal(rows_read);
     reveal(block_everywhere);
     reveal(block_checked);
-    assert(block_in(
-        r.invocations[n].units[u].events[0].m0,
-        r.invocations[n].args,
-        s.made.parts,
-        s.block,
-    ));
+    let (m, args, parts) = (entry(r.invocations[n].units[u]), r.invocations[n].args, s.made.parts);
+    assert(block_in(r.invocations[n].units[u].events[0].m0, args, parts, s.block));
+    lemma_parts_inside(parts, s.block.len() as int);
+    if let Some(k) = s.table_places.picks {
+        lemma_placed_table(m, args, parts, s.block, k.at, k.kind, k.entries as nat);
+    }
 }
 
 /// The row tables `of.1` that a pinned port of unit `u` reads, those of store `of.0`, hold the
@@ -204,9 +202,8 @@ pub proof fn lemma_tables_there(
         0 <= of.0 < s.table_places.cells@.len(),
         tables_before(dx, r.invocations[kn.1].plan as int, s.table_places.cells@[of.0].at, of.1, u),
     ensures
-        cells_match(
-            entry(r.invocations[kn.1].units[u]),
-            r.invocations[kn.1].args,
+        cells_say(
+            cells_at(entry(r.invocations[kn.1].units[u]), r.invocations[kn.1].args, of.1),
             s.made.pages[of.0],
             bt,
             of.1,
@@ -215,37 +212,42 @@ pub proof fn lemma_tables_there(
 {
     let (t, there) = (s.table_places.cells@[of.0].at, of.1);
     let q = r.invocations[kn.1].plan as int;
-    lemma_block_tables(dx, r, kn.1, s, bt, u);
-    reveal(stores_match);
+    let (m, args, parts) = (
+        entry(r.invocations[kn.1].units[u]),
+        r.invocations[kn.1].args,
+        s.table_places.parts@,
+    );
+    reveal(rows_read);
+    reveal(block_checked);
+    reveal(block_cells_say);
+    assert(cells_place(parts, t) matches Some(w) && cells_say(
+        Some(cells_of(s.block, w)),
+        s.made.pages[of.0],
+        bt,
+        t,
+    ));
     reveal(tables_before);
-    if there != t {
-        let c = choose|c: UploadChain| #[trigger] copied_before(dx, q, t, there, u, c);
+    if there == t {
+        assert(block_in(r.invocations[kn.1].units[u].events[0].m0, args, parts, s.block)) by {
+            reveal(block_everywhere);
+        }
+        lemma_parts_inside(parts, s.block.len() as int);
+        lemma_cells_placed(m, args, parts, s.block, t);
+    } else {
+        let c = choose|c: StagedCopy| #[trigger] copied_before(dx, q, t, there, u, c);
         reveal(copied_before);
-        assert(part_of(s.table_places.parts@, t.slots.buf)) by {
-            reveal(rows_read);
+        assert(part_of(parts, t.slots.buf)) by {
             reveal(places_opened);
         }
-        assert(there.requests == t.requests) by {
-            reveal(same_tables_at);
-        }
-        assert(places_opened(dx, q, s.table_places) && blocks_sent(
-            dx,
-            r,
-            kn.1,
-            s.table_places.parts@,
+        let p = lemma_part_copied(dx, r, kn, (s.table_places, s.block), c);
+        assert(part_in_memory(
+            r.invocations[kn.1].units[u].events[0].m0,
+            args,
+            InboxPart { buffer: c.dst, ..p },
             s.block,
-        ) && block_everywhere(r, kn.1, s.table_places.parts@, s.block)) by {
-            reveal(rows_read);
-        }
-        lemma_tables_copied(
-            dx,
-            r,
-            kn,
-            (s.table_places, s.block),
-            (u, 0),
-            (c, t, there),
-            (s.made.pages[of.0], bt),
-        );
+        ));
+        lemma_cells_copied(m, args, parts, s.block, t, p, c.dst);
+        reveal(tables_in);
     }
 }
 
@@ -371,7 +373,7 @@ proof fn lemma_port_blocks(
             read.0,
             read.1,
         ),
-        by.1.wf() && cells_match(x.memory, x.args, by.0, by.1, read.0),
+        by.1.wf() && cells_say(cells_at(x.memory, x.args, read.0), by.0, by.1, read.0),
         x.contract.inputs[on.2].pin.get() matches Some(p) && pin_form(p, read.0)
             && by.1.requests@.len() <= pin_count(x.args, p) <= read.0.requests,
         0 <= at.0 < by.1.requests@.len(),
@@ -560,7 +562,9 @@ proof fn lemma_asked_port(
     lemma_tables_there(dx, r, kn, s, bt, u, (e, there));
     lemma_pin_range(dx, r, kn.1, s, bt, pin, t);
     assert(bt.requests@.len() <= there.requests) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(slot_words_say);
     }
     assert(bt.den()[w].chain.len() == bt.requests@[w].old + bt.requests@[w].count) by {
         reveal(Batch::wf);
@@ -653,7 +657,7 @@ proof fn lemma_asked_blocks(
             read.0,
             read.1,
         ),
-        by.1.wf() && cells_match(x.memory, x.args, by.0, by.1, read.0),
+        by.1.wf() && cells_say(cells_at(x.memory, x.args, read.0), by.0, by.1, read.0),
         on.2.0.inputs@[on.1].den().pin.get() matches Some(p) && pin_form(p, read.0) && pin_count(
             x.args,
             p,
@@ -757,7 +761,8 @@ proof fn lemma_picks_there(
     }
 }
 
-/// Where unit `u` starts, the table `there` holds the words of the inbox's table `x`.
+/// **Where unit `u` starts, the table `there` holds the block's words of table `x`**: the inbox by
+/// its part, a device's copy by the part it was sent.
 pub(super) proof fn lemma_table_there(
     dx: DeploymentData,
     r: Run,
@@ -765,7 +770,7 @@ pub(super) proof fn lemma_table_there(
     s: SentBlock,
     bt: Batch,
     u: int,
-    of: (TableAt, TableAt, int),
+    of: (TableAt, TableAt, nat),
 )
     requires
         unfinished_physical(dx.den(), r, kn.0),
@@ -775,56 +780,52 @@ pub(super) proof fn lemma_table_there(
         args_ok(dx.den(), r.invocations[kn.1].plan, r.invocations[kn.1].args),
         0 <= u < r.invocations[kn.1].units.len(),
         0 < r.invocations[kn.1].units[u].events.len(),
-        table_before(dx, r.invocations[kn.1].plan as int, of.0, of.1, of.2, u),
+        table_before(dx, r.invocations[kn.1].plan as int, of.0, of.1, of.2 as int, u),
         part_of(s.table_places.parts@, of.0.buf),
+        block_words(s.table_places.parts@, s.block, of.0, WordKindData::I32, of.2) is Some,
     ensures
-        forall|t: int|
-            0 <= t < of.2 ==> #[trigger] table_word(
-                entry(r.invocations[kn.1].units[u]),
-                r.invocations[kn.1].args,
-                of.1,
-                WordKindData::I32,
-                t,
-            ) == table_word(
-                entry(r.invocations[kn.1].units[u]),
-                r.invocations[kn.1].args,
-                of.0,
-                WordKindData::I32,
-                t,
-            ),
+        table_words(
+            entry(r.invocations[kn.1].units[u]),
+            r.invocations[kn.1].args,
+            of.1,
+            WordKindData::I32,
+            of.2,
+        ) == block_words(s.table_places.parts@, s.block, of.0, WordKindData::I32, of.2),
 {
     let (x, there, n) = of;
     let q = r.invocations[kn.1].plan as int;
-    let (m, args) = (entry(r.invocations[kn.1].units[u]), r.invocations[kn.1].args);
+    let (m, args, parts) = (
+        entry(r.invocations[kn.1].units[u]),
+        r.invocations[kn.1].args,
+        s.table_places.parts@,
+    );
+    let kind = WordKindData::I32;
     reveal(table_before);
-    if there != x {
-        let c = choose|c: UploadChain| #[trigger]
-            chain_ok(dx, q, c) && stands_before(c.by, u, 0) && same_place(
-                x,
-                there,
-                WordKindData::I32,
-                n,
+    reveal(rows_read);
+    reveal(block_checked);
+    if there == x {
+        assert(block_in(r.invocations[kn.1].units[u].events[0].m0, args, parts, s.block)) by {
+            reveal(block_everywhere);
+        }
+        lemma_parts_inside(parts, s.block.len() as int);
+        lemma_placed_table(m, args, parts, s.block, x, kind, n);
+    } else {
+        let c = choose|c: StagedCopy| #[trigger]
+            part_copy(dx, q, c) && stands_before((c.upload, 0usize), u, 0) && x.buf == c.inbox.0
+                && there == (TableAt { buf: c.dst.0, ..x }) && within_copy(
+                x.at as int,
+                n as int,
+                kind,
                 c.len as int,
-            ) && x.buf == c.inbox.0 && there.buf == c.dev.0;
-        assert(places_opened(dx, q, s.table_places) && blocks_sent(
-            dx,
-            r,
-            kn.1,
-            s.table_places.parts@,
-            s.block,
-        ) && block_everywhere(r, kn.1, s.table_places.parts@, s.block)) by {
-            reveal(rows_read);
-        }
-        lemma_inbox_copied(dx, r, kn, (s.table_places, s.block), (u, 0), c);
-        assert forall|t: int| 0 <= t < n implies #[trigger] table_word(
-            m,
+            );
+        let p = lemma_part_copied(dx, r, kn, (s.table_places, s.block), c);
+        assert(part_in_memory(
+            r.invocations[kn.1].units[u].events[0].m0,
             args,
-            there,
-            WordKindData::I32,
-            t,
-        ) == table_word(m, args, x, WordKindData::I32, t) by {
-            lemma_word_copied(m, args, x, there, (WordKindData::I32, n, c.len as int), t);
-        }
+            InboxPart { buffer: c.dst, ..p },
+            s.block,
+        ));
+        lemma_table_copied((m, args), parts, s.block, x, kind, n, (p, c.dst));
     }
 }
 
@@ -914,13 +915,11 @@ proof fn lemma_feed_block(
             at.0,
             at.1,
         ) && part_of(s.table_places.parts@, f.has.buf) && part_of(s.table_places.parts@, f.src.buf),
-        s.made.fed matches Some(g) && feed_matches(
-            entry(r.invocations[n].units[at.0]),
-            r.invocations[n].args,
+        s.made.fed matches Some(g) && feed_in(
+            s.table_places.parts@,
+            s.block,
             s.table_places.feed->Some_0,
-            g.ups,
-            g.prev,
-        ),
+        ) matches Some(fw) && feed_say(fw, g.ups, g.prev),
 {
     reveal(block_read);
     reveal(rows_read);
@@ -939,14 +938,6 @@ proof fn lemma_feed_block(
         by {
         reveal(places_opened);
     }
-    assert(block_in(
-        r.invocations[n].units[at.0].events[0].m0,
-        r.invocations[n].args,
-        s.made.parts,
-        s.block,
-    )) by {
-        reveal(block_everywhere);
-    }
     reveal(block_checked);
 }
 
@@ -964,7 +955,7 @@ proof fn lemma_feed_items(
         x.contract == kd.den(),
         feed_port(kd, bd, p, there.has, there.src),
         x.binding.inputs[p] == bd.inputs@[p].den(),
-        feed_matches(x.memory, x.args, there, g.ups, g.prev),
+        feed_at(x.memory, x.args, there) matches Some(fw) && feed_say(fw, g.ups, g.prev),
         x.items() <= there.tokens,
     ensures
         forall|t: int| 0 <= t < x.items() ==> #[trigger] feed_there(x, g, p, t),
@@ -1044,10 +1035,10 @@ pub(crate) proof fn lemma_feeds_there(
             src,
             f.tokens as int,
         );
-    lemma_table_there(dx, r, kn, s, bt, u, (f.has, has, f.tokens as int));
-    lemma_table_there(dx, r, kn, s, bt, u, (f.src, src, f.tokens as int));
+    lemma_table_there(dx, r, kn, s, bt, u, (f.has, has, f.tokens as nat));
+    lemma_table_there(dx, r, kn, s, bt, u, (f.src, src, f.tokens as nat));
     let there = FeedAt { has, src, ..f };
-    lemma_feed_copied(x.memory, x.args, f, there, g);
+    assert(feed_at(x.memory, x.args, there) == feed_in(s.table_places.parts@, s.block, f));
     lemma_items_most(dx, q, kd, x.memory, x.args, (has, src, f.tokens as int));
     lemma_feed_items(x, kd, bd, p, there, g);
 }

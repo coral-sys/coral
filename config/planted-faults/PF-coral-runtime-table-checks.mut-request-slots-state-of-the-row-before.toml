@@ -1,9 +1,0 @@
-# Control: The state that is kept is told as that of another step.
-# Verus refuses keep_state.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-state-of-the-row-before"]
-site = "runtime/table-checks/src/request_cells/tied.rs::RequestSlotPages::keep_state"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-state-of-the-row-before".edit]]
-file = "runtime/table-checks/src/request_cells/tied.rs"
-fn = "RequestSlotPages::keep_state"
-replace = 'self.stores.offer_slot_state(q, r.last)'
-with = 'self.stores.offer_slot_state(q, r.good as u64)'

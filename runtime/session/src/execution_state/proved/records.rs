@@ -13,6 +13,8 @@
     )
 )]
 #[cfg(verus_keep_ghost)]
+use super::fill_unit::{lemma_fill_on_host, lemma_load_listed};
+#[cfg(verus_keep_ghost)]
 use super::host::{lemma_sources_named, lemma_unit_bound};
 #[cfg(verus_keep_ghost)]
 use super::names::lemma_one_record;
@@ -30,7 +32,7 @@ use super::super::steps::run::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::built::{built, built_item, copy_right, writes_all};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::planned::{lemma_planned_at, runs_subs, works_planned};
+use coral_runtime_execution::session::control::planned::{lemma_planned_at, runs_subs};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::record_works::part_of;
 #[cfg(verus_keep_ghost)]
@@ -64,19 +66,20 @@ use coral_runtime_execution::session::producer::{lemma_records_args, lemma_recor
 use coral_runtime_execution::session::session_run::lemma_records_are;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::upload_checks::{
-    copy_entry, entries_checked, entry_checked, lemma_left_stays, lemma_shorter_stays, log_left,
-    log_stays, upload_checked,
+    copy_entry, entries_checked, entry_checked, upload_checked,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::{lemma_left_stays, lemma_shorter_stays, log_left, log_stays};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::params_are;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{const_len, lemma_const_bytes, slot_whole};
+use coral_runtime_table_checks::staged_facts::record_open::slot_whole;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::const_len::{const_len, lemma_const_bytes};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::whole_write::{
     lemma_whole_bytes, lemma_whole_reads, reads_whole, writes_whole,
 };
-#[cfg(verus_keep_ghost)]
-use coral_runtime_runner::host_units::on_host;
 use coral_runtime_runner::loader::entry::ArrayLayout;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::held::logs_extended;
@@ -94,7 +97,7 @@ use coral_runtime_runner::runner::record::kept::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::listed::{
-    lemma_listed_entries, lemma_listed_item, lemma_listed_logged, lemma_log_of_owners, listed,
+    lemma_listed_entries, lemma_listed_logged, lemma_log_of_owners, listed,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::listed::owners::{
@@ -139,8 +142,8 @@ use coral_spec::execution::host::{in_slot, names_honest, source_byte, sources_ap
 use coral_spec::execution::plan_verifier::Deployment;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::{
-    args_ok, buffer_bytes, buffer_span, contract_of, is_host, launched_on, plan_event,
-    invocation_args_ok, unit_host_built,
+    args_ok, buffer_bytes, buffer_span, contract_of, is_host, plan_event, invocation_args_ok,
+    unit_host_built,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::{ints_hold, views_write_bytes};
@@ -152,7 +155,7 @@ use coral_spec::execution::memory::{addr_plus, byte_range};
 use coral_runtime_execution::session::host_meets::lemma_source_of;
 use coral_spec::execution::run::{EventRef, Run};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::run::{entry_has, is_upload, logged, parts};
+use coral_spec::execution::run::{entry_has, is_upload, logged};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::staged_tables::only_upload_writes;
 #[cfg(verus_keep_ghost)]
@@ -937,103 +940,6 @@ proof fn lemma_zero_fill(f: FillAt, found: Seq<(usize, ArrayLayout)>)
         BufferId(f.slot.0 as nat),
     );
     reveal(FillAt::right);
-}
-
-/// The load's record as the session keeps it: it is on the list, was built from its plan, is one of
-/// the run's, and its plan is one that the session opened.
-proof fn lemma_load_listed<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, d: Deployment, r: Run)
-    requires
-        path_holds(p, d, r) && p.lists.0.len() > 0,
-    ensures
-        listed(p.host, p.sides, p.lists, d) && works_planned(
-            d,
-            p.sides,
-            p.host,
-            p.opened.0,
-            (p.lists.0, p.lists.2),
-        ) && runs_subs(r, p.lists.2),
-        plans_run(d, p.lists.2) && p.lists.2.len() > 0 && p.lists.2[0].plan
-            == r.invocations[0].plan,
-        opened_ok::<B, K>(p.opened.0, p.opened.1, p.host.0) && p.opened.1.deployment == d,
-        forall|j: int|
-            0 <= j < p.sides.hosts().len() ==> is_host(
-                d.devices,
-                (#[trigger] p.sides.hosts()[j]).host(),
-            ),
-{
-    lemma_path(p, d, r);
-    lemma_state(p, d);
-    lemma_records_are(p.lists.2, r);
-    lemma_listed_number(p.host, p.sides, p.lists, d);
-    reveal(runs_subs);
-}
-
-/// A host unit of the load is built as its plan says.
-proof fn lemma_fill_built<B: Backend, K: HostKernel<B>>(
-    p: PathView<B, K>,
-    d: Deployment,
-    r: Run,
-    f: int,
-)
-    requires
-        path_holds(p, d, r),
-        p.lists.0.len() > 0 && 0 <= f < p.lists.0[0].placed.len() && f < p.lists.0[0].ws.len(),
-        p.lists.0[0].ws[f].work is Host,
-    ensures
-        built_item::<B, K>(d, r, p.sides, p.host, 0, p.lists.0[0].ws, f),
-{
-    lemma_load_listed(p, d, r);
-    lemma_planned_at(d, r, p.sides, p.host, p.opened.0, p.lists, 0);
-    reveal(built);
-}
-
-/// A host unit of the load runs on the host that its item names, and has an event.
-proof fn lemma_fill_on_host<B: Backend, K: HostKernel<B>>(
-    p: PathView<B, K>,
-    d: Deployment,
-    r: Run,
-    f: int,
-)
-    requires
-        path_holds(p, d, r),
-        p.lists.0.len() > 0 && 0 <= f < p.lists.0[0].placed.len() && f < p.lists.0[0].ws.len(),
-        p.lists.0[0].ws[f].work is Host,
-    ensures
-        ({
-            let (wf, q) = (p.lists.0[0].ws[f], r.invocations[0].plan);
-            plan_event(d, q, wf.unit as int, 0) && on_host(
-                d,
-                q,
-                wf.unit as int,
-                owner_id(p.sides, wf.owner),
-            )
-        }),
-{
-    let (s, wf) = (p.sides, p.lists.0[0].ws[f]);
-    let (u, q) = (wf.unit as int, r.invocations[0].plan);
-    let h = owner_id(s, wf.owner);
-    lemma_fill_built(p, d, r, f);
-    assert(u < d.plans[q as int].units.len() && wf.local < contract_of(d, q, u).events.len()
-        && parts(d, r, occurrence(0, wf)).contains(h)) by {
-        reveal(built_item);
-    }
-    let k = contract_of(d, q, u);
-    assert(is_host(d.devices, h) && k.events.len() == 1 && k.events[0].launches.len() == 1
-        && k.events[0].launches[0].device == h) by {
-        lemma_load_listed(p, d, r);
-        lemma_listed_item(p.host, s, p.lists, d, 0, f);
-        let (unit, sv) = lemma_item_ran(p, d, r, (0, f));
-        p.host.0.lemma_sent(
-            unit,
-            r.invocations[0].args,
-            wf.work->Host_from.range(),
-            sv.range,
-            arbitrary(),
-        );
-        lemma_item_parts(s, 0, wf);
-        assert(launched_on(k.events[0], h));
-    }
-    reveal(on_host);
 }
 
 /// **A host unit of the load asks nothing of the memory that it starts from** (`host_units_free`),

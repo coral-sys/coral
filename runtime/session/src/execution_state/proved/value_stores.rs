@@ -27,7 +27,7 @@ use coral_runtime_execution::session::{
     path::groups::lemma_state,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     states::states_below, states_stamped::lemma_stamped_silent,
 };
 #[cfg(verus_keep_ghost)]
@@ -111,7 +111,8 @@ proof fn lemma_value_request_buffers<
         l0,
         opened,
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_request_buffers_right();
+        t.old.lemma_kept_right();
     }
     Lineage::lemma_value_linked(b, a, s.value, s.unit);
     assert(reqs_later(a.requests(), b.requests())) by {
@@ -194,7 +195,9 @@ proof fn lemma_value_own<
         t.old.handle.states_name(),
         t.old.handle.steps().step_graph().steps.len(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_own_right();
+        t.old.lemma_own_stores_match_records();
+        t.old.lemma_own_followed();
     }
     assert(grows(t.old.handle.steps().step_graph(), t.new.handle.steps().step_graph())
         && t.new.handle.steps().schema() == t.old.handle.steps().schema()) by {

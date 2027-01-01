@@ -15,13 +15,15 @@ use super::super::record_window::WindowWritePlan;
 #[cfg(verus_keep_ghost)]
 use super::super::record_writer::CellsWritePlan;
 #[cfg(verus_keep_ghost)]
-use super::super::record_cells::{lemma_next_tokens, tokens_before};
+use super::super::record_cells::{lemma_next_tokens, tokens_before, lens_say, words_say};
+#[cfg(verus_keep_ghost)]
+use super::super::record_states::starts_say;
 use super::super::record_cells::BatchPages;
 use super::cell_laws::CellPlan;
 #[cfg(verus_keep_ghost)]
 use super::cell_laws::{cells_given, cells_known, counted, runs};
 #[cfg(verus_keep_ghost)]
-use super::cells::{cells_written, lemma_starts_rise};
+use super::cells::{cells_of, lemma_starts_rise};
 use super::guarded::{Flat, GuardedLaw, Spot, WordSum};
 #[cfg(verus_keep_ghost)]
 use super::guarded::{
@@ -32,7 +34,7 @@ use super::list_laws::{flat, four, one, three, two};
 #[cfg(verus_keep_ghost)]
 use super::list_laws::{lemma_points, place_point};
 #[cfg(verus_keep_ghost)]
-use super::word_at;
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of};
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use coral_math::index::lemma_signed;
@@ -88,22 +90,27 @@ pub open spec fn window_written(
 ) -> bool {
     let n = batch.requests@.len() as int;
     &&& forall|s: int|
-        0 <= s < n ==> #[trigger] word_at(b, w.listed.0 as int, w.listed.1, s) == listed_of(
-            batch,
-            u,
-            c.cells as int,
-            s,
-        )
-    &&& forall|s: int, i: int| #[trigger]
-        runs(batch, s, i) ==> word_at(b, w.low.0 as int, w.low.1, tokens_before(batch, s) + i)
-            == lowest(batch.requests@[s].old + i, w.back as int)
-    &&& forall|s: int|
-        n <= s < c.requests ==> #[trigger] word_at(b, w.listed.0 as int, w.listed.1, s) == 0
-    &&& forall|t: int|
-        tokens_before(batch, n) <= t < c.tokens ==> #[trigger] word_at(
+        0 <= s < n ==> #[trigger] word_of(
             b,
-            w.low.0 as int,
-            w.low.1,
+            column_at(w.listed.0, w.listed.1, c.requests as int),
+            s,
+        ) == listed_of(batch, u, c.cells as int, s)
+    &&& forall|s: int, i: int| #[trigger]
+        runs(batch, s, i) ==> word_of(
+            b,
+            column_at(w.low.0, w.low.1, c.tokens as int),
+            tokens_before(batch, s) + i,
+        ) == lowest(batch.requests@[s].old + i, w.back as int)
+    &&& forall|s: int|
+        n <= s < c.requests ==> #[trigger] word_of(
+            b,
+            column_at(w.listed.0, w.listed.1, c.requests as int),
+            s,
+        ) == 0
+    &&& forall|t: int|
+        tokens_before(batch, n) <= t < c.tokens ==> #[trigger] word_of(
+            b,
+            column_at(w.low.0, w.low.1, c.tokens as int),
             t,
         ) == 0
 }
@@ -181,13 +188,15 @@ proof fn lemma_request_words(p: WindowPlan, l: WindowLeft, s: int)
         known_left(p, l) && 0 <= s < l.batch.requests@.len(),
     ensures
         s < p.k.w.requests < u32::MAX,
-        word_at(l.b, p.k.w.starts_at as int, p.k.w.kind, s) == tokens_before(l.batch, s),
-        word_at(l.b, p.k.w.starts_at as int, p.k.w.kind, s + 1) == tokens_before(l.batch, s)
-            + l.batch.requests@[s].count,
-        word_at(l.b, p.k.w.lens_at as int, p.k.w.kind, s) == l.batch.requests@[s].old
-            + l.batch.requests@[s].count,
-        word_at(l.b, p.first as int, p.k.w.kind, s) == l.u.first_of(s) && 0 <= l.u.first_of(s),
-        word_at(l.b, p.w.listed.0 as int, p.w.listed.1, s) == listed_of(
+        word_of(l.b, column_at(p.k.w.starts_at, p.k.w.kind, p.k.w.requests + 1), s)
+            == tokens_before(l.batch, s),
+        word_of(l.b, column_at(p.k.w.starts_at, p.k.w.kind, p.k.w.requests + 1), s + 1)
+            == tokens_before(l.batch, s) + l.batch.requests@[s].count,
+        word_of(l.b, column_at(p.k.w.lens_at, p.k.w.kind, p.k.w.requests as int), s)
+            == l.batch.requests@[s].old + l.batch.requests@[s].count,
+        word_of(l.b, column_at(p.first, p.k.w.kind, p.k.w.requests as int), s) == l.u.first_of(s)
+            && 0 <= l.u.first_of(s),
+        word_of(l.b, column_at(p.w.listed.0, p.w.listed.1, p.k.w.requests as int), s) == listed_of(
             l.batch,
             l.u,
             p.k.w.cells as int,
@@ -198,18 +207,32 @@ proof fn lemma_request_words(p: WindowPlan, l: WindowLeft, s: int)
     reveal(window_known);
     reveal(cells_known);
     reveal(cells_given);
-    reveal(cells_written);
+    lemma_words_of(l.b, column_at(p.k.w.starts_at, p.k.w.kind, p.k.w.requests + 1));
+    lemma_words_of(l.b, column_at(p.k.w.lens_at, p.k.w.kind, p.k.w.requests as int));
+    lemma_words_of(l.b, column_at(p.first, p.k.w.kind, p.k.w.requests as int));
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(starts_say);
+    l.batch.lemma_batch();
     reveal(window_written);
     reveal(window_given);
     lemma_next_tokens(l.batch, s);
-    assert(word_at(l.b, p.k.w.starts_at as int, p.k.w.kind, s + 1) == tokens_before(
-        l.batch,
-        s + 1,
+    let x = cells_of(l.b, p.k.w);
+    assert(x.starts[s] == tokens_before(l.batch, s));
+    assert(x.lens[s] == word_of(
+        l.b,
+        column_at(p.k.w.lens_at, p.k.w.kind, p.k.w.requests as int),
+        s,
     ));
+    assert(x.starts[s + 1] == tokens_before(l.batch, s + 1));
+    assert(word_of(l.b, column_at(p.k.w.starts_at, p.k.w.kind, p.k.w.requests + 1), s + 1)
+        == tokens_before(l.batch, s + 1));
     assert(p.k.w.first_at == Some(p.first) && s < p.k.w.requests);
     if let Some(at) = p.k.w.first_at {
         assert(at == p.first);
-        assert(word_at(l.b, at as int, p.k.w.kind, s) == l.u.first_of(s));
+        assert((x.first->0)[s] == l.u.first_of(s));
+        assert(word_of(l.b, column_at(p.first, p.k.w.kind, p.k.w.requests as int), s)
+            == l.u.first_of(s));
     }
 }
 
@@ -219,10 +242,11 @@ proof fn lemma_step_word(p: WindowPlan, l: WindowLeft, s: int, i: int)
         known_left(p, l) && runs(l.batch, s, i),
     ensures
         0 <= tokens_before(l.batch, s) + i < p.k.w.tokens,
-        word_at(l.b, p.w.low.0 as int, p.w.low.1, tokens_before(l.batch, s) + i) == lowest(
-            l.batch.requests@[s].old + i,
-            p.w.back as int,
-        ),
+        word_of(
+            l.b,
+            column_at(p.w.low.0, p.w.low.1, p.k.w.tokens as int),
+            tokens_before(l.batch, s) + i,
+        ) == lowest(l.batch.requests@[s].old + i, p.w.back as int),
 {
     reveal(window_known);
     reveal(cells_known);
@@ -798,7 +822,7 @@ proof fn lemma_listed(p: WindowPlan, l: WindowLeft, s: int, y: int)
         lemma_signed(s);
         lemma_signed(y);
         lemma_signed(0);
-        assert(word_at(l.b, p.w.listed.0 as int, p.w.listed.1, s) == 0);
+        assert(word_of(l.b, column_at(p.w.listed.0, p.w.listed.1, p.k.w.requests as int), s) == 0);
     }
 }
 

@@ -1,75 +1,26 @@
-//! **The starts, the lengths and the cells of a store, right as they are written**
-//! (`cells_written`): the words that `cells_match` asks for, by the block's bytes.
-//! `lemma_cells_written` gives `cells_match` from them. A store whose old pages leave has one more
-//! table: the first page that each batched request lists.
+//! **The words of a store's tables in the block** (`cells_of`): the starts, the lengths, the cells,
+//! and in a store whose old pages leave the first page that each batched request lists. What they
+//! say is `words_say`, of the writer's room (`write_room`); a batch that fits the tables makes it
+//! `cells_say` (`lemma_fit_said`). Every memory that holds the block has those words at the tables'
+//! places (`placed_words::lemma_cells_placed`).
 #[cfg(verus_keep_ghost)]
-use super::super::record_cells::{CellTables, BatchPages};
-#[cfg(verus_keep_ghost)]
-use super::super::record_check::InboxPart;
+use super::super::record_cells::{CellTables, CellWords, BatchPages};
 #[cfg(verus_keep_ghost)]
 use super::super::record_writer::CellsWritePlan;
 #[cfg(verus_keep_ghost)]
 use super::*;
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of, words_of};
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use super::super::{
-    record_cells::{
-        cached_position_of_step, cells_match, first_matches, request_fits, slots_match,
-        tokens_before,
-    },
-    record_writer::cells_for,
+    record_cells::{cells_say, request_fits, room_of, tokens_before, lens_say, words_say},
+    record_states::starts_say,
 };
 
 verus! {
-
-/// **Every word of the three tables is the session's**, also where nothing is live: a start after
-/// the last batched request is the number of batch tokens, a length there is 0, and a batch token
-/// without a step has the cell -1.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn cells_written(b: Seq<u8>, w: CellsWritePlan, u: BatchPages, batch: Batch) -> bool {
-    let n = batch.requests@.len() as int;
-    &&& forall|s: int|
-        0 <= s <= w.requests ==> #[trigger] word_at(b, w.starts_at as int, w.kind, s)
-            == tokens_before(batch, s)
-    &&& forall|s: int|
-        0 <= s < w.requests ==> #[trigger] word_at(b, w.lens_at as int, w.kind, s) == if s < n {
-            batch.requests@[s].old + batch.requests@[s].count
-        } else {
-            0
-        }
-    &&& w.first_at matches Some(at) ==> forall|s: int|
-        0 <= s < w.requests ==> #[trigger] word_at(b, at as int, w.kind, s) == u.first_of(s)
-    &&& forall|s: int| 0 <= s < n ==> #[trigger] slots_written(b, w, u, batch, s)
-    &&& forall|k: int|
-        tokens_before(batch, n) <= k < w.tokens ==> #[trigger] word_at(
-            b,
-            w.slots_at as int,
-            w.slot_kind,
-            k,
-        ) == -1
-}
-
-/// The cells of the steps of batched request `s`.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn slots_written(
-    b: Seq<u8>,
-    w: CellsWritePlan,
-    u: BatchPages,
-    batch: Batch,
-    s: int,
-) -> bool {
-    forall|i: int|
-        0 <= i < batch.requests@[s].count ==> word_at(
-            b,
-            w.slots_at as int,
-            w.slot_kind,
-            tokens_before(batch, s) + i,
-        ) == #[trigger] cached_position_of_step(u, s, batch.requests@[s], w.cells as int, i)
-}
 
 /// **The batch fits the tables, and each batched request fits its pages.** Where no page leaves,
 /// every list begins at page 0, and so does every list after the last batched request. Whoever
@@ -87,19 +38,6 @@ pub open spec fn cells_fit(t: CellTables, u: BatchPages, batch: Batch) -> bool {
             ==> #[trigger] u.first_of(s) == 0
 }
 
-/// Step `i` of batched request `s` has a token index below the number of all batch tokens.
-proof fn lemma_steps_inside(batch: Batch, s: int, i: int)
-    requires
-        0 <= s < batch.requests@.len(),
-        0 <= i < batch.requests@[s].count,
-    ensures
-        0 <= tokens_before(batch, s) + i < tokens_before(batch, batch.requests@.len() as int),
-{
-    super::super::record_cells::lemma_next_tokens(batch, s);
-    lemma_starts_rise(batch, 0, s);
-    lemma_starts_rise(batch, s + 1, batch.requests@.len() as int);
-}
-
 /// A later start is not lower.
 pub(in crate::staged_facts) proof fn lemma_starts_rise(batch: Batch, a: int, b: int)
     requires
@@ -115,152 +53,84 @@ pub(in crate::staged_facts) proof fn lemma_starts_rise(batch: Batch, a: int, b: 
     }
 }
 
-/// **A block in which the cells are written has them**, in every memory that holds it.
+/// **The words of the tables that `w` writes in the block `b`.**
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-pub(in crate::staged_facts) proof fn lemma_cells_written(
-    ma: (Mem, Args),
-    parts: Seq<InboxPart>,
+// verus-lint: allow(no-new-open-spec): four columns, which the writer's and the readers' proofs unfold
+pub open spec fn cells_of(b: Seq<u8>, w: CellsWritePlan) -> CellWords {
+    CellWords {
+        starts: words_of(b, column_at(w.starts_at, w.kind, w.requests + 1)),
+        lens: words_of(b, column_at(w.lens_at, w.kind, w.requests as int)),
+        slots: words_of(b, column_at(w.slots_at, w.slot_kind, w.tokens as int)),
+        first: match w.first_at {
+            Some(at) => Some(words_of(b, column_at(at, w.kind, w.requests as int))),
+            None => None,
+        },
+    }
+}
+
+/// The room of the tables that `w` writes: batched requests, batch tokens, cells a page.
+// verus-lint: allow(no-new-open-spec): three fields, which the writer's laws unfold
+pub open spec fn write_room(w: CellsWritePlan) -> (int, int, int) {
+    (w.requests as int, w.tokens as int, w.cells as int)
+}
+
+/// **The start of batched request `s`, the next start and its length, as the block's words**,
+/// where the words that `w` writes there say what `words_say` asks.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(in crate::staged_facts) proof fn lemma_store_counts(
     b: Seq<u8>,
     w: CellsWritePlan,
-    t: CellTables,
     u: BatchPages,
     batch: Batch,
+    s: int,
 )
     requires
-        block_in(ma.0, ma.1, parts, b) && parts_inside(parts, b.len() as int),
-        cells_for(w, t, parts),
-        cells_fit(t, u, batch),
-        cells_written(b, w, u, batch),
+        words_say(cells_of(b, w), u, batch, write_room(w)),
+        0 <= s < batch.requests@.len() <= w.requests < usize::MAX,
     ensures
-        cells_match(ma.0, ma.1, u, batch, t),
+        word_of(b, column_at(w.starts_at, w.kind, w.requests + 1), s) == tokens_before(batch, s),
+        word_of(b, column_at(w.starts_at, w.kind, w.requests + 1), s + 1) == tokens_before(
+            batch,
+            s + 1,
+        ),
+        word_of(b, column_at(w.lens_at, w.kind, w.requests as int), s) == batch.requests@[s].old
+            + batch.requests@[s].count,
 {
-    let (m, args) = ma;
-    reveal(cells_match);
-    reveal(cells_written);
-    reveal(cells_fit);
-    let n = batch.requests@.len() as int;
-    assert forall|s: int| 0 <= s <= t.requests implies #[trigger] table_word(
-        m,
-        args,
-        t.starts,
-        t.kind,
-        s,
-    ) == Some(tokens_before(batch, s)) by {
-        lemma_placed_word(
-            m,
-            args,
-            parts,
-            b,
-            (t.starts, t.kind, t.requests + 1),
-            w.starts_at as int,
-            s,
-        );
-        assert(word_at(b, w.starts_at as int, w.kind, s) == tokens_before(batch, s));
-    }
-    assert forall|s: int| 0 <= s < t.requests implies #[trigger] table_word(
-        m,
-        args,
-        t.lens,
-        t.kind,
-        s,
-    ) == Some(
-        if s < n {
-            batch.requests@[s].old + batch.requests@[s].count
-        } else {
-            0
-        },
-    ) by {
-        lemma_placed_word(
-            m,
-            args,
-            parts,
-            b,
-            (t.lens, t.kind, t.requests as int),
-            w.lens_at as int,
-            s,
-        );
-        assert(word_at(b, w.lens_at as int, w.kind, s) == if s < n {
-            batch.requests@[s].old + batch.requests@[s].count
-        } else {
-            0
-        });
-    }
-    assert forall|s: int| 0 <= s < t.requests implies #[trigger] first_matches(
-        m,
-        args,
-        u,
-        t,
-        s,
-    ) by {
-        reveal(first_matches);
-        if let Some(x) = t.window {
-            let at = w.first_at.unwrap();
-            lemma_placed_word(
-                m,
-                args,
-                parts,
-                b,
-                (x.first, t.kind, t.requests as int),
-                at as int,
-                s,
-            );
-            assert(word_at(b, at as int, w.kind, s) == u.first_of(s));
-        }
-    }
-    assert forall|s: int| 0 <= s < n implies slots_match(
-        m,
-        args,
-        u,
+    let (cs, cl) = (
+        column_at(w.starts_at, w.kind, w.requests + 1),
+        column_at(w.lens_at, w.kind, w.requests as int),
+    );
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(starts_say);
+    batch.lemma_batch();
+    let x = cells_of(b, w);
+    assert(x.starts[s] == tokens_before(batch, s) && x.starts[s + 1] == tokens_before(
         batch,
-        t,
-        s,
-        (#[trigger] batch.requests@[s]).count as int,
-    ) by {
-        assert(slots_written(b, w, u, batch, s));
-        reveal(slots_written);
-        reveal(slots_match);
-        assert forall|i: int| 0 <= i < batch.requests@[s].count implies table_word(
-            m,
-            args,
-            t.slots,
-            t.slot_kind,
-            tokens_before(batch, s) + i,
-        ) == Some(
-            #[trigger] cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i),
-        ) by {
-            lemma_steps_inside(batch, s, i);
-            lemma_placed_word(
-                m,
-                args,
-                parts,
-                b,
-                (t.slots, t.slot_kind, t.tokens as int),
-                w.slots_at as int,
-                tokens_before(batch, s) + i,
-            );
-            assert(cached_position_of_step(u, s, batch.requests@[s], w.cells as int, i)
-                == cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i));
-        }
-    }
-    lemma_starts_rise(batch, 0, n);
-    assert forall|k: int| tokens_before(batch, n) <= k < t.tokens implies #[trigger] table_word(
-        m,
-        args,
-        t.slots,
-        t.slot_kind,
-        k,
-    ) == Some(-1int) by {
-        lemma_placed_word(
-            m,
-            args,
-            parts,
-            b,
-            (t.slots, t.slot_kind, t.tokens as int),
-            w.slots_at as int,
-            k,
-        );
-        assert(word_at(b, w.slots_at as int, w.slot_kind, k) == -1);
-    }
+        s + 1,
+    ));
+    assert(x.lens[s] == batch.requests@[s].old + batch.requests@[s].count);
+    lemma_words_of(b, cs);
+    lemma_words_of(b, cl);
+}
+
+/// **Tables whose words say what `words_say` asks, of a batch that fits them, say what
+/// `cells_say` asks.**
+pub(in crate::staged_facts) proof fn lemma_fit_said(
+    x: CellWords,
+    u: BatchPages,
+    batch: Batch,
+    t: CellTables,
+)
+    requires
+        cells_fit(t, u, batch),
+        x.first is Some <==> t.window is Some,
+        words_say(x, u, batch, room_of(t)),
+    ensures
+        cells_say(Some(x), u, batch, t),
+{
+    reveal(cells_say);
+    reveal(cells_fit);
 }
 
 } // verus!

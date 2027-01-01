@@ -371,7 +371,7 @@ pub(super) proof fn lemma_plain_run<
     let d = startup.served().d();
     let t = DeviceTrace { mem0: Mem { bytes: IMap::empty() }, ops: Seq::empty() };
     assert(path_state(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(p, d);
     let bodies = lemma_host_values_exist(h, d, t);
@@ -462,7 +462,7 @@ pub(super) proof fn lemma_duties_here<
     let (h, o, v) = (s.session(), s.path.startup(), s.path.startup().served());
     let k = (s.reads.collected() - 1) as nat;
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     lemma_physical_here::<P, L, R, F, B, K, W>(s, w, k, ck);
@@ -560,7 +560,7 @@ proof fn lemma_run_with<
         reveal(ExecutionState::is_run);
     }
     assert(path_state(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(p, d);
     let b = lemma_host_values_exist(h, d, t);
@@ -655,7 +655,7 @@ pub(super) proof fn lemma_run_facts<
     let (h, pe, d, r) = (s.session(), s.path.startup().served().pe(), w.d, w.r);
     let k = (s.reads.collected() - 1) as nat;
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     lemma_session_lines::<P, L, R, F, B, K, W>(s, w, k, ck);

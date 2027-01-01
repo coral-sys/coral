@@ -1,12 +1,13 @@
-//! **What the walk over a GPU's log rests on** (`runs_logged`), and that it gives what the walk
-//! needs (`lemma_runs_table`). The parent module has the walk over one GPU's log (`table_log`,
-//! `lemma_log_words`). `submitted` shows `runs_logged` from a submission of the session.
+//! **The channel of a block table on a GPU** (`lemma_runs_channel`): what the walk over the GPU's
+//! log rests on (`runs_logged`), and the walk itself. `submitted` shows `runs_logged` from a
+//! submission of the session. The parent module says what the runs' patches leave
+//! (`lemma_runs_content`).
 //!
 //! Each run of a table was sent by a record of an update plan, whose upload on this GPU staged it
-//! at its place (`lemma_run_there`). Every entry after a run's is that of a later run or leaves the
-//! table as it is (`lemma_after_run`). The reasons: a token record's plan writes no table, this GPU
-//! has one upload of each update record, and an upload of another table writes that table's own
-//! buffer (`lemma_other_upload`).
+//! at its place: that entry sends the run's patch (`lemma_item_is_run`). Every other entry after
+//! the first patch leaves the table as it is (`lemma_entry_rests`). The reasons: a token record's
+//! plan writes no table, this GPU has one upload of each update record, and an upload of another
+//! table writes that table's own buffer (`lemma_other_upload`).
 //!
 //! Nothing here asks that a record ended: it is read off the log, the lists and the plans.
 #![cfg_attr(
@@ -22,18 +23,25 @@ use super::super::super::steps::run::*;
 use super::super::super::steps::submit::*;
 use super::super::super::*;
 #[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::{moves, staged_copy};
+#[cfg(verus_keep_ghost)]
 use super::super::launches::from_host;
 #[cfg(verus_keep_ghost)]
 use super::super::slot_fills::lemma_same_range;
 #[cfg(verus_keep_ghost)]
 use super::super::uploads_sent::{
-    entry_sent, inbox_has, lemma_run_upload, lemma_update_plan, run_copied, run_on_list, upload_of,
+    entry_sent, inbox_has, lemma_run_placed, lemma_update_plan, lemma_upload_sent, lemma_raw_plans,
+    run_on_list, upload_of,
 };
-use super::TableLog;
+use super::TableRuns;
 #[cfg(verus_keep_ghost)]
 use super::{
-    copies_ask_none, lemma_upload_off_host, writes_off_host, entry_misses, lemma_log_words,
-    run_entry, table_log, table_read, updates_chained,
+    copies_ask_none, lemma_run_bytes, lemma_runs_content, lemma_upload_off_host, patches_of,
+    runs_ordered, table_read, updates_chained, writes_off_host,
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::{
+    channel, content, lemma_rest, lemma_send, lemma_start, sent, Patch, StagedRegion,
 };
 #[cfg(verus_keep_ghost)]
 use super::super::table_plans::{
@@ -94,16 +102,18 @@ use coral_runtime_execution::session::table_sent::{lemma_run_call, lemma_run_ran
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::weights_sourced::loads_first;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::last_stager::{
-    leaves, lemma_part_there, lemma_stored_by, stages,
-};
+use coral_runtime_staged_copies::log::last_stager::{leaves, lemma_part_there, lemma_stored_by, stages};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::{entry_stores, log_left};
+use coral_runtime_staged_copies::log::{entry_stores, log_left};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::record_pos::record_pos;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::block_table::words_below;
 use coral_runtime_table_checks::staged_facts::device_table::{TableRun, TableUpdate};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::device_table::{buffer_holds_words, run_right, update_of};
+use coral_runtime_table_checks::staged_facts::device_table::{
+    buffer_holds_words, holds_words, run_right, update_of,
+};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::exit_lens::device_of;
 use coral_runtime_table_checks::staged_facts::record_group::{
@@ -112,11 +122,11 @@ use coral_runtime_table_checks::staged_facts::record_group::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_group::{step_checked, table_checked};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{const_len, lemma_const_bytes};
-use coral_runtime_table_checks::staged_facts::table_open::TableCopy;
+use coral_plan_verifier::const_len::{const_len, lemma_const_bytes};
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_open::{
-    contract_at, copy_opened, from_peer, moves_run, rows_of, run_ints, table_opened, update_opened,
+    contract_at, run_copy, from_peer, rows_of, run_ints, table_opened, update_opened,
     updates_opened, uploads_listed,
 };
 #[cfg(verus_keep_ghost)]
@@ -189,6 +199,7 @@ use vstd::arithmetic::mul::lemma_mul_strictly_positive;
 use vstd::prelude::*;
 
 pub(super) mod submitted;
+pub(super) mod gpu_logged;
 
 verus! {
 
@@ -295,10 +306,10 @@ proof fn lemma_plan_copy<B: Backend, K: HostKernel<B>>(
             &&& 0 < size.1 * u.rows && c.upload < raw.plans@[v].units@.len()
             &&& upload_in(raw.devices@, f, k) && k.events@.len() == 1
                 && k.events@[0].launches@.len() == 1
-            &&& only_upload_writes(d, u.plan as nat, c.upload as int, 0, id_of(c.table))
+            &&& only_upload_writes(d, u.plan as nat, c.upload as int, 0, id_of(c.dst))
             &&& const_len(f, c.slot.0 as int, 4 * (size.1 * u.rows)) && const_len(
                 f,
-                c.table.0 as int,
+                c.dst.0 as int,
                 4 * (size.1 * size.0),
             )
         }),
@@ -313,19 +324,20 @@ proof fn lemma_plan_copy<B: Backend, K: HostKernel<B>>(
         raw,
         u.plan as int,
         u.copies@,
-    ) && copy_opened(
+    ) && run_copy(
         raw,
         u.plan as int,
         u.copies@[on.1],
         u.first,
-        size.1 * u.rows,
-        size.1 * size.0,
+        4 * (size.1 * u.rows),
+        4 * (size.1 * size.0),
     )) by {
         reveal(update_opened);
     }
     lemma_mul_strictly_positive(size.1, u.rows as int);
-    reveal(copy_opened);
-    reveal(moves_run);
+    reveal(run_copy);
+    reveal(staged_copy);
+    reveal(moves);
 }
 
 /// The position of GPU `g` among the devices, whose log is that GPU's.
@@ -682,7 +694,7 @@ spec fn sent_by<B: Backend, K: HostKernel<B>>(
 ghost struct OneLog {
     table_index: int,
     buffer: BufferIx,
-    log: TableLog,
+    log: TableRuns,
 }
 
 /// Run `o` was sent by update plan `on.0`, whose copy `on.1` is for the table's buffer. Its upload
@@ -697,7 +709,7 @@ spec fn run_by<B: Backend, K: HostKernel<B>>(
     let (ti, b, t) = (lg.table_index, lg.buffer, lg.log);
     let u = p.update@[ti][on.0];
     &&& sent_by(ti, p, r, t.rec(o), (on.0, t.us[o.0].sent[o.1]), t.us[o.0].after) && 0 <= on.1
-        < u.copies@.len() && u.copies@[on.1].table == b
+        < u.copies@.len() && u.copies@[on.1].dst == b
     &&& (t.up)(o) == EventRef {
         step: t.rec(o) as nat,
         unit: u.copies@[on.1].upload as nat,
@@ -717,7 +729,12 @@ spec fn sends_runs<B: Backend, K: HostKernel<B>>(
 }
 
 /// Record `q` runs an update plan, of whichever table.
-spec fn is_update<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, r: Run, q: int) -> bool {
+// verus-lint: allow(no-new-open-spec): one kind test, which the walks and the landings read
+pub(in crate::execution_state) open spec fn is_update<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    r: Run,
+    q: int,
+) -> bool {
     p.opened.0.spec_plans()[r.invocations[q].plan as int].spec_plan_invocation_kind() is Update
 }
 
@@ -748,8 +765,9 @@ spec fn copies_free(d: Deployment, r: Run, q: int) -> bool {
 
 /// **What the walk over the log of `at.0` up to entry `at.1` rests on.** `b` is the table there, at
 /// one place in every record. Each run of the updates `t` was sent whole by its own record, and
-/// each record of an update plan of this table sent one of them. Entry `at.1` is of the last token
-/// record.
+/// each record of an update plan of this table sent one of them. The last token record stands at
+/// `at.1` (`record_pos`): the entries before it are of records up to it, those from it on of
+/// records from it on.
 #[verifier::opaque]
 spec fn runs_logged<B: Backend, K: HostKernel<B>>(
     ti: int,
@@ -758,14 +776,14 @@ spec fn runs_logged<B: Backend, K: HostKernel<B>>(
     r: Run,
     at: (DeviceId, int),
     b: BufferIx,
-    t: TableLog,
+    t: TableRuns,
 ) -> bool {
     let (k, raw) = (t.ks.last(), p.opened.1.raw);
     &&& path_holds(p, d, r) && logs_in_order(r) && raw.den() == d && input_bounds_ok(raw)
         && copies_ok(raw)
     &&& events_touch_own_devices(d) && copy_peers_host(d)
-    &&& r.logs.contains_key(at.0) && 0 <= at.1 < r.logs[at.0].len() && !is_host(d.devices, at.0)
-    &&& r.logs[at.0][at.1] is Op && r.logs[at.0][at.1]->Op_at.step == k
+    &&& r.logs.contains_key(at.0) && 0 <= at.1 <= r.logs[at.0].len() && !is_host(d.devices, at.0)
+    &&& 0 <= k < p.lists.0.len() && record_pos(r, at.0, at.1, k as nat)
     &&& is_table(rows_of(p.update@[ti], Some(p.tables[ti].shape)), b) && 0 <= ti < p.tables.len()
     &&& t.width == p.tables[ti].shape.1 && t.len == t.width * p.tables[ti].shape.0 && t.base.device
         == at.0
@@ -799,6 +817,33 @@ spec fn runs_logged<B: Backend, K: HostKernel<B>>(
     &&& kept_stated(raw) && entry_words_off_host(d) && table_read(raw, b)
 }
 
+/// **An `Op` entry is where its record stands**: the log lists occurrences in order, and the entry
+/// holds its own occurrence alone.
+pub(super) proof fn lemma_op_stands(r: Run, at: (DeviceId, int))
+    requires
+        logs_in_order(r),
+        r.logs.contains_key(at.0) && 0 <= at.1 < r.logs[at.0].len() && r.logs[at.0][at.1] is Op,
+    ensures
+        record_pos(r, at.0, at.1, r.logs[at.0][at.1]->Op_at.step),
+{
+    let w = r.logs[at.0][at.1]->Op_at;
+    lemma_logs_ordered(r);
+    assert(entry_has(r.logs[at.0][at.1], w)) by {
+        reveal(entry_has);
+    }
+    assert forall|t: int, f: EventRef|
+        0 <= t < r.logs[at.0].len() && #[trigger] entry_has(r.logs[at.0][t], f) implies (t < at.1
+        ==> f.step <= w.step) && (at.1 <= t ==> f.step >= w.step) by {
+        if t == at.1 {
+            reveal(entry_has);
+        } else {
+            assert(logged(r.logs, at.0, t, f) && logged(r.logs, at.0, at.1, w));
+            reveal(logs_ordered);
+        }
+    }
+    reveal(record_pos);
+}
+
 /// The part of `runs_logged` that quantifies over no record.
 proof fn lemma_ground<B: Backend, K: HostKernel<B>>(
     ti: int,
@@ -807,7 +852,7 @@ proof fn lemma_ground<B: Backend, K: HostKernel<B>>(
     r: Run,
     at: (DeviceId, int),
     b: BufferIx,
-    t: TableLog,
+    t: TableRuns,
 )
     requires
         runs_logged(ti, p, d, r, at, b, t),
@@ -815,11 +860,8 @@ proof fn lemma_ground<B: Backend, K: HostKernel<B>>(
         path_holds(p, d, r) && path_state(p, d) && logs_in_order(r) && p.opened.1.raw.den() == d
             && input_bounds_ok(p.opened.1.raw) && copies_ok(p.opened.1.raw),
         events_touch_own_devices(d) && copy_peers_host(d),
-        r.logs.contains_key(at.0) && 0 <= at.1 < r.logs[at.0].len() && !is_host(d.devices, at.0),
-        r.logs[at.0][at.1] is Op && r.logs[at.0][at.1]->Op_at.step == t.ks.last() && entry_has(
-            r.logs[at.0][at.1],
-            r.logs[at.0][at.1]->Op_at,
-        ),
+        r.logs.contains_key(at.0) && 0 <= at.1 <= r.logs[at.0].len() && !is_host(d.devices, at.0),
+        0 <= t.ks.last() < p.lists.0.len(),
         is_table(rows_of(p.update@[ti], Some(p.tables[ti].shape)), b) && 0 <= ti < p.tables.len(),
         t.width == p.tables[ti].shape.1 && t.len == t.width * p.tables[ti].shape.0 && t.base.device
             == at.0,
@@ -827,7 +869,24 @@ proof fn lemma_ground<B: Backend, K: HostKernel<B>>(
 {
     reveal(runs_logged);
     lemma_path(p, d, r);
-    reveal(entry_has);
+}
+
+/// The last token record stands at the walk's end (`record_pos`).
+proof fn lemma_stands<B: Backend, K: HostKernel<B>>(
+    ti: int,
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    b: BufferIx,
+    t: TableRuns,
+)
+    requires
+        runs_logged(ti, p, d, r, at, b, t),
+    ensures
+        record_pos(r, at.0, at.1, t.ks.last() as nat),
+{
+    reveal(runs_logged);
 }
 
 /// Every record `q` up to the last token record has the table at the same place.
@@ -866,7 +925,7 @@ proof fn lemma_last_listed<B: Backend, K: HostKernel<B>>(
     r: Run,
     at: (DeviceId, int),
     b: BufferIx,
-    t: TableLog,
+    t: TableRuns,
 )
     requires
         runs_logged(ti, p, d, r, at, b, t),
@@ -879,7 +938,6 @@ proof fn lemma_last_listed<B: Backend, K: HostKernel<B>>(
 {
     lemma_ground(ti, p, d, r, at, b, t);
     lemma_lists_len(p, d, r);
-    let qi = lemma_logged_item(p, d, r, at, r.logs[at.0][at.1]->Op_at);
 }
 
 /// The update plan and the copy of run `o`. The run's record comes after the load and before the
@@ -1048,7 +1106,7 @@ proof fn lemma_upload_event(raw: DeploymentData, r: Run, q: int, u: int)
 }
 
 /// The record of run `o` comes before the last token record, and belongs to `o` alone.
-proof fn lemma_rec_order(us: Seq<TableUpdate>, t: TableLog, o: (int, int), o2: (int, int))
+proof fn lemma_rec_order(us: Seq<TableUpdate>, t: TableRuns, o: (int, int), o2: (int, int))
     requires
         us == t.us && t.ks.len() == t.us.len() && t.fs.len() == t.us.len(),
         forall|h: int, l: int| 0 <= h < l < t.us.len() ==> #[trigger] t.ks[h] < #[trigger] t.fs[l],
@@ -1071,7 +1129,7 @@ proof fn lemma_rec_order(us: Seq<TableUpdate>, t: TableLog, o: (int, int), o2: (
     }
 }
 
-/// **The entry of a run's upload staged the run at its place.**
+/// **The entry of a run's upload sends the run's patch to the table.**
 proof fn lemma_item_is_run<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
     d: Deployment,
@@ -1085,7 +1143,8 @@ proof fn lemma_item_is_run<B: Backend, K: HostKernel<B>>(
         runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log) && lg.log.has(o),
         0 <= m < r.logs[at.0].len() && entry_has(r.logs[at.0][m], (lg.log.up)(o)),
     ensures
-        run_entry(r, at.0, m, lg.log, o),
+        sent(r, lg.log.region(at.0), lg.log.patch(o, m)),
+        r.logs[at.0][m] is Op && r.logs[at.0][m]->Op_at == (lg.log.up)(o),
 {
     let (ti, b, t) = (lg.table_index, lg.buffer, lg.log);
     let on = lemma_table_copy(p, d, r, at, lg, o);
@@ -1116,13 +1175,39 @@ proof fn lemma_item_is_run<B: Backend, K: HostKernel<B>>(
     assert(run_on_list(ti, p, d, r, up, (on.0, run), t.us[o.0].after)) by {
         lemma_frame_ints(p, d, r, q);
     }
-    lemma_run_upload(ti, p, d, r, up, (on.0, run), t.us[o.0].after);
-    let n2 = choose|n2: int| #[trigger] run_copied(ti, p, r, up, (on.0, run), n2);
+    let (n, y) = lemma_run_placed(ti, p, d, r, up, (on.0, run), t.us[o.0].after);
+    assert(seq![y][0] == y && p.opened.1.raw.den() == d) by {
+        lemma_raw_plans(p, d);
+    }
+    let copy = p.update@[ti][on.0].copies@[n];
+    lemma_upload_sent(p, r, qi, c, copy, (seq![y], y, run.spec_bytes()), (at.0, m));
+    assert(run.spec_bytes().subrange(0, len as int) =~= run.spec_bytes());
     assert(bytes == run.spec_bytes());
     assert(ent->Op_at == e) by {
         reveal(entry_has);
     }
-    lemma_staged_is_run(r, at.0, m, t, o, dst);
+    lemma_runs_ordered(ti, p, d, r, at, b, t);
+    lemma_run_bytes(t, o);
+    assert(t.place(o) == addr_plus(t.region(at.0).at, t.patch(o, m).first));
+    assert(sent(r, t.region(at.0), Patch { entry: m, first: t.patch(o, m).first, bytes }));
+}
+
+/// The updates and their records, as `runs_logged` has them, are in order (`runs_ordered`).
+proof fn lemma_runs_ordered<B: Backend, K: HostKernel<B>>(
+    ti: int,
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    b: BufferIx,
+    t: TableRuns,
+)
+    requires
+        runs_logged(ti, p, d, r, at, b, t),
+    ensures
+        runs_ordered(t),
+{
+    reveal(runs_logged);
 }
 
 /// A record of an update plan is no copy's, so what it copies from the host was filled by its own
@@ -1204,7 +1289,7 @@ proof fn lemma_slot_len<B: Backend, K: HostKernel<B>>(
     lemma_frame_ints(p, d, r, q);
     let (st, c, w) = (r.invocations[q], u.copies@[n], p.lists.0[q].ws[qi.1]);
     lemma_const_bytes(raw, st.plan, st.args, c.slot.0, 4 * (size.1 * u.rows));
-    lemma_const_bytes(raw, st.plan, st.args, c.table.0, 4 * (size.1 * size.0));
+    lemma_const_bytes(raw, st.plan, st.args, c.dst.0, 4 * (size.1 * size.0));
     lemma_bounds_unit(raw, u.plan as int, c.upload as int);
     lemma_unit_contract(raw, u.plan as int, c.upload as int);
     lemma_contract_den(contract_at(raw, u.plan as int, c.upload as int));
@@ -1219,30 +1304,6 @@ proof fn lemma_slot_len<B: Backend, K: HostKernel<B>>(
     );
 }
 
-/// An entry that staged a run's bytes at the run's place is the run's.
-proof fn lemma_staged_is_run(r: Run, g: DeviceId, m: int, t: TableLog, o: (int, int), dst: DevRange)
-    requires
-        t.has(o) && r.logs[g][m] is Op && r.logs[g][m]->Op_at == (t.up)(o) && !off_step_stream(
-            r.logs[g][m],
-        ),
-        r.logs[g][m]->Op_staged == Some(staged_mem(dst, t.us[o.0].sent[o.1].spec_bytes())),
-        dst.addr() == t.place(o) && dst.len() == t.us[o.0].sent[o.1].spec_bytes().len(),
-    ensures
-        run_entry(r, g, m, t, o),
-{
-    let (bytes, held) = (t.us[o.0].sent[o.1].spec_bytes(), r.logs[g][m]->Op_staged->Some_0.bytes);
-    let at = t.place(o);
-    assert forall|x: Addr| #[trigger]
-        held.contains_key(x) <==> byte_range(at, bytes.len()).contains(x) by {
-        assert(held.contains_key(x) == dst.addrs().contains(x));
-    }
-    assert forall|k: int| 0 <= k < bytes.len() implies held[addr_plus(at, k)]
-        == #[trigger] bytes[k] by {
-        assert(held.contains_key(addr_plus(at, k)));
-    }
-    reveal(run_entry);
-}
-
 /// **Each run has its entry before the token record's.**
 proof fn lemma_run_there<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
@@ -1255,21 +1316,20 @@ proof fn lemma_run_there<B: Backend, K: HostKernel<B>>(
     requires
         runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log) && lg.log.has(o),
     ensures
-        0 <= w < at.1 && run_entry(r, at.0, w, lg.log, o),
+        0 <= w < at.1 && entry_has(r.logs[at.0][w], (lg.log.up)(o)),
 {
     let (ti, b, t) = (lg.table_index, lg.buffer, lg.log);
     let on = lemma_table_copy(p, d, r, at, lg, o);
     lemma_ground(ti, p, d, r, at, b, t);
     lemma_last_listed(ti, p, d, r, at, b, t);
-    let (q, e, ek) = (t.rec(o), (t.up)(o), r.logs[at.0][at.1]->Op_at);
+    let (q, e) = (t.rec(o), (t.up)(o));
     let w = lemma_event_entry(p, d, r, at.0, e);
-    lemma_item_is_run(p, d, r, at, lg, o, w);
-    lemma_logs_ordered(r);
+    lemma_stands(ti, p, d, r, at, b, t);
+    // An entry from where the last token record stands on is of a record from it on.
     assert(w < at.1) by {
-        reveal(logs_ordered);
-        assert(logged(r.logs, at.0, w, e) && logged(r.logs, at.0, at.1, ek));
-        if w == at.1 {
-            reveal(entry_has);
+        reveal(record_pos);
+        if at.1 <= w {
+            assert(entry_has(r.logs[at.0][w], e));
         }
     }
     w
@@ -1393,13 +1453,13 @@ proof fn lemma_one_upload<B: Backend, K: HostKernel<B>>(
     lemma_copy_device(p, d, r, at, lg, o, ((x, c2), y));
     lemma_record_args(p, d, r, q);
     lemma_place_in(p, d, r, at, lg, q);
-    lemma_base_device(raw, st.plan, st.args, u.copies@[n].table, 4 * (size.1 * size.0));
+    lemma_base_device(raw, st.plan, st.args, u.copies@[n].dst, 4 * (size.1 * size.0));
     assert(c2 == n) by {
         reveal(uploads_listed);
         if c2 < n {
-            assert(device_of(f, u.copies@[c2].table.0) != device_of(f, u.copies@[n].table.0));
+            assert(device_of(f, u.copies@[c2].dst.0) != device_of(f, u.copies@[n].dst.0));
         } else if n < c2 {
-            assert(device_of(f, u.copies@[n].table.0) != device_of(f, u.copies@[c2].table.0));
+            assert(device_of(f, u.copies@[n].dst.0) != device_of(f, u.copies@[c2].dst.0));
         }
     }
 }
@@ -1440,7 +1500,7 @@ proof fn lemma_copy_device<B: Backend, K: HostKernel<B>>(
         DeviceId(
             device_of(
                 p.opened.1.raw.plans@[p.update@[lg.table_index][of.0.0].plan as int].frame,
-                p.update@[lg.table_index][of.0.0].copies@[of.0.1].table.0,
+                p.update@[lg.table_index][of.0.0].copies@[of.0.1].dst.0,
             ) as nat,
         ) == at.0,
 {
@@ -1461,8 +1521,8 @@ proof fn lemma_copy_device<B: Backend, K: HostKernel<B>>(
     lemma_record_args(p, d, r, q);
     lemma_frame_ints(p, d, r, q);
     lemma_const_bytes(raw, st.plan, st.args, z.slot.0, 4 * (size.1 * u.rows));
-    lemma_const_bytes(raw, st.plan, st.args, z.table.0, 4 * (size.1 * size.0));
-    lemma_base_device(raw, st.plan, st.args, z.table, 4 * (size.1 * size.0));
+    lemma_const_bytes(raw, st.plan, st.args, z.dst.0, 4 * (size.1 * size.0));
+    lemma_base_device(raw, st.plan, st.args, z.dst, 4 * (size.1 * size.0));
     let m0: Mem = arbitrary();
     lemma_run_range(raw, u, size, run.spec_first_row(), c, st.args, m0);
     assert(views_write_bytes(
@@ -1473,8 +1533,12 @@ proof fn lemma_copy_device<B: Backend, K: HostKernel<B>>(
 }
 
 /// The copy of an update plan whose upload is occurrence `e`.
-proof fn lemma_copy_unit(raw: DeploymentData, r: Run, of: (int, Seq<TableCopy>), e: EventRef) -> (c:
-    int)
+proof fn lemma_copy_unit(
+    raw: DeploymentData,
+    r: Run,
+    of: (int, Seq<StagedCopy>),
+    e: EventRef,
+) -> (c: int)
     requires
         input_bounds_ok(raw) && 0 <= of.0 < raw.plans@.len() && uploads_listed(raw, of.0, of.1),
         r.invocations[e.step as int].plan == of.0 && e.unit < raw.den().plans[of.0].units.len(),
@@ -1551,8 +1615,9 @@ proof fn lemma_occurrence_misses<B: Backend, K: HostKernel<B>>(
     }
 }
 
-/// **An entry after a run's leaves the table as it is, or is that of a later record's run.**
-proof fn lemma_after_run<B: Backend, K: HostKernel<B>>(
+/// **An entry after a run's that has no run's upload leaves the table as it is.** `w`, `m`: the
+/// run's entry and this one.
+proof fn lemma_entry_rests<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
     d: Deployment,
     r: Run,
@@ -1563,54 +1628,40 @@ proof fn lemma_after_run<B: Backend, K: HostKernel<B>>(
 )
     requires
         runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log),
-        0 <= wm.0 < wm.1 < at.1 && run_entry(r, at.0, wm.0, lg.log, o),
+        0 <= wm.0 < wm.1 < at.1 && lg.log.has(o) && entry_has(r.logs[at.0][wm.0], (lg.log.up)(o)),
+        forall|o2: (int, int)| #[trigger]
+            lg.log.has(o2) ==> !entry_has(r.logs[at.0][wm.1], (lg.log.up)(o2)),
     ensures
-        entry_misses(d, r, at.0, wm.1, lg.log) || exists|o2: (int, int)| #[trigger]
-            run_entry(r, at.0, wm.1, lg.log, o2) && lg.log.rec(o) < lg.log.rec(o2),
+        forall|k: int|
+            0 <= k < lg.log.region(at.0).len ==> leaves(
+                d,
+                r,
+                r.logs[at.0][wm.1],
+                #[trigger] addr_plus(lg.log.region(at.0).at, k),
+            ),
 {
     let (ti, b, t) = (lg.table_index, lg.buffer, lg.log);
     let (w, m) = wm;
-    let (ent, ek) = (r.logs[at.0][m], r.logs[at.0][at.1]->Op_at);
+    let ent = r.logs[at.0][m];
     lemma_ground(ti, p, d, r, at, b, t);
-    assert(t.has(o) && r.logs[at.0][w] is Op && r.logs[at.0][w]->Op_at == (t.up)(o)) by {
-        reveal(run_entry);
-    }
+    lemma_stands(ti, p, d, r, at, b, t);
     let on = lemma_run_on(p, d, r, at, lg, o);
-    assert(entry_has(r.logs[at.0][w], (t.up)(o))) by {
-        reveal(entry_has);
-    }
-    assert forall|e: EventRef| #[trigger] entry_has(ent, e) implies ref_lt((t.up)(o), e) && 0
-        < e.step <= t.ks.last() && plan_event(
-        d,
-        r.invocations[e.step as int].plan,
-        e.unit as int,
-        e.local as int,
-    ) by {
+    assert forall|e: EventRef| #[trigger] entry_has(ent, e) implies 0 < e.step <= t.ks.last()
+        && plan_event(d, r.invocations[e.step as int].plan, e.unit as int, e.local as int) by {
         lemma_logs_ordered(r);
         reveal(logs_ordered);
-        assert(logged(r.logs, at.0, w, (t.up)(o)) && logged(r.logs, at.0, m, e) && logged(
-            r.logs,
-            at.0,
-            at.1,
-            ek,
-        ));
+        reveal(record_pos);
+        assert(logged(r.logs, at.0, w, (t.up)(o)) && logged(r.logs, at.0, m, e));
         let qi = lemma_logged_item(p, d, r, (at.0, m), e);
         lemma_item_event(p, d, r, qi);
     }
-    if exists|o2: (int, int)| #[trigger] t.has(o2) && entry_has(ent, (t.up)(o2)) {
-        let o2 = choose|o2: (int, int)| #[trigger] t.has(o2) && entry_has(ent, (t.up)(o2));
-        lemma_item_is_run(p, d, r, at, lg, o2, m);
-        let on2 = lemma_run_on(p, d, r, at, lg, o2);
-        assert(t.rec(o) == t.rec(o2) ==> o == o2) by {
-            reveal(runs_logged);
-            lemma_rec_order(t.us, t, o, o2);
-        }
-    } else {
-        reveal(entry_misses);
-        assert forall|x: Addr| #[trigger]
-            byte_range(t.base, (4 * t.len) as nat).contains(x) implies leaves(d, r, ent, x) by {
-            lemma_entry_apart(p, d, r, at, lg, m, x);
-        }
+    assert forall|k: int| 0 <= k < t.region(at.0).len implies leaves(
+        d,
+        r,
+        ent,
+        #[trigger] addr_plus(t.region(at.0).at, k),
+    ) by {
+        lemma_entry_apart(p, d, r, at, lg, m, addr_plus(t.base, k));
     }
 }
 
@@ -1660,7 +1711,7 @@ proof fn lemma_read_ground<B: Backend, K: HostKernel<B>>(
     r: Run,
     at: (DeviceId, int),
     b: BufferIx,
-    t: TableLog,
+    t: TableRuns,
 )
     requires
         runs_logged(ti, p, d, r, at, b, t),
@@ -1702,8 +1753,8 @@ proof fn lemma_run_in_table<B: Backend, K: HostKernel<B>>(
             &&& views_write_bytes(mx.0, v, k.events[0].writes).contains(x) ==> buffer_bytes(
                 v,
                 f,
-                id_of(u.copies@[c].table),
-            ).contains(x) && buffer_device(f, id_of(u.copies@[c].table)) == x.device
+                id_of(u.copies@[c].dst),
+            ).contains(x) && buffer_device(f, id_of(u.copies@[c].dst)) == x.device
         }),
 {
     let (raw, u, size) = (p.opened.1.raw, p.update@[w.0][w.1], p.tables[w.0].shape);
@@ -1713,9 +1764,9 @@ proof fn lemma_run_in_table<B: Backend, K: HostKernel<B>>(
         reveal(update_opened);
     }
     lemma_const_bytes(raw, q, v, y.slot.0, 4 * (size.1 * u.rows));
-    lemma_const_bytes(raw, q, v, y.table.0, 4 * (size.1 * size.0));
+    lemma_const_bytes(raw, q, v, y.dst.0, 4 * (size.1 * size.0));
     lemma_run_range(raw, u, size, w.2, c, v, mx.0);
-    lemma_base_device(raw, q, v, y.table, 4 * (size.1 * size.0));
+    lemma_base_device(raw, q, v, y.dst, 4 * (size.1 * size.0));
     assert(0 <= size.1 * w.2 && size.1 * w.2 + size.1 * u.rows <= size.1 * size.0) by {
         vstd::arithmetic::mul::lemma_mul_is_distributive_add(size.1, w.2, u.rows as int);
         vstd::arithmetic::mul::lemma_mul_inequality(w.2 + u.rows, size.0, size.1);
@@ -1723,8 +1774,7 @@ proof fn lemma_run_in_table<B: Backend, K: HostKernel<B>>(
         vstd::arithmetic::mul::lemma_mul_is_commutative(size.1, w.2 + u.rows);
         vstd::arithmetic::mul::lemma_mul_nonnegative(size.1, w.2);
     }
-    assert(buffer_device(d.plans[q as int].frame, id_of(y.table)) == v.base[id_of(y.table)].device)
-        by {
+    assert(buffer_device(d.plans[q as int].frame, id_of(y.dst)) == v.base[id_of(y.dst)].device) by {
         reveal(const_len);
         reveal(PlanData::den);
         reveal(DeploymentData::den);
@@ -1772,14 +1822,14 @@ proof fn lemma_tables_bytes<B: Backend, K: HostKernel<B>>(
             d.devices,
             buffer_device(
                 d.plans[r.invocations[q].plan as int].frame,
-                id_of(p.update@[w.0][w.1].copies@[w.2].table),
+                id_of(p.update@[w.0][w.1].copies@[w.2].dst),
             ),
         ),
     ensures
         ({
             let (st, f) = (r.invocations[q], d.plans[r.invocations[q].plan as int].frame);
             buffer_bytes(st.args, f, id_of(b)).disjoint(
-                buffer_bytes(st.args, f, id_of(p.update@[w.0][w.1].copies@[w.2].table)),
+                buffer_bytes(st.args, f, id_of(p.update@[w.0][w.1].copies@[w.2].dst)),
             )
         }),
 {
@@ -1800,7 +1850,7 @@ proof fn lemma_tables_bytes<B: Backend, K: HostKernel<B>>(
         p.homes.allocation_ranges_of_plans(),
         p.homes.at_open(),
         (v, z, b.0),
-        (q, u.copies@[w.2].table.0),
+        (q, u.copies@[w.2].dst.0),
     );
 }
 
@@ -1898,7 +1948,7 @@ proof fn lemma_tables_part<B: Backend, K: HostKernel<B>>(
         ({
             let (f, b2) = (
                 p.opened.1.raw.plans@[p.update@[w.0][w.1].plan as int].frame,
-                p.update@[w.0][w.1].copies@[w.2].table,
+                p.update@[w.0][w.1].copies@[w.2].dst,
             );
             &&& b2.0 < f.buffers@.len() && f.buffers@[b2.0 as int].alloc
                 != f.buffers@[b.0 as int].alloc
@@ -1918,7 +1968,7 @@ proof fn lemma_tables_part<B: Backend, K: HostKernel<B>>(
         b,
         0,
     );
-    assert(p.update@[ti][0].copies@[c].table == b);
+    assert(p.update@[ti][0].copies@[c].dst == b);
     lemma_two_copies(raw, p.update, (ti, w.0), c, (w.1, w.2));
     reveal(const_len);
 }
@@ -2021,37 +2071,266 @@ proof fn lemma_copy_is_first<B: Backend, K: HostKernel<B>>(
     lemma_peer_one_event(raw, raw.plans@[v].units@[u].contract.0 as int, e.local as int, 0);
 }
 
-/// **The log and the updates are as the walk needs them** (`table_log`).
-proof fn lemma_runs_table<B: Backend, K: HostKernel<B>>(
+/// **What the walk over the log of `at.0` found up to entry `hi`**: the channel of the table's
+/// patches `ps`, the run `os[i]` that each patch is, from an entry that has its upload, and a patch
+/// for each entry before `hi` that has a run's upload.
+spec fn walked(
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    t: TableRuns,
+    hi: int,
+    po: (Seq<Patch>, Seq<(int, int)>),
+) -> bool {
+    let (ps, os) = po;
+    &&& channel(d, r, t.region(at.0), hi, ps) && patches_of(t, ps, os)
+    &&& forall|i: int|
+        0 <= i < ps.len() ==> 0 <= (#[trigger] ps[i]).entry < hi && entry_has(
+            r.logs[at.0][ps[i].entry],
+            (t.up)(os[i]),
+        )
+    &&& forall|m: int, o: (int, int)|
+        0 <= m < hi && t.has(o) && #[trigger] entry_has(r.logs[at.0][m], #[trigger] (t.up)(o))
+            ==> exists|i: int| 0 <= i < ps.len() && os[i] == o && ps[i].entry == m
+}
+
+/// **Entries in log order hold runs in the order of their records**: entry `wm.0` has run `o.0`'s
+/// upload and the later entry `wm.1` has run `o.1`'s.
+proof fn lemma_entries_ordered<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    lg: OneLog,
+    wm: (int, int),
+    o: ((int, int), (int, int)),
+)
+    requires
+        runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log),
+        lg.log.has(o.0) && lg.log.has(o.1) && 0 <= wm.0 < wm.1 < at.1,
+        entry_has(r.logs[at.0][wm.0], (lg.log.up)(o.0)),
+        entry_has(r.logs[at.0][wm.1], (lg.log.up)(o.1)),
+    ensures
+        lg.log.rec(o.0) < lg.log.rec(o.1),
+{
+    let t = lg.log;
+    lemma_ground(lg.table_index, p, d, r, at, lg.buffer, t);
+    let on0 = lemma_run_on(p, d, r, at, lg, o.0);
+    let on1 = lemma_run_on(p, d, r, at, lg, o.1);
+    lemma_logs_ordered(r);
+    reveal(logs_ordered);
+    assert(logged(r.logs, at.0, wm.0, (t.up)(o.0)) && logged(r.logs, at.0, wm.1, (t.up)(o.1)));
+    assert(t.rec(o.0) == t.rec(o.1) ==> o.0 == o.1) by {
+        reveal(runs_logged);
+        lemma_rec_order(t.us, t, o.0, o.1);
+    }
+}
+
+/// **An entry with one run's upload has no other run's.** `o.0`: the run whose upload the entry is.
+proof fn lemma_entry_one_run<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    lg: OneLog,
+    m: int,
+    o: ((int, int), (int, int)),
+)
+    requires
+        runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log),
+        lg.log.has(o.0) && lg.log.has(o.1),
+        r.logs[at.0][m] is Op && r.logs[at.0][m]->Op_at == (lg.log.up)(o.0),
+        entry_has(r.logs[at.0][m], (lg.log.up)(o.1)),
+    ensures
+        o.1 == o.0,
+{
+    let t = lg.log;
+    let on0 = lemma_run_on(p, d, r, at, lg, o.0);
+    let on1 = lemma_run_on(p, d, r, at, lg, o.1);
+    assert((t.up)(o.1) == (t.up)(o.0)) by {
+        reveal(entry_has);
+    }
+    reveal(runs_logged);
+    lemma_rec_order(t.us, t, o.1, o.0);
+}
+
+/// **Entry `mo.0`, with run `mo.1`'s upload, adds the run's patch** to the walk.
+proof fn lemma_walk_send<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    lg: OneLog,
+    po: (Seq<Patch>, Seq<(int, int)>),
+    mo: (int, (int, int)),
+) -> (po2: (Seq<Patch>, Seq<(int, int)>))
+    requires
+        runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log),
+        0 <= mo.0 < at.1 && walked(d, r, at, lg.log, mo.0, po),
+        lg.log.has(mo.1) && entry_has(r.logs[at.0][mo.0], (lg.log.up)(mo.1)),
+    ensures
+        walked(d, r, at, lg.log, mo.0 + 1, po2),
+{
+    let (ti, b, t) = (lg.table_index, lg.buffer, lg.log);
+    let (g, (m, o)) = (t.region(at.0), mo);
+    let (ps, os) = po;
+    lemma_ground(ti, p, d, r, at, b, t);
+    lemma_item_is_run(p, d, r, at, lg, o, m);
+    let pt = t.patch(o, m);
+    lemma_send(d, r, g, m, ps, pt);
+    let (ps2, os2) = (ps.push(pt), os.push(o));
+    assert forall|i: int| 0 <= i < os.len() implies t.rec(#[trigger] os2[i]) < t.rec(o) by {
+        assert(os2[i] == os[i] && ps[i].entry < m);
+        lemma_entries_ordered(p, d, r, at, lg, (ps[i].entry, m), (os[i], o));
+    }
+    assert forall|m2: int, o2: (int, int)|
+        0 <= m2 < m + 1 && t.has(o2) && #[trigger] entry_has(
+            r.logs[at.0][m2],
+            #[trigger] (t.up)(o2),
+        ) implies exists|i: int| 0 <= i < ps2.len() && os2[i] == o2 && ps2[i].entry == m2 by {
+        if m2 == m {
+            lemma_entry_one_run(p, d, r, at, lg, m, (o, o2));
+            assert(os2[os.len() as int] == o2 && ps2[os.len() as int].entry == m2);
+        } else {
+            let i = choose|i: int| 0 <= i < ps.len() && os[i] == o2 && ps[i].entry == m2;
+            assert(os2[i] == o2 && ps2[i].entry == m2);
+        }
+    }
+    assert forall|i: int| 0 <= i < ps2.len() implies 0 <= (#[trigger] ps2[i]).entry < m + 1
+        && entry_has(r.logs[at.0][ps2[i].entry], (t.up)(os2[i])) by {
+        if i < ps.len() {
+            assert(ps2[i] == ps[i] && os2[i] == os[i]);
+        }
+    }
+    assert forall|i: int| 0 <= i < os2.len() implies t.has(#[trigger] os2[i]) && ps2[i] == t.patch(
+        os2[i],
+        ps2[i].entry,
+    ) by {
+        if i < os.len() {
+            assert(ps2[i] == ps[i] && os2[i] == os[i]);
+        }
+    }
+    assert forall|i: int, l: int| 0 <= i < l < os2.len() implies t.rec(#[trigger] os2[i]) < t.rec(
+        #[trigger] os2[l],
+    ) by {
+        if l < os.len() {
+            assert(os2[i] == os[i] && os2[l] == os[l]);
+        }
+    }
+    (ps2, os2)
+}
+
+/// **An entry with no run's upload adds no patch** to the walk: before the first patch the channel
+/// starts again after it, and after the first patch the entry leaves the table
+/// (`lemma_entry_rests`).
+proof fn lemma_walk_rest<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    lg: OneLog,
+    m: int,
+    po: (Seq<Patch>, Seq<(int, int)>),
+)
+    requires
+        runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log),
+        0 <= m < at.1 && walked(d, r, at, lg.log, m, po),
+        forall|o: (int, int)| #[trigger]
+            lg.log.has(o) ==> !entry_has(r.logs[at.0][m], (lg.log.up)(o)),
+    ensures
+        walked(d, r, at, lg.log, m + 1, po),
+{
+    let t = lg.log;
+    let g = t.region(at.0);
+    let (ps, os) = po;
+    lemma_ground(lg.table_index, p, d, r, at, lg.buffer, t);
+    if ps.len() == 0 {
+        lemma_start(d, r, g, m + 1);
+        assert(ps =~= Seq::<Patch>::empty());
+    } else {
+        lemma_entry_rests(p, d, r, at, lg, os[0], (ps[0].entry, m));
+        lemma_rest(d, r, g, m, ps);
+    }
+    assert forall|m2: int, o2: (int, int)|
+        0 <= m2 < m + 1 && t.has(o2) && #[trigger] entry_has(
+            r.logs[at.0][m2],
+            #[trigger] (t.up)(o2),
+        ) implies exists|i: int| 0 <= i < ps.len() && os[i] == o2 && ps[i].entry == m2 by {
+        if m2 == m {
+            assert(!entry_has(r.logs[at.0][m], (t.up)(o2)));
+        }
+    }
+}
+
+/// **The walk over the log up to entry `hi`**: an entry with a run's upload sends the run's patch
+/// (`lemma_walk_send`), and every other one adds none (`lemma_walk_rest`).
+proof fn lemma_walk<B: Backend, K: HostKernel<B>>(
+    p: PathView<B, K>,
+    d: Deployment,
+    r: Run,
+    at: (DeviceId, int),
+    lg: OneLog,
+    hi: int,
+) -> (po: (Seq<Patch>, Seq<(int, int)>))
+    requires
+        runs_logged(lg.table_index, p, d, r, at, lg.buffer, lg.log),
+        0 <= hi <= at.1,
+    ensures
+        walked(d, r, at, lg.log, hi, po),
+    decreases hi,
+{
+    let t = lg.log;
+    let g = t.region(at.0);
+    lemma_ground(lg.table_index, p, d, r, at, lg.buffer, t);
+    if hi == 0 {
+        lemma_start(d, r, g, 0);
+        return (Seq::empty(), Seq::empty());
+    }
+    let m = hi - 1;
+    let (ps, os) = lemma_walk(p, d, r, at, lg, m);
+    if exists|o: (int, int)| #[trigger] t.has(o) && entry_has(r.logs[at.0][m], (t.up)(o)) {
+        let o = choose|o: (int, int)| #[trigger] t.has(o) && entry_has(r.logs[at.0][m], (t.up)(o));
+        lemma_walk_send(p, d, r, at, lg, (ps, os), (m, o))
+    } else {
+        lemma_walk_rest(p, d, r, at, lg, m, (ps, os));
+        (ps, os)
+    }
+}
+
+/// **The channel of the block table on GPU `at.0` up to entry `at.1`**: the runs' patches, which
+/// leave the last update's words (`lemma_runs_content`).
+// verus-lint: allow(bytes): the table's bytes, as the channel delivers them
+proof fn lemma_runs_channel<B: Backend, K: HostKernel<B>>(
     ti: int,
     p: PathView<B, K>,
     d: Deployment,
     r: Run,
     at: (DeviceId, int),
     b: BufferIx,
-    t: TableLog,
-)
+    t: TableRuns,
+) -> (ps: Seq<Patch>)
     requires
         runs_logged(ti, p, d, r, at, b, t),
     ensures
-        table_log(d, r, at, t),
+        channel(d, r, t.region(at.0), at.1, ps),
+        content(ps, (4 * t.len) as nat) matches Some(bs) && holds_words(
+            bs,
+            0,
+            t.len,
+            t.us.last().after,
+        ),
 {
-    assert forall|o: (int, int)| #[trigger] t.has(o) implies exists|w: int|
-        0 <= w < at.1 && #[trigger] run_entry(r, at.0, w, t, o) by {
-        let w = lemma_run_there(p, d, r, at, OneLog { table_index: ti, buffer: b, log: t }, o);
+    let lg = OneLog { table_index: ti, buffer: b, log: t };
+    lemma_ground(ti, p, d, r, at, b, t);
+    let (ps, os) = lemma_walk(p, d, r, at, lg, at.1);
+    assert forall|o: (int, int)| #[trigger] t.has(o) implies exists|x: int|
+        0 <= x < os.len() && os[x] == o by {
+        let w = lemma_run_there(p, d, r, at, lg, o);
+        assert(entry_has(r.logs[at.0][w], (t.up)(o)));
     }
-    assert forall|w: int, o: (int, int), m: int|
-        0 <= w < m < at.1 && #[trigger] run_entry(r, at.0, w, t, o) implies #[trigger] entry_misses(
-        d,
-        r,
-        at.0,
-        m,
-        t,
-    ) || exists|o2: (int, int)| #[trigger] run_entry(r, at.0, m, t, o2) && t.rec(o) < t.rec(o2) by {
-        lemma_after_run(p, d, r, at, OneLog { table_index: ti, buffer: b, log: t }, o, (w, m));
-    }
-    reveal(runs_logged);
-    reveal(table_log);
+    lemma_runs_ordered(ti, p, d, r, at, b, t);
+    lemma_runs_content(t, ps, os);
+    ps
 }
 
 } // verus!

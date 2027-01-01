@@ -9,10 +9,10 @@ use super::super::calls::run::all_of;
 use super::super::super::full::{self, others_same};
 use super::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::host_transfers::{
+use coral_runtime_request_state::request_cells::host_transfers::{
     has_move, lemma_that_move, newly_filled,
 };
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 use coral_runtime_session_tables::lineage::Lineage;
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::{
@@ -484,7 +484,7 @@ fn build_offload_list(
             ),
         // Its state is in the unit that the mover reads.
         g.recurrent_state matches Some(s) ==> p.recurrent_state is Some && (
-        at.2.stores().units() matches Some(u) && s.device_place == u.next_unit_words(
+        at.2.units() matches Some(u) && s.device_place == u.next_unit_words(
             host_pools.2,
         ).read_unit),
 {
@@ -736,10 +736,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                         WINDOW as int,
                         (#[trigger] p.windows@[j]).1,
                     )
-                &&& p.recurrent_state is Some ==> (
-                final(self).pages().stores().units() matches Some(u) && u.next_unit_words(
-                    q as int,
-                ).read_unit <= u32::MAX && final(self).pages().copy_holds().contains(
+                &&& p.recurrent_state is Some ==> (final(self).pages().units() matches Some(u)
+                    && u.next_unit_words(q as int).read_unit <= u32::MAX
+                    && final(self).pages().copy_holds().contains(
                     CopyHold {
                         copy,
                         store: -1,
@@ -1058,7 +1057,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         );
         proof {
             if let Some(s) = g.recurrent_state {
-                assert(s.device_place == (self.pages.stores().units()->0).next_unit_words(
+                assert(s.device_place == (self.pages.units()->0).next_unit_words(
                     q as int,
                 ).read_unit as u32);
             }

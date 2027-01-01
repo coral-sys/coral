@@ -126,7 +126,7 @@ proof fn lemma_value_took<
     assert(rule == t.old.path.startup().step_rule() && schema_links(a.schema()) == step_graph_links(
         l,
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     assert(requests_right(a, w, rule)) by {

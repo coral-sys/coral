@@ -5,8 +5,8 @@
 //! facts after the copy. Most of them read only staged words, and the record check evaluated them
 //! on the block's own bytes (`uploads_hold`). Three of them also read the block table, which
 //! earlier records put on the GPU. They follow from the cells that the block was checked with
-//! (`cells_match`) and from the table's words, which the GPU's log left before the copy
-//! (`lemma_table_logged`).
+//! (`cells_say`) and from the table's words, which the table's channel delivered before the copy
+//! (`lemma_table_channel`, read off what the log left by `lemma_left`).
 //!
 //! The record may have failed half way, so nothing here asks that it ended.
 //!
@@ -30,13 +30,10 @@ use coral_runtime_execution::session::sources::{PagedInvocation, PagedRun};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::sources::{first_listed_page, page_of, record_batched_requests};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::last_stager::{leaves, lemma_left_leaves, stages};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::{lemma_left_staged, log_left};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_runner::runner::order::two_queues::off_step_stream;
+use coral_runtime_staged_copies::channel::{
+    content, covers, lemma_content_len, lemma_last_cover, lemma_whole_content, Patch, StagedRegion,
+};
 use coral_collections::ragged::Ragged;
-use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::apart_kv::cells_apart::{
     lemma_kv_fact_cells, new_steps_apart_from_older, old_cell,
@@ -51,7 +48,7 @@ use coral_runtime_table_checks::staged_facts::apart_kv::kv_fact;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::block_table::pages_there;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::cell_facts::no_new_step;
+use coral_runtime_table_checks::staged_facts::cell_facts::{lemma_cells_copied, no_new_step, tables_in};
 use coral_runtime_table_checks::staged_facts::device_table::TableUpdate;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::device_table::{
@@ -60,23 +57,22 @@ use coral_runtime_table_checks::staged_facts::device_table::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{byte_in, fact_in, params_are};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::page_words::{
-    buffer_word, lemma_word_of_bytes, table_word,
-};
+use coral_runtime_table_checks::staged_facts::page_words::{buffer_word, lemma_word_of_bytes};
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_cells::{
-    cached_position_of_step, cells_match, first_matches, request_fits, slots_match, tokens_before,
-    BatchPages, WindowAt,
+    cached_position_of_step, cells_at, cells_say,
 };
 use coral_runtime_table_checks::staged_facts::record_check::{
     InboxPart, InvocationCheckInputs, InvocationPlaces,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_check::{
-    block_checked, block_in, part_in_memory, parts_apart, stores_match,
+    block_cells_say, block_checked, block_in, part_in_memory, parts_apart,
 };
-use coral_runtime_table_checks::staged_facts::record_open::UploadChain;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::written::placed_words::cells_place;
+use coral_plan_verifier::staged_copy::StagedCopy;
 use coral_runtime_table_checks::staged_facts::record_group::StepTableUpdate;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_open::{
@@ -99,7 +95,6 @@ use coral_plan_analysis::args::ints_den;
 use coral_plan_ir::data::DeploymentData;
 use coral_spec::model::value::WordKindData;
 use coral_plan_ir::ids::{BufferIx, ParamIx};
-use coral_plan_units::paged_read::TableAt;
 use coral_runtime_plugin::plugin::backend::DevRange;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::host::holds_at;
@@ -115,7 +110,7 @@ use coral_spec::execution::kernel_contract::AtomicEvent;
 use coral_spec::model::graph::StepGraph;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::same_outside;
-use coral_spec::execution::run::{EventRef, Run, Submission};
+use coral_spec::execution::run::{EventRef, Run};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::{event_of, is_upload};
 #[cfg(verus_keep_ghost)]
@@ -130,10 +125,16 @@ use vstd::prelude::*;
 pub(in crate::execution_state) mod own_words;
 mod runs;
 #[cfg(verus_keep_ghost)]
-pub(in crate::execution_state) use runs::submitted::lemma_table_logged;
+pub(in crate::execution_state) use runs::submitted::lemma_table_channel;
 pub(in crate::execution_state) use runs::submitted::past;
 #[cfg(verus_keep_ghost)]
-pub(in crate::execution_state) use runs::submitted::passed::lemma_table_passed;
+pub(in crate::execution_state) use runs::is_update;
+#[cfg(verus_keep_ghost)]
+pub(in crate::execution_state) use runs::submitted::passed::lemma_pass_channel;
+#[cfg(verus_keep_ghost)]
+pub(in crate::execution_state) use runs::submitted::noted::{lemma_noted_channel, noted_ground};
+#[cfg(verus_keep_ghost)]
+pub(in crate::execution_state) use runs::gpu_logged::lemma_table_gpu_logged;
 
 verus! {
 
@@ -169,319 +170,44 @@ pub(in crate::execution_state) open spec fn new_cells_apart(x: InvocationCellUse
 
 // ---------------------------------------------------------------- The facts of one upload, at one
 // memory
-/// The tables `t` of the inbox, as they are in the GPU buffer `dev`.
-spec fn tables_at(t: CellTables, dev: BufferIx) -> CellTables {
-    CellTables {
-        starts: TableAt { buf: dev.0, at: t.starts.at },
-        lens: TableAt { buf: dev.0, at: t.lens.at },
-        slots: TableAt { buf: dev.0, at: t.slots.at },
-        window: match t.window {
-            Some(x) => Some(WindowAt { first: TableAt { buf: dev.0, at: x.first.at }, ..x }),
-            None => None,
-        },
-        ..t
-    }
-}
-
-/// The place of buffer `b` on a device of its own, above the device of `a`. There the memory of
-/// `lemma_block_somewhere` keeps the parts that are not in the copy.
-spec fn far(a: Addr, b: BufferId) -> Addr {
-    Addr { device: DeviceId(a.device.0 + 1 + b.0), offset: 0 }
-}
-
-/// The part of the block that `beside` puts on device `v`.
-spec fn far_part(a: Addr, parts: Seq<InboxPart>, v: DeviceId) -> int {
-    choose|i: int|
-        0 <= i < parts.len() && far(a, BufferId((#[trigger] parts[i]).buffer.0 as nat)).device == v
-}
-
-/// `m` on the devices up to that of `a`, and on the devices above it the block's parts, each on a
-/// device of its own.
-// verus-lint: allow(bytes): the block whose parts the memory holds
-spec fn beside(m: Mem, a: Addr, parts: Seq<InboxPart>, block: Seq<u8>) -> Mem {
-    Mem {
-        bytes: IMap::new(
-            |x: Addr| x.device.0 > a.device.0 || m.bytes.contains_key(x),
-            |x: Addr|
-                if x.device.0 > a.device.0 {
-                    block[parts[far_part(a, parts, x.device)].start + x.offset]
-                } else {
-                    m.bytes[x]
-                },
-        ),
-    }
-}
-
-/// The arguments that put the inbox `inbox` at `a` and each other buffer on a device of its own.
-spec fn beside_args(args: Args, a: Addr, inbox: BufferId) -> Args {
-    Args {
-        ints: args.ints,
-        base: IMap::new(
-            |b: BufferId| true,
-            |b: BufferId|
-                if b == inbox {
-                    a
-                } else {
-                    far(a, b)
-                },
-        ),
-    }
-}
-
-/// **A memory that has one part of the block at `a` can be extended to one that has every part at
-/// its inbox** and is the same on the device of `a`.
-proof fn lemma_block_somewhere(
+/// **The cells of store `e` that a block was checked with are in a GPU's copy of the block**: a
+/// buffer `d` that holds the part `p` of the store's tables has their words of the block, at the
+/// same words (`tables_in`), and they say what the block's say. It need not have the other parts.
+pub(in crate::execution_state) proof fn lemma_cells_in_copy(
     m: Mem,
     args: Args,
-    u: BlockUpload,
-    parts: Seq<InboxPart>,
-    block: Seq<u8>,
+    of: (Seq<u8>, InvocationCheckInputs),
+    e: int,
+    p: InboxPart,
+    d: BufferIx,
 )
     requires
-        block_in(m, args, upload_ends(u), block),
-        parts.contains(u.part),
-        parts_apart(parts),
-    ensures
+        block_checked(of.0, of.1),
+        0 <= e < of.1.cells.len() && of.1.parts.contains(p),
         ({
-            let a = args.base[BufferId(u.dev.0 as nat)];
-            block_in(
-                beside(m, a, parts, block),
-                beside_args(args, a, BufferId(u.part.buffer.0 as nat)),
-                parts,
-                block,
+            let t = of.1.cells[e].at;
+            &&& t.starts.buf == p.buffer.0 && t.lens.buf == p.buffer.0 && t.slots.buf == p.buffer.0
+            &&& t.window matches Some(w) ==> w.first.buf == p.buffer.0
+        }),
+        part_in_memory(m, args, InboxPart { buffer: d, ..p }, of.0),
+    ensures
+        of.1.batch is Some,
+        ({
+            let (t, x) = (of.1.cells[e].at, cells_at(m, args, tables_in(of.1.cells[e].at, d.0)));
+            cells_say(x, of.1.pages[e], of.1.batch->0, tables_in(t, d.0)) && cells_say(
+                x,
+                of.1.pages[e],
+                of.1.batch->0,
+                t,
             )
         }),
 {
-    let a = args.base[BufferId(u.dev.0 as nat)];
-    let inbox = BufferId(u.part.buffer.0 as nat);
-    let (m2, args2) = (beside(m, a, parts, block), beside_args(args, a, inbox));
-    reveal(block_in);
-    reveal(part_in_memory);
-    reveal(parts_apart);
-    let k = parts.index_of(u.part);
-    assert(0 <= k < parts.len() && parts[k] == u.part);
-    assert forall|i: int| 0 <= i < parts.len() implies part_in_memory(
-        m2,
-        args2,
-        #[trigger] parts[i],
-        block,
-    ) by {
-        let p = parts[i];
-        let b = BufferId(p.buffer.0 as nat);
-        assert forall|t: int| p.start <= t < p.end implies byte_in(
-            m2,
-            addr_plus(args2.base[b], t - p.start),
-            #[trigger] block[t],
-        ) by {
-            let x = addr_plus(args2.base[b], t - p.start);
-            if i == k {
-                assert(part_in_memory(m, args, upload_ends(u)[0], block));
-                assert(byte_in(m, addr_plus(a, t - p.start), block[t]));
-            } else {
-                assert(b != inbox) by {
-                    if i < k {
-                        assert(parts[i].buffer != parts[k].buffer);
-                    } else {
-                        assert(parts[k].buffer != parts[i].buffer);
-                    }
-                }
-                let j = far_part(a, parts, x.device);
-                assert(far(a, BufferId(parts[i].buffer.0 as nat)).device == x.device);
-                assert(0 <= j < parts.len() && far(a, BufferId(parts[j].buffer.0 as nat)).device
-                    == x.device);
-                assert(parts[j].buffer.0 == parts[i].buffer.0);
-                if j < i {
-                    assert(parts[j].buffer != parts[i].buffer);
-                } else if i < j {
-                    assert(parts[i].buffer != parts[j].buffer);
-                }
-            }
-        }
-    }
-}
-
-/// Two buffers at one address have the same words, in memories that agree on that device.
-proof fn lemma_word_moved(
-    m: (Mem, Mem),
-    args: (Args, Args),
-    b: (BufferIx, BufferIx),
-    kind: WordKindData,
-    i: int,
-)
-    requires
-        args.0.base.contains_key(BufferId(b.0.0 as nat)) && args.1.base.contains_key(
-            BufferId(b.1.0 as nat),
-        ),
-        args.0.base[BufferId(b.0.0 as nat)] == args.1.base[BufferId(b.1.0 as nat)],
-        forall|x: Addr|
-            #![trigger m.0.bytes.contains_key(x)]
-            #![trigger m.1.bytes.contains_key(x)]
-            x.device == args.0.base[BufferId(b.0.0 as nat)].device ==> m.0.bytes.contains_key(x)
-                == m.1.bytes.contains_key(x) && (m.0.bytes.contains_key(x) ==> m.0.bytes[x]
-                == m.1.bytes[x]),
-    ensures
-        buffer_word(m.0, args.0, b.0, kind, i) == buffer_word(m.1, args.1, b.1, kind, i),
-{
-    let a = args.0.base[BufferId(b.0.0 as nat)];
-    let w = word_width(kind.den());
-    lemma_word_of_bytes(m.0, args.0, b.0, kind, i);
-    lemma_word_of_bytes(m.1, args.1, b.1, kind, i);
-    let x = addr_plus(a, w * i);
-    let (r0, r1) = (read_bytes(m.0, x, w), read_bytes(m.1, x, w));
-    assert forall|k: int| 0 <= k < w implies m.0.bytes.contains_key(#[trigger] addr_plus(x, k))
-        == m.1.bytes.contains_key(addr_plus(x, k)) && (m.0.bytes.contains_key(addr_plus(x, k))
-        ==> m.0.bytes[addr_plus(x, k)] == m.1.bytes[addr_plus(x, k)]) by {}
-    if r0 is Some {
-        assert forall|k: int| 0 <= k < w implies #[trigger] m.1.bytes.contains_key(
-            addr_plus(x, k),
-        ) by {
-            assert(m.0.bytes.contains_key(addr_plus(x, k)));
-        }
-        assert(r0->0 =~= r1->0);
-    } else {
-        let k = choose|k: int| 0 <= k < w && !#[trigger] m.0.bytes.contains_key(addr_plus(x, k));
-        assert(!m.1.bytes.contains_key(addr_plus(x, k)));
-    }
-}
-
-/// **The cells of store `e` that a block was checked with are in the GPU's copy of the block**: a
-/// memory that has the copied part has the store's three tables there. It need not have the other
-/// parts.
-proof fn lemma_cells_in_copy(
-    m: Mem,
-    args: Args,
-    u: BlockUpload,
-    block: Seq<u8>,
-    made: InvocationCheckInputs,
-    e: int,
-)
-    requires
-        block_checked(block, made),
-        0 <= e < made.cells.len(),
-        made.parts.contains(u.part),
-        made.cells[e].at.starts.buf == u.part.buffer.0 && made.cells[e].at.lens.buf
-            == u.part.buffer.0 && made.cells[e].at.slots.buf == u.part.buffer.0,
-        made.cells[e].at.window matches Some(w) ==> w.first.buf == u.part.buffer.0,
-        block_in(m, args, upload_ends(u), block),
-    ensures
-        made.batch is Some && cells_match(
-            m,
-            args,
-            made.pages[e],
-            made.batch->0,
-            tables_at(made.cells[e].at, u.dev),
-        ),
-{
-    let (t, inbox) = (made.cells[e].at, u.part.buffer);
-    let a = args.base[BufferId(u.dev.0 as nat)];
-    let (m2, args2) = (
-        beside(m, a, made.parts, block),
-        beside_args(args, a, BufferId(inbox.0 as nat)),
-    );
+    let (block, made) = of;
+    let t = made.cells[e].at;
     reveal(block_checked);
-    lemma_block_somewhere(m, args, u, made.parts, block);
-    let (batch, pages, there) = (made.batch->0, made.pages[e], tables_at(t, u.dev));
-    assert(cells_match(m2, args2, pages, batch, t)) by {
-        reveal(stores_match);
-    }
-    assert(args.base.contains_key(BufferId(u.dev.0 as nat))) by {
-        reveal(block_in);
-        reveal(part_in_memory);
-        assert(part_in_memory(m, args, upload_ends(u)[0], block));
-    }
-    assert forall|kind: WordKindData, i: int| #[trigger]
-        buffer_word(m, args, u.dev, kind, i) == buffer_word(m2, args2, inbox, kind, i) by {
-        lemma_word_moved((m2, m), (args2, args), (inbox, u.dev), kind, i);
-    }
-    lemma_cells_moved((m2, args2), (m, args), pages, batch, (t, u.dev));
-}
-
-/// The cells match in another memory that has the same words.
-proof fn lemma_cells_moved(
-    x: (Mem, Args),
-    y: (Mem, Args),
-    pages: BatchPages,
-    batch: Batch,
-    t: (CellTables, BufferIx),
-)
-    requires
-        cells_match(x.0, x.1, pages, batch, t.0),
-        t.0.starts.buf == t.0.lens.buf && t.0.slots.buf == t.0.lens.buf && (t.0.window matches Some(
-            w,
-        ) ==> w.first.buf == t.0.lens.buf),
-        forall|kind: WordKindData, i: int| #[trigger]
-            buffer_word(y.0, y.1, t.1, kind, i) == buffer_word(
-                x.0,
-                x.1,
-                BufferIx(t.0.lens.buf),
-                kind,
-                i,
-            ),
-    ensures
-        cells_match(y.0, y.1, pages, batch, tables_at(t.0, t.1)),
-{
-    let (here, there) = (t.0, tables_at(t.0, t.1));
-    reveal(cells_match);
-    assert forall|s: int| 0 <= s <= there.requests implies #[trigger] table_word(
-        y.0,
-        y.1,
-        there.starts,
-        there.kind,
-        s,
-    ) == Some(tokens_before(batch, s)) by {
-        assert(table_word(x.0, x.1, here.starts, here.kind, s) == Some(tokens_before(batch, s)));
-    }
-    assert forall|s: int| 0 <= s < there.requests implies #[trigger] table_word(
-        y.0,
-        y.1,
-        there.lens,
-        there.kind,
-        s,
-    ) == table_word(x.0, x.1, here.lens, here.kind, s) by {}
-    assert forall|k: int| 0 <= k < there.tokens implies #[trigger] table_word(
-        y.0,
-        y.1,
-        there.slots,
-        there.slot_kind,
-        k,
-    ) == table_word(x.0, x.1, here.slots, here.slot_kind, k) by {}
-    assert forall|s: int| 0 <= s < there.requests implies #[trigger] first_matches(
-        y.0,
-        y.1,
-        pages,
-        there,
-        s,
-    ) by {
-        assert(first_matches(x.0, x.1, pages, here, s));
-        reveal(first_matches);
-        if let Some(w) = here.window {
-            assert(table_word(x.0, x.1, w.first, here.kind, s) == buffer_word(
-                x.0,
-                x.1,
-                BufferIx(here.lens.buf),
-                here.kind,
-                w.first.at + s,
-            ));
-        }
-    }
-    assert forall|s: int| 0 <= s < batch.requests@.len() implies request_fits(
-        pages,
-        s,
-        #[trigger] batch.requests@[s],
-        there,
-    ) && slots_match(y.0, y.1, pages, batch, there, s, batch.requests@[s].count as int) by {
-        assert(request_fits(pages, s, batch.requests@[s], here) && slots_match(
-            x.0,
-            x.1,
-            pages,
-            batch,
-            here,
-            s,
-            batch.requests@[s].count as int,
-        ));
-        reveal(request_fits);
-        reveal(slots_match);
-    }
+    reveal(block_cells_say);
+    assert(cells_place(made.parts, made.cells[e].at) is Some);
+    lemma_cells_copied(m, args, made.parts, block, t, p, d);
 }
 
 /// The words of block table `e` after the step's update.
@@ -522,7 +248,7 @@ proof fn lemma_store_of(
     q: int,
     places: InvocationPlaces,
     ids: KvIds,
-    c: UploadChain,
+    c: StagedCopy,
     ts: Seq<SpecTableShape>,
 ) -> (e: int)
     requires
@@ -558,13 +284,13 @@ proof fn lemma_table_given(
     args: Args,
     raw: DeploymentData,
     on: (int, int, SpecTableShape),
-    at: (InvocationPlaces, BlockUpload, KvIds, UploadChain),
+    at: (InvocationPlaces, BlockUpload, KvIds, StagedCopy),
     of: (Seq<u8>, InvocationCheckInputs),
     words: Seq<u32>,
 )
     requires
         0 <= on.1 < at.0.cells@.len() && cells_opened(raw, on.0, at.0.cells@[on.1].at, at.2, at.3)
-            && at.3.dev == at.1.dev && at.3.inbox == at.1.part.buffer,
+            && at.3.dst == at.1.dev && at.3.inbox == at.1.part.buffer,
         at.0.requests_param == Some(at.2.reqs.0),
         store_checked(raw, on.0, of.1, on.1, on.2, words) && is_table(on.2, at.2.block),
         block_checked(of.0, of.1),
@@ -583,7 +309,7 @@ proof fn lemma_table_given(
             m,
             args,
             at.2,
-            (of.1.pages[on.1], of.1.batch->0, tables_at(of.1.cells[on.1].at, at.1.dev)),
+            (of.1.pages[on.1], of.1.batch->0, tables_in(of.1.cells[on.1].at, at.1.dev.0)),
             words,
         ),
         args.ints[ParamId(at.2.token_count_param.0 as nat)] <= of.1.cells[on.1].at.tokens,
@@ -600,7 +326,10 @@ proof fn lemma_table_given(
     }
     reveal(cells_placed);
     lemma_upload_table(raw, q, table, ids);
-    lemma_cells_in_copy(m, args, u, block, made, e);
+    assert(part_in_memory(m, args, upload_ends(u)[0], block)) by {
+        reveal(block_in);
+    }
+    lemma_cells_in_copy(m, args, of, e, u.part, u.dev);
     let batch = made.batch->0;
     assert(made.params[ids.reqs.0 as int] == batch.requests@.len() && ids.reqs.0
         < made.params.len()) by {
@@ -624,6 +353,7 @@ proof fn lemma_table_given(
     );
     vstd::arithmetic::mul::lemma_mul_is_commutative(table.width, table.rows);
     vstd::arithmetic::mul::lemma_mul_is_commutative(table.width, batch.requests@.len() as int);
+    reveal(tables_in);
     reveal(slot_given);
 }
 
@@ -704,7 +434,7 @@ pub(super) proof fn lemma_upload_facts(
     reveal(uploads_opened);
     assert(upload_known(raw, on.0, us.2, us.0[us.1]));
     reveal(upload_known);
-    let c = choose|c: UploadChain| upload_opened(raw, on.0, us.2, u, c);
+    let c = choose|c: StagedCopy| upload_opened(raw, on.0, us.2, u, c);
     reveal(upload_opened);
     assert forall|i: int| 0 <= i < facts.len() implies fact_in(m, args, #[trigger] facts[i]) by {
         match u.from@[i] {
@@ -714,7 +444,10 @@ pub(super) proof fn lemma_upload_facts(
                 let ws = words_of(parts, e);
                 assert(on.1[e] == on.1[e] && buffer_holds_words(m, args, ids.block, ws));
                 lemma_table_given(m, args, raw, (on.0, e, on.1[e]), (us.2, u, ids, c), of, ws);
-                let cells = (of.1.pages[e], of.1.batch->0, tables_at(of.1.cells[e].at, u.dev));
+                let cells = (of.1.pages[e], of.1.batch->0, tables_in(of.1.cells[e].at, u.dev.0));
+                assert(cells.2.tokens == of.1.cells[e].at.tokens) by {
+                    reveal(tables_in);
+                }
                 if facts[i].den() == kv_fact(ids) {
                     lemma_kv_fact_cells(m, args, ids, cells, ws, facts[i]);
                 } else if facts[i].den() == slot_fact(ids, false) {
@@ -959,107 +692,45 @@ proof fn lemma_page_listed(
     assert((p.taken.unit)(w.store, s, x / c) == page_of(p.tables, s, x / c));
 }
 
-// ---------------------------------------------------------------- The words that a GPU's log left
-/// **A byte that entry `w` of the steps' queue staged on GPU `g`, and that every later entry
-/// leaves, is in what the log left**, as it was staged.
-proof fn lemma_left_has(d: Deployment, r: Run, at: (DeviceId, int), w: int, x: Addr)
-    requires
-        0 <= w < at.1,
-        x.device == at.0,
-        stages(r.logs[at.0][w], x) && !off_step_stream(r.logs[at.0][w]),
-        forall|m: int| w < m < at.1 ==> leaves(d, r, #[trigger] r.logs[at.0][m], x),
-    ensures
-        log_left(d, r, at.0, at.1).bytes.contains_key(x),
-        log_left(d, r, at.0, at.1).bytes[x] == r.logs[at.0][w]->Op_staged->Some_0.bytes[x],
-    decreases at.1,
-{
-    let (g, n) = (at.0, at.1 - 1);
-    if w < n {
-        lemma_left_has(d, r, (g, n), w, x);
-        assert(leaves(d, r, r.logs[g][n], x));
-        lemma_left_leaves(d, r, g, n, x);
-    } else {
-        lemma_left_staged(d, r, g, n, x);
-    }
-}
-
-/// Byte `b` of word `i` of the buffer at `a`, four bytes a word.
-spec fn word_byte(a: Addr, i: int, b: int) -> Addr {
-    addr_plus(a, 4 * i + b)
-}
-
-/// Entry `s` staged the four bytes `bs` as word `i` of the buffer at `a`.
-// verus-lint: allow(bytes): the four bytes of one staged word
-spec fn staged_as(s: Submission, a: Addr, i: int, bs: Seq<u8>) -> bool {
-    bs.len() == 4 && forall|b: int|
-        0 <= b < 4 ==> stages(s, word_byte(a, i, b)) && s->Op_staged->Some_0.bytes[word_byte(
-            a,
-            i,
-            b,
-        )] == #[trigger] bs[b]
-}
-
-/// **Word `i` of the buffer at `a` was staged by entry `w`, as `v`, and every later entry before
-/// `at.1` leaves it.**
-#[verifier::opaque]
-spec fn word_staged(
-    d: Deployment,
-    r: Run,
-    at: (DeviceId, int),
-    a: Addr,
-    i: int,
-    w: int,
-    v: u32,
-) -> bool {
-    &&& 0 <= w < at.1 && !off_step_stream(r.logs[at.0][w])
-    &&& exists|bs: Seq<u8>| #[trigger]
-        staged_as(r.logs[at.0][w], a, i, bs) && decode_word(WordKindData::I32.den(), bs) == v
-    &&& forall|m: int, b: int|
-        w < m < at.1 && 0 <= b < 4 ==> leaves(
-            d,
-            r,
-            #[trigger] r.logs[at.0][m],
-            #[trigger] word_byte(a, i, b),
-        )
-}
-
-/// What the log left has a word that was so staged.
-proof fn lemma_buffer_untouched(
-    d: Deployment,
-    r: Run,
-    at: (DeviceId, int),
+// ---------------------------------------------------------------- The table's words, read off its
+// bytes
+/// **A memory with the bytes `bs` at the buffer's first byte holds the words that `bs` are**: the
+/// typed read of a region that a channel delivered.
+// verus-lint: allow(bytes): the region's bytes, as the channel delivers them
+pub(in crate::execution_state) proof fn lemma_bytes_words(
+    m: Mem,
     args: Args,
     b: BufferIx,
-    iw: (int, int),
-    v: u32,
+    bs: Seq<u8>,
+    words: Seq<u32>,
 )
     requires
-        args.base.contains_key(BufferId(b.0 as nat)) && args.base[BufferId(b.0 as nat)].device
-            == at.0,
-        word_staged(d, r, at, args.base[BufferId(b.0 as nat)], iw.0, iw.1, v),
+        args.base.contains_key(BufferId(b.0 as nat)),
+        read_bytes(m, args.base[BufferId(b.0 as nat)], (4 * words.len()) as nat) == Some(bs),
+        holds_words(bs, 0, words.len() as int, words),
     ensures
-        buffer_word(log_left(d, r, at.0, at.1), args, b, WordKindData::I32, iw.0) == Some(v as int),
+        buffer_holds_words(m, args, b, words),
 {
-    let (i, w) = iw;
     let a = args.base[BufferId(b.0 as nat)];
-    let m = log_left(d, r, at.0, at.1);
-    reveal(word_staged);
-    let bs = choose|bs: Seq<u8>| #[trigger]
-        staged_as(r.logs[at.0][w], a, i, bs) && decode_word(WordKindData::I32.den(), bs) == v;
-    let x = addr_plus(a, 4 * i);
-    assert forall|t: int| 0 <= t < 4 implies #[trigger] m.bytes.contains_key(addr_plus(x, t))
-        && m.bytes[addr_plus(x, t)] == bs[t] by {
-        assert(addr_plus(x, t) == word_byte(a, i, t));
-        assert(bs[t] == bs[t]);
-        assert forall|n: int| w < n < at.1 implies leaves(
-            d,
-            r,
-            #[trigger] r.logs[at.0][n],
-            word_byte(a, i, t),
-        ) by {}
-        lemma_left_has(d, r, at, w, word_byte(a, i, t));
+    reveal(holds_words);
+    reveal(buffer_holds_words);
+    assert forall|i: int| 0 <= i < words.len() implies #[trigger] buffer_word(
+        m,
+        args,
+        b,
+        WordKindData::I32,
+        i,
+    ) == Some(words[i] as int) by {
+        let x = addr_plus(a, 4 * i);
+        let four = bs.subrange(4 * i, 4 * i + 4);
+        assert forall|t: int| 0 <= t < 4 implies #[trigger] m.bytes.contains_key(addr_plus(x, t))
+            && m.bytes[addr_plus(x, t)] == four[t] by {
+            assert(addr_plus(x, t) == addr_plus(a, 4 * i + t));
+            assert(m.bytes.contains_key(addr_plus(a, 4 * i + t)));
+        }
+        lemma_four_read(m, args, b, i, four);
+        assert(words[0 + i] == words[i]);
     }
-    lemma_four_read(m, args, b, i, bs);
 }
 
 /// If a memory has four bytes at word `i`, the word has their value.
@@ -1192,9 +863,10 @@ proof fn lemma_one_run(u: TableUpdate, width: int, x: (int, int), i: int)
     vstd::arithmetic::mul::lemma_mul_is_commutative(width, b.spec_first_row());
 }
 
-/// What the walk over one GPU's log reads: the updates in order, the token record that follows
-/// each, and the table on that GPU.
-ghost struct TableLog {
+// ---------------------------------------------------------------- The runs as patches of the
+// table's region
+/// A table's updates and the records that sent their runs, on one GPU.
+ghost struct TableRuns {
     /// The updates. The last one is this step's.
     us: Seq<TableUpdate>,
     /// For each update, the token record that follows it.
@@ -1211,7 +883,7 @@ ghost struct TableLog {
     up: spec_fn((int, int)) -> EventRef,
 }
 
-impl TableLog {
+impl TableRuns {
     /// The record of run `o.1` of update `o.0`.
     spec fn rec(self, o: (int, int)) -> int {
         self.fs[o.0] + o.1
@@ -1226,252 +898,234 @@ impl TableLog {
     spec fn place(self, o: (int, int)) -> Addr {
         addr_plus(self.base, 4 * (self.width * self.us[o.0].sent[o.1].spec_first_row()))
     }
+
+    /// The table on GPU `g`, as the region that the runs are sent to.
+    spec fn region(self, g: DeviceId) -> StagedRegion {
+        StagedRegion { gpu: g, at: self.base, len: (4 * self.len) as nat }
+    }
+
+    /// Run `o`, as the patch that entry `m` sends to the table.
+    spec fn patch(self, o: (int, int), m: int) -> Patch {
+        let run = self.us[o.0].sent[o.1];
+        Patch { entry: m, first: 4 * (self.width * run.spec_first_row()), bytes: run.spec_bytes() }
+    }
 }
 
-/// Entry `m` of `g`'s log, on the steps' queue, staged run `o` at its place, and nothing else.
-#[verifier::opaque]
-spec fn run_entry(r: Run, g: DeviceId, m: int, t: TableLog, o: (int, int)) -> bool {
-    let (s, bytes) = (r.logs[g][m], t.us[o.0].sent[o.1].spec_bytes());
-    &&& t.has(o) && s is Op && s->Op_staged is Some && s->Op_at == (t.up)(o) && !off_step_stream(s)
-    &&& forall|x: Addr| #[trigger]
-        s->Op_staged->Some_0.bytes.contains_key(x) <==> byte_range(
-            t.place(o),
-            bytes.len(),
-        ).contains(x)
-    &&& forall|k: int|
-        0 <= k < bytes.len() ==> s->Op_staged->Some_0.bytes[addr_plus(t.place(o), k)]
-            == #[trigger] bytes[k]
-}
-
-/// Entry `m` leaves every byte of the table as it is.
-#[verifier::opaque]
-spec fn entry_misses(d: Deployment, r: Run, g: DeviceId, m: int, t: TableLog) -> bool {
-    forall|x: Addr| #[trigger]
-        byte_range(t.base, (4 * t.len) as nat).contains(x) ==> leaves(d, r, r.logs[g][m], x)
-}
-
-/// **The GPU's log and the updates**: before entry `at.1` there is an entry for each run, which
-/// staged the run at its place. Each entry after a run's leaves the table as it is, or is that of a
-/// later record's run.
-#[verifier::opaque]
-spec fn table_log(d: Deployment, r: Run, at: (DeviceId, int), t: TableLog) -> bool {
+/// The updates follow one another, and the records of each lie after the token record of the one
+/// before and before their own.
+spec fn runs_ordered(t: TableRuns) -> bool {
     &&& t.us.len() > 0 && t.ks.len() == t.us.len() && t.fs.len() == t.us.len() && updates_chained(
         t.us,
         t.width,
         t.len,
-    ) && t.base.device == at.0
+    )
     &&& forall|h: int, l: int| 0 <= h < l < t.us.len() ==> #[trigger] t.ks[h] < #[trigger] t.fs[l]
     &&& forall|h: int| 0 <= h < t.us.len() ==> #[trigger] t.fs[h] + t.us[h].sent.len() <= t.ks[h]
-    &&& forall|o: (int, int)| #[trigger]
-        t.has(o) ==> exists|w: int| 0 <= w < at.1 && #[trigger] run_entry(r, at.0, w, t, o)
-    &&& forall|w: int, o: (int, int), m: int|
-        0 <= w < m < at.1 && #[trigger] run_entry(r, at.0, w, t, o) ==> #[trigger] entry_misses(
-            d,
-            r,
-            at.0,
-            m,
-            t,
-        ) || exists|o2: (int, int)| #[trigger] run_entry(r, at.0, m, t, o2) && t.rec(o) < t.rec(o2)
+}
+
+/// **The patches `ps` are of the runs `os`**, one each, in the order of their records.
+spec fn patches_of(t: TableRuns, ps: Seq<Patch>, os: Seq<(int, int)>) -> bool {
+    &&& ps.len() == os.len()
+    &&& forall|i: int|
+        0 <= i < os.len() ==> t.has(#[trigger] os[i]) && ps[i] == t.patch(os[i], ps[i].entry)
+    &&& forall|i: int, l: int|
+        0 <= i < l < os.len() ==> t.rec(#[trigger] os[i]) < t.rec(#[trigger] os[l])
 }
 
 /// The run of a later record is of a later update, or a later run of the same update.
-proof fn lemma_later_run(
-    d: Deployment,
-    r: Run,
-    at: (DeviceId, int),
-    t: TableLog,
-    o: (int, int),
-    o2: (int, int),
-)
+proof fn lemma_later_run(t: TableRuns, o: (int, int), o2: (int, int))
     requires
-        table_log(d, r, at, t),
+        runs_ordered(t),
         t.has(o) && t.has(o2) && t.rec(o) < t.rec(o2),
     ensures
         o.0 <= o2.0 && o != o2,
 {
-    reveal(table_log);
     if o2.0 < o.0 {
         assert(t.ks[o2.0] < t.fs[o.0] && t.fs[o2.0] + t.us[o2.0].sent.len() <= t.ks[o2.0]);
     }
 }
 
-/// Byte `k` of a run, where its entry staged it.
-proof fn lemma_run_byte(r: Run, at: (DeviceId, int), t: TableLog, o: (int, int), k: int)
+/// The bytes of a run lie in its rows: `4 * width` bytes a row, from its first row on, inside the
+/// table.
+proof fn lemma_run_bytes(t: TableRuns, o: (int, int))
     requires
-        run_entry(r, at.0, at.1, t, o),
-        0 <= k < t.us[o.0].sent[o.1].spec_bytes().len(),
+        runs_ordered(t) && t.has(o),
     ensures
-        stages(r.logs[at.0][at.1], addr_plus(t.place(o), k)),
-        r.logs[at.0][at.1]->Op_staged->Some_0.bytes[addr_plus(t.place(o), k)]
-            == t.us[o.0].sent[o.1].spec_bytes()[k],
+        ({
+            let run = t.us[o.0].sent[o.1];
+            &&& 0 <= t.width * run.spec_first_row() && t.width * run.spec_first_row() + t.width
+                * run.spec_row_count() <= t.len
+            &&& run.spec_bytes().len() == 4 * (t.width * run.spec_row_count())
+            &&& holds_words(
+                run.spec_bytes(),
+                t.width * run.spec_first_row(),
+                t.width * run.spec_row_count(),
+                t.us[o.0].after,
+            )
+        }),
 {
-    let (s, bytes, a) = (r.logs[at.0][at.1], t.us[o.0].sent[o.1].spec_bytes(), t.place(o));
-    reveal(run_entry);
-    assert(byte_range(a, bytes.len()).contains(addr_plus(a, k)));
-    assert(s->Op_staged->Some_0.bytes.contains_key(addr_plus(a, k)));
-    assert(s->Op_staged->Some_0.bytes[addr_plus(a, k)] == bytes[k]);
+    reveal(updates_chained);
+    assert(update_of(t.us[o.0]));
+    reveal(update_of);
+    assert(run_right(t.us[o.0].sent[o.1], t.width, t.us[o.0].after));
+    reveal(holds_words);
 }
 
-/// Word `i` of the table was staged by the entry of the last run that has it, and every later entry
-/// leaves it.
-proof fn lemma_run_word(
-    d: Deployment,
-    r: Run,
-    at: (DeviceId, int),
-    t: TableLog,
-    i: int,
-    o: (int, int),
-    w: int,
-)
+/// **The first update's one run covers the whole table.**
+proof fn lemma_first_whole(t: TableRuns)
     requires
-        table_log(d, r, at, t),
-        0 <= i < t.len,
-        last_run(t.us, t.width, t.us.len() - 1, i, o),
-        0 <= w < at.1 && run_entry(r, at.0, w, t, o),
+        runs_ordered(t),
     ensures
-        word_staged(d, r, at, t.base, i, w, t.us.last().after[i]),
+        t.has((0, 0)),
+        t.width * t.us[0].sent[0].spec_first_row() == 0,
+        t.width * t.us[0].sent[0].spec_row_count() == t.len,
 {
-    let run = t.us[o.0].sent[o.1];
-    let (first, count) = (t.width * run.spec_first_row(), t.width * run.spec_row_count());
-    let k = i - first;
-    assert(0 <= o.0 < t.us.len() && in_run(run, t.width, i) && t.us[o.0].after[i]
-        == t.us.last().after[i] && t.has(o)) by {
-        reveal(last_run);
+    let u = t.us[0];
+    reveal(updates_chained);
+    assert(update_of(u) && !u.held && u.after.len() == t.len);
+    reveal(update_of);
+    assert(u.sent.len() == 1);
+    lemma_run_bytes(t, (0, 0));
+    if t.len > 0 {
+        reveal(in_runs);
+        assert(in_runs(u.sent, t.width, 1, 0));
+        assert(in_runs(u.sent, t.width, 1, t.len - 1));
     }
-    assert(holds_words(run.spec_bytes(), first, count, t.us[o.0].after)) by {
-        reveal(table_log);
-        reveal(updates_chained);
-        reveal(update_of);
-        assert(update_of(t.us[o.0]) && run_right(
-            t.us[o.0].sent[o.1],
-            t.us[o.0].width,
-            t.us[o.0].after,
-        ));
-    }
-    let bs = run.spec_bytes().subrange(4 * k, 4 * k + 4);
-    assert(run.spec_bytes().len() == 4 * count && decode_word(WordKindData::I32.den(), bs)
-        == t.us[o.0].after[first + k]) by {
-        reveal(holds_words);
-    }
-    assert(staged_as(r.logs[at.0][w], t.base, i, bs)) by {
-        assert forall|b: int| 0 <= b < 4 implies stages(r.logs[at.0][w], word_byte(t.base, i, b))
-            && r.logs[at.0][w]->Op_staged->Some_0.bytes[word_byte(t.base, i, b)]
-            == #[trigger] bs[b] by {
-            lemma_run_byte(r, (at.0, w), t, o, 4 * k + b);
-            assert(word_byte(t.base, i, b) == addr_plus(t.place(o), 4 * k + b));
-            assert(bs[b] == run.spec_bytes()[4 * k + b]);
-        }
-    }
-    assert forall|m: int, b: int| w < m < at.1 && 0 <= b < 4 implies leaves(
-        d,
-        r,
-        #[trigger] r.logs[at.0][m],
-        #[trigger] word_byte(t.base, i, b),
-    ) by {
-        lemma_entry_leaves(d, r, at, t, (i, b), o, (w, m));
-    }
-    assert(!off_step_stream(r.logs[at.0][w])) by {
-        reveal(run_entry);
-    }
-    reveal(word_staged);
 }
 
-/// An entry after that of the last run that has word `i` leaves each byte of the word as it is.
-proof fn lemma_entry_leaves(
-    d: Deployment,
-    r: Run,
-    at: (DeviceId, int),
-    t: TableLog,
+/// The byte `k` of word `i` lies in the patch of a run that has the word, and only then.
+proof fn lemma_covers_word(t: TableRuns, o: (int, int), m: int, ib: (int, int))
+    requires
+        runs_ordered(t) && t.has(o),
+        0 <= ib.1 < 4,
+    ensures
+        covers(t.patch(o, m), 4 * ib.0 + ib.1) <==> in_run(t.us[o.0].sent[o.1], t.width, ib.0),
+{
+    lemma_run_bytes(t, o);
+}
+
+/// **Byte `b` of word `i` of the content is that of the last run that has the word**, `o` at patch
+/// `x`.
+proof fn lemma_byte_content(
+    t: TableRuns,
+    ps: Seq<Patch>,
+    os: Seq<(int, int)>,
     ib: (int, int),
-    o: (int, int),
-    wm: (int, int),
+    ox: ((int, int), int),
 )
     requires
-        table_log(d, r, at, t),
+        runs_ordered(t) && patches_of(t, ps, os),
+        content(ps, (4 * t.len) as nat) is Some,
         0 <= ib.0 < t.len && 0 <= ib.1 < 4,
-        last_run(t.us, t.width, t.us.len() - 1, ib.0, o),
-        0 <= wm.0 < wm.1 < at.1 && run_entry(r, at.0, wm.0, t, o),
+        last_run(t.us, t.width, t.us.len() - 1, ib.0, ox.0),
+        0 <= ox.1 < os.len() && os[ox.1] == ox.0,
     ensures
-        leaves(d, r, r.logs[at.0][wm.1], word_byte(t.base, ib.0, ib.1)),
+        ({
+            let run = t.us[ox.0.0].sent[ox.0.1];
+            content(ps, (4 * t.len) as nat)->Some_0[4 * ib.0 + ib.1] == run.spec_bytes()[4 * (ib.0
+                - t.width * run.spec_first_row()) + ib.1]
+        }),
 {
     let (i, b) = ib;
-    let (w, m) = wm;
-    let x = word_byte(t.base, i, b);
-    if entry_misses(d, r, at.0, m, t) {
-        reveal(entry_misses);
-        assert(byte_range(t.base, (4 * t.len) as nat).contains(x));
-    } else {
-        assert(exists|o2: (int, int)| #[trigger]
-            run_entry(r, at.0, m, t, o2) && t.rec(o) < t.rec(o2)) by {
-            reveal(table_log);
-        }
-        let o2 = choose|o2: (int, int)| #[trigger]
-            run_entry(r, at.0, m, t, o2) && t.rec(o) < t.rec(o2);
-        assert(t.has(o) && t.has(o2)) by {
-            reveal(run_entry);
-        }
-        lemma_later_run(d, r, at, t, o, o2);
-        let run = t.us[o2.0].sent[o2.1];
-        assert(!in_run(run, t.width, i)) by {
+    let (o, x) = ox;
+    let k = 4 * i + b;
+    let n = t.us.len() - 1;
+    let j = lemma_last_cover(ps, (4 * t.len) as nat, k);
+    assert(t.has(o) && ps[x] == t.patch(o, ps[x].entry) && in_run(t.us[o.0].sent[o.1], t.width, i))
+        by {
+        reveal(last_run);
+    }
+    lemma_covers_word(t, o, ps[x].entry, ib);
+    if j < x {
+        assert(!covers(ps[x], k));
+    } else if x < j {
+        let o2 = os[j];
+        assert(t.has(o2) && ps[j] == t.patch(o2, ps[j].entry) && t.rec(o) < t.rec(o2));
+        lemma_later_run(t, o, o2);
+        lemma_covers_word(t, o2, ps[j].entry, ib);
+        assert(!in_run(t.us[o2.0].sent[o2.1], t.width, i)) by {
             reveal(last_run);
+            assert(o.0 <= o2.0 <= n && 0 <= o2.1 < t.us[o2.0].sent.len());
         }
-        assert(run.spec_bytes().len() == 4 * (t.width * run.spec_row_count())) by {
-            reveal(table_log);
-            reveal(updates_chained);
-            reveal(update_of);
-            assert(update_of(t.us[o2.0]) && run_right(
-                t.us[o2.0].sent[o2.1],
-                t.us[o2.0].width,
-                t.us[o2.0].after,
-            ));
-            reveal(holds_words);
-        }
-        reveal(run_entry);
-        assert(!byte_range(t.place(o2), run.spec_bytes().len()).contains(x));
     }
 }
 
-/// **The log left the words after the last update in the table.**
-proof fn lemma_log_words(
-    d: Deployment,
-    r: Run,
-    at: (DeviceId, int),
-    t: TableLog,
-    args: Args,
-    b: BufferIx,
-)
+/// **Word `i` of the content is that of the last update**: its four bytes are those that the last
+/// run that has it sent.
+proof fn lemma_word_content(t: TableRuns, ps: Seq<Patch>, os: Seq<(int, int)>, i: int)
     requires
-        table_log(d, r, at, t),
-        args.base.contains_key(BufferId(b.0 as nat)) && args.base[BufferId(b.0 as nat)] == t.base,
+        runs_ordered(t) && patches_of(t, ps, os),
+        forall|o: (int, int)| #[trigger]
+            t.has(o) ==> exists|x: int| 0 <= x < os.len() && os[x] == o,
+        content(ps, (4 * t.len) as nat) is Some,
+        0 <= i < t.len,
     ensures
-        buffer_holds_words(log_left(d, r, at.0, at.1), args, b, t.us.last().after),
+        decode_word(
+            WordKindData::I32.den(),
+            content(ps, (4 * t.len) as nat)->Some_0.subrange(4 * i, 4 * i + 4),
+        ) == t.us.last().after[i],
 {
     let n = t.us.len() - 1;
-    assert(0 <= n && t.us.last().after.len() == t.len && updates_chained(t.us, t.width, t.len)
-        && t.base.device == at.0) by {
-        reveal(table_log);
+    let bs = content(ps, (4 * t.len) as nat)->Some_0;
+    lemma_content_len(ps, (4 * t.len) as nat);
+    let o = lemma_last_run(t.us, t.width, t.len, n, i);
+    assert(t.has(o) && t.us[o.0].after[i] == t.us[n].after[i]) by {
+        reveal(last_run);
+    }
+    let x = choose|x: int| 0 <= x < os.len() && os[x] == o;
+    let run = t.us[o.0].sent[o.1];
+    let (first, count) = (t.width * run.spec_first_row(), t.width * run.spec_row_count());
+    lemma_run_bytes(t, o);
+    assert(in_run(run, t.width, i)) by {
+        reveal(last_run);
+    }
+    let k = i - first;
+    let four = run.spec_bytes().subrange(4 * k, 4 * k + 4);
+    assert forall|b: int| 0 <= b < 4 implies #[trigger] bs.subrange(4 * i, 4 * i + 4)[b]
+        == four[b] by {
+        lemma_byte_content(t, ps, os, (i, b), (o, x));
+    }
+    assert(bs.subrange(4 * i, 4 * i + 4) =~= four);
+    assert(decode_word(WordKindData::I32.den(), four) == t.us[o.0].after[first + k]) by {
+        reveal(holds_words);
+    }
+}
+
+/// **What the runs' patches leave in the table is the last update's words**, once each run has
+/// its patch: the first update's run covers the whole table, and each word is from the last run
+/// that has it.
+// verus-lint: allow(bytes): the region's bytes, as the channel delivers them
+proof fn lemma_runs_content(t: TableRuns, ps: Seq<Patch>, os: Seq<(int, int)>)
+    requires
+        runs_ordered(t) && patches_of(t, ps, os),
+        forall|o: (int, int)| #[trigger]
+            t.has(o) ==> exists|x: int| 0 <= x < os.len() && os[x] == o,
+    ensures
+        content(ps, (4 * t.len) as nat) matches Some(bs) && holds_words(
+            bs,
+            0,
+            t.len,
+            t.us.last().after,
+        ),
+{
+    let len = (4 * t.len) as nat;
+    lemma_first_whole(t);
+    let x = choose|x: int| 0 <= x < os.len() && os[x] == (0int, 0int);
+    lemma_run_bytes(t, (0, 0));
+    lemma_whole_content(ps, len, x);
+    lemma_content_len(ps, len);
+    let bs = content(ps, len)->Some_0;
+    assert(t.us.last().after.len() == t.len) by {
         reveal(updates_chained);
-        assert(t.us[n].after.len() == t.len);
+        assert(t.us[t.us.len() - 1].after.len() == t.len);
     }
-    reveal(buffer_holds_words);
-    assert forall|i: int| 0 <= i < t.us.last().after.len() implies #[trigger] buffer_word(
-        log_left(d, r, at.0, at.1),
-        args,
-        b,
-        WordKindData::I32,
-        i,
-    ) == Some(t.us.last().after[i] as int) by {
-        let o = lemma_last_run(t.us, t.width, t.len, n, i);
-        assert(t.has(o)) by {
-            reveal(last_run);
-        }
-        assert(exists|w: int| 0 <= w < at.1 && #[trigger] run_entry(r, at.0, w, t, o)) by {
-            reveal(table_log);
-        }
-        let w = choose|w: int| 0 <= w < at.1 && #[trigger] run_entry(r, at.0, w, t, o);
-        lemma_run_word(d, r, at, t, i, o, w);
-        lemma_buffer_untouched(d, r, at, args, b, (i, w), t.us.last().after[i]);
+    assert forall|i: int| 0 <= i < t.len implies decode_word(
+        WordKindData::I32.den(),
+        #[trigger] bs.subrange(4 * i, 4 * i + 4),
+    ) == t.us.last().after[0 + i] by {
+        lemma_word_content(t, ps, os, i);
     }
+    reveal(holds_words);
 }
 
 /// **Named premise: an integer entry fact of some plan reads the table's buffer**, so the buffer

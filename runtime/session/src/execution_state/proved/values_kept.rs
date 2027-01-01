@@ -68,7 +68,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_values<
         values_right(t.new.handle.steps(), t.new.kinds@, t.new.fault is Some),
 {
     assert(values_right(t.old.handle.steps(), t.old.kinds@, t.old.fault is Some)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_values_right();
     }
     reveal(quiet_beside);
     reveal(values_right);
@@ -94,7 +94,7 @@ pub(in crate::execution_state) proof fn lemma_passed_values<
     let (k0, k1) = (t.old.kinds@, t.new.kinds@);
     lemma_passed(t, s);
     assert(values_right(t.old.handle.steps(), k0, false)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_values_right();
     }
     assert(k0.is_prefix_of(k1) && forall|q: int|
         k0.len() <= q < k1.len() ==> (#[trigger] k1[q]) == s.kind()) by {
@@ -132,7 +132,7 @@ pub(in crate::execution_state) proof fn lemma_submit_values<
     );
     lemma_kinds_sent(t, s);
     assert(values_right(a, k0, t.old.fault is Some) && t.old.fault is None) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_values_right();
         reveal(sent_links);
     }
     assert(b.step_in_unit() == a.step_in_unit()) by {

@@ -1,0 +1,8 @@
+# Control: A transfer says it began at a launch above the clock, so a later launch would stand before it. Verus refuses begin.
+[planted_features.expect."PF-coral-slot-ownership.mut-transfer-begun-above-the-clock"]
+site = "support/slot-ownership/src/transfer.rs::AsyncTransferPin::begin"
+[[planted_features.expect."PF-coral-slot-ownership.mut-transfer-begun-above-the-clock".edit]]
+file = "support/slot-ownership/src/transfer.rs"
+fn = "AsyncTransferPin::begin"
+replace = 'let begun = owner.launched();'
+with = 'let begun = owner.launched() + 1;'

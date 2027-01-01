@@ -180,7 +180,7 @@ impl<
         proof {
             self.lemma_engine_inv();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
         }
         match (c, self.path.sent_table(pass_store(self.handle.chain_stores_ref()))) {
@@ -321,7 +321,7 @@ impl<
         proof {
             self.lemma_engine_inv();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
         }
         let (c, t) = match (c, self.path.sent_table(pass_store(self.handle.chain_stores_ref()))) {
@@ -375,7 +375,7 @@ impl<
         proof {
             self.lemma_engine_inv();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
             // Where no table was sent yet, or the product does not fit, the answer is 0, which is
             // no more than the room.

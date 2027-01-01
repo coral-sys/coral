@@ -1,8 +1,0 @@
-# Control: a trip ends though the list of a store begins behind a page that the next step reads; check_restore_completes must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-window-behind-the-next-read"]
-site = "runtime/table-checks/src/request_cells/host_transfers/restore.rs::RequestSlotPages::check_restore_completes"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-window-behind-the-next-read".edit]]
-file = "runtime/table-checks/src/request_cells/host_transfers/restore.rs"
-fn = "check_restore_completes"
-replace = 'if self.first_of(e, q) as usize > left {'
-with = 'if false {'

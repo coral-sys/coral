@@ -1,0 +1,8 @@
+# Control: The paged store lends none of a batched request's pages. Verus refuses lemma_keys_has: every page of a batched request is lent, so the record holds what the plan reads.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-reads-nothing"]
+site = "tests/witness/hybrid-launch/src/paged.rs::lemma_keys_has"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-reads-nothing".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+fn = "PagedCacheStore::batch_keys"
+replace = 'self.batch_keys(batch.drop_last()) + self.keys@[batch.last().slot as int].to_set()'
+with = 'self.batch_keys(batch.drop_last()) + Set::<LeaseKey>::empty()'

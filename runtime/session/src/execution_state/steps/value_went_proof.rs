@@ -130,7 +130,8 @@ pub(in crate::execution_state) proof fn lemma_value_ran<
     let (l0, l1, n) = (p0.lists.2, p1.lists.2, t.old.handle.steps().step_graph().steps.len());
     lemma_judged_alone(t.old, s);
     assert(path_state(p0, d) && caught_up(t.old.handle, t.old.ran(), p0.next)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state();
+        t.old.lemma_caught_up();
     }
     t.new.path.lemma_inv_state();
     lemma_submit_listed((p0, p1), s.tables, s.c, s.at(), s.r, d);
@@ -184,7 +185,7 @@ pub(in crate::execution_state) proof fn lemma_value_env<
         reveal(ExecutionState::is_run);
     }
     assert(t.old.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     t.old.handle.lemma_steps();

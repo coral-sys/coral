@@ -40,7 +40,7 @@ use super::sources::{PagedInvocation, PagedRun};
 use super::page_restore::{lemma_page_restored, page_came, pages_unit};
 #[cfg(verus_keep_ghost)]
 use super::sources::{cells_left, has_new, has_tables};
-use coral_runtime_table_checks::cell_join::PlanStore;
+use coral_plan_dataflow::kept_cells::PlanStore;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::cells::exit::pair_valid_at_end;
 #[cfg(verus_keep_ghost)]

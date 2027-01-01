@@ -14,7 +14,7 @@ use super::record_feed::FeedAt;
 #[cfg(verus_keep_ghost)]
 use super::record_feed::token_word_at;
 use super::copy_chains::CopyChains;
-use super::record_open::{param_hi, check_is_part, check_within_pairs, PlanPlacesFault};
+use super::record_open::{param_hi, check_is_part, check_within_copy, PlanPlacesFault};
 use super::rows_param::param_of;
 use coral_plan_ir::data::{AffineData, AssertData, BindingData, ContractData, DeploymentData};
 use coral_spec::model::value::WordKindData;
@@ -24,8 +24,8 @@ use coral_plan_units::paged_read::TableAt;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
-    super::cell_facts::same_place,
-    super::record_open::{chain_ok, lemma_place_copied, part_of, stands_before, UploadChain},
+    super::record_open::{part_copy, part_of, stands_before, within_copy},
+    coral_plan_verifier::staged_copy::StagedCopy,
     super::rows_param::param_term,
     coral_plan_ir::bounds::{input_bounds_ok, lemma_bounds_unit},
     coral_plan_units::key_forms::is_const,
@@ -61,14 +61,14 @@ pub open spec fn table_before(
     n: int,
     u: int,
 ) -> bool {
-    there == x || exists|c: UploadChain| #[trigger]
-        chain_ok(d, q, c) && stands_before(c.by, u, 0) && same_place(
-            x,
-            there,
-            WordKindData::I32,
+    there == x || exists|c: StagedCopy| #[trigger]
+        part_copy(d, q, c) && stands_before((c.upload, 0usize), u, 0) && x.buf == c.inbox.0 && there
+            == (TableAt { buf: c.dst.0, ..x }) && within_copy(
+            x.at as int,
             n,
+            WordKindData::I32,
             c.len as int,
-        ) && x.buf == c.inbox.0 && there.buf == c.dev.0
+        )
 }
 
 /// The term loads a word of table `t`.
@@ -498,20 +498,16 @@ fn is_before(
     let Ok(c) = cs.chain(d, q, BufferIx(there.buf), &mut 0) else {
         return false;
     };
-    if c.inbox.0 != x.buf || x.at != there.at || c.by.0 >= u || !check_within_pairs(
+    if c.inbox.0 != x.buf || x.at != there.at || c.upload >= u || !check_within_copy(
         x.at,
         n as i64,
         WordKindData::I32,
-        c.up,
+        c.len,
     ) {
         return false;
     }
     proof {
-        assert(4 * c.up <= c.len) by {
-            reveal(chain_ok);
-        }
-        lemma_place_copied(*x, *there, WordKindData::I32, n as int, c);
-        assert(chain_ok(*d, q as int, c) && stands_before(c.by, u as int, 0));
+        assert(part_copy(*d, q as int, c) && stands_before((c.upload, 0usize), u as int, 0));
     }
     true
 }

@@ -1,8 +1,0 @@
-# Control: the request slot runs behind the end of one copy while another is on its way; transfer_ended must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-ends-with-its-first-copy"]
-site = "runtime/table-checks/src/request_cells/host_transfers.rs::RequestSlotPages::transfer_ended"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-ends-with-its-first-copy".edit]]
-file = "runtime/table-checks/src/request_cells/host_transfers.rs"
-fn = "transfer_ended"
-replace = 'if n > 1 || !bad'
-with = 'if !bad'

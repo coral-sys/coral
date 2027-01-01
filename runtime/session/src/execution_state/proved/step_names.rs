@@ -250,14 +250,10 @@ proof fn lemma_lines<
         reveal(ExecutionState::is_run);
     }
     assert(s.state_holds() && s.run_holds(w));
-    assert(path_state(p, d) && written_right(s.written()) && stores_right(
-        s.handle,
-        p.stores,
-        p.opened.0.spec_plans(),
-    ) && plans_right(p.opened.1.raw, p.opened.0.spec_plans())) by {
-        reveal(ExecutionState::state_holds);
-        reveal(ExecutionState::run_holds);
-    }
+    s.lemma_path_state();
+    s.lemma_written_right();
+    s.lemma_stores_right();
+    s.lemma_plans_right();
     assert(path_holds(p, d, r)) by {
         reveal(ExecutionState::run_holds);
     }
@@ -679,7 +675,12 @@ proof fn lemma_same_home(raw: DeploymentData, q: int, p: int, b: BufferIx)
 }
 
 /// A buffer whose words an integer fact of some plan reads is one of plan `p`, on a GPU.
-proof fn lemma_word_home(raw: DeploymentData, ats: Ragged<usize>, p: int, b: BufferIx)
+pub(in crate::execution_state) proof fn lemma_word_home(
+    raw: DeploymentData,
+    ats: Ragged<usize>,
+    p: int,
+    b: BufferIx,
+)
     requires
         kept_stated(raw) && entry_words_off_host(raw.den()) && kept_allocation_ranges_ok(raw, ats)
             && table_read(raw, b) && 0 <= p < raw.plans@.len(),

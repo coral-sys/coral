@@ -105,14 +105,18 @@ fn unsigned(v: i64) -> (x: u64)
     }
 }
 
-/// **The word at byte `at` becomes `v`**, and no other byte changes.
+/// **The word at byte `at` becomes `v`**, and no other byte changes (`others_stay`). A `u32` below
+/// 2^31 that is put as an `I32` reads back as the same number.
 #[inline(always)]
-pub(crate) fn put_word(b: &mut [u8], at: usize, k: WordKindData, v: i64)
+pub fn put_word(b: &mut [u8], at: usize, k: WordKindData, v: i64)
     requires
         fits(k, v as int),
         at + word_width(k.den()) <= old(b)@.len(),
     ensures
-        others_stay(old(b)@, final(b)@, at as int, word_width(k.den()) as int),
+        final(b)@.len() == old(b)@.len(),
+        forall|j: int|
+            0 <= j < old(b)@.len() && !(at <= j < at + word_width(k.den()))
+                ==> #[trigger] final(b)@[j] == old(b)@[j],
         word_at(final(b)@, at as int, k.den()) == v,
 {
     match k {

@@ -207,7 +207,7 @@ pub(in crate::execution_state) proof fn lemma_submit_queue<
     );
     let rule = t.old.path.startup().spec_rule_index();
     assert(queue_right(t.old.intake, e0, h0, rule)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_queue_right();
     }
     assert(h1.rule() == h0.rule() && h1.steps().schema() == h0.steps().schema()) by {
         reveal(sent_links);
@@ -257,9 +257,8 @@ pub(in crate::execution_state) proof fn lemma_submit_places<
     assert(t.old.fault is None) by {
         reveal(sent_links);
     }
-    assert(places_right(e0, a.waits(), false) && ends_right(ends, e0, a.waits())) by {
-        reveal(ExecutionState::state_holds);
-    }
+    t.old.lemma_places_right();
+    t.old.lemma_ends_right();
     assert(t.new.ends@ == ends && (t.new.fault is Some) == (s.r is Err)) by {
         reveal(sent_ghosts);
     }
@@ -334,7 +333,7 @@ pub(in crate::execution_state) proof fn lemma_submit_admitted<
         t.new.handle,
     );
     assert(requests_admitted(e0, h0, t.old.later())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_requests_admitted();
     }
     reveal(requests_admitted);
     reveal(sent_links);
@@ -617,7 +616,7 @@ pub(in crate::execution_state) proof fn lemma_claim_lines<
         reveal(ExecutionState::run_holds);
     }
     assert(h.rule() == s.path.startup().step_rule()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     // Only collected records wrote an output down.
@@ -669,7 +668,7 @@ pub(in crate::execution_state) proof fn lemma_clients_lines<
         reveal(ExecutionState::run_holds);
     }
     assert(h.rule() == s.path.startup().step_rule()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     reveal(delivery_right);

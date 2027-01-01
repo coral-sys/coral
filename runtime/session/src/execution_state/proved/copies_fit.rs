@@ -56,14 +56,12 @@ use coral_runtime_execution::session::{
 use coral_runtime_table_checks::{
     cell_join::history_below,
     frame_names::{frame_names, lemma_position_names_step},
-    request_cells::{
-        states::state_cells,
-        states_seen::{units_of, units_since},
-    },
     served_list::PlacedList,
     staged_facts::{record_params::rows_counted, record_picks::output_count_before},
     store_driver::unit_of,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{states::state_cells, states_seen::units_since};
 use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::batch::BatchEntry;
@@ -273,7 +271,7 @@ pub(in crate::execution_state) proof fn lemma_copy_ready<
             pages,
         ) && units_settled(s.handle.pages(), pages) && units_since(
             s.recurrent_states.seen(),
-            units_of(s.handle.pages()),
+            s.handle.pages().units(),
         ),
     ensures
         copy_ready(s, c.0, of),
@@ -281,7 +279,7 @@ pub(in crate::execution_state) proof fn lemma_copy_ready<
     let (p, kind, z) = (s.path.view(), SubmittedAs::Copies(request.batch), s.copied());
     let (k, said, es) = (p.lists.2.len() as int, of.said(c.0), p.opened.1.raw.plans@[c.0].entry@);
     assert(s.state_holds() && s.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_copying_right();
     }
     assert(request.batch.wf() && runs_none(request.batch)) by {
         reveal(copied_request_there);
@@ -421,7 +419,8 @@ proof fn lemma_offload_restores_none<
         s.own.plans(),
         p.opened.0.spec_plans(),
     ) && s.own.right()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_opened();
+        s.lemma_own_right();
     }
     assert(z.histories.len() == x.state_store_count) by {
         lemma_stores_len(s);
@@ -709,7 +708,9 @@ proof fn lemma_now<
         s.ran(),
         p.next,
     ) && own_right(s.own, p.next as nat, s.reads.collected() as nat, false)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state_and_numbers();
+        s.lemma_caught_up();
+        s.lemma_own_right();
     }
     lemma_state(p, d);
     lemma_listed_number(p.host, p.sides, p.lists, d);

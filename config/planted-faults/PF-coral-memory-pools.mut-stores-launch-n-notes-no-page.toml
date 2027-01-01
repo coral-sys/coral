@@ -7,6 +7,6 @@ file = "std/memory/pools/src/request_slots/proposed_steps.rs"
 fn = "Stores::note_proposed_launch"
 replace = '''
         self.pages_go(record, Ghost(uses));
-        reads.clear();'''
+        let ghost mid = *self;'''
 with = '''
-        reads.clear();'''
+        let ghost mid = *self;'''

@@ -26,7 +26,10 @@ use super::edges::session_edges;
 #[cfg(verus_keep_ghost)]
 use super::items::lemma_const;
 #[cfg(verus_keep_ghost)]
-use super::pins::{lemma_piece_pin, lemma_word_at_pinned_request, pin_form, word_at_pinned_request};
+use super::pins::{
+    lemma_batch_token_pin, lemma_word_at_pinned_request, pin_form, starts_hold,
+    word_at_pinned_request,
+};
 #[cfg(verus_keep_ghost)]
 use super::step_across::{backs_named, lemma_back_key, lemma_own_step};
 #[cfg(verus_keep_ghost)]
@@ -37,7 +40,7 @@ use super::*;
 use coral_runtime_table_checks::{
     staged_facts::{
         page_words::table_word,
-        record_states::{starts_there, state_read_written, state_read_at, words_there},
+        record_states::{lemma_start_word, lemma_state_words, room, store_words_at, units_say},
     },
     store_driver::has_words_match_batch,
 };
@@ -150,20 +153,27 @@ pub open spec fn piece_form(x: NamedUnit, p: int, f: PieceTables, live: int) -> 
 }
 
 /// **The words are the batch's when the unit starts.** For a GPU's copy after the upload that fills
-/// it, `stores_there::lemma_words_from_upload` shows this of the starts and of the store's words
-/// (`starts_from_upload`, `words_from_upload`), and the store itself shows it of `has`
+/// it, `stores_there::lemma_words_from_upload` shows this of the store's words with its starts
+/// (`units_from_upload`), and the store itself shows it of `has`
 /// (`RequestStore::lemma_has`). Before the upload the copy has the words of the record before, so
 /// verified startup checks that the upload comes before the unit.
 #[verifier::opaque]
 pub open spec fn piece_words(m: Mem, args: Args, f: PieceTables, b: Seq<BatchedRequest>) -> bool {
-    &&& starts_there(
-        m,
-        args,
-        Some((f.cell_tables.starts, f.cell_tables.kind)),
-        f.cell_tables.requests,
+    &&& units_say(
+        store_words_at(
+            m,
+            args,
+            f.recurrent_state,
+            Some((f.cell_tables.starts, f.cell_tables.kind)),
+        ),
+        f.words,
+        b,
+        room(f.recurrent_state),
+    )
+    &&& f.recurrent_state.requests == f.cell_tables.requests && has_words_match_batch(
+        f.words.reads,
         b,
     )
-    &&& words_there(m, args, f.recurrent_state, f.words) && has_words_match_batch(f.words.reads, b)
 }
 
 // ---------------------------------------------------------------- The lemma
@@ -182,10 +192,46 @@ proof fn lemma_has_word(m: Mem, args: Args, f: PieceTables, b: Seq<BatchedReques
         ),
 {
     reveal(piece_words);
-    reveal(words_there);
     reveal(has_words_match_batch);
-    assert(state_read_written(m, args, f.recurrent_state, state_read_at(f.words.reads, s), s));
-    reveal(state_read_written);
+    lemma_state_words(
+        m,
+        args,
+        (f.recurrent_state, Some((f.cell_tables.starts, f.cell_tables.kind))),
+        f.words,
+        b,
+        s,
+    );
+}
+
+/// The starts that the pin's guards read are the batch's (`starts_hold`), and so is the word of
+/// each batched request.
+pub(super) proof fn lemma_piece_starts(m: Mem, args: Args, f: PieceTables, bt: Batch)
+    requires
+        bt.wf(),
+        piece_words(m, args, f, bt.den()),
+    ensures
+        starts_hold(m, args, bt, f.cell_tables),
+        forall|s: int|
+            0 <= s < bt.den().len() ==> #[trigger] table_word(
+                m,
+                args,
+                f.cell_tables.starts,
+                f.cell_tables.kind,
+                s,
+            ) == Some(first_token_index(bt.den(), s)),
+{
+    bt.lemma_batch();
+    reveal(piece_words);
+    lemma_start_word(
+        m,
+        args,
+        (f.recurrent_state, Some((f.cell_tables.starts, f.cell_tables.kind))),
+        f.words,
+        bt.den(),
+    );
+    reveal(starts_hold);
+    reveal(units_say);
+    reveal(store_words_at);
 }
 
 /// The port's terms at batch token `i` of batched request `s`: its key and its count.
@@ -226,16 +272,9 @@ proof fn lemma_piece_terms(x: NamedUnit, bt: Batch, p: int, f: PieceTables, at: 
     let item = first_token_index(b, s) + at.1;
     reveal(piece_form);
     let pin = port.pin.get()->Some_0;
-    assert(starts_there(
-        x.memory,
-        x.args,
-        Some((f.cell_tables.starts, f.cell_tables.kind)),
-        f.cell_tables.requests,
-        b,
-    )) by {
-        reveal(piece_words);
-    }
-    lemma_piece_pin(x.memory, x.args, bt, f.cell_tables, pin, at);
+    bt.lemma_batch();
+    lemma_piece_starts(x.memory, x.args, f, bt);
+    lemma_batch_token_pin(x.memory, x.args, bt, f.cell_tables, pin, at);
     lemma_has_word(x.memory, x.args, f, b, s);
     lemma_word_at_pinned_request(
         x.memory,
@@ -337,6 +376,8 @@ pub(super) proof fn lemma_piece_member(
 {
     hide(member_count);
     hide(member_id);
+    hide(pin_eval);
+    hide(pinned_at);
     reveal(piece_at);
 }
 

@@ -25,14 +25,14 @@ use super::group_spans::{lemma_lone_alone, lemma_single_step_alone, lemma_group_
 #[cfg(verus_keep_ghost)]
 use super::groups_words::{lemma_span_count, lemma_table_entry};
 #[cfg(verus_keep_ghost)]
-use super::pins::lemma_batch_pin;
+use super::pins::{lemma_batch_pin, pin_form};
 #[cfg(verus_keep_ghost)]
 use super::plan_takes::lemma_unit;
 #[cfg(verus_keep_ghost)]
 use super::windows::NamedUnit;
 #[cfg(verus_keep_ghost)]
 use super::words::{
-    group_form, names_words, port_words, tables_before, unit_words, lemma_port_unmoved,
+    group_form, names_words, port_words, range_form, tables_before, unit_words, lemma_port_unmoved,
     port_as_it_stands,
 };
 #[cfg(verus_keep_ghost)]
@@ -42,17 +42,15 @@ use super::words_there::{
 #[cfg(verus_keep_ghost)]
 use super::*;
 #[cfg(verus_keep_ghost)]
-use crate::session::cache_slots::block_everywhere;
-#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    page_words::table_word,
+    page_words::{lemma_table_word, table_word},
     record_aux_inputs::{
-        aux_inputs_match, aux_inputs_opened, aux_inputs_said, first_of, high_says,
-        every_batch_token_alone, says, starts_said, AuxiliaryInputTables, TokenAuxiliaryInput,
-        GroupTables,
+        aux_inputs_opened, first_of, lemma_group_word, every_batch_token_alone,
+        AuxiliaryInputTables, TokenAuxiliaryInput, GroupTables,
     },
-    record_cells::{cells_match, CellTables},
-    record_check::{block_checked, block_in, InvocationCheckInputs},
+    record_cells::{cells_at, cells_say, BatchPages, CellTables, CellWords},
+    record_check::{block_aux_say, block_checked, InvocationCheckInputs},
+    written::placed_words::{aux_in, block_words},
     record_feed::{lemma_token_word, token_word_at},
     record_open::{part_of, places_opened},
     record_open_feed::{covers_tokens, table_before},
@@ -160,8 +158,12 @@ proof fn lemma_aux_inputs_block(
     requires
         unit_there(dx, r, kn, s, bt, x, u),
     ensures
-        aux_inputs_said(x.memory, x.args, s.table_places.aux_inputs, s.made.token_aux_inputs)
-            && s.made.batch == Some(bt) && s.made.aux_inputs == s.table_places.aux_inputs,
+        block_aux_say(
+            s.block,
+            s.table_places.parts@,
+            s.table_places.aux_inputs,
+            s.made.token_aux_inputs,
+        ) && s.made.batch == Some(bt) && s.made.aux_inputs == s.table_places.aux_inputs,
         aux_inputs_opened(dx, r.invocations[kn.1].plan as int, s.table_places.aux_inputs),
         s.table_places.aux_inputs matches Some(f) ==> f.groups matches Some(t) ==> part_of(
             s.table_places.parts@,
@@ -173,14 +175,6 @@ proof fn lemma_aux_inputs_block(
     reveal(block_read);
     reveal(rows_read);
     reveal(places_opened);
-    assert(block_in(
-        r.invocations[kn.1].units[u].events[0].m0,
-        r.invocations[kn.1].args,
-        s.made.parts,
-        s.block,
-    )) by {
-        reveal(block_everywhere);
-    }
     reveal(block_checked);
 }
 
@@ -303,60 +297,190 @@ proof fn lemma_group_pin(
             first_token_index(bt.den(), at.1) + at.2,
         ) == Some(at.1),
 {
+    hide(unit_there);
     let (p, w, i) = at;
-    let q = r.invocations[kn.1].plan as int;
-    lemma_unit_ports(dx, r, kn, s, bt, x, u, p);
-    let (bd, kd) = (
-        dx.plans@[q].units@[u].binding,
-        dx.contracts@[dx.plans@[q].units@[u].contract.0 as int],
-    );
-    let (e, there) = lemma_group_tables(dx, r, kn, s, bt, x, (u, p));
-    assert(rows_read(dx, r, kn.1, s, bt)) by {
-        reveal(block_read);
-    }
-    let pin = bd.inputs@[p].pin->Some_0.den();
-    lemma_pinned(pin);
-    lemma_tables_there(dx, r, kn, s, bt, u, (e, there));
-    lemma_pin_range(dx, r, kn.1, s, bt, pin, s.table_places.cells@[e].at);
+    let there = lemma_group_tables(dx, r, kn, s, bt, x, (u, p));
+    let pin = lemma_group_port_pin(dx, r, kn, s, bt, x, ((u, p), there));
+    lemma_group_cells(dx, r, kn, s, bt, x, (u, there, pin));
     bt.lemma_batch();
-    assert(bt.requests@.len() <= there.requests) by {
-        reveal(cells_match);
-    }
-    lemma_batch_pin(x.memory, x.args, (s.made.pages[e], bt), there, pin, (w, i));
+    lemma_batch_pin(x.memory, x.args, (s.made.pages[there.0], bt), there.1, pin, (w, i));
 }
 
-/// For a live batch token, the table `there` has, when the unit starts, the same word as the
-/// block's table `inbox`.
-proof fn lemma_copied_table_word(
+/// The pin and the form of a port of a group, as it stands with the tables `at`: the contract's pin
+/// is the binding's, and the port counts as a group. `on`: the unit and the port.
+proof fn lemma_group_port_pin(
     dx: DeploymentData,
     r: Run,
     kn: (nat, int),
     s: SentBlock,
     bt: Batch,
     x: NamedUnit,
-    u: int,
-    of: (TableAt, TableAt, u32),
-    t: int,
-    y: int,
+    pa: ((int, int), (int, CellTables)),
+) -> (pin: Pin)
+    requires
+        unit_there(dx, r, kn, s, bt, x, pa.0.0),
+        0 <= pa.0.1 < x.contract.inputs.len() && pa.0.1 < x.binding.inputs.len(),
+        of_group(x, pa.0.1) && x.binding.inputs[pa.0.1].pin.get() is Some,
+        port_as_it_stands(dx, r.invocations[kn.1].plan as int, s.table_places, pa.0, pa.1),
+    ensures
+        x.contract.inputs[pa.0.1].pin == x.binding.inputs[pa.0.1].pin && group_form(
+            x.contract.inputs[pa.0.1].members,
+            x.binding.inputs[pa.0.1].index,
+        ),
+        x.binding.inputs[pa.0.1].pin.get() == Some(pin) && pin_form(pin, pa.1.1) && range_form(
+            dx,
+            r.invocations[kn.1].plan as int,
+            pin.count,
+            s.table_places.requests_param,
+            s.table_places.cells@[pa.1.0].at,
+        ),
+        0 <= pa.1.0 < s.table_places.cells@.len() && tables_before(
+            dx,
+            r.invocations[kn.1].plan as int,
+            s.table_places.cells@[pa.1.0].at,
+            pa.1.1,
+            pa.0.0,
+        ),
+{
+    let (on, at) = pa;
+    let (u, p) = on;
+    let q = r.invocations[kn.1].plan as int;
+    lemma_unit_ports(dx, r, kn, s, bt, x, u, p);
+    let pin = dx.plans@[q].units@[u].binding.inputs@[p].pin->Some_0.den();
+    lemma_pinned(pin);
+    pin
+}
+
+/// The tables `at` of a pinned port hold the batch when unit `u` starts, and the pin counts every
+/// batched request.
+proof fn lemma_group_cells(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    s: SentBlock,
+    bt: Batch,
+    x: NamedUnit,
+    of: (int, (int, CellTables), Pin),
 )
     requires
-        unit_there(dx, r, kn, s, bt, x, u),
-        table_before(dx, r.invocations[kn.1].plan as int, of.0, of.1, of.2 as int, u) && part_of(
-            s.table_places.parts@,
-            of.0.buf,
+        unit_there(dx, r, kn, s, bt, x, of.0),
+        0 <= of.1.0 < s.table_places.cells@.len() && tables_before(
+            dx,
+            r.invocations[kn.1].plan as int,
+            s.table_places.cells@[of.1.0].at,
+            of.1.1,
+            of.0,
         ),
-        0 <= t < of.2 && table_word(x.memory, x.args, of.0, WordKindData::I32, t) == Some(y),
+        range_form(
+            dx,
+            r.invocations[kn.1].plan as int,
+            of.2.count,
+            s.table_places.requests_param,
+            s.table_places.cells@[of.1.0].at,
+        ),
     ensures
-        table_word(x.memory, x.args, of.1, WordKindData::I32, t) == Some(y),
-        word_value(x.memory, x.args, seq![t], token_word_at(of.1).words[0].1) == Some(y),
-        eval_affine(x.memory, x.args, seq![t], token_word_at(of.1)) == Some(y),
+        bt.wf() && cells_say(cells_at(x.memory, x.args, of.1.1), s.made.pages[of.1.0], bt, of.1.1),
+        bt.requests@.len() == pin_count(x.args, of.2) <= of.1.1.requests,
 {
+    let (u, at, pin) = of;
     assert(rows_read(dx, r, kn.1, s, bt)) by {
         reveal(block_read);
     }
-    lemma_table_there(dx, r, kn, s, bt, u, (of.0, of.1, of.2 as int));
+    lemma_tables_there(dx, r, kn, s, bt, u, at);
+    lemma_pin_range(dx, r, kn.1, s, bt, pin, s.table_places.cells@[at.0].at);
+    lemma_cells_requests(cells_at(x.memory, x.args, at.1), s.made.pages[at.0], bt, at.1);
+}
+
+/// Tables that hold the batch have room for each of its batched requests.
+proof fn lemma_cells_requests(w: Option<CellWords>, b: BatchPages, bt: Batch, t: CellTables)
+    requires
+        cells_say(w, b, bt, t),
+    ensures
+        bt.requests@.len() <= t.requests,
+{
+    reveal(cells_say);
+}
+
+/// For a live batch token, the table `there` has, when the unit starts, the block's word `y` of
+/// table `inbox`.
+proof fn lemma_word_there(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    s: SentBlock,
+    bt: Batch,
+    x: NamedUnit,
+    at: (int, (TableAt, TableAt, u32), (int, int)),
+)
+    requires
+        unit_there(dx, r, kn, s, bt, x, at.0),
+        table_before(dx, r.invocations[kn.1].plan as int, at.1.0, at.1.1, at.1.2 as int, at.0)
+            && part_of(s.table_places.parts@, at.1.0.buf),
+        block_words(
+            s.table_places.parts@,
+            s.block,
+            at.1.0,
+            WordKindData::I32,
+            at.1.2 as nat,
+        ) matches Some(ws) && ws.len() == at.1.2 && 0 <= at.2.0 < at.1.2 && ws[at.2.0] == at.2.1,
+    ensures
+        table_word(x.memory, x.args, at.1.1, WordKindData::I32, at.2.0) == Some(at.2.1),
+        word_value(x.memory, x.args, seq![at.2.0], token_word_at(at.1.1).words[0].1) == Some(
+            at.2.1,
+        ),
+        eval_affine(x.memory, x.args, seq![at.2.0], token_word_at(at.1.1)) == Some(at.2.1),
+{
+    let (u, of, (t, y)) = at;
+    assert(rows_read(dx, r, kn.1, s, bt)) by {
+        reveal(block_read);
+    }
+    lemma_table_there(dx, r, kn, s, bt, u, (of.0, of.1, of.2 as nat));
+    let ws = block_words(s.table_places.parts@, s.block, of.0, WordKindData::I32, of.2 as nat)->0;
+    lemma_table_word(x.memory, x.args, of.1, WordKindData::I32, of.2 as nat, ws, t);
     lemma_table_entry(x.memory, x.args, of.1, t);
     lemma_token_word(x.memory, x.args, of.1, t);
+}
+
+/// The block's words of the tables of groups say what the session gave batch token `t`.
+proof fn lemma_group_words(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    s: SentBlock,
+    bt: Batch,
+    x: NamedUnit,
+    ut: (int, int),
+)
+    requires
+        unit_there(dx, r, kn, s, bt, x, ut.0),
+        s.table_places.aux_inputs matches Some(f) && f.groups is Some,
+        0 <= ut.1 < s.made.token_aux_inputs.len(),
+    ensures
+        ({
+            let t = ut.1;
+            let (f, r) = (s.table_places.aux_inputs->0, s.made.token_aux_inputs[t]);
+            let (g, n, ps, b) = (f.groups->0, f.tokens as nat, s.table_places.parts@, s.block);
+            let k = WordKindData::I32;
+            &&& t < f.tokens
+            &&& block_words(ps, b, g.high, k, n) matches Some(w) && w.len() == n && w[t] == r.last
+                + 1
+            &&& block_words(ps, b, g.req, k, n) matches Some(w) && w.len() == n && w[t]
+                == r.req as int
+            &&& block_words(ps, b, g.pos, k, n) matches Some(w) && w.len() == n && w[t]
+                == r.pos as int
+            &&& g.near matches Some(y) ==> block_words(ps, b, y.0, k, n) matches Some(w) && w.len()
+                == n && w[t] == first_of(r, y.1 as int)
+            &&& g.whole matches Some(y) ==> block_words(ps, b, y.0, k, n) matches Some(w) && w.len()
+                == n && w[t] == 0int
+        }),
+{
+    let (u, t) = ut;
+    let f = s.table_places.aux_inputs->0;
+    lemma_aux_inputs_block(dx, r, kn, s, bt, x, u);
+    reveal(block_aux_say);
+    reveal(aux_in);
+    let w = aux_in(s.table_places.parts@, s.block, f)->0;
+    lemma_group_word(w, f, s.made.token_aux_inputs, t);
 }
 
 /// The plan's tables between which a port of a group counts, when the unit starts.
@@ -477,30 +601,6 @@ proof fn lemma_span_window(
     reveal(window_of);
 }
 
-/// What the block says of a live batch token in the tables of a group's count.
-proof fn lemma_block_group_span(
-    m: Mem,
-    args: Args,
-    f: AuxiliaryInputTables,
-    g: GroupTables,
-    tokens: Seq<TokenAuxiliaryInput>,
-    t: int,
-)
-    requires
-        aux_inputs_match(m, args, f, tokens) && f.groups == Some(g) && 0 <= t < tokens.len(),
-    ensures
-        t < f.tokens,
-        table_word(m, args, g.high, WordKindData::I32, t) == Some(tokens[t].last + 1),
-        g.near matches Some(w) ==> table_word(m, args, w.0, WordKindData::I32, t) == Some(
-            first_of(tokens[t], w.1 as int),
-        ),
-        g.whole matches Some(w) ==> table_word(m, args, w.0, WordKindData::I32, t) == Some(0int),
-{
-    reveal(aux_inputs_match);
-    reveal(starts_said);
-    assert(says(m, args, g.high, tokens, high_says(), t));
-}
-
 /// The word of the table `high` is one past the last position that the session states for the batch
 /// token.
 proof fn lemma_span_high(
@@ -534,18 +634,15 @@ proof fn lemma_span_high(
     let (f, t) = (s.table_places.aux_inputs->0, at.1);
     let g = f.groups->0;
     lemma_aux_inputs_block(dx, r, kn, s, bt, x, u);
-    lemma_block_group_span(x.memory, x.args, f, g, s.made.token_aux_inputs, t);
-    lemma_copied_table_word(
+    lemma_group_words(dx, r, kn, s, bt, x, (u, t));
+    lemma_word_there(
         dx,
         r,
         kn,
         s,
         bt,
         x,
-        u,
-        (g.high, tables.0, f.tokens),
-        t,
-        s.made.token_aux_inputs[t].last + 1,
+        (u, (g.high, tables.0, f.tokens), (t, s.made.token_aux_inputs[t].last + 1)),
     );
 }
 
@@ -594,25 +691,22 @@ proof fn lemma_span_low(
     let g = f.groups->0;
     let token = s.made.token_aux_inputs[t];
     lemma_aux_inputs_block(dx, r, kn, s, bt, x, u);
-    lemma_block_group_span(x.memory, x.args, f, g, s.made.token_aux_inputs, t);
+    lemma_group_words(dx, r, kn, s, bt, x, (u, t));
     if reads_whole(
         dx.contracts@[dx.plans@[r.invocations[kn.1].plan as int].units@[u].contract.0 as int],
         tables.1,
     ) {
-        lemma_copied_table_word(dx, r, kn, s, bt, x, u, ((g.whole->0).0, tables.1, f.tokens), t, 0);
+        lemma_word_there(dx, r, kn, s, bt, x, (u, ((g.whole->0).0, tables.1, f.tokens), (t, 0)));
         None
     } else {
-        lemma_copied_table_word(
+        lemma_word_there(
             dx,
             r,
             kn,
             s,
             bt,
             x,
-            u,
-            ((g.near->0).0, tables.1, f.tokens),
-            t,
-            first_of(token, (g.near->0).1 as int),
+            (u, ((g.near->0).0, tables.1, f.tokens), (t, first_of(token, (g.near->0).1 as int))),
         );
         Some((g.near->0).1 as nat)
     }
@@ -651,19 +745,61 @@ proof fn lemma_span_there(
         hi == window_there(dx, r.invocations[kn.1].plan as int, s.table_places.aux_inputs, u, p),
 {
     hide(unit_there);
-    let q = r.invocations[kn.1].plan as int;
     let (high, low) = lemma_span_read(dx, r, kn, s, bt, x, u, p);
+    lemma_span_high(dx, r, kn, s, bt, x, u, (p, t), (high, low));
+    let hi = lemma_span_low(dx, r, kn, s, bt, x, u, (p, t), (high, low));
+    lemma_span_ports(dx, r, kn, s, bt, x, (u, p, (high, low)));
+    hi
+}
+
+/// The port reads its count and its first position from the tables `tables` that verified startup
+/// found, and their window is the port's.
+proof fn lemma_span_ports(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    s: SentBlock,
+    bt: Batch,
+    x: NamedUnit,
+    of: (int, int, (TableAt, TableAt)),
+)
+    requires
+        unit_there(dx, r, kn, s, bt, x, of.0),
+        0 <= of.1 < x.contract.inputs.len() && of.1 < x.binding.inputs.len(),
+        s.table_places.aux_inputs matches Some(f) && span_read(
+            dx,
+            r.invocations[kn.1].plan as int,
+            f,
+            of.0,
+            of.1,
+            of.2.0,
+            of.2.1,
+        ),
+    ensures
+        x.contract.inputs[of.1].members.words[0].1 == token_word_at(of.2.0).words[0].1,
+        x.binding.inputs[of.1].index.words[0].1 == token_word_at(of.2.1).words[0].1,
+        ({
+            let q = r.invocations[kn.1].plan as int;
+            let k = dx.contracts@[dx.plans@[q].units@[of.0].contract.0 as int];
+            let g = s.table_places.aux_inputs->0.groups->0;
+            window_of(k, dx.plans@[q].units@[of.0].binding, of.1, g) == if reads_whole(k, of.2.1) {
+                None
+            } else {
+                match g.near {
+                    Some(x) => Some(x.1),
+                    None => None,
+                }
+            }
+        }),
+{
+    let (u, p, tables) = of;
+    let q = r.invocations[kn.1].plan as int;
     lemma_unit_ports(dx, r, kn, s, bt, x, u, p);
     let (bd, kd) = (
         dx.plans@[q].units@[u].binding,
         dx.contracts@[dx.plans@[q].units@[u].contract.0 as int],
     );
-    lemma_span_high(dx, r, kn, s, bt, x, u, (p, t), (high, low));
-    let hi = lemma_span_low(dx, r, kn, s, bt, x, u, (p, t), (high, low));
-    lemma_span_window(kd, bd, p, s.table_places.aux_inputs->0.groups->0, high, low);
-    assert(x.contract.inputs[p].members.words[0].1 == token_word_at(high).words[0].1);
-    assert(x.binding.inputs[p].index.words[0].1 == token_word_at(low).words[0].1);
-    hi
+    lemma_span_window(kd, bd, p, s.table_places.aux_inputs->0.groups->0, tables.0, tables.1);
 }
 
 /// The two words of a key by position are the request and the position that the session states for
@@ -722,47 +858,24 @@ proof fn lemma_place_there(
             pos,
             f.tokens as int,
         );
-    assert(says(
-        x.memory,
-        x.args,
-        g.req,
-        s.made.token_aux_inputs,
-        |r: TokenAuxiliaryInput| r.req as int,
-        t,
-    ) && says(
-        x.memory,
-        x.args,
-        g.pos,
-        s.made.token_aux_inputs,
-        |r: TokenAuxiliaryInput| r.pos as int,
-        t,
-    ) && s.made.token_aux_inputs.len() <= f.tokens) by {
-        reveal(aux_inputs_match);
-        assert(says(x.memory, x.args, g.high, s.made.token_aux_inputs, high_says(), t));
-    }
-    lemma_copied_table_word(
+    lemma_group_words(dx, r, kn, s, bt, x, (u, t));
+    lemma_word_there(
         dx,
         r,
         kn,
         s,
         bt,
         x,
-        u,
-        (g.req, req, f.tokens),
-        t,
-        s.made.token_aux_inputs[t].req as int,
+        (u, (g.req, req, f.tokens), (t, s.made.token_aux_inputs[t].req as int)),
     );
-    lemma_copied_table_word(
+    lemma_word_there(
         dx,
         r,
         kn,
         s,
         bt,
         x,
-        u,
-        (g.pos, pos, f.tokens),
-        t,
-        s.made.token_aux_inputs[t].pos as int,
+        (u, (g.pos, pos, f.tokens), (t, s.made.token_aux_inputs[t].pos as int)),
     );
 }
 
@@ -1122,6 +1235,7 @@ proof fn lemma_lone_row_there(
         assert(s.made.token_aux_inputs[t].first == s.made.token_aux_inputs[t].last) by {
             reveal(aux_inputs_opened);
             assert(steps_alone(dx.plans@[q].units@[u].binding.den()));
+            reveal(block_aux_say);
             reveal(every_batch_token_alone);
         }
         lemma_single_step_alone(r.step_graph, st);

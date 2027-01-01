@@ -1,5 +1,7 @@
-//! What a table and a copy of an older record sent stands on the device as they sent it, slot by
-//! slot.
+//! The slot tables that a writer's cache facts name, and who notes a record's tables and that the
+//! note stays.
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::StagedCopy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::cache_slots::{
     device_tables, lemma_fact_chain, lemma_fact_den, lemma_live_most, lemma_tables_placed,
@@ -15,11 +17,9 @@ use coral_runtime_execution::session::upload_checks::copy_entry;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::apart_kv::{KvIds, kv_fact};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::device_table::buffer_holds_words;
-#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{UploadChain, places_opened};
+use coral_runtime_table_checks::staged_facts::record_open::places_opened;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_of::{
     blocks_on, facts_on_table, rows_apart, stores_on,
@@ -39,7 +39,9 @@ use crate::execution_state::proved::records::lemma_logs_later;
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::records_sent::lemma_block_given;
 #[cfg(verus_keep_ghost)]
-use crate::execution_state::proved::records_upload::{lemma_words_carried, words_of};
+use crate::execution_state::proved::records_upload::words_of;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::StagedRegion;
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::records_upload_staged::{
     Checked, checked_for, checked_of, copy_made, lemma_copies_ask_none, lemma_copy_made,
@@ -51,12 +53,12 @@ use crate::execution_state::proved::slots::{lemma_plan_facts, plan_facts};
 use crate::execution_state::proved::written_tokens::lemma_token_made;
 #[cfg(verus_keep_ghost)]
 use super::{
-    Reader, chain_before, chains_on, entry_is_host_copy, lemma_cells_on_past, lemma_item_on_gpu,
-    lemma_never_is_only, lemma_part_noted, lemma_path_ordered, lemma_submitted_logged, noted,
-    path_read, reads_log, runs_steps, tables_kept, tables_logged, tables_of,
+    Reader, chains_on, entry_is_host_copy, lemma_cells_on_past, lemma_item_on_gpu,
+    lemma_path_ordered, lemma_submitted_logged, noted, path_read, reads_log, runs_steps,
+    tables_kept, tables_logged, tables_of,
 };
 #[cfg(verus_keep_ghost)]
-use super::chain::{lemma_args_are, lemma_byte_to_reader, lemma_chain_logged, lemma_chain_staged};
+use super::chain::lemma_args_are;
 #[cfg(verus_keep_ghost)]
 use super::super::*;
 use vstd::prelude::*;
@@ -64,69 +66,6 @@ use vstd::prelude::*;
 verus! {
 
 // ---------------------------------------------------------------- 7. The block table
-/// **The block table's words are there where the reader starts**: the log had left them before the
-/// copy of the reader's record, and no later entry of the record writes them.
-pub(super) proof fn lemma_table_on_past<B: Backend, K: HostKernel<B>>(
-    p: PathView<B, K>,
-    d: Deployment,
-    r: Run,
-    u: Reader,
-    of: (Checked, int),
-    c: UploadChain,
-    b: BufferIx,
-)
-    requires
-        reads_log(p, d, r, u) && chain_before(p, r, u, c),
-        tables_logged(p, d, r, r.trace.ops[u.i].step as int, of.0) && 0 <= of.1
-            < of.0.uploads_and_places.1.cells@.len()
-            && of.0.uploads_and_places.1.cells@[of.1].at.slots.buf == c.inbox.0,
-        is_table(of.0.tables[of.1], b) && table_read(of.0.raw, b)
-            && r.invocations[r.trace.ops[u.i].step as int].args.base[BufferId(b.0 as nat)].device
-            == u.g,
-    ensures
-        buffer_holds_words(
-            past_mem(d, r, u.i),
-            r.invocations[r.trace.ops[u.i].step as int].args,
-            b,
-            words_of(of.0.parts, of.1),
-        ),
-        r.invocations[r.trace.ops[u.i].step as int].args.base.contains_key(BufferId(b.0 as nat)),
-{
-    let (x, e) = of;
-    let k = r.trace.ops[u.i].step as int;
-    let (st, m, words, id) = (
-        r.invocations[k],
-        past_mem(d, r, u.i),
-        words_of(x.parts, e),
-        BufferId(b.0 as nat),
-    );
-    let part = lemma_part_noted(p, d, r, k, of, c);
-    let a = lemma_chain_logged(p, d, r, u, c, part);
-    let at = (u.g, a.n);
-    assert(table_there(d, r, at, k, b, words)) by {
-        lemma_chain_staged(p, d, r, u.g, a, x.block_and_made.0);
-        reveal(tables_logged);
-        assert(entry_is_host_copy(r, at, k));
-    }
-    assert(buffer_holds_words(log_left(d, r, u.g, a.n), st.args, b, words)
-        && st.args.base.contains_key(id) && never_written(d, st.plan, id) && buffer_bytes(
-        st.args,
-        d.plans[st.plan as int].frame,
-        id,
-    ) == byte_range(st.args.base[id], (4 * words.len()) as nat)) by {
-        reveal(table_there);
-    }
-    lemma_never_is_only(d, st.plan, id);
-    let h = log_left(d, r, u.g, a.n);
-    assert forall|y: Addr| #[trigger]
-        h.bytes.contains_key(y) && byte_range(st.args.base[id], (4 * words.len()) as nat).contains(
-            y,
-        ) implies m.bytes.contains_key(y) && m.bytes[y] == h.bytes[y] by {
-        lemma_byte_to_reader(p, d, r, u, a.n, (id, (-1, -1)), y);
-    }
-    lemma_words_carried(h, m, st.args, b, words);
-}
-
 /// The slot table that one cache fact of a writer's event names is the checked one. `it`: the
 /// fact's buffers and the tables that it reads.
 pub(super) proof fn lemma_slot_on_past<B: Backend, K: HostKernel<B>>(
@@ -312,8 +251,8 @@ pub(super) proof fn lemma_plan_listed<
     reveal(DeploymentData::den);
 }
 
-/// **One block table of the token record**: the log had left the words that the record was checked
-/// with before the copy that is entry `at`.
+/// **One block table of the token record** arrived by the channel up to the copy that is entry
+/// `at`, with the words that the record was checked with (`lemma_table_channel`).
 pub(super) proof fn lemma_table_sent<
     'a,
     't,
@@ -361,7 +300,14 @@ pub(super) proof fn lemma_table_sent<
     }
     lemma_judged_table(t, s, e);
     coral_runtime_execution::session::path::groups::lemma_state_rows(t.old.path.view());
-    lemma_table_logged(e, t, s, at, qi, c, b);
+    let (d, r, st) = (t.w2.d, t.w2.r, t.w2.r.invocations[qi.0]);
+    let words = s.c.tables()[e]->0.update.after;
+    let g = StagedRegion {
+        gpu: at.0,
+        at: st.args.base[BufferId(b.0 as nat)],
+        len: (4 * words.len()) as nat,
+    };
+    let ps = lemma_table_channel(e, t, s, at, qi, c, b);
     reveal(table_there);
 }
 

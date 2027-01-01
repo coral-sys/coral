@@ -1,9 +1,9 @@
 # The statement of the feed table speaks of the live batch tokens only, though the kernel runs over the batch tokens of the class.
-# Planted control `mut-feed-padded-rows`: only the live batch tokens, though the kernel runs over the class (lemma_feed_tokens must not verify).
+# Planted control `mut-feed-padded-rows`: only the live batch tokens, though the kernel runs over the class (lemma_feed_port must not verify).
 [planted_features.expect."PF-coral-runtime-table-checks.mut-feed-padded-rows"]
-site = "runtime/table-checks/src/staged_facts/record_feed.rs::lemma_feed_tokens"
+site = "runtime/table-checks/src/staged_facts/record_feed.rs::lemma_feed_port"
 [[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-padded-rows".edit]]
 file = "runtime/table-checks/src/staged_facts/record_feed.rs"
-fn = "feed_matches"
-replace = 'let tokens = f.tokens as int;'
-with = 'let tokens = ups.len() as int;'
+fn = "feed_words_are"
+replace = '0 <= t < ws.len() ==>'
+with = '0 <= t < ups.len() ==>'

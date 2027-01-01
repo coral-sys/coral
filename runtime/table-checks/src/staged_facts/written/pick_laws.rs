@@ -7,16 +7,17 @@ use super::super::{
     record_cells::tokens_before,
     record_picks::{
         output_count_before, gives, lemma_emitting, lemma_nth_output, lemma_output_runs,
-        lemma_starts_between, output_token,
+        lemma_starts_between, output_token, pick_entry, picks_match, picks_of_request, picks_rest,
     },
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of};
 use super::super::record_writer::PicksWritePlan;
 #[cfg(verus_keep_ghost)]
 use super::{
     cell_laws::counted,
     laws::{counts, law_holds, line_fits, line_value, once_holds, place_word, sum_value},
-    picks::{picks_of, picks_written},
-    word_at,
+    picks::pick_words,
     word_laws::{
         spec_word_per_index, keeps, lemma_each, lemma_line_is, lemma_word_law, line_is, word_keeps,
     },
@@ -40,15 +41,13 @@ pub struct PickPlan {
     pub params: usize,
 }
 
-/// **What a record wrote into the table**: the token indexes of its outputs, for a batch that has a
-/// step and no more outputs than the table has entries, under parameters that count it.
+/// **What a record wrote into the table**: the token indexes of its outputs (`picks_match` of the
+/// table's words), for a batch that has a step, under parameters that count it.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 #[verifier::opaque]
 pub open spec fn picks_known(k: PickPlan, b: Seq<u8>, params: Seq<i64>, batch: Batch) -> bool {
-    let n = batch.requests@.len() as int;
-    &&& picks_written(b, k.w, batch) && batch.wf() && counted(params, k.names, batch)
-        && params.len() == k.params
-    &&& output_count_before(batch, n) <= k.w.entries && tokens_before(batch, n) > 0
+    &&& picks_match(pick_words(b, k.w), batch) && batch.wf() && counted(params, k.names, batch)
+    &&& params.len() == k.params && tokens_before(batch, batch.requests@.len() as int) > 0
 }
 
 /// `l` is true of every block that a record may leave.
@@ -68,7 +67,32 @@ pub open spec fn pick_once_law(k: PickPlan, o: DistinctLaw) -> bool {
 /// Entry `d` of the table.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills
 pub open spec fn entry(b: Seq<u8>, k: PickPlan, d: int) -> int {
-    word_at(b, k.w.at as int, k.w.kind, d)
+    word_of(b, column_at(k.w.at, k.w.kind, k.w.entries as int), d)
+}
+
+/// Entry `d` of the table is word `d` of its words, and the table has `entries` words.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+proof fn lemma_entry_word(k: PickPlan, b: Seq<u8>, d: int)
+    requires
+        0 <= d < k.w.entries,
+    ensures
+        pick_words(b, k.w).len() == k.w.entries,
+        entry(b, k, d) == pick_words(b, k.w)[d],
+{
+    lemma_words_of(b, column_at(k.w.at, k.w.kind, k.w.entries as int));
+}
+
+/// The outputs of the record fit the table.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+proof fn lemma_outputs_fit(k: PickPlan, b: Seq<u8>, params: Seq<i64>, batch: Batch)
+    requires
+        picks_known(k, b, params, batch),
+    ensures
+        output_count_before(batch, batch.requests@.len() as int) <= k.w.entries,
+{
+    reveal(picks_known);
+    reveal(picks_match);
+    lemma_words_of(b, column_at(k.w.at, k.w.kind, k.w.entries as int));
 }
 
 /// An entry in use is the token index of output `at.1` of batched request `at.0`, a batch token of
@@ -86,13 +110,15 @@ proof fn lemma_used(k: PickPlan, b: Seq<u8>, params: Seq<i64>, batch: Batch, d: 
         entry(b, k, d) == output_token(batch, at.0, at.1),
         0 <= output_token(batch, at.0, at.1) < tokens_before(batch, batch.requests@.len() as int),
 {
+    let ws = pick_words(b, k.w);
+    lemma_outputs_fit(k, b, params, batch);
     reveal(picks_known);
-    reveal(picks_written);
+    reveal(picks_match);
     let at = lemma_nth_output(batch, d, batch.requests@.len() as int);
-    assert(picks_of(b, k.w, batch, at.0));
-    reveal(picks_of);
-    assert(word_at(b, k.w.at as int, k.w.kind, output_count_before(batch, at.0) + at.1)
-        == output_token(batch, at.0, at.1));
+    assert(picks_of_request(ws, batch, at.0));
+    reveal(picks_of_request);
+    assert(pick_entry(ws, batch, at.0, at.1));
+    lemma_entry_word(k, b, d);
     lemma_output_runs(batch, at.0, at.1);
     batch.lemma_batch();
     at
@@ -111,8 +137,10 @@ proof fn lemma_entry(k: PickPlan, b: Seq<u8>, params: Seq<i64>, batch: Batch, d:
         let at = lemma_used(k, b, params, batch, d);
     } else {
         reveal(picks_known);
-        reveal(picks_written);
-        assert(word_at(b, k.w.at as int, k.w.kind, d) == 0);
+        reveal(picks_match);
+        reveal(picks_rest);
+        lemma_emitting(batch, 0, batch.requests@.len() as int);
+        lemma_entry_word(k, b, d);
     }
 }
 
@@ -159,6 +187,7 @@ fn entry_law(k: &PickPlan, s: WordBound, live: bool) -> (l: IndexedLaw)
         assert forall|b: Seq<u8>, params: Seq<i64>, batch: Batch| #[trigger]
             picks_known(*k, b, params, batch) implies law_holds(b, params, l) by {
             assert(params.len() == k.params && sum_value(bound, params, 0) <= k.w.entries) by {
+                lemma_outputs_fit(*k, b, params, batch);
                 reveal(picks_known);
                 reveal(counted);
             }
@@ -257,6 +286,7 @@ proof fn lemma_once(k: PickPlan, b: Seq<u8>, params: Seq<i64>, batch: Batch, o: 
     let n = output_count_before(batch, batch.requests@.len() as int);
     assert(batch.wf() && params.len() == k.params && params[k.names.picks as int] == n && n
         <= k.w.entries) by {
+        lemma_outputs_fit(k, b, params, batch);
         reveal(picks_known);
         reveal(counted);
     }

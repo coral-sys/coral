@@ -12,7 +12,7 @@
 //!   the same bytes (`FactFrom::Copy`).
 //! - The cache write's facts that read the page table, which stays on the GPU: `kv_fact` and the
 //!   two `slot_fact`s (`FactFrom::Table`). **`uploads_hold` does not say these.** They follow from
-//!   the cells that the record was checked with (`cells_match`) and the table's words:
+//!   the cells that the record was checked with (`cells_say`) and the table's words:
 //!   `lemma_kv_fact_cells` and `lemma_slot_fact_in`.
 //!
 //! Every GPU takes the same block and states the same facts of its own copy. The facts of the first
@@ -29,14 +29,15 @@ use {
     super::{decided, fact_in, lemma_decided},
     super::fact_renamed::{fact_renamed, lemma_renamed, same_place},
     super::record_check::{block_in, lemma_block_staged, part_in_memory, parts_inside, tables_are},
-    super::record_open::{apart_in, cells_opened, chain_ok},
+    super::record_open::{apart_in, cells_opened, part_copy},
     super::table_words::{cache_fits, is_table, lemma_cache_reads, plan_reads, SpecTableShape},
     coral_plan_ir::bounds::input_bounds_ok,
     coral_spec::execution::memory::{addr_plus, Args, BufferId, Mem, MemAssert},
 };
 use super::record_check::{InboxPart, InvocationPlaces};
-use super::copy_chains::CopyChains;
-use super::record_open::{cells_from, has_block, store_with, UploadChain, PlanPlacesFault};
+use super::copy_chains::{same_copy, CopyChains};
+use super::record_open::{cells_from, has_block, store_with, PlanPlacesFault};
+use coral_plan_verifier::staged_copy::StagedCopy;
 use super::fact_renamed::check_fact_renamed;
 use super::{decide, FactCause, FactVerdict, FactScratch, StagedTable};
 use coral_plan_devices::copy::host::pair_of;
@@ -211,7 +212,7 @@ pub open spec fn table_ids(
     q: int,
     r: InvocationPlaces,
     ids: KvIds,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
     &&& exists|e: int|
         0 <= e < r.cells@.len() && #[trigger] cells_opened(d, q, r.cells@[e].at, ids, c)
@@ -251,11 +252,11 @@ pub open spec fn upload_opened(
     q: int,
     r: InvocationPlaces,
     u: BlockUpload,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
     let facts = stated(d.contracts@, u.contract as int);
-    &&& chain_ok(d, q, c) && c.by == (u.unit, 0usize) && c.dev == u.dev && c.slot == u.slot
-        && c.inbox == u.part.buffer
+    &&& part_copy(d, q, c) && c.upload == u.unit && c.dst == u.dev && c.slot == u.slot && c.inbox
+        == u.part.buffer
     &&& u.contract == d.plans@[q].units@[u.unit as int].contract.0
     &&& r.parts@.contains(u.part) && u.part.end - u.part.start == c.len
     &&& u.from@.len() == facts.len()
@@ -275,7 +276,7 @@ pub open spec fn upload_known(
     r: InvocationPlaces,
     u: BlockUpload,
 ) -> bool {
-    exists|c: UploadChain| upload_opened(d, q, r, u, c)
+    exists|c: StagedCopy| upload_opened(d, q, r, u, c)
 }
 
 /// Cell `c` of frame `f` lies in a buffer on a host.
@@ -433,13 +434,13 @@ fn term_staged(guards: &[AffineData], last: &AffineData, x: BufferIx, y: BufferI
 pub open spec fn fact_source_right(
     x: FactFrom,
     f: AssertData,
-    c: UploadChain,
+    c: StagedCopy,
     ids: Seq<KvIds>,
 ) -> bool {
     match x {
         FactFrom::Block => true,
         FactFrom::Copy => exists|n: i64| #[trigger]
-            equality_half(f, c.dev.0, c.slot.0, n, c.len as int),
+            equality_half(f, c.dst.0, c.slot.0, n, c.len as int),
         FactFrom::Table(y) => of_table(f.den(), y) && ids.contains(y),
     }
 }
@@ -468,7 +469,7 @@ fn known_ids(f: &AssertData, ids: &[KvIds]) -> (r: Option<KvIds>)
 
 /// What makes fact `f` of the upload with chain `c` true, where the cache writes of the block's
 /// stores have the ids `ids`.
-fn fact_from(f: &AssertData, c: &UploadChain, ids: &[KvIds]) -> (r: Option<FactFrom>)
+fn fact_from(f: &AssertData, c: &StagedCopy, ids: &[KvIds]) -> (r: Option<FactFrom>)
     ensures
         r matches Some(x) ==> fact_source_right(x, *f, *c, ids@),
 {
@@ -476,10 +477,10 @@ fn fact_from(f: &AssertData, c: &UploadChain, ids: &[KvIds]) -> (r: Option<FactF
         reveal(fact_source_right);
     }
     if let Some((x, y, n)) = pair_of(f) {
-        if n >= 0 && 4 * n as i128 <= c.len as i128 && ((x.0 == c.dev.0 && y.0 == c.slot.0) || (x.0
-            == c.slot.0 && y.0 == c.dev.0)) {
+        if n >= 0 && 4 * n as i128 <= c.len as i128 && ((x.0 == c.dst.0 && y.0 == c.slot.0) || (x.0
+            == c.slot.0 && y.0 == c.dst.0)) {
             proof {
-                lemma_half(*f, c.dev.0, c.slot.0, n, c.len as int);
+                lemma_half(*f, c.dst.0, c.slot.0, n, c.len as int);
             }
             return Some(FactFrom::Copy);
         }
@@ -487,7 +488,7 @@ fn fact_from(f: &AssertData, c: &UploadChain, ids: &[KvIds]) -> (r: Option<FactF
     if let Some(x) = known_ids(f, ids) {
         return Some(FactFrom::Table(x));
     }
-    if staged_only(f, c.dev, c.slot) {
+    if staged_only(f, c.dst, c.slot) {
         Some(FactFrom::Block)
     } else {
         None
@@ -563,16 +564,16 @@ fn first_of(us: &[BlockUpload], part: InboxPart) -> (r: Option<usize>)
 }
 
 /// A half of the copy's word equality over the chain's bytes is one over the part's bytes.
-proof fn lemma_of_copy(f: AssertData, c: UploadChain, ids: Seq<KvIds>, u: BlockUpload)
+proof fn lemma_of_copy(f: AssertData, c: StagedCopy, ids: Seq<KvIds>, u: BlockUpload)
     requires
         fact_source_right(FactFrom::Copy, f, c, ids),
-        u.dev == c.dev && u.slot == c.slot && u.part.end - u.part.start == c.len,
+        u.dev == c.dst && u.slot == c.slot && u.part.end - u.part.start == c.len,
     ensures
         of_copy(f, u),
 {
     reveal(of_copy);
     reveal(fact_source_right);
-    let n = choose|n: i64| #[trigger] equality_half(f, c.dev.0, c.slot.0, n, c.len as int);
+    let n = choose|n: i64| #[trigger] equality_half(f, c.dst.0, c.slot.0, n, c.len as int);
     assert(equality_half(f, u.dev.0, u.slot.0, n, u.part.end - u.part.start));
 }
 
@@ -674,14 +675,14 @@ fn ids_of(
     d: &DeploymentData,
     q: usize,
     facts: &[AssertData],
-    at: (&InvocationPlaces, &UploadChain),
+    at: (&InvocationPlaces, &StagedCopy),
     cs: &mut CopyChains,
     steps: &mut u64,
 ) -> (r: Result<Vec<KvIds>, PlanPlacesFault>)
     requires
         input_bounds_ok(*d),
         q < d.plans@.len(),
-        chain_ok(*d, q as int, *at.1),
+        part_copy(*d, q as int, *at.1),
         old(cs).of(*d, q as int),
     ensures
         final(cs).of(*d, q as int),
@@ -694,7 +695,7 @@ fn ids_of(
         invariant
             input_bounds_ok(*d),
             q < d.plans@.len(),
-            chain_ok(*d, q as int, *at.1),
+            part_copy(*d, q as int, *at.1),
             cs.of(*d, q as int),
             forall|n: int|
                 0 <= n < l@.len() ==> table_ids(*d, q as int, *at.0, #[trigger] l@[n], *at.1),
@@ -706,7 +707,7 @@ fn ids_of(
                 Some(e) => e,
                 None => return Err(PlanPlacesFault::CellsDiffer),
             };
-            if !c2.same(at.1) || !has_block(at.0.cells[of].blocks.as_slice(), ids.block) {
+            if !same_copy(&c2, at.1) || !has_block(at.0.cells[of].blocks.as_slice(), ids.block) {
                 return Err(PlanPlacesFault::CellsDiffer);
             }
             let requests = match at.0.requests_param {
@@ -762,7 +763,7 @@ fn open_upload(
         return Err(PlanPlacesFault::UploadApart);
     };
     let c = cs.chain(d, q, dev, steps)?;
-    if c.by.0 != u || c.by.1 != 0 || c.slot.0 != slot.0 {
+    if c.upload != u || c.slot.0 != slot.0 {
         return Err(PlanPlacesFault::UploadApart);
     }
     let Some(part) = part_at(places.parts.as_slice(), c.inbox, c.len) else {
@@ -786,7 +787,7 @@ fn open_upload(
         }
         i += 1;
     }
-    let x = BlockUpload { unit: u, contract: k, part, slot: c.slot, dev: c.dev, from, like: None };
+    let x = BlockUpload { unit: u, contract: k, part, slot: c.slot, dev: c.dst, from, like: None };
     proof {
         assert(facts@ == stated(d.contracts@, k as int));
         assert(upload_opened(*d, q as int, *places, x, c)) by {
@@ -833,7 +834,7 @@ proof fn lemma_one_of(
     r: InvocationPlaces,
     ids: Seq<KvIds>,
     y: KvIds,
-    c: UploadChain,
+    c: StagedCopy,
 )
     requires
         ids.contains(y),
@@ -1121,7 +1122,7 @@ proof fn lemma_like_set(
     reveal(upload_fits);
     reveal(upload_opened);
     reveal(upload_like);
-    let c = choose|c: UploadChain| upload_opened(d, q, r, a, c);
+    let c = choose|c: StagedCopy| upload_opened(d, q, r, a, c);
     let facts = stated(d.contracts@, a.contract as int);
     assert forall|i: int| 0 <= i < facts.len() && #[trigger] b.from@[i] is Copy implies of_copy(
         facts[i],

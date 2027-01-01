@@ -14,8 +14,8 @@ use super::super::calls::restore::extends_request_by_page;
 #[cfg(verus_keep_ghost)]
 use super::took::{had_in, lemma_comes_in, restore_fills_only_item};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{states_seen::units_of, RequestSlotPages};
-use coral_runtime_table_checks::request_cells::states_seen::StatesStoreHalf;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::states_seen::StatesStoreHalf;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::{
     cell_log::takes,
@@ -362,7 +362,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 && copy_matches_next_restore(old(f).first_waiting_restore(), came@) && (
             came@.recurrent_state is Some ==> steps == old(self).pages().chain(
                 came@.request_slot,
-            ).len()) && final(there).seen() == units_of(final(self).pages()),
+            ).len()) && final(there).seen() == final(self).pages().units(),
     {
         proof {
             self.lemma_only_itself();
@@ -444,7 +444,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 ).states_name()
                 &&& final(f).inv() && final(f).same_fills(old(f)) && final(there).name() == old(
                     there,
-                ).name() && final(there).seen() == units_of(final(self).pages())
+                ).name() && final(there).seen() == final(self).pages().units()
                 &&& copy_was_restored(*old(self), *final(self), came@, n.record) && moves@
                     == came@.moves
                 &&& came@.request_slot == at.0 && came@.steps == at.1 && copy_matches_next_restore(
@@ -509,9 +509,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     && final(self).steps() == old(self).steps() && final(self).states_name() == old(
                     self,
                 ).states_name()
-                &&& final(there).name() == old(there).name() && final(there).seen() == units_of(
-                    final(self).pages(),
-                )
+                &&& final(there).name() == old(there).name() && final(there).seen()
+                    == final(self).pages().units()
                 &&& copy_was_restored(*old(self), *final(self), came@, n.record) && moves@
                     == came@.moves
                 &&& came@.request_slot == at.0 && came@.steps == at.1 && copy_matches_next_restore(
@@ -571,7 +570,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             more,
             moves: moves@,
         };
-        self.recurrent_states.publish_units(there, Ghost(units_of(self.pages)));
+        self.recurrent_states.publish_units(there, Ghost(self.pages.units()));
         proof {
             old(self).lemma_alone(came, asked);
             old(self).lemma_restored(*self, came, n.record);
@@ -797,7 +796,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 recurrent_states: now.recurrent_states,
                 ..*self
             }),
-            now.recurrent_states.since(units_of(now.pages)) && now.recurrent_states.name()
+            now.recurrent_states.since(now.pages.units()) && now.recurrent_states.name()
                 == self.recurrent_states.name(),
             restore_fills_only_item(self.pages, c) && now.pages.inv() && self.goes_on_to(
                 c.request_slot,

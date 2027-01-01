@@ -130,6 +130,7 @@ exclude = [
   "tests/cpu-kernels/**",
   "tests/witness/**",
   "runtime/table-checks/**",   # below
+  "runtime/request-state/**",   # below
   "runtime/runner/**",  # below
   "plan/dataflow/**",    # below
   "plan/verifier/**",  # below

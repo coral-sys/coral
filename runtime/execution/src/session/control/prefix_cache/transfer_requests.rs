@@ -1,9 +1,9 @@
 //! **What offloading and restoring need from the prefix cache** ([`PrefixCacheCoordinator`] over
 //! [`TieredMarks`]): which page is offloaded next, room in the host cache, and room on the device.
 //! After each call the cache, the page pools and the state units agree again
-//! (`PrefixCacheCoordinator::right`), as after the coordinator's own calls. Changes in the host
-//! cache alone are not reported to the coordinator, and every hit found before stays valid
-//! (`PrefixCacheCoordinator::same_coordinator_state`).
+//! (`PrefixCacheCoordinator::right`, `PrefixCacheCoordinator::states_kept`), as after the
+//! coordinator's own calls. Changes in the host cache alone are not reported to the coordinator,
+//! and every hit found before stays valid (`PrefixCacheCoordinator::same_coordinator_state`).
 use crate::session::control::marks::order::LaterReader;
 use super::super::marks::PrefixMarks;
 #[cfg(verus_keep_ghost)]
@@ -24,7 +24,12 @@ use coral_memory_pools::cached::pool_right;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::ways::{lemma_but_itself, lemma_but_twice, pools_right};
 use coral_memory_pools::host_cache::HostCachePools;
-use coral_memory_pools::request_slots::Stores;
+use coral_memory_pools::request_slots::{StateUnits, Stores};
+#[cfg(verus_keep_ghost)]
+use coral_memory_pools::request_slots::{
+    lemma_same_slots_itself, lemma_same_slots_twice, same_slots, units_stand,
+};
+use coral_memory_pools::units::RecurrentStatePool;
 use vstd::prelude::*;
 use vstd::resource::Loc;
 
@@ -97,20 +102,22 @@ impl Piece {
 }
 
 /// **Marks were removed from the tree of `was`, or none was** ([`marks_only_removed`]). Each
-/// removal is recorded for whoever keeps pages of its own beside the tree's, and no store changed
-/// of which the tree has no page.
+/// removal is recorded for whoever keeps pages of its own beside the tree's, no store changed of
+/// which the tree has no page, and the units `su` became `tu` with no state new.
 pub(super) open spec fn evictions_recorded_since<C: PrefixMarks>(
     now: PrefixCacheCoordinator<TieredMarks<C>>,
     was: PrefixCacheCoordinator<TieredMarks<C>>,
     s: Stores,
     t: Stores,
+    su: Option<RecurrentStatePool>,
+    tu: Option<RecurrentStatePool>,
 ) -> bool {
     marks_only_removed(MarksKept::Whole(now), MarksKept::Whole(was), s, t) && others_stay(
         now,
         was,
         s,
         t,
-    )
+    ) && units_stand(su, tu, -1) && same_slots(su, tu)
 }
 
 /// What `evictions_recorded_since` says in addition to [`marks_only_removed`].
@@ -259,10 +266,10 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
 
     /// **How much of `text` a request can reuse**, on the device and in the host cache together
     /// ([`TieredMarks::reach`]).
-    pub(super) fn reaches(&mut self, s: &Stores, text: &[u8], upto: usize, now: u64) -> (r:
+    pub(super) fn reaches(&mut self, units: &StateUnits, text: &[u8], upto: usize, now: u64) -> (r:
         ReusablePrefix<C::Place>)
         requires
-            old(self).cache.inv() && s.inv() && upto <= text@.len(),
+            old(self).cache.inv() && units.inv() && upto <= text@.len(),
         ensures
             final(self).same_coordinator_state(old(self)) && final(self).cache().reached(&r, text@)
                 && (final(self).cache().has_host_cache() ==> final(self).cache().leads(&r, text@)),
@@ -270,12 +277,11 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
                 && r.missing@.len() == r.pages - r.device_pages && r.longest_match_bytes <= upto,
     {
         let ghost was = *self;
-        let units: &Stores = s;
         let r = self.cache.reach(
             text,
             upto,
             now,
-            s.keeps_states(),
+            units.keeps_states(),
             |step: u64| -> (b: bool)
                 requires
                     units.inv(),
@@ -382,6 +388,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     pub(super) fn next_piece<F: Fn(u32) -> bool>(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         places: &mut HostCachePools,
         most: usize,
         ends: F,
@@ -391,29 +398,33 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             old(self).right(*old(s), run) && old(s).inv() && old(places).inv() && forall|p: u32|
              #[trigger]
                 ends.requires((p,)),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv() && evictions_recorded_since(
                 *final(self),
                 *old(self),
                 *old(s),
                 *final(s),
+                old(u).units(),
+                final(u).units(),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(places).inv() && same_copies(*final(places), *old(places)) && p.is_well_formed()
                 && p.windows@.len() == 0,
     {
         proof {
             reveal(crate::session::control::marks::marks_subset);
         }
-        let ghost (was, first, had) = (*self, *s, *places);
+        let ghost (was, first, first_u, had) = (*self, *s, u.units(), *places);
         proof {
             was.lemma_some(first, run);
-            lemma_nothing_left(MarksKept::Whole(was), first);
+            lemma_nothing_left(MarksKept::Whole(was), first, first_u);
             reveal(same_copies);
         }
         self.reclaim_host_places(places);
         proof {
             self.lemma_quiet(&was, first, run);
-            lemma_quiet_left(was, was, *self, first, first);
+            lemma_quiet_left(was, was, *self, first, first, first_u, first_u);
         }
         let mut p = Piece::none();
         let (mut last, mut beside): (usize, bool) = (0, false);
@@ -421,7 +432,10 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             invariant
                 self.right(*s, run) && s.inv() && places.inv() && same_copies(*places, had)
                     && p.is_well_formed() && p.windows@.len() == 0,
-                evictions_recorded_since(*self, was, first, *s) && forall|p: u32| #[trigger]
+                self.states_kept(u.units()) && u.inv(),
+                evictions_recorded_since(*self, was, first, *s, first_u, u.units()) && forall|
+                    p: u32,
+                | #[trigger]
                     ends.requires((p,)),
             decreases most - p.device_pages@.len(),
         {
@@ -431,7 +445,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             let ghost mid = *self;
             let next = self.next_out(s, Ghost(run));
             proof {
-                lemma_quiet_left(was, mid, *self, first, *s);
+                lemma_quiet_left(was, mid, *self, first, *s, first_u, u.units());
             }
             let n = p.device_pages.len();
             // Idle token sequences go first. If none can, take one that is still in use, for a
@@ -449,7 +463,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
                 beside = next.is_some();
             }
             proof {
-                lemma_quiet_left(was, rested, *self, first, *s);
+                lemma_quiet_left(was, rested, *self, first, *s, first_u, u.units());
             }
             let Some(g) = next else {
                 break;
@@ -462,11 +476,11 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             last = g.place;
             // Its state may be gone by now. Then the page is offloaded alone, and no request can
             // resume directly after it.
-            let with = g.recurrent_state && s.is_state_offered(g.mark_id.step) && (!g.if_free
+            let with = g.recurrent_state && u.is_state_offered(g.mark_id.step) && (!g.if_free
                 || places.free_count(places.states()) > 0);
             // A state that a record in flight uses is offloaded after that record ends, together
             // with its page.
-            if with && !s.is_state_rested(g.mark_id.step) {
+            if with && !u.is_state_rested(g.mark_id.step) {
                 break;
             }
             // A second state is left to the next offload, together with its page. And the pools are
@@ -474,13 +488,19 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
 
             let fits = !has_it(p.device_pages.as_slice(), g.device_page) && (
             p.recurrent_state.is_none() || !with);
-            let room = fits && self.room_on(s, places, PAGE, n + 1, Ghost((was, first)), Ghost(run))
-                && (!with || self.room_on(
+            let room = fits && self.room_on(
                 s,
+                u,
                 places,
-                places.states(),
-                1,
-                Ghost((was, first)),
+                (PAGE, n + 1),
+                Ghost((was, first, first_u)),
+                Ghost(run),
+            ) && (!with || self.room_on(
+                s,
+                u,
+                places,
+                (places.states(), 1),
+                Ghost((was, first, first_u)),
                 Ghost(run),
             ));
             // The page has to wait if its place becomes free after a copy in flight, or if the
@@ -502,7 +522,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             self.start_offload(g.mark_id, with);
             proof {
                 self.lemma_quiet(&mid, *s, run);
-                lemma_quiet_left(was, mid, *self, first, *s);
+                lemma_quiet_left(was, mid, *self, first, *s, first_u, u.units());
             }
             if with {
                 p.recurrent_state = Some(g.mark_id.step);
@@ -526,32 +546,44 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     fn room_on(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         places: &mut HostCachePools,
-        kind: usize,
-        n: usize,
-        Ghost(from): Ghost<(Self, Stores)>,
+        want: (usize, usize),
+        Ghost(from): Ghost<(Self, Stores, Option<RecurrentStatePool>)>,
         Ghost(run): Ghost<Loc>,
     ) -> (ok: bool)
         requires
             old(self).right(*old(s), run) && old(s).inv() && old(places).inv()
-                && evictions_recorded_since(*old(self), from.0, from.1, *old(s)),
+                && evictions_recorded_since(
+                *old(self),
+                from.0,
+                from.1,
+                *old(s),
+                from.2,
+                old(u).units(),
+            ),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv() && evictions_recorded_since(
                 *final(self),
                 from.0,
                 from.1,
                 *final(s),
+                from.2,
+                final(u).units(),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(places).inv() && same_copies(*final(places), *old(places)),
     {
         proof {
             reveal(crate::session::control::marks::marks_subset);
         }
-        let ghost (was, first) = from;
-        let ghost (mid, t) = (*self, *s);
-        let ok = self.make_host_room(places, s, kind, n, Ghost(run));
+        let ghost (was, first, first_u) = from;
+        let ghost (mid, t, tu) = (*self, *s, u.units());
+        let (kind, n) = want;
+        let ok = self.make_host_room(places, s, u, kind, n, Ghost(run));
         proof {
-            lemma_left_on(was, mid, *self, first, t, *s);
+            lemma_left_on(was, mid, *self, (first, first_u), (t, tu), (*s, u.units()));
             reveal(marks_only_removed);
         }
         ok
@@ -560,17 +592,21 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     /// Flags for the cache's pages that a request for `text` would reuse, since evicting them would
     /// only mean restoring them again. They are the pages of the way that the request reaches, and
     /// not a sibling's with the same tokens.
-    fn flag_reused_pages(&mut self, s: &Stores, text: &[u8], upto: usize, now: u64) -> (stay: Vec<
-        bool,
-    >)
+    fn flag_reused_pages(
+        &mut self,
+        units: &StateUnits,
+        text: &[u8],
+        upto: usize,
+        now: u64,
+    ) -> (stay: Vec<bool>)
         requires
-            old(self).cache.inv() && s.inv() && old(self).cache.stores_per_mark() == 1 && upto
+            old(self).cache.inv() && units.inv() && old(self).cache.stores_per_mark() == 1 && upto
                 <= text@.len(),
         ensures
             final(self).same_coordinator_state(old(self)),
     {
         let ghost was = *self;
-        let r = self.reaches(s, text, upto, now);
+        let r = self.reaches(units, text, upto, now);
         proof {
             self.cache.lemma_same(&was.cache);
         }
@@ -594,54 +630,59 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     pub(super) fn makes_room(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         want: usize,
-        own: Option<(&[u8], usize)>,
-        now: u64,
+        own: (Option<(&[u8], usize)>, u64),
         copies: OutCopies,
         Ghost(run): Ghost<Loc>,
     )
         requires
             old(self).right(*old(s), run) && old(s).inv() && old(self).cache().stores_per_mark()
                 == 1,
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv() && evictions_recorded_since(
                 *final(self),
                 *old(self),
                 *old(s),
                 *final(s),
+                old(u).units(),
+                final(u).units(),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
     {
         proof {
             reveal(crate::session::control::marks::marks_subset);
         }
-        let ghost (was, first) = (*self, *s);
+        let ghost (was, first, first_u) = (*self, *s, u.units());
         proof {
             was.lemma_some(first, run);
-            lemma_nothing_left(MarksKept::Whole(was), first);
+            lemma_nothing_left(MarksKept::Whole(was), first, first_u);
         }
         if s.lacks(PAGE, PAGE + 1, want) == 0 {
             return;
         }
         let mut stay: Vec<bool> = Vec::new();
+        let (own, now) = own;
         if let Some((text, upto)) = own {
             if upto <= text.len() {
-                stay = self.flag_reused_pages(s, text, upto, now);
+                stay = self.flag_reused_pages(u, text, upto, now);
                 proof {
                     self.lemma_quiet(&was, first, run);
-                    lemma_quiet_left(was, was, *self, first, first);
+                    lemma_quiet_left(was, was, *self, first, first, first_u, first_u);
                 }
             }
         }
         let ghost mid = *self;
-        self.evict_until_free(s, want, stay.as_slice(), true, Ghost(run));
+        self.evict_until_free(s, u, want, stay.as_slice(), true, Ghost(run));
         proof {
-            lemma_left_on(was, mid, *self, first, first, *s);
+            lemma_left_on(was, mid, *self, (first, first_u), (first, first_u), (*s, u.units()));
             reveal(marks_only_removed);
         }
         if matches!(copies, OutCopies::InFlight) || s.lacks(PAGE, PAGE + 1, want) == 0 {
             return;
         }
-        let ghost (mid, t) = (*self, *s);
+        let ghost (mid, t, tu) = (*self, *s, u.units());
         // Every page that is also in the host cache and can be evicted is evicted by now. A page
         // still counted there precedes a last page without a copy, so offloading that last page
         // makes room without a loss. That holds too if a batch in flight may still write that page:
@@ -650,16 +691,16 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
         let can = goes && self.next_without_copy(s, true, Ghost(run)).is_some();
         proof {
             if goes {
-                lemma_quiet_left(was, mid, *self, first, *s);
+                lemma_quiet_left(was, mid, *self, first, *s, first_u, u.units());
             }
         }
         if can {
             return;
         }
         let ghost mid = *self;
-        self.evict_until_free(s, want, stay.as_slice(), false, Ghost(run));
+        self.evict_until_free(s, u, want, stay.as_slice(), false, Ghost(run));
         proof {
-            lemma_left_on(was, mid, *self, first, t, *s);
+            lemma_left_on(was, mid, *self, (first, first_u), (t, tu), (*s, u.units()));
         }
     }
 
@@ -906,35 +947,40 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
         &mut self,
         places: &mut HostCachePools,
         s: &mut Stores,
+        u: &mut StateUnits,
         kind: usize,
         n: usize,
         Ghost(run): Ghost<Loc>,
     ) -> (ok: bool)
         requires
             old(self).right(*old(s), run) && old(s).inv() && old(places).inv(),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv() && evictions_recorded_since(
                 *final(self),
                 *old(self),
                 *old(s),
                 *final(s),
+                old(u).units(),
+                final(u).units(),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(places).inv() && same_copies(*final(places), *old(places)),
     {
         proof {
             reveal(crate::session::control::marks::marks_subset);
         }
-        let ghost (was, first, had) = (*self, *s, *places);
+        let ghost (was, first, first_u, had) = (*self, *s, u.units(), *places);
         proof {
             reveal(same_copies);
             was.lemma_some(first, run);
-            lemma_nothing_left(MarksKept::Whole(was), first);
+            lemma_nothing_left(MarksKept::Whole(was), first, first_u);
         }
-        if s.keeps_states() && kind == places.states() {
+        if u.keeps_states() && kind == places.states() {
             self.states_give(places, n);
             proof {
                 self.lemma_quiet(&was, *s, run);
-                lemma_quiet_left(was, was, *self, first, *s);
+                lemma_quiet_left(was, was, *self, first, *s, first_u, u.units());
             }
         }
         // A token sequence on the GPU may have nothing to free. Then the next one is asked, each at
@@ -944,7 +990,8 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
         while left > 0 && places.lacks(kind, n) > 0
             invariant
                 self.right(*s, run) && s.inv() && places.inv() && same_copies(*places, had),
-                evictions_recorded_since(*self, was, first, *s),
+                self.states_kept(u.units()) && u.inv(),
+                evictions_recorded_since(*self, was, first, *s, first_u, u.units()),
             decreases left,
         {
             proof {
@@ -954,23 +1001,23 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
                 break;
             }
             left -= 1;
-            let ghost (mid, t) = (*self, *s);
-            let pool: &Stores = s;
+            let ghost (mid, t, tu) = (*self, *s, u.units());
+            let pool: &StateUnits = u;
             let ok = self.cache.make_host_cache_room(
                 |step: u64| -> (b: bool)
                     requires
                         pool.inv(),
                     { pool.is_state_offered(step) },
             );
-            self.apply_evictions_since(s, Ghost(mid), Ghost(run));
+            self.apply_evictions_since(s, u, Ghost(mid), Ghost(run));
             proof {
-                lemma_left_on(was, mid, *self, first, t, *s);
+                lemma_left_on(was, mid, *self, (first, first_u), (t, tu), (*s, u.units()));
             }
             let ghost (sent, there) = (*self, *places);
             self.reclaim_host_places(places);
             proof {
                 self.lemma_quiet(&sent, *s, run);
-                lemma_quiet_left(was, sent, *self, first, *s);
+                lemma_quiet_left(was, sent, *self, first, *s, first_u, u.units());
                 reveal(same_copies);
             }
             if !ok {
@@ -984,6 +1031,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     fn apply_evictions_since(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         Ghost(mid): Ghost<Self>,
         Ghost(run): Ghost<Loc>,
     )
@@ -992,13 +1040,17 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
                 cache: old(self).cache,
                 ..mid
             }) && old(self).cache.marks_removed_from(&mid.cache),
+            mid.states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv() && evictions_recorded_since(
                 *final(self),
                 mid,
                 *old(s),
                 *final(s),
+                old(u).units(),
+                final(u).units(),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
     {
         proof {
             reveal(crate::session::control::marks::marks_subset);
@@ -1008,7 +1060,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             mid.lemma_some(*s, run);
             self.cache.lemma_left(&mid.cache);
         }
-        self.apply_evictions(s, Ghost(mid.cache), Ghost(run));
+        self.apply_evictions(s, u, Ghost(mid.cache), Ghost(run));
         proof {
             reveal(marks_only_removed);
             reveal(others_stay);
@@ -1025,6 +1077,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     pub(super) fn evict_until_free(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         want: usize,
         stay: &[bool],
         copied: bool,
@@ -1032,34 +1085,40 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
     )
         requires
             old(self).right(*old(s), run) && old(s).inv(),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv() && evictions_recorded_since(
                 *final(self),
                 *old(self),
                 *old(s),
                 *final(s),
+                old(u).units(),
+                final(u).units(),
             ),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
     {
         proof {
             reveal(crate::session::control::marks::marks_subset);
         }
-        let ghost (was, first) = (*self, *s);
+        let ghost (was, first, first_u) = (*self, *s, u.units());
         proof {
             was.lemma_some(first, run);
-            lemma_nothing_left(MarksKept::Whole(was), first);
+            lemma_nothing_left(MarksKept::Whole(was), first, first_u);
         }
         let mut round: usize = 0;
         while round < want && s.lacks(PAGE, PAGE + 1, want) > 0
             invariant
-                self.right(*s, run) && s.inv() && was == *old(self) && first == *old(s),
-                evictions_recorded_since(*self, was, first, *s),
+                self.right(*s, run) && s.inv() && was == *old(self) && first == *old(s) && first_u
+                    == old(u).units(),
+                self.states_kept(u.units()) && u.inv(),
+                evictions_recorded_since(*self, was, first, *s, first_u, u.units()),
             decreases want - round,
         {
             proof {
                 reveal(crate::session::control::marks::marks_subset);
             }
             round += 1;
-            let ghost (mid, t) = (*self, *s);
+            let ghost (mid, t, tu) = (*self, *s, u.units());
             let pool: &Stores = s;
             proof {
                 reveal(pools_right);
@@ -1088,13 +1147,13 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
             if copied && !ok {
                 proof {
                     self.lemma_quiet(&mid, *s, run);
-                    lemma_quiet_left(was, mid, *self, first, *s);
+                    lemma_quiet_left(was, mid, *self, first, *s, first_u, u.units());
                 }
                 return;
             }
-            self.apply_evictions_since(s, Ghost(mid), Ghost(run));
+            self.apply_evictions_since(s, u, Ghost(mid), Ghost(run));
             proof {
-                lemma_left_on(was, mid, *self, first, t, *s);
+                lemma_left_on(was, mid, *self, (first, first_u), (t, tu), (*s, u.units()));
             }
             if !ok {
                 return;
@@ -1104,11 +1163,17 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
 }
 
 /// If nothing changed, nothing was removed.
-pub(super) proof fn lemma_nothing_left<C: PrefixMarks>(f: MarksKept<C>, s: Stores)
+pub(super) proof fn lemma_nothing_left<C: PrefixMarks>(
+    f: MarksKept<C>,
+    s: Stores,
+    u: Option<RecurrentStatePool>,
+)
     requires
         s.inv() && 0 < f.prefix_cache().cache().stores_per_mark(),
+        u matches Some(x) ==> x.inv(),
     ensures
-        marks_only_removed(f, f, s, s) && others_stay(f.prefix_cache(), f.prefix_cache(), s, s),
+        marks_only_removed(f, f, s, s) && others_stay(f.prefix_cache(), f.prefix_cache(), s, s)
+            && units_stand(u, u, -1) && same_slots(u, u),
 {
     reveal(crate::session::control::marks::marks_subset);
     reveal(others_stay);
@@ -1122,7 +1187,8 @@ pub(super) proof fn lemma_nothing_left<C: PrefixMarks>(f: MarksKept<C>, s: Store
     reveal(marks_only_removed);
     reveal(fewer);
     lemma_but_itself(s);
-    lemma_units_same(s.units(), -1);
+    lemma_units_same(u, -1);
+    lemma_same_slots_itself(u);
     f.prefix_cache().lemma_hits_kept(&f.prefix_cache(), &f.prefix_cache());
 }
 
@@ -1131,15 +1197,23 @@ proof fn lemma_left_on<C: PrefixMarks>(
     f: PrefixCacheCoordinator<TieredMarks<C>>,
     g: PrefixCacheCoordinator<TieredMarks<C>>,
     h: PrefixCacheCoordinator<TieredMarks<C>>,
-    a: Stores,
-    b: Stores,
-    c: Stores,
+    a: (Stores, Option<RecurrentStatePool>),
+    b: (Stores, Option<RecurrentStatePool>),
+    c: (Stores, Option<RecurrentStatePool>),
 )
     requires
-        evictions_recorded_since(g, f, a, b) && evictions_recorded_since(h, g, b, c),
+        evictions_recorded_since(g, f, a.0, b.0, a.1, b.1) && evictions_recorded_since(
+            h,
+            g,
+            b.0,
+            c.0,
+            b.1,
+            c.1,
+        ),
     ensures
-        evictions_recorded_since(h, f, a, c),
+        evictions_recorded_since(h, f, a.0, c.0, a.1, c.1),
 {
+    let (a, au, b, bu, c, cu) = (a.0, a.1, b.0, b.1, c.0, c.1);
     reveal(crate::session::control::marks::marks_subset);
     reveal(kept_less);
     reveal(marks_only_removed);
@@ -1162,7 +1236,8 @@ proof fn lemma_left_on<C: PrefixMarks>(
         assert(b.store(e) == a.store(e));
     }
     lemma_but_twice(a, b, c, -1, -1);
-    lemma_units_twice(a.units(), b.units(), c.units(), -1);
+    lemma_units_twice(au, bu, cu, -1);
+    lemma_same_slots_twice(au, bu, cu);
     h.lemma_hits_kept(&g, &f);
     assert forall|n: int| #[trigger]
         h.cache().marks_by_page().contains_key(n) implies f.cache().marks_by_page().contains_key(n)
@@ -1178,11 +1253,14 @@ proof fn lemma_quiet_left<C: PrefixMarks>(
     h: PrefixCacheCoordinator<TieredMarks<C>>,
     a: Stores,
     b: Stores,
+    au: Option<RecurrentStatePool>,
+    bu: Option<RecurrentStatePool>,
 )
     requires
-        evictions_recorded_since(g, f, a, b) && h.same_coordinator_state(&g),
+        evictions_recorded_since(g, f, a, b, au, bu) && h.same_coordinator_state(&g),
     ensures
-        evictions_recorded_since(h, f, a, b),
+        evictions_recorded_since(h, f, a, b, au, bu),
+        h.cache().cached(0) == g.cache().cached(0),
 {
     reveal(crate::session::control::marks::marks_subset);
     reveal(kept_less);

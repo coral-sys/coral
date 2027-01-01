@@ -76,21 +76,17 @@ proof fn lemma_written_unit_spoiled(
     let o = choose|o: (int, int)| #[trigger] writes_unit(x, m, st.args, o, v);
     let (b, j) = o;
     assert(x.units[j] == RowUnit { unit: state_after_word(e.t, j), guards: write_guards(e.t, j) });
-    assert(words_there(m, st.args, store_copy(e.t).at, e.words) && b < e.words.reads.len()
+    assert(copy_says(e.t, m, st.args, e.words, e.batch) && b < e.words.reads.len()
         && e.words.reads.len() == e.batch.len()) by {
         lemma_copy_words_in_tables(st, rec, e);
         reveal(store_words_in_tables);
-        reveal(words_from_upload);
+        reveal(units_from_upload);
     }
     assert(leaves_step(e.batch, k, b, j)) by {
-        assert(starts_there(m, st.args, sent_starts(e.t), e.t.rows, e.batch)) by {
-            lemma_copy_words_in_tables(st, rec, e);
-            reveal(starts_from_upload);
-        }
         lemma_ends_known(st, rec, e, m, b);
         lemma_left_guards(e.t, m, st.args, e.words, e.batch, b, j);
     }
-    lemma_to_word(e.t, m, st.args, e.words, b, j);
+    lemma_to_word(e.t, m, st.args, e.words, e.batch, b, j);
     let p = (unit_of(v), left_step(e.batch, k, b, j));
     assert(rec.leaves(p)) by {
         reveal(says_batch);

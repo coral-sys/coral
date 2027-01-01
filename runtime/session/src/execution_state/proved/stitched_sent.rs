@@ -381,7 +381,10 @@ proof fn lemma_more_stitched<
         e.submitted(),
         e.next_id(),
     ) && delivered_matches_outputs(a, h1.steps().requests(), startup.served().pe().codecs)) by {
-        reveal(ExecutionState::state_holds);
+        t.new.lemma_engine_and_leaf_ground();
+        t.new.lemma_requests_admitted();
+        t.new.lemma_runs_right();
+        t.new.lemma_delivered_matches_outputs();
         reveal(engine_right);
     }
     assert(t.old.run_holds(t.w));
@@ -391,7 +394,7 @@ proof fn lemma_more_stitched<
             reveal(runs_right);
         }
         assert(h0.inv()) by {
-            reveal(ExecutionState::state_holds);
+            t.old.lemma_engine_right();
             reveal(engine_right);
         }
         h0.lemma_steps();
@@ -507,7 +510,7 @@ pub(in crate::execution_state) proof fn lemma_submit_later<
     );
     let cx = t.old.path.startup().served().pe().codecs;
     assert(kept_noted(t.old.later(), t.old.delivery.history())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_kept_noted();
     }
     assert(t.new.delivery.history() == t.old.delivery.history()) by {
         reveal(sent_notes);
@@ -519,7 +522,8 @@ pub(in crate::execution_state) proof fn lemma_submit_later<
         e0.submitted(),
         e0.next_id(),
     ) && delivered_matches_outputs(t.old.later(), x, cx)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_runs_right();
+        t.old.lemma_delivered_matches_outputs();
     }
     assert(t.new.runs == t.old.runs) by {
         reveal(sent_ghosts);
@@ -581,7 +585,9 @@ pub(in crate::execution_state) proof fn lemma_value_later<
         kept_noted(t.new.later(), t.new.delivery.history()),
 {
     reveal(values_out);
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_runs_right();
+    t.old.lemma_delivered_matches_outputs();
+    t.old.lemma_kept_noted();
     Lineage::lemma_value_linked(t.new.handle.steps(), t.old.handle.steps(), s.value, s.unit);
     lemma_delivered_kept(
         t.old.later(),
@@ -623,7 +629,8 @@ pub(in crate::execution_state) proof fn lemma_value_stitched<
     }
     Lineage::lemma_value_linked(b, a, s.value, s.unit);
     assert(t.old.handle.inv() && t.new.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
+        t.new.lemma_engine_right();
         reveal(engine_right);
     }
     t.old.handle.lemma_steps();

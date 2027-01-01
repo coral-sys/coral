@@ -63,7 +63,7 @@ use {
                 unit_back_ports_use_words, StoresAt,
             },
             record_states::{
-                starts_copy, starts_from_upload, starts_there, words_from_upload, words_there,
+                lemma_start_word, room, starts_copy, store_words_at, units_from_upload, units_say,
                 SpecUnitWords,
             },
             rows_param::param_term,
@@ -249,11 +249,13 @@ pub proof fn lemma_piece_read_by_tables(
     reveal(flags_shown);
     bt.lemma_batch();
     assert(st.units[u].events[0].m0 == x.memory);
-    assert(words_there(x.memory, x.args, y.at, w)) by {
-        reveal(words_from_upload);
-    }
-    assert(starts_there(x.memory, x.args, starts_copy(t, y), t.inbox.requests, bt.den())) by {
-        reveal(starts_from_upload);
+    assert(units_say(
+        store_words_at(x.memory, x.args, y.at, starts_copy(t, y)),
+        w,
+        bt.den(),
+        room(y.at),
+    )) by {
+        reveal(units_from_upload);
     }
     assert(piece_words(x.memory, x.args, f, bt.den())) by {
         reveal(piece_words);
@@ -265,9 +267,7 @@ pub proof fn lemma_piece_read_by_tables(
     let pin = bd.inputs@[p].pin->Some_0.den();
     lemma_pinned(pin);
     lemma_param_range(x.args, pin, t.live as nat, bt.requests@.len() as int);
-    assert(bt.den().len() <= t.inbox.requests) by {
-        reveal(starts_there);
-    }
+    lemma_start_word(x.memory, x.args, (y.at, starts_copy(t, y)), w, bt.den());
     reveal(piece_form);
 }
 

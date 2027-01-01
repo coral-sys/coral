@@ -93,7 +93,7 @@ proof fn lemma_value_chain<
     let (n, g, bt) = (StepId(a.step_graph().steps.len()), a.schema(), s.batch);
     lemma_value_sent(t, s);
     assert(schema_links(g) == step_graph_links(l) && leaf_ground(d, l)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_and_leaf_ground();
         reveal(engine_right);
     }
     assert(load_edge_apart(l)) by {
@@ -112,7 +112,7 @@ proof fn lemma_value_chain<
         reveal(schema_links);
     }
     assert(t.old.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     t.old.handle.lemma_schema();

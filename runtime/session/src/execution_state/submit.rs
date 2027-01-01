@@ -305,7 +305,7 @@ impl<
             assert(m.add(Multiset::empty()) =~= m);
         }
         assert(still(t)) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_path_state();
             reveal(still);
             lemma_state(old.path.view(), old.path.startup().served().d());
             lemma_later_same(old.path.view());
@@ -315,16 +315,6 @@ impl<
         assert forall|q: ReqId| #[trigger] e1.reserved_places(q) == e0.reserved_places(q) by {
             assert(Multiset::<ReqId>::empty().count(q) == 0);
         }
-    }
-
-    /// The invariant of the path holds.
-    pub(in crate::execution_state) proof fn lemma_path_stands(&self)
-        requires
-            self.holds(),
-        ensures
-            self.path.inv(),
-    {
-        reveal(ExecutionState::state_holds);
     }
 
     /// The queues are those of the session itself: no place is held.
@@ -407,7 +397,7 @@ impl<
         let w = self.lemma_a_run();
         self.lemma_none_held(w);
         assert(self.path.inv()) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_path_inv();
         }
         self.lemma_answer(*self, w, plan, requests, why);
     }
@@ -1196,7 +1186,7 @@ impl<
             Err(why) => {
                 proof {
                     old.lemma_none_held(w);
-                    self.lemma_path_stands();
+                    self.lemma_path_inv();
                 }
                 if let Ok(o) = open {
                     self.discard_opened_record(o);
@@ -1708,7 +1698,7 @@ impl<
         if let Some((_, o)) = half {
             proof {
                 old.lemma_none_held(w);
-                self.lemma_path_stands();
+                self.lemma_path_inv();
                 old.lemma_early_block_on_side(old, asked(requests@), request_slots@, asked_with);
             }
             self.discard_opened_record(o);

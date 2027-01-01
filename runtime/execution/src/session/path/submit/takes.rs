@@ -5,10 +5,11 @@
 use {
     super::counts::{update_within_run_slots, run_slot_count},
     crate::session::path::groups::{copies_slot, plan_slot_count, takes_slot},
-    coral_runtime_table_checks::staged_facts::record_open::const_len,
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_table_checks::staged_facts::table_open::{
-        contract_at, copy_opened, from_peer, moves_run, update_opened, uploads_listed, UpdatePlan,
+        contract_at, from_peer, run_copy, update_opened, uploads_listed, UpdatePlan,
     },
+    coral_plan_verifier::staged_copy::{moves, staged_copy},
     coral_runtime_runner::runner::plan_events::{
         copy_on, event_data, lemma_copy_ends, lemma_event_parts, PlanOwner,
     },
@@ -67,7 +68,7 @@ proof fn lemma_slot_of_copy(
     ensures
         !key.2 && key.1 == 4 * (size.1 * u.rows),
         0 <= c < u.copies@.len() && u.copies@[c].slot.0 == b,
-        raw.plans@[u.plan as int].frame.allocs@[raw.plans@[u.plan as int].frame.buffers@[u.copies@[c].table.0 as int].alloc as int].device
+        raw.plans@[u.plan as int].frame.allocs@[raw.plans@[u.plan as int].frame.buffers@[u.copies@[c].dst.0 as int].alloc as int].device
             == key.0,
 {
     let ((x, n, back), (rows, width)) = (key, size);
@@ -92,17 +93,18 @@ proof fn lemma_slot_of_copy(
         reveal(uploads_listed);
     }
     let at = u.copies@[c];
-    assert(copy_opened(raw, q, at, u.first, width * u.rows, width * rows));
-    reveal(copy_opened);
+    assert(run_copy(raw, q, at, u.first, 4 * (width * u.rows), 4 * (width * rows)));
+    reveal(run_copy);
+    reveal(staged_copy);
     assert(e.reads@[0].cells@[0].buffer.0 == at.slot.0 && e.writes@[0].cells@[0].buffer.0
-        == at.table.0) by {
-        reveal(moves_run);
+        == at.dst.0) by {
+        reveal(moves);
     }
     let l = e.launches@[0];
     let on = |b: BufferIx| f.allocs@[f.buffers@[b.0 as int].alloc as int].device;
-    assert(!(raw.devices@[on(at.table) as int].kind is Host)
+    assert(!(raw.devices@[on(at.dst) as int].kind is Host)
         && raw.devices@[l.peer->Some_0 as int].kind is Host && l.device == x);
-    assert(on(at.table) == x && Some(on(at.slot)) == l.peer);
+    assert(on(at.dst) == x && Some(on(at.slot)) == l.peer);
     assert(!back);
     assert(b == at.slot.0);
     assert(const_len(f, b, 4 * (width * u.rows)));
@@ -137,9 +139,9 @@ pub(in crate::session::path) proof fn lemma_one_slot(
             reveal(update_opened);
             reveal(uploads_listed);
             if c < e {
-                assert(u.copies@[c].table.0 != u.copies@[e].table.0);
+                assert(u.copies@[c].dst.0 != u.copies@[e].dst.0);
             } else if e < c {
-                assert(u.copies@[e].table.0 != u.copies@[c].table.0);
+                assert(u.copies@[e].dst.0 != u.copies@[c].dst.0);
             }
         }
         lemma_one_passes(bs, of);

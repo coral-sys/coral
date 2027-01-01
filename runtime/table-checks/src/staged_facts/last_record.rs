@@ -23,12 +23,12 @@ use super::record_check::{
 };
 #[cfg(verus_keep_ghost)]
 use super::record_check::{
-    block_checked, block_in, bufs_judged, carried_outside, fact_outside, leaf_judges, leaves_hold,
-    lemma_block_staged, params_counted, parts_apart, parts_cover, parts_inside, parts_judged,
-    tokens_are_outputs, stores_match, tables_are,
+    block_aux_say, block_checked, block_in, bufs_judged, carried_outside, fact_outside,
+    leaf_judges, leaves_hold, lemma_block_staged, params_counted, parts_apart, parts_cover,
+    parts_inside, parts_judged, tokens_are_outputs, tables_are,
 };
 #[cfg(verus_keep_ghost)]
-use super::record_feed::{feed_matches, FeedGiven};
+use super::record_feed::FeedGiven;
 use super::record_feed::TokenFeed;
 use super::record_group::{
     find_unread_fed_token, outside, with_tables, CheckedStepInvocations, StepInvocationsFault,
@@ -40,11 +40,9 @@ use super::record_keys::{OneRequestEntry, InvocationKeys};
 use super::record_leaves::LeafInputs;
 #[cfg(verus_keep_ghost)]
 use super::record_leaves::leaf_reads_at;
-#[cfg(verus_keep_ghost)]
-use super::record_picks::picks_match;
 use super::record_states::{has_no_store, UnitWordsByStore};
 #[cfg(verus_keep_ghost)]
-use super::record_states::{all_stated, lives_counted, no_store, each_store_in_tables};
+use super::record_states::no_store;
 use super::record_uploads::check_uploads;
 use super::record_write_leaves::write_word;
 use super::record_writer::{LeafWriteSpec, PlanBlockWriter, WriteFault};
@@ -314,7 +312,9 @@ fn part_tables<'a>(parts: &[InboxPart], block: &'a [u8]) -> (ts: Vec<StagedTable
 }
 
 /// **The checks over the staged tables become the block's conclusion**: what holds of every memory
-/// that holds the staged tables holds of every memory that holds the block at its parts.
+/// that holds the staged tables holds of every memory that holds the block at its parts. A record
+/// of one request has no table of cells, picks, feed, auxiliary inputs or stores, so the block's
+/// words owe nothing more.
 proof fn lemma_block_checked(bytes: Seq<u8>, made: InvocationCheckInputs, ts: Seq<StagedTable>)
     requires
         parts_cover(made.parts, bytes.len() as int) && parts_apart(made.parts) && parts_inside(
@@ -330,34 +330,11 @@ proof fn lemma_block_checked(bytes: Seq<u8>, made: InvocationCheckInputs, ts: Se
             made.recurrent_states,
             made.leaf_bufs,
         ) && bufs_judged(made) && carried_outside(made),
-        made.cells.len() > 0 ==> made.cells.len() <= made.pages.len() && (made.batch matches Some(b)
-            && forall|m: Mem, args: Args| #[trigger]
-            staged_in(m, args, ts) ==> stores_match(m, args, made.pages, b, made.cells)),
-        made.picks matches Some(k) ==> (made.batch matches Some(b) && forall|m: Mem, args: Args|
-         #[trigger]
-            staged_in(m, args, ts) ==> picks_match(m, args, b, k)),
-        made.feed matches Some(f) ==> (made.fed matches Some(x) && forall|m: Mem, args: Args|
-         #[trigger]
-            staged_in(m, args, ts) ==> feed_matches(m, args, f, x.ups, x.prev)),
-        match made.batch {
-            Some(b) => forall|m: Mem, args: Args| #[trigger]
-                staged_in(m, args, ts) ==> each_store_in_tables(
-                    m,
-                    args,
-                    made.recurrent_states,
-                    made.words,
-                    b.den(),
-                ),
-            None => no_store(made.recurrent_states),
-        },
+        made.batch is None && made.cells.len() == 0 && made.picks is None && made.feed is None
+            && no_store(made.recurrent_states),
         made.every_step ==> tokens_are_outputs(made),
         params_counted(made) && made.aux_inputs is None && no_value_read(made.token_aux_inputs)
             && every_batch_token_alone(made.token_aux_inputs),
-        made.batch matches Some(b) ==> lives_counted(
-            made.recurrent_states,
-            made.params,
-            b.requests@.len() as int,
-        ) && all_stated(made.recurrent_states, b.den()),
         forall|m: Mem, args: Args, x: int| #[trigger]
             staged_in(m, args, ts) && params_are(made.params, args) && 0 <= x
                 < made.leaves.facts.len() && client_fact(made.leaves.graph, made.leaves.facts[x])
@@ -379,51 +356,7 @@ proof fn lemma_block_checked(bytes: Seq<u8>, made: InvocationCheckInputs, ts: Se
 {
     reveal(block_checked);
     reveal(leaves_hold);
-    if made.cells.len() > 0 {
-        let b = made.batch.unwrap();
-        assert forall|m: Mem, args: Args| #[trigger]
-            block_in(m, args, made.parts, bytes) implies stores_match(
-            m,
-            args,
-            made.pages,
-            b,
-            made.cells,
-        ) by {
-            lemma_block_staged(m, args, made.parts, bytes, ts);
-        }
-    }
-    if let Some(k) = made.picks {
-        let b = made.batch.unwrap();
-        assert forall|m: Mem, args: Args| #[trigger]
-            block_in(m, args, made.parts, bytes) implies picks_match(m, args, b, k) by {
-            lemma_block_staged(m, args, made.parts, bytes, ts);
-        }
-    }
-    if let Some(f) = made.feed {
-        let x = made.fed.unwrap();
-        assert forall|m: Mem, args: Args| #[trigger]
-            block_in(m, args, made.parts, bytes) implies feed_matches(
-            m,
-            args,
-            f,
-            x.ups,
-            x.prev,
-        ) by {
-            lemma_block_staged(m, args, made.parts, bytes, ts);
-        }
-    }
-    if let Some(b) = made.batch {
-        assert forall|m: Mem, args: Args| #[trigger]
-            block_in(m, args, made.parts, bytes) implies each_store_in_tables(
-            m,
-            args,
-            made.recurrent_states,
-            made.words,
-            b.den(),
-        ) by {
-            lemma_block_staged(m, args, made.parts, bytes, ts);
-        }
-    }
+    reveal(block_aux_say);
     let l = made.leaves;
     assert forall|m: Mem, args: Args, x: int| #[trigger]
         block_in(m, args, made.parts, bytes) && params_are(made.params, args) && 0 <= x

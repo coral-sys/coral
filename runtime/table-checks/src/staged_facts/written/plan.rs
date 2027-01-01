@@ -23,15 +23,19 @@ use super::leaf::{open_leaf, LeafWithFact, LeafOpen};
 use super::{
     beside::beside_written,
     cell_laws::counted,
-    cells::{cells_fit, cells_written, lemma_cells_written},
+    cells::{cells_fit, cells_of, lemma_fit_said, write_room},
     const_laws::consts_written,
     leaf_rest::leaf_rest,
-    feed::{feed_written, lemma_feed_written},
+    feed::feed_words,
     leaf::{cell_form, leaf_form, leaf_inside, leaf_lies, leaf_written, lemma_leaf_written},
-    picks::{lemma_picks_written, picks_written},
-    states::{lemma_states_written, states_written},
+    picks::pick_words,
+    placed_words::{
+        block_words, cells_place, feed_in, lemma_aux_in, lemma_block_words, lemma_cells_place,
+        lemma_placed_table, lemma_state_place, state_place,
+    },
+    states::{own_state_written, state_fits, states_written, store_words_of},
     block_lists::lists_written,
-    aux_inputs::{aux_inputs_written, lemma_aux_inputs_written},
+    aux_inputs::aux_of,
     window_laws::window_written,
 };
 #[cfg(verus_keep_ghost)]
@@ -40,18 +44,27 @@ use super::lows::{lemma_starts_said, lows_placed, token_aux_inputs_match_batch};
 use super::super::{
     eval::params_are,
     leaves::{client_fact, leaf_fact_ok, made_env, LeafEnv, LeafCheckInputs},
-    record_cells::{cells_match},
+    record_cells::{cells_say, room_of, words_say},
     record_check::{
-        block_checked, block_in, bufs_judged, carried_outside, leaves_hold, params_counted,
-        parts_inside, parts_judged, parts_apart, parts_cover, tokens_are_outputs, steps_all_give,
-        stores_match, InvocationCheckInputs,
+        block_aux_say, block_cells_say, block_checked, block_in, block_units_say, bufs_judged,
+        carried_outside, leaves_hold, params_counted, parts_inside, parts_judged, parts_apart,
+        parts_cover, tokens_are_outputs, steps_all_give, InboxPart, InvocationCheckInputs,
     },
-    record_aux_inputs::{aux_inputs_said, no_value_read, every_batch_token_alone, of_kind},
-    record_feed::feed_matches,
+    record_aux_inputs::{aux_say, no_value_read, every_batch_token_alone, of_kind},
+    record_feed::feed_say,
     record_picks::{output_count_before, picks_match},
-    record_states::{all_stated, lives_counted, each_store_in_tables},
+    record_states::{
+        all_stated, intermediate_states_match_table, lives_counted, room, units_say, StoreTables,
+    },
+    record_write_states::{has_state_plan_for, state_for, states_for, StateWritePlan},
     record_writer::has_leaf,
 };
+#[cfg(verus_keep_ghost)]
+use crate::frame_names::BatchedRequest;
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, words_of};
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
 use crate::frame_names::{batch_steps, frame_names, lemma_batch_len};
 use crate::batch::Batch;
@@ -304,10 +317,15 @@ pub fn know_leaves(
 }
 
 // ---------------------------------------------------------------- The block, a step
-/// The tables of store `e` of pages are written.
+/// The tables of store `e` of pages are written: their words say what `words_say` asks.
 // verus-lint: allow(bytes, no-new-open-spec): the term that `block_written` is matched on
 pub open spec fn store_written(b: Seq<u8>, w: PlanBlockWriter, r: StepGives, e: int) -> bool {
-    cells_written(b, w.cells_plans@[e], r.pages[e], r.batch)
+    w.cells_plans@[e].requests < usize::MAX && words_say(
+        cells_of(b, w.cells_plans@[e]),
+        r.pages[e],
+        r.batch,
+        write_room(w.cells_plans@[e]),
+    )
 }
 
 /// Leaf `i` has the values of its steps.
@@ -328,9 +346,17 @@ pub open spec fn rest_written(b: Seq<u8>, w: PlanBlockWriter, r: StepGives, i: i
 pub open spec fn block_written(b: Seq<u8>, w: PlanBlockWriter, r: StepGives) -> bool {
     &&& b.len() == w.block_len
     &&& forall|e: int| 0 <= e < w.cells_plans@.len() ==> #[trigger] store_written(b, w, r, e)
-    &&& w.picks_plan matches Some(k) ==> picks_written(b, k, r.batch)
-    &&& w.feed_plan matches Some(k) ==> (r.fed matches Some(x) && feed_written(b, k, x.ups, x.prev))
-    &&& w.aux_inputs_plan matches Some(k) ==> aux_inputs_written(b, k, r.token_aux_inputs)
+    &&& w.picks_plan matches Some(k) ==> picks_match(pick_words(b, k), r.batch)
+    &&& w.feed_plan matches Some(k) ==> (r.fed matches Some(x) && feed_say(
+        feed_words(b, k),
+        x.ups,
+        x.prev,
+    ))
+    &&& w.aux_inputs_plan matches Some(k) ==> aux_say(
+        aux_of(b, k),
+        (k.tokens as int, 0),
+        r.token_aux_inputs,
+    )
     &&& states_written(b, w.states_plan@, r.words, r.batch.den()) && consts_written(
         b,
         w.consts_plan@,
@@ -431,10 +457,9 @@ pub open spec fn made_leaves(
     )
 }
 
-/// The cells of every store, in a memory that holds the block.
+/// The cells of every store, in the block's words.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 proof fn lemma_stores_written(
-    ma: (Mem, Args),
     b: Seq<u8>,
     w: PlanBlockWriter,
     t: InvocationPlaces,
@@ -442,40 +467,77 @@ proof fn lemma_stores_written(
     r: StepGives,
 )
     requires
-        block_in(ma.0, ma.1, t.parts@, b) && parts_inside(t.parts@, b.len() as int),
+        parts_apart(t.parts@),
         w.for_plan(t, facts) && block_written(b, w, r) && batch_fits(t, r),
     ensures
-        stores_match(ma.0, ma.1, r.pages, r.batch, t.cells@),
+        block_cells_say(b, t.parts@, r.pages, r.batch, t.cells@),
 {
     w.lemma_places(t, facts);
     reveal(block_written);
     reveal(batch_fits);
-    reveal(stores_match);
-    assert forall|e: int| 0 <= e < t.cells@.len() implies cells_match(
-        ma.0,
-        ma.1,
-        r.pages[e],
-        r.batch,
+    reveal(block_cells_say);
+    assert forall|e: int| 0 <= e < t.cells@.len() implies (cells_place(
+        t.parts@,
         (#[trigger] t.cells@[e]).at,
-    ) by {
+    ) matches Some(x) && cells_say(Some(cells_of(b, x)), r.pages[e], r.batch, t.cells@[e].at)) by {
         assert(store_written(b, w, r, e) && store_fits(t, r, e));
-        lemma_cells_written(
-            ma,
-            t.parts@,
-            b,
-            w.cells_plans@[e],
-            t.cells@[e].at,
-            r.pages[e],
-            r.batch,
-        );
+        let x = w.cells_plans@[e];
+        lemma_cells_place(t.parts@, t.cells@[e].at, x);
+        assert(write_room(x) == room_of(t.cells@[e].at));
+        lemma_fit_said(cells_of(b, x), r.pages[e], r.batch, t.cells@[e].at);
     }
 }
 
-/// The pick table, the feed table, the tables of auxiliary inputs and the stores' words, in a
-/// memory that holds the block.
+/// The words of every store that the plan has, in the block's words: those of its writer.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+proof fn lemma_units_written(
+    b: Seq<u8>,
+    parts: Seq<InboxPart>,
+    ws: Seq<StateWritePlan>,
+    at: Seq<Option<StoreTables>>,
+    given: (Seq<SpecUnitWords>, Seq<BatchedRequest>),
+)
+    requires
+        parts_apart(parts),
+        states_for(ws, at, parts, at.len() as int),
+        states_written(b, ws, given.0, given.1),
+    ensures
+        block_units_say(b, parts, at, given.0, given.1),
+{
+    reveal(block_units_say);
+    let (words, batch) = given;
+    assert forall|g: int| 0 <= g < at.len() && #[trigger] at[g] is Some implies {
+        let t = at[g]->Some_0;
+        &&& g < words.len() && words[g].reads.len() == batch.len()
+        &&& state_place(parts, t) matches Some(v) && units_say(
+            Some(store_words_of(b, v)),
+            words[g],
+            batch,
+            room(t.inbox),
+        )
+        &&& intermediate_states_match_table(t.inbox.cut is Some, batch)
+    } by {
+        reveal(states_for);
+        reveal(has_state_plan_for);
+        reveal(states_written);
+        assert(has_state_plan_for(ws, g));
+        let i = choose|i: int| 0 <= i < ws.len() && (#[trigger] ws[i]).store == g;
+        let (w, t) = (ws[i], at[g]->Some_0);
+        assert(own_state_written(b, w, words, batch));
+        assert(state_for(w, t, parts));
+        reveal(state_fits);
+        reveal(state_for);
+        lemma_state_place(parts, t, w);
+        let v = state_place(parts, t)->0;
+        reveal(store_words_of);
+        assert(store_words_of(b, v) == store_words_of(b, w));
+    }
+}
+
+/// The pick table, the feed table, the tables of auxiliary inputs and the stores' words, in the
+/// block's words.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 proof fn lemma_tables_written(
-    ma: (Mem, Args),
     b: Seq<u8>,
     w: PlanBlockWriter,
     t: InvocationPlaces,
@@ -483,51 +545,63 @@ proof fn lemma_tables_written(
     r: StepGives,
 )
     requires
-        block_in(ma.0, ma.1, t.parts@, b) && parts_inside(t.parts@, b.len() as int),
+        parts_apart(t.parts@),
         w.for_plan(t, facts) && block_written(b, w, r) && batch_fits(t, r) && lows_placed(w, t),
     ensures
-        t.picks matches Some(k) ==> picks_match(ma.0, ma.1, r.batch, k),
-        t.feed matches Some(f) ==> (r.fed matches Some(x) && feed_matches(
-            ma.0,
-            ma.1,
-            f,
-            x.ups,
-            x.prev,
-        )),
-        aux_inputs_said(ma.0, ma.1, t.aux_inputs, r.token_aux_inputs),
-        each_store_in_tables(ma.0, ma.1, t.recurrent_states@, r.words, r.batch.den()),
+        t.picks matches Some(k) ==> (block_words(
+            t.parts@,
+            b,
+            k.at,
+            k.kind,
+            k.entries as nat,
+        ) matches Some(ws) && picks_match(ws, r.batch)),
+        t.feed matches Some(f) ==> (r.fed matches Some(x) && feed_in(t.parts@, b, f) matches Some(
+            fw,
+        ) && feed_say(fw, x.ups, x.prev)),
+        block_aux_say(b, t.parts@, t.aux_inputs, r.token_aux_inputs),
+        block_units_say(b, t.parts@, t.recurrent_states@, r.words, r.batch.den()),
 {
+    let parts = t.parts@;
     w.lemma_places(t, facts);
     reveal(block_written);
     reveal(batch_fits);
+    reveal(block_aux_say);
     if let Some(k) = t.picks {
-        lemma_picks_written(ma.0, ma.1, t.parts@, b, w.picks_plan.unwrap(), k, r.batch);
+        let p = w.picks_plan.unwrap();
+        lemma_block_words(parts, b, k.at, k.kind, k.entries as nat, p.at as int);
+        assert(pick_words(b, p) == words_of(b, column_at(p.at, k.kind, k.entries as int)));
     }
     if let Some(f) = t.feed {
-        let x = r.fed.unwrap();
-        lemma_feed_written(ma, t.parts@, b, w.feed_plan.unwrap(), f, (x.ups, x.prev));
+        let (p, kind) = (w.feed_plan.unwrap(), WordKindData::I32);
+        lemma_block_words(parts, b, f.has, kind, f.tokens as nat, p.has_at as int);
+        lemma_block_words(parts, b, f.src, kind, f.tokens as nat, p.src_at as int);
+        assert(feed_words(b, p) == (
+            words_of(b, column_at(p.has_at, kind, f.tokens as int)),
+            words_of(b, column_at(p.src_at, kind, f.tokens as int)),
+        ));
     }
     if let Some(f) = t.aux_inputs {
+        let (p, kind, n) = (w.aux_inputs_plan.unwrap(), WordKindData::I32, f.tokens as nat);
+        let lows: (Option<Seq<int>>, Option<Seq<int>>) = match f.groups {
+            Some(g) => (
+                match g.near {
+                    Some(x) => block_words(parts, b, x.0, kind, n),
+                    None => None,
+                },
+                match g.whole {
+                    Some(x) => block_words(parts, b, x.0, kind, n),
+                    None => None,
+                },
+            ),
+            None => (None, None),
+        };
         if let Some(g) = f.groups {
-            lemma_starts_said(ma, b, w, t, r, f, g);
+            lemma_starts_said(b, w, t, r, f, g);
         }
-        lemma_aux_inputs_written(
-            ma,
-            t.parts@,
-            b,
-            w.aux_inputs_plan.unwrap(),
-            f,
-            r.token_aux_inputs,
-        );
+        lemma_aux_in(parts, b, f, p, lows);
+        reveal(aux_say);
     }
-    lemma_states_written(
-        ma,
-        t.parts@,
-        b,
-        w.states_plan@,
-        t.recurrent_states@,
-        (r.words, r.batch.den()),
-    );
+    lemma_units_written(b, parts, w.states_plan@, t.recurrent_states@, (r.words, r.batch.den()));
 }
 
 /// What the client leaves of a plan rest on.
@@ -556,7 +630,7 @@ proof fn lemma_client_written(
 )
     requires
         block_in(e.mem, e.args, c.t.parts@, b) && parts_inside(c.t.parts@, b.len() as int)
-            && params_are(params, e.args),
+            && parts_apart(c.t.parts@) && params_are(params, e.args),
         c.w.for_plan(c.t, c.o.facts()) && block_written(b, c.w, r) && batch_fits(c.t, r)
             && leaves_known(c.w, c.opens, c.t, c.o, c.names) && lows_placed(c.w, c.t),
         counted(params, c.names, r.batch) && c.names.steps < params.len() && (c.t.picks is Some
@@ -589,7 +663,10 @@ proof fn lemma_client_written(
     assert(s.picked_only ==> c.t.picks is Some) by {
         reveal(super::leaf::name_form);
     }
-    lemma_tables_written((e.mem, e.args), b, c.w, c.t, c.o.facts(), r);
+    lemma_tables_written(b, c.w, c.t, c.o.facts(), r);
+    if let Some(k) = c.t.picks {
+        lemma_placed_table(e.mem, e.args, c.t.parts@, b, k.at, k.kind, k.entries as nat);
+    }
     r.batch.lemma_batch();
     lemma_batch_len(r.batch.den(), r.batch.requests@.len() as int);
     assert(e.args.ints == ints_den(params) && params[open.items as int] == super::leaf::items_used(
@@ -606,7 +683,7 @@ proof fn lemma_client_written(
 }
 
 /// **A block that is written is checked**: all that `block_checked` says of a finished block, from
-/// what each table's writer promises, for every memory at once.
+/// what each table's writer promises.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 pub(in crate::staged_facts) proof fn lemma_block_written(
     b: Seq<u8>,
@@ -656,29 +733,8 @@ pub(in crate::staged_facts) proof fn lemma_block_written(
         c.w.lemma_places(c.t, c.o.facts());
         reveal(block_written);
     }
-    assert forall|m: Mem, args: Args| #[trigger] block_in(m, args, parts, b) implies stores_match(
-        m,
-        args,
-        made.pages,
-        r.batch,
-        made.cells,
-    ) && (made.picks matches Some(k) ==> picks_match(m, args, r.batch, k)) && (
-    made.feed matches Some(f) ==> (made.fed matches Some(x) && feed_matches(
-        m,
-        args,
-        f,
-        x.ups,
-        x.prev,
-    ))) && aux_inputs_said(m, args, made.aux_inputs, made.token_aux_inputs) && each_store_in_tables(
-        m,
-        args,
-        made.recurrent_states,
-        made.words,
-        r.batch.den(),
-    ) by {
-        lemma_stores_written((m, args), b, c.w, c.t, c.o.facts(), r);
-        lemma_tables_written((m, args), b, c.w, c.t, c.o.facts(), r);
-    }
+    lemma_stores_written(b, c.w, c.t, c.o.facts(), r);
+    lemma_tables_written(b, c.w, c.t, c.o.facts(), r);
     assert(leaves_hold(b, made)) by {
         reveal(leaves_hold);
         assert forall|m: Mem, args: Args, x: int| #[trigger]

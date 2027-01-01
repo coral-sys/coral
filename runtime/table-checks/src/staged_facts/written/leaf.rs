@@ -14,7 +14,7 @@ use super::super::{
     leaves::{
         adds_up, leaf_fact_ok, leaf_point_ok, lemma_one_word_scalar, names_no_step_before, LeafEnv,
     },
-    page_words::lemma_buffer_word,
+    page_words::{lemma_buffer_word, lemma_table_word, table_words},
     record_check::{block_in, parts_inside, InboxPart},
     record_picks::{
         output_count_before, gives, lemma_pick_output, output_token, output_step, picks_match,
@@ -555,7 +555,13 @@ proof fn lemma_picked_item(e: LeafEnv, b: Seq<u8>, l: LeafWithFact, batch: Batch
     (int, int))
     requires
         name_form(l) && leaf_written(b, l.spec, batch, e.env) && l.spec.picked_only && batch.wf(),
-        l.picks matches Some(k) && picks_match(e.mem, e.args, batch, k),
+        l.picks matches Some(k) && (table_words(
+            e.mem,
+            e.args,
+            k.at,
+            k.kind,
+            k.entries as nat,
+        ) matches Some(ws) && picks_match(ws, batch)),
         q.len() == 3 && 0 <= q[0] < items_used(l.spec, batch),
     ensures
         gives(batch, at.0, at.1) && batch.requests@[at.0].emit_first() + at.1
@@ -566,7 +572,9 @@ proof fn lemma_picked_item(e: LeafEnv, b: Seq<u8>, l: LeafWithFact, batch: Batch
         item_holds(b, l.spec, q[0], output_step(batch, at.0, at.1), e.env),
 {
     let k = l.picks.unwrap();
-    let at = lemma_pick_output(e.mem, e.args, batch, k, q[0]);
+    let ws = table_words(e.mem, e.args, k.at, k.kind, k.entries as nat)->Some_0;
+    let at = lemma_pick_output(ws, batch, q[0]);
+    lemma_table_word(e.mem, e.args, k.at, k.kind, k.entries as nat, ws, q[0]);
     assert(index_form(l.target.den().index, Some(k))) by {
         reveal(name_form);
     }
@@ -594,7 +602,13 @@ proof fn lemma_picked_step(
             batch.den(),
             batch.requests@.len() as int,
         ),
-        l.picks matches Some(k) && picks_match(e.mem, e.args, batch, k),
+        l.picks matches Some(k) && (table_words(
+            e.mem,
+            e.args,
+            k.at,
+            k.kind,
+            k.entries as nat,
+        ) matches Some(ws) && picks_match(ws, batch)),
         q.len() == 3 && 0 <= q[0] < items_used(l.spec, batch),
     ensures
         eval_affine(e.mem, e.args, q, l.target.den().index) == Some(at.0),
@@ -668,7 +682,13 @@ proof fn lemma_leaf_step(
             batch.den(),
             batch.requests@.len() as int,
         ),
-        l.spec.picked_only ==> (l.picks matches Some(k) && picks_match(e.mem, e.args, batch, k)),
+        l.spec.picked_only ==> (l.picks matches Some(k) && (table_words(
+            e.mem,
+            e.args,
+            k.at,
+            k.kind,
+            k.entries as nat,
+        ) matches Some(ws) && picks_match(ws, batch))),
         q.len() == 3 && 0 <= q[0] < items_used(l.spec, batch),
     ensures
         e.steps.contains(st),
@@ -709,7 +729,13 @@ pub(in crate::staged_facts) proof fn lemma_leaf_written(
             batch.den(),
             batch.requests@.len() as int,
         ),
-        l.spec.picked_only ==> (l.picks matches Some(k) && picks_match(e.mem, e.args, batch, k)),
+        l.spec.picked_only ==> (l.picks matches Some(k) && (table_words(
+            e.mem,
+            e.args,
+            k.at,
+            k.kind,
+            k.entries as nat,
+        ) matches Some(ws) && picks_match(ws, batch))),
         e.args.ints.contains_key(ParamId(l.open.items as nat)) && e.args.ints[ParamId(
             l.open.items as nat,
         )] == items_used(l.spec, batch),

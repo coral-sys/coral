@@ -25,7 +25,7 @@ use {
     coral_runtime_session_tables::origins::{StoreCell, InvocationCellUse},
     coral_plan_ir::data::{AssertData, DeploymentData},
     coral_plan_dataflow::restored_unit::{by_number, device_unit_cells},
-    coral_plan_dataflow::kept_cells::KeptKind,
+    coral_plan_dataflow::kept_cells::{is_number, listed_units, KeptKind, PlanStore},
     coral_plan_dataflow::page_copies::*,
     coral_plan_dataflow::kept_named::reads_pages,
     coral_plan_dataflow::kept_cache_writes::{
@@ -160,6 +160,12 @@ spec fn seen_by_number(w: PagedRun, c: PagedCacheLayout, k: CopyAt) -> PlanStore
         ends: |p: int| device_unit_place(c, k),
         leaves: |p: int| device_unit_list(c, k),
         stores: |p: int| device_unit_cells(c, k.device_unit),
+        named: |p: int|
+            listed_units(
+                c.rows_per_page,
+                device_unit_list(c, k),
+                device_unit_cells(c, k.device_unit),
+            ),
     };
     PlanStore { store: w.store, units: w.units, kind }
 }

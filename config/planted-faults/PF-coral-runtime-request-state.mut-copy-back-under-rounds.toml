@@ -1,0 +1,8 @@
+# Control: a copy brings pages and a state for a request slot that follows rounds, whose state is behind no round; launch_restore must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-under-rounds"]
+site = "runtime/request-state/src/request_cells/host_transfers/restore.rs::RequestSlotPages::launch_restore"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-under-rounds".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers/restore.rs"
+fn = "launch_restore"
+replace = 'if self.by_round {'
+with = 'if false {'

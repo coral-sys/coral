@@ -74,7 +74,7 @@ pub(in crate::execution_state) proof fn lemma_seen_lines<
         reveal(ExecutionState::run_holds);
     }
     assert(s.reads.collected() <= p.finished_records) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     lemma_path(p, w.d, w.r);
@@ -230,7 +230,8 @@ pub(in crate::execution_state) proof fn lemma_emitted_lines<
         reveal(ExecutionState::is_run);
     }
     assert(readouts_holds(s.reads) && done <= p.next) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_readouts_holds();
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     assert(path_holds(p, w.d, w.r) && emitted_right(h, w, done) && names_right(

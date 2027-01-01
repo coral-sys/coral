@@ -1,0 +1,8 @@
+# Control: The holder of a Writing lease gives it a value that is no part of the one it had. Verus refuses forget.
+[planted_features.expect."PF-coral-slot-ownership.mut-forget-invents-a-value"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::forget"
+[[planted_features.expect."PF-coral-slot-ownership.mut-forget-invents-a-value".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::forget"
+replace = 'v.within(old(held)@[LeaseKey::Writing(g)].value()),'
+with = 'true,'

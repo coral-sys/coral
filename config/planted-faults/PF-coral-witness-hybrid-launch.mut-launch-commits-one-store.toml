@@ -1,0 +1,14 @@
+# Control: A launch commits only the first store: the second store gets no record. Verus refuses launch, on the engine's side.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-launch-commits-one-store"]
+site = "tests/witness/hybrid-launch/src/launch.rs::HybridSession::launch"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-launch-commits-one-store".edit]]
+file = "tests/witness/hybrid-launch/src/launch.rs"
+fn = "HybridSession::launch"
+replace = '''        self.second.commit_step(
+            y,
+            launch,
+            Ghost(ry),
+            Tracked(&ticket),
+            Tracked(self.owner.borrow_mut()),
+        );'''
+with = ''

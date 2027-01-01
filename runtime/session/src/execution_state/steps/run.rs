@@ -153,7 +153,8 @@ pub(in crate::execution_state) proof fn lemma_holds_from_one<
             b.d,
             b.r,
         )) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_path_state();
+            s.lemma_engine_right();
             reveal(ExecutionState::is_run);
             reveal(engine_right);
         }

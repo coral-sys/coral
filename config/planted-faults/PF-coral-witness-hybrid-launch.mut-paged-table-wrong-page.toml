@@ -1,0 +1,8 @@
+# Control: The paged store writes its first page for the table's second page word. Verus refuses write_index_table.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-table-wrong-page"]
+site = "tests/witness/hybrid-launch/src/paged.rs::PagedCacheStore::write_index_table"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-table-wrong-page".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+fn = "PagedCacheStore::write_index_table"
+replace = 'out.push(w1);'
+with = 'out.push(w0);'

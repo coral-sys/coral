@@ -173,7 +173,7 @@ proof fn lemma_who_asked<
         s.submitted(),
         s.delivery.emitter().next_id(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_runs_right();
     }
     reveal(runs_right);
     // A later run's number belongs to one client, for the host has one client for it.
@@ -240,14 +240,12 @@ proof fn lemma_read_again<
     let (d, l, a) = (c.d, s.links(), s.later());
     if exists|p: ReqId| #[trigger] later_of(a, p).len() > 0 {
         assert(may_resume(l)) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_runs_right();
             reveal(runs_right);
         }
         assert(admissible_data(d.reference_graph, d.cert) && d.reference_graph.padding.pad is None)
             by {
-            reveal(ExecutionState::state_holds);
-            reveal(engine_right);
-            reveal(leaf_ground);
+            s.lemma_verified();
         }
         lemma_derive_fields(d.reference_graph, d.cert);
     }
@@ -592,7 +590,7 @@ pub(super) proof fn lemma_shown<
     lemma_projection(s, pins, w);
     s.lemma_trace_from(pins);
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     theorem_run::<P, L, R, F, B, K, W>(s, w, k);
@@ -606,7 +604,7 @@ pub(super) proof fn lemma_shown<
     // The run that was read cuts no group.
     assert(step_graph_wf(read_run(t, w).r.step_graph)) by {
         assert(verified(o.served().d(), o.served().pe())) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_verified();
         }
         lemma_records_ok_through(h, o.served().pe(), w.d, w.r, k);
         lemma_cut_step_graph_wf(w.d, w.r, k);
@@ -795,7 +793,7 @@ proof fn lemma_whole_table_asked<
 {
     lemma_projection(s, pins, w);
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     lemma_table_right::<P, L, R, F, B, K, W>(s, w, last_collected(s));
@@ -901,7 +899,7 @@ proof fn lemma_steps_weighted<
     s.lemma_trace_from(pins);
     lemma_links_are(s);
     assert(st.inv()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         s.handle.lemma_steps();
     }
@@ -915,12 +913,12 @@ proof fn lemma_steps_weighted<
     assert(w.r.step_graph.group == st.step_graph().group && st.no_group_crosses(
         w.r.step_graph.steps.len(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         reveal(ExecutionState::is_run);
     }
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     lemma_session_lines::<P, L, R, F, B, K, W>(s, w, k, checkpoint_of(s));
@@ -937,7 +935,7 @@ proof fn lemma_steps_weighted<
     assert(w.r.step_graph.group == st.step_graph().group && st.no_group_crosses(
         w.r.step_graph.steps.len(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         reveal(ExecutionState::is_run);
     }
@@ -1074,7 +1072,7 @@ pub(super) proof fn lemma_meanings_opened<
     let w0 = lemma_trace_runs(s, pins, arbitrary());
     lemma_projection(s, pins, w0);
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     theorem_run::<P, L, R, F, B, K, W>(s, w0, last_collected(s));
@@ -1125,12 +1123,12 @@ pub(in crate::execution_state) proof fn theorem_claim<
     lemma_steps_weighted(s, pins, w0);
     super::rows_shown::lemma_rows_one_run(s, pins, w0);
     assert(s.reads.collected() >= 1) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     theorem_run::<P, L, R, F, B, K, W>(s, w0, k);
     assert(verified(v.d(), pe)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_verified();
     }
     lemma_startup_env(pe);
     s.lemma_trace_from(pins);
@@ -1150,7 +1148,8 @@ pub(in crate::execution_state) proof fn theorem_claim<
     assert(device_handles_distinct(t.world.device_handles)) by {
         assert(coral_runtime_execution::session::path::groups::path_state(s.path.view(), v.d())
             && v.raw().den() == v.d()) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_path_state();
+            s.lemma_raw_is_deployment();
         }
         lemma_state(s.path.view(), v.d());
         lemma_rows_once(s.path.view().sides, v.d(), v.raw());

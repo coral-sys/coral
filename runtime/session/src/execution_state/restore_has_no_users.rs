@@ -59,12 +59,11 @@ use coral_runtime_execution::session::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
     unit_restore::unit_named,
-    request_cells::{
-        moved::CopiedPages,
-        states_seen::{units_of, units_since},
-        RequestSlotPages,
-    },
     store_driver::{lemma_one_left, records_longer, RestoredStateAt, SaidWords},
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    moved::CopiedPages, states_seen::units_since, RequestSlotPages,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::{
@@ -434,7 +433,7 @@ pub(super) proof fn lemma_back_owes_no_state<
             now,
             c,
             (k + 1) as u64,
-        ) && units_since(s.recurrent_states.seen(), units_of(s.handle.pages())),
+        ) && units_since(s.recurrent_states.seen(), s.handle.pages().units()),
         z.taken == now.taken() && s.kinds@.is_prefix_of(z.kinds) && is_copying(z, k)
             && copies_right(z) && records_longer(s.own.records(), z.histories) && SaidWords::grows(
             s.own.words(),

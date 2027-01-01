@@ -8,7 +8,7 @@
 #[cfg(verus_keep_ghost)]
 use super::super::record_write_runs::{RunList, RunTable, RunsWritePlan};
 #[cfg(verus_keep_ghost)]
-use super::word_at;
+use coral_plan_input_tables::column::{word_of, Column};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -97,13 +97,13 @@ pub open spec fn lists_fit(p: RunsWritePlan, batch: Batch, n: int) -> bool {
 }
 
 /// The words of table `t` in the block are `v`: word `k` lies `k` steps after the table's first
-/// byte.
+/// byte, and a step is a number of words.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 #[verifier::opaque]
 pub open spec fn table_there(b: Seq<u8>, t: RunTable, v: Seq<i64>) -> bool {
-    let (w, step) = (word_width(t.kind.den()) as int, t.step as int);
-    step % w == 0 && forall|k: int|
-        0 <= k < t.n ==> word_at(b, t.at as int, t.kind, k * (step / w)) == #[trigger] v[k]
+    let c = Column { at: t.at, step: t.step, n: t.n as usize, kind: t.kind };
+    t.step as int % (word_width(t.kind.den()) as int) == 0 && forall|k: int|
+        0 <= k < t.n ==> word_of(b, c, k) == #[trigger] v[k]
 }
 
 /// **The lists are written:** in the block every table of `p` has the words that it must have for

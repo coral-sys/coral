@@ -61,10 +61,7 @@ use coral_runtime_execution::session::path::{
 use coral_runtime_execution::session::readouts::collect::ReadoutCalls;
 use coral_runtime_table_checks::frame_names::kind::InvocationKind;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
-    states::state_cells,
-    states_seen::{units_of, units_since},
-};
+use coral_runtime_request_state::request_cells::{states::state_cells, states_seen::units_since};
 use coral_plan_dataflow::copy_numbers::PlanNumbers;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::copy_numbers::{numbers_of, params_apart, three};
@@ -487,7 +484,10 @@ impl<
             ) && self.own.right() && self.path.view().sides.live(),
             self.own.recorded_actions().len() == self.path.view().next,
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_inv();
+        self.lemma_readouts_holds();
+        self.lemma_numbers_right();
+        self.lemma_own_right();
         reveal(numbers_right);
     }
 
@@ -526,7 +526,9 @@ impl<
             p.0,
             false,
         )) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_path_inv();
+            old.lemma_written_right();
+            old.lemma_numbers_right();
         }
         old.path.lemma_inv_state();
         self.path.lemma_inv_state();
@@ -580,7 +582,7 @@ impl<
                 pages@,
             ) && units_settled(old(self).handle.pages(), pages@) && units_since(
                 old(self).recurrent_states.seen(),
-                units_of(old(self).handle.pages()),
+                old(self).handle.pages().units(),
             ),
         ensures
             final(self).holds() && final(self).grew(&*old(self)) && final(self).same_clients(
@@ -619,7 +621,9 @@ impl<
                 self.handle.states_name(),
                 self.handle.steps().step_graph().steps.len(),
             )) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_copying_right();
+                self.lemma_own_right();
+                self.lemma_own_followed();
             }
         }
         self.check_runs()?;
@@ -634,7 +638,7 @@ impl<
         proof {
             self.path.lemma_view_opened();
             assert(plan < self.path.view().opened.0.spec_plans().len()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_plans_right();
                 reveal(plans_right);
             }
         }
@@ -672,7 +676,7 @@ impl<
                     reveal(copy_listed);
                     reveal(plan_copies_from_store);
                     assert(self.copying_right()) by {
-                        reveal(ExecutionState::state_holds);
+                        self.lemma_copying_right();
                     }
                     assert(ints_written(c.numbers, c.rest@, pages@, ints@));
                 }

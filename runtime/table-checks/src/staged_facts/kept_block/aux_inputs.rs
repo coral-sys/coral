@@ -2,11 +2,13 @@
 //! together**, column by column (`record_aux_inputs`): one word for each batch token, as the
 //! session says it. The words after the last batch token are 0.
 use super::super::record_aux_inputs::TokenAuxiliaryInput;
+#[cfg(verus_keep_ghost)]
+use super::super::record_aux_inputs::column_says;
 use coral_plan_input_tables::column::{put, Column};
 use coral_plan_input_tables::table::clear;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::{
-    column::{lemma_only_next, lemma_only_same, only, word_of},
+    column::{lemma_only_next, lemma_only_same, lemma_words_of, only, word_of, words_of},
     table::empty_from,
 };
 #[cfg(verus_keep_ghost)]
@@ -103,17 +105,6 @@ pub open spec fn aux_input_word(
     }
 }
 
-/// The word `w` of each step, and 0 after the last step.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn aux_inputs_are(
-    b: Seq<u8>,
-    c: Column,
-    tokens: Seq<TokenAuxiliaryInput>,
-    w: AuxiliaryInputColumn,
-) -> bool {
-    forall|t: int| 0 <= t < c.n ==> #[trigger] word_of(b, c, t) == aux_input_word(tokens, w, t)
-}
-
 /// There is an entry for each of the record's `steps` steps, whose number fits a word, and a table
 /// of `n` words has room for them.
 #[verifier::opaque]
@@ -176,7 +167,7 @@ pub(super) fn write_aux_inputs(
         ),
         empty_from(old(b)@, *c, was as int, 0),
     ensures
-        aux_inputs_are(final(b)@, *c, tokens@, w),
+        column_says(words_of(final(b)@, *c), c.n as int, tokens@, w),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = tokens.len();
@@ -226,6 +217,8 @@ pub(super) fn write_aux_inputs(
                 assert(word_of(b@, *c, k) == word_of(mid, *c, k));
             }
         }
+        lemma_words_of(b@, *c);
+        reveal(column_says);
     }
 }
 

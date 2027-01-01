@@ -1,0 +1,8 @@
+# Control: The recurrent store binds a request whose last step is not the one its state's lease holds. Verus refuses lemma_recurrent_entry: the record does not hold what the plan reads.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-recurrent-state-of-another-step"]
+site = "tests/witness/hybrid-launch/src/recurrent.rs::lemma_recurrent_entry"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-recurrent-state-of-another-step".edit]]
+file = "tests/witness/hybrid-launch/src/recurrent.rs"
+fn = "RecurrentStore::binds"
+replace = '&&& n > 0 ==> names.contains_key(key(r, n - 1)) && self.state_holds(q, names[key(r, n - 1)])'
+with = '&&& n > 0 ==> names.contains_key(key(r, n - 1))'

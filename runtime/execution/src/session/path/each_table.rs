@@ -443,8 +443,8 @@ pub open spec fn copies_apart(raw: DeploymentData, a: Seq<UpdatePlan>, b: Seq<Up
         0 <= c < a[0].copies@.len() && 0 <= y < b.len() && 0 <= e < b[y].copies@.len()
             ==> buffers_apart(
             raw.plans@[b[y].plan as int].frame,
-            a[0].copies@[c].table,
-            b[y].copies@[e].table,
+            a[0].copies@[c].dst,
+            b[y].copies@[e].dst,
         )
 }
 
@@ -465,8 +465,8 @@ pub proof fn lemma_two_copies(
     ensures
         buffers_apart(
             raw.plans@[update@[ij.1][at.0].plan as int].frame,
-            update@[ij.0][0].copies@[c].table,
-            update@[ij.1][at.0].copies@[at.1].table,
+            update@[ij.0][0].copies@[c].dst,
+            update@[ij.1][at.0].copies@[at.1].dst,
         ),
 {
     reveal(tables_apart);
@@ -483,11 +483,7 @@ proof fn lemma_one_allocation_refused(raw: DeploymentData, update: Ragged<Update
             && update@[1][0].copies@.len() > 0,
         ({
             let (a, b) = (update@[0][0], update@[1][0]);
-            let (f, x, y) = (
-                raw.plans@[b.plan as int].frame,
-                a.copies@[0].table,
-                b.copies@[0].table,
-            );
+            let (f, x, y) = (raw.plans@[b.plan as int].frame, a.copies@[0].dst, b.copies@[0].dst);
             x.0 < f.buffers@.len() && y.0 < f.buffers@.len() && f.buffers@[x.0 as int].alloc
                 == f.buffers@[y.0 as int].alloc
         }),
@@ -501,8 +497,8 @@ proof fn lemma_one_allocation_refused(raw: DeploymentData, update: Ragged<Update
         assert(copies_apart(raw, a, b));
         assert(buffers_apart(
             raw.plans@[b[0].plan as int].frame,
-            a[0].copies@[0].table,
-            b[0].copies@[0].table,
+            a[0].copies@[0].dst,
+            b[0].copies@[0].dst,
         ));
     }
 }

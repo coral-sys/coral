@@ -1,0 +1,9 @@
+# Control: a page comes back for which the request slot has no place.
+# Verus refuses `RequestSlotPages::lacks_in`.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-with-no-place"]
+site = "runtime/request-state/src/request_cells/host_transfers/restore.rs::RequestSlotPages::lacks_in"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-with-no-place".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers/restore.rs"
+fn = "lacks_in"
+replace = 'if done < first || all - first > list.len() {'
+with = 'if done < first {'

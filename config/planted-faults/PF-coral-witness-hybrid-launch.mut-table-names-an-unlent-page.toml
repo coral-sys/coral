@@ -1,0 +1,8 @@
+# Control: The paged store lends only the first page of a batched request, while its table names every page it reads. Verus refuses lemma_keys_has: every page of a batched request is lent.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-table-names-an-unlent-page"]
+site = "tests/witness/hybrid-launch/src/paged.rs::lemma_keys_has"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-table-names-an-unlent-page".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+fn = "PagedCacheStore::batch_keys"
+replace = 'self.batch_keys(batch.drop_last()) + self.keys@[batch.last().slot as int].to_set()'
+with = 'self.batch_keys(batch.drop_last()) + self.keys@[batch.last().slot as int].take(1).to_set()'

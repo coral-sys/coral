@@ -2,7 +2,7 @@
 //! (`window_matches_graph`), checked once for each plan when the session opens.
 //!
 //! A batch token that reads its whole group starts at a position given by one of its words. The
-//! record's block says what that word is (`record_aux_inputs::starts_said`): the first position of
+//! record's block says what that word is (`record_aux_inputs::aux_say`): the first position of
 //! a window of a fixed length, or 0. The length comes with the plan's tables (`window_of`), found
 //! by the facts of the kernel's contract. The names of the batch token's members follow the graph
 //! instead: the window of each input that reads the port. So the two lengths have to be equal.

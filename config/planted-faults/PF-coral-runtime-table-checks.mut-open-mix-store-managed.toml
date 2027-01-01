@@ -1,0 +1,8 @@
+# Control: a store that offers its units and has none counts as no offer, so beside one that manages its own the session opens as if both managed theirs, and each batch of the first is refused; Verus refuses `request_slot_units`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-open-mix-store-managed"]
+site = "runtime/table-checks/src/store_driver/stores_with_histories.rs::StoresWithHistories::request_slot_units"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-open-mix-store-managed".edit]]
+file = "runtime/table-checks/src/store_driver/stores_with_histories.rs"
+fn = "StoresWithHistories::request_slot_units"
+replace = 'Some(0) => return Some((0, 0, 0)),'
+with = 'Some(0) => return None,'

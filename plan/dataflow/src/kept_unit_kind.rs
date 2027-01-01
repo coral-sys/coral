@@ -86,6 +86,19 @@ pub open spec fn written_units(w: Option<UnitWrites>) -> CellList {
         )
 }
 
+/// **The units that the words of fact `f` name**, one for each batched request, whether its row
+/// counts or not: what a kernel may read by a live request's word.
+#[verifier::opaque]
+pub open spec fn named_units(f: UnitFact) -> CellList {
+    |m: Mem, args: Args|
+        ISet::new(
+            |u: int|
+                args.ints.contains_key(f.reqs) && exists|r: int|
+                    0 <= r < args.ints[f.reqs] && #[trigger] word_value(m, args, row_at(r), f.unit)
+                        == Some(u),
+        )
+}
+
 /// A run of event `e` of plan `q` stores byte `y` into unit `v`, which lies in the buffer.
 #[verifier::opaque]
 pub open spec fn stores_in(
@@ -356,6 +369,7 @@ pub open spec fn served_unit(f: UnitFacts) -> KeptKind {
         ends: |p: int| unit_end((f.exits)(p)),
         leaves: |p: int| unit_left((f.exits)(p)),
         stores: |p: int| written_units(f.writes[p]),
+        named: |p: int| named_units(f.entry),
     }
 }
 

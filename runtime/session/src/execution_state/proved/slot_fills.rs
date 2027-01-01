@@ -17,9 +17,9 @@ use super::super::steps::run::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::equal::{lemma_pair_bytes, same_byte};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{
-    const_len, fill_states, lemma_const_bytes, slot_whole,
-};
+use coral_runtime_table_checks::staged_facts::record_open::{fill_states, slot_whole};
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::const_len::{const_len, lemma_const_bytes};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::whole_write::{lemma_whole_bytes, writes_whole};
 #[cfg(verus_keep_ghost)]

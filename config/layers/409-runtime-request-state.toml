@@ -1,0 +1,19 @@
+# runtime/request-state (coral-runtime-request-state): a part of the engine, the request slots' pages and recurrent states, and what they promise the cells of a record. It stands
+# on runtime/table-checks (a record's batch, names and staged facts) and is the one part below runtime/execution that uses the memory pools.
+[[layer]]
+name = "runtime/request-state"
+dir = "runtime/request-state"
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "core/spec",
+  "runtime/request-state",
+  "runtime/table-checks",
+  "std/memory/pools",
+  "runtime/session-tables",
+  "graph/ir",
+  "plan/ir",
+  "plan/units",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

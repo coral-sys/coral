@@ -113,6 +113,7 @@ pub mod propose;
 pub(crate) mod proved;
 mod read_stores;
 pub(crate) mod record_kinds;
+mod reads_of_state;
 pub mod released;
 pub mod rooms;
 pub mod rows_ahead;
@@ -199,7 +200,7 @@ pub struct ExecutionState<
     copying: CopyPlans,
     /// Which recurrent states those stores last saw in the request slots' units. This is the
     /// session's half of that knowledge; the engine has the other.
-    recurrent_states: coral_runtime_table_checks::request_cells::states_seen::StatesStoreHalf,
+    recurrent_states: coral_runtime_request_state::request_cells::states_seen::StatesStoreHalf,
     /// For each request, the outputs of its last delivery that it may go on from: the number of
     /// each, and its step.
     gave: NumberMap<Vec<(u64, usize)>>,

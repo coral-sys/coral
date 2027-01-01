@@ -47,7 +47,7 @@
 )]
 use super::super::clauses::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::copy_conflicts::requests_conflict_free;
+use coral_runtime_request_state::request_cells::copy_conflicts::requests_conflict_free;
 #[cfg(verus_keep_ghost)]
 use super::super::proved::feeds_kept::lemma_submit_feeds;
 #[cfg(verus_keep_ghost)]
@@ -1183,7 +1183,8 @@ pub(in crate::execution_state) proof fn lemma_submit_state<
 
     lemma_submit_grew::<P, L, R, F, B, K, W>(t, s);
     assert(pass_positions_by_passes(t.new.handle, t.new.kinds@)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
+        t.old.lemma_pass_positions_by_passes();
         reveal(engine_right);
         reveal(sent_links);
         super::super::proved::pass_names::lemma_names_stay(t.old.handle, s.linked);
@@ -1203,7 +1204,7 @@ pub(in crate::execution_state) proof fn lemma_submit_state<
         t.new.path.view().lists.2,
         t.new.path.startup().served().raw(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_passes_right();
         coral_runtime_execution::session::path::calls::given::lemma_later_parts(
             t.old.path.view(),
             t.new.path.view(),
@@ -1216,7 +1217,7 @@ pub(in crate::execution_state) proof fn lemma_submit_state<
         );
     }
     assert(tables_vouched(t.new.path.table(), t.new.handle.issuer())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_tables_vouched();
         reveal(tables_vouched);
         reveal(sent_links);
         reveal(sent_record);
@@ -1255,7 +1256,7 @@ pub(in crate::execution_state) proof fn lemma_submit_held<
     let (new, w2) = (t.new, t.w2);
     let (p, d) = (new.path.view(), new.path.startup().served().d());
     assert(path_state(p, d) && w2.d == d && is_run_of_path(p, w2.d, w2.r)) by {
-        reveal(ExecutionState::state_holds);
+        t.new.lemma_path_state();
         reveal(ExecutionState::is_run);
     }
     lemma_path_of_run::<B, K>(p, w2.d, w2.r);

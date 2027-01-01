@@ -7,6 +7,7 @@ publish = false
 [dependencies]
 vstd = { workspace = true }
 coral-spec = { path = "CORAL_ROOT/core/spec" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
 coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
 coral-runtime-session-tables = { path = "CORAL_ROOT/runtime/session-tables" }
 

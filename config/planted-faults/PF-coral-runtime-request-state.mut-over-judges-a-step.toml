@@ -1,0 +1,8 @@
+# Control: a wait counts a step as judged that no verdict was given on, so a batched request that was looked up before it is not the batched request that goes; over must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-over-judges-a-step"]
+site = "runtime/request-state/src/request_cells/over.rs::RequestSlotPages::over"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-over-judges-a-step".edit]]
+file = "runtime/request-state/src/request_cells/over.rs"
+fn = "RequestSlotPages::over"
+replace = '        self.done = record;'
+with = '        self.done = record; self.good = Ghost(Seq::new(self.good@.len(), |q: int| self.chains@[q].len()));'

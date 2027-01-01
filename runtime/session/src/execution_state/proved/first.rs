@@ -85,7 +85,7 @@ pub(in crate::execution_state) proof fn lemma_two_alike<
 {
     let (p, d) = (s.path.view(), s.path.startup().served().d());
     assert(path_state(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(p, d);
     reveal(ExecutionState::is_run);
@@ -124,7 +124,8 @@ pub(in crate::execution_state) proof fn lemma_quiet_engine<
 {
     reveal(quiet_beside);
     lemma_later_parts(t.old.path.view(), t.new.path.view());
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_engine_right();
+    t.old.lemma_stores_right();
     reveal(engine_right);
     reveal(stores_right);
     let (a, b) = (t.old.handle.steps(), t.new.handle.steps());
@@ -151,7 +152,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_caught_up<
         caught_up(t.new.handle, t.new.ran(), t.new.path.view().next),
 {
     reveal(quiet_beside);
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_caught_up();
     reveal(caught_up);
 }
 
@@ -179,7 +180,8 @@ proof fn lemma_engine_quiet<
     reveal(engine_only);
     t.new.lemma_only_engine(&t.old);
     assert(path_state(p, d) && old.path.inv()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_state();
+        old.lemma_path_inv();
     }
     lemma_state(p, d);
     lemma_later_same(p);
@@ -230,7 +232,7 @@ proof fn lemma_engine_state<
     reveal(engine_only);
     t.new.lemma_only_engine(&t.old);
     assert(own_state(old)) by {
-        reveal(ExecutionState::state_holds);
+        super::handed::lemma_own_before(old);
     }
     assert(new.ran() == old.ran());
     assert(watermark_right(new.handle, new.reads.collected(), stopped)) by {

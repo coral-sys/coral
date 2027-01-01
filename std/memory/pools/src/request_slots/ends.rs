@@ -7,11 +7,9 @@ use crate::held::{
 #[cfg(verus_keep_ghost)]
 use crate::pool::{PagePool, cache_holder};
 #[cfg(verus_keep_ghost)]
-use crate::units::RecurrentStatePool;
-#[cfg(verus_keep_ghost)]
 use super::{
-    RequestSlotHolder, RequestSlotStore, holder_ids_distinct, lemma_units_but, holder_id_unused,
-    same_states, stays_cached, store_after_record, units_stand,
+    RequestSlotHolder, RequestSlotStore, holder_ids_distinct, holder_id_unused, stays_cached,
+    store_after_record,
 };
 #[cfg(verus_keep_ghost)]
 use super::marks::{lemma_of_others, marks_of_other_slots};
@@ -23,7 +21,7 @@ verus! {
 
 impl Stores {
     /// **Record `record` is over, and with it every earlier one**: what waited for them is free, in
-    /// each store and among the units.
+    /// each store. The units count it themselves ([`super::StateUnits::finish`]).
     pub fn finish_invocation_in_stores(&mut self, record: u64)
         requires
             old(self).inv() && old(self).last_invocations().1 <= record <= old(
@@ -36,10 +34,6 @@ impl Stores {
             ) && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks(),
             final(self).count() == old(self).count() && final(self).next() == old(self).next(),
-            units_stand(old(self).units(), final(self).units(), -1) && same_states(
-                old(self).units(),
-                final(self).units(),
-            ),
             forall|e: int|
                 0 <= e < old(self).count() ==> rises(
                     old(self).store(e).pool(),
@@ -52,10 +46,6 @@ impl Stores {
                 0 <= e < old(self).count() && 0 <= x < old(self).request_slot_holders().len()
                     ==> #[trigger] final(self).store(e).first(x) == old(self).store(e).first(x),
             stays_cached(*old(self), *final(self)),
-            // What this record was the last to use is free, among the units too, and none of them
-            // holds another state.
-            (old(self).units(), final(self).units()) matches (Some(a), Some(b))
-                ==> b.free_unit_count() >= a.free_unit_count() && b.same_unit_states(a),
     {
         proof {
             reveal(PagePool::unchanged_except);
@@ -75,10 +65,9 @@ impl Stores {
             invariant
                 e <= n && n == was.stores@.len() && self.stores@.len() == n && was.inv()
                     && was.finished_invocation <= record <= was.launched_invocation,
-                self.units == was.units && self.launched_invocation == was.launched_invocation
-                    && self.finished_invocation == was.finished_invocation
-                    && self.request_slot_holders == was.request_slot_holders && self.next
-                    == was.next && self.marks == was.marks,
+                self.launched_invocation == was.launched_invocation && self.finished_invocation
+                    == was.finished_invocation && self.request_slot_holders
+                    == was.request_slot_holders && self.next == was.next && self.marks == was.marks,
                 forall|x: int|
                     0 <= x < e ==> #[trigger] store_after_record(
                         self.store(x),
@@ -128,9 +117,6 @@ impl Stores {
             e += 1;
         }
         let ghost mid = *self;
-        if let Some(u) = &mut self.units {
-            u.finish_invocations_in_units(record);
-        }
         self.finished_invocation = record;
         proof {
             assert forall|x: int| 0 <= x < was.count() implies rises(
@@ -145,16 +131,6 @@ impl Stores {
                     x,
                     record,
                 ));
-            }
-            if was.units is Some {
-                reveal(RecurrentStatePool::unchanged_except);
-                let (a, b) = (was.units->0, self.units->0);
-                assert forall|x: int|
-                    0 <= x < was.request_slot_holders@.len() implies #[trigger] b.is_allocated(x)
-                    == (was.request_slot_holders@[x] is Some) by {
-                    assert(b.slot_unchanged(a, x));
-                    assert(a.is_allocated(x) == (was.request_slot_holders@[x] is Some));
-                }
             }
             assert forall|x: int| 0 <= x < n implies #[trigger] self.store_right(
                 self.request_slot_holders@,
@@ -245,9 +221,7 @@ impl Stores {
                     && open[e] <= old(self).store(e).list(q as int).len(),
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), q as int)
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
-                self,
-            ).units(),
+                && final(self).marks() == old(self).marks(),
             final(self).request_slot_holders()[q as int] == Some(
                 RequestSlotHolder {
                     holder_id: old(self).request_slot_holders()[q as int]->0.holder_id,
@@ -314,7 +288,6 @@ impl Stores {
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks().push(m),
-            final(self).units() == old(self).units(),
             forall|e: int|
                 0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
                     e,
@@ -378,9 +351,7 @@ impl Stores {
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).units() == old(self).units() && final(self).next() == old(
-                self,
-            ).next(),
+                && final(self).next() == old(self).next(),
             forall|e: int|
                 0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
                     e,
@@ -444,9 +415,10 @@ impl Stores {
         }
     }
 
-    /// **The request slot gives back everything that it holds: its pages in each store, and its
-    /// unit.** Its number holds nothing from here on. Pages of its marks that still wait have to be
-    /// offered to the prefix cache before this, since only a holder of a page can offer it.
+    /// **The request slot gives back its pages in each store** (its unit:
+    /// [`super::StateUnits::release`]). Its number holds nothing from here on. Pages of its marks
+    /// that still wait have to be offered to the prefix cache before this, since only a holder of a
+    /// page can offer it.
     pub fn release_whole_request_slot(&mut self, q: usize)
         requires
             old(self).inv() && q < old(self).request_slot_holders().len() && old(
@@ -460,14 +432,7 @@ impl Stores {
                 && final(self).marks() == old(self).marks() && final(self).next() == old(
                 self,
             ).next(),
-            units_stand(old(self).units(), final(self).units(), q as int),
-            (old(self).units(), final(self).units()) matches (Some(a), Some(b)) ==> {
-                &&& forall|n: nat| #[trigger] b.claimed(n) == a.claimed(n)
-                &&& forall|t: int, n: nat| #[trigger]
-                    b.unclaimed(t, n) == (a.unclaimed(t, n) && t != q)
-            },
-            final(self).request_slot_holders()[q as int] is None && final(self).unjudged(q as int)
-                == 0,
+            final(self).request_slot_holders()[q as int] is None,
             forall|e: int|
                 0 <= e < old(self).count() ==> (#[trigger] final(self).store(e)).list(
                     q as int,
@@ -502,10 +467,9 @@ impl Stores {
                     < was.request_slot_holders@.len(),
                 was.inv() && was.request_slot_holders@[q as int] is Some && now
                     == was.request_slot_holders@.update(q as int, None),
-                self.units == was.units && self.launched_invocation == was.launched_invocation
-                    && self.finished_invocation == was.finished_invocation
-                    && self.request_slot_holders == was.request_slot_holders && self.next
-                    == was.next && self.marks == was.marks,
+                self.launched_invocation == was.launched_invocation && self.finished_invocation
+                    == was.finished_invocation && self.request_slot_holders
+                    == was.request_slot_holders && self.next == was.next && self.marks == was.marks,
                 forall|x: int|
                     0 <= x < n ==> rises(was.store(x).pool(), (#[trigger] self.store(x)).pool()),
                 forall|x: int|
@@ -602,22 +566,9 @@ impl Stores {
             e += 1;
         }
         let ghost mid = *self;
-        if let Some(u) = &mut self.units {
-            u.end(q);
-        }
         self.forget_batched_request(q);
         proof {
             self.request_slot_holders@ = now;
-            if was.units is Some {
-                reveal(RecurrentStatePool::unchanged_except);
-                lemma_units_but(
-                    was.units->0,
-                    self.units->0,
-                    was.request_slot_holders@,
-                    now,
-                    q as int,
-                );
-            }
             assert forall|i: int| 0 <= i < self.marks@.len() implies self.mark_right(
                 #[trigger] self.marks@[i],
             ) by {

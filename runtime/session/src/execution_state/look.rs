@@ -110,7 +110,8 @@ impl<
     {
         proof {
             reveal(shows);
-            reveal(ExecutionState::state_holds);
+            self.lemma_path_state();
+            self.lemma_path_inv();
             lemma_state_for_reader(self.path.view(), self.path.startup().served().d());
             lemma_parts_seen(*self);
         }
@@ -170,7 +171,7 @@ impl<
             }),
     {
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_readouts_holds();
             lemma_parts_seen(*self);
             parts_of(*self).own.lemma_reads();
         }
@@ -195,7 +196,7 @@ impl<
             }),
     {
         proof {
-            reveal(ExecutionState::state_holds);
+            self.lemma_readouts_holds();
             lemma_parts_seen(*self);
             parts_of(*self).own.lemma_reads();
         }

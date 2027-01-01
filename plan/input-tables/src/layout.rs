@@ -2,12 +2,9 @@
 //! their numbers ([`columns_apart`]). Two lie apart when one ends before the other begins, or when
 //! they go in step and each word of the one lies between two of the other, as the elements of one
 //! row do.
-use crate::column::Column;
+use crate::column::{width_of, Column};
 #[cfg(verus_keep_ghost)]
 use crate::column::apart;
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::word_width;
-use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 
 verus! {
@@ -21,18 +18,6 @@ pub open spec fn laid_out(cs: Seq<Column>, len: int) -> bool {
             #[trigger] cs[i],
             #[trigger] cs[k],
         )
-}
-
-/// The bytes of a word.
-pub(crate) fn width_of(k: WordKindData) -> (w: usize)
-    ensures
-        w == word_width(k.den()),
-{
-    match k {
-        WordKindData::U8 => 1,
-        WordKindData::U32 | WordKindData::I32 => 4,
-        WordKindData::U64 | WordKindData::I64 => 8,
-    }
 }
 
 /// The byte after the last word of `c`, if `c` lies in a block of `len` bytes.

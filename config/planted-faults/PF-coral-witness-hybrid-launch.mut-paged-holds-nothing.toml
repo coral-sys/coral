@@ -1,0 +1,8 @@
+# Control: The paged store says its pages need hold none of the history (it reads nothing), where the plan's entry fact reads every position. Verus refuses lemma_paged_entry.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-holds-nothing"]
+site = "tests/witness/hybrid-launch/src/paged.rs::lemma_paged_entry"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-holds-nothing".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+fn = "PagedCacheStore::binds"
+replace = '&&& forall|i: int| 0 <= i < n ==> #[trigger] self.holds_at(q, i, names[key(r, i)])'
+with = '&&& true'

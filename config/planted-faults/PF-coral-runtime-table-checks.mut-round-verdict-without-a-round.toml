@@ -1,8 +1,0 @@
-# Control: the verdict on a round is taken where no round is in flight behind the judged prompt, so the prompt's own last row would be given back; judge_round must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-round-verdict-without-a-round"]
-site = "runtime/table-checks/src/request_cells/last_round.rs::RequestSlotPages::judge_round"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-round-verdict-without-a-round".edit]]
-file = "runtime/table-checks/src/request_cells/last_round.rs"
-fn = "judge_round"
-replace = ' || r.steps - r.good != 1'
-with = ''

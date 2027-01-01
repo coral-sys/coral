@@ -46,7 +46,7 @@ pub(in crate::execution_state) proof fn lemma_value_feeds<
     lemma_value_sent(t, s);
     lemma_value_goes_on(t, s);
     assert(feed_tables_checked(x0, g)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_feed_tables_checked();
     }
     assert((x1.kinds.len() > n ==> x1.kinds[n as int] is Values) && forall|k: int|
         0 <= k < n ==> #[trigger] x1.kinds[k] == x0.kinds[k]) by {

@@ -18,7 +18,7 @@ use crate::session::homes::slots::check_alone_first;
 use crate::session::opened_ok::OpenCtx;
 use crate::session::opened_plans::OpenedPlans;
 use coral_runtime_table_checks::frame_names::kind::InvocationKind;
-use coral_runtime_table_checks::staged_facts::record_open::find_const_len;
+use coral_plan_verifier::const_len::find_const_len;
 use coral_runtime_table_checks::staged_facts::table_open::UpdatePlan;
 use coral_runtime_table_checks::staged_facts::table_runs::RUNS_MOST;
 use coral_runtime_runner::host_units::PlanRead;
@@ -49,7 +49,7 @@ use {
     },
     crate::session::path::take::retire::load_alone,
     crate::session::path::take::{kind_count, of_kind, take_asked, takes_asked},
-    coral_runtime_table_checks::staged_facts::record_open::const_len,
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_table_checks::staged_facts::table_open::{
         has_length, update_opened, updates_opened,
     },

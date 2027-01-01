@@ -83,8 +83,10 @@ use coral_runtime_runner::runner::order::logs::{parts_joined, plan_edges_joined}
 use coral_runtime_execution::session::fed_ingress::arrivals_hold;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::upload_checks::{
-    copy_entry, entries_checked, entry_checked, log_left, upload_checked,
+    copy_entry, entries_checked, entry_checked, upload_checked,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::log_left;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::backend::{staged_mem, DevRange};
 #[cfg(verus_keep_ghost)]

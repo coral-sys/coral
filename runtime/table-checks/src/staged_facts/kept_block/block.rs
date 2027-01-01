@@ -16,34 +16,33 @@ use super::units::{write_part, write_reads, write_units};
 use super::windows::{write_listed, write_lows};
 #[cfg(verus_keep_ghost)]
 use super::{
-    aux_inputs::{aux_inputs_are, aux_inputs_room},
+    aux_inputs::aux_inputs_room,
     beside::{beside_is, beside_room},
-    cells::{
-        firsts_are, lemma_cells_stay, lens_are, lens_before_are, request_room, slots_are,
-        starts_are,
-    },
-    feed::{feed_are, feed_room},
+    cells::{firsts_are, request_room},
+    feed::feed_room,
     whole::{lemma_whole_alike, whole_is, whole_room},
     leaf::{first_of, leaf_is, lemma_leaf_stays, request_input_written},
     lists::{lemma_list_stays, list_is, list_room},
-    picks::{lemma_picks_stay, picks_are},
-    units::{
-        lemma_part_unit, kept_units_column_matches, reads_are, reads_fit, units_are, units_fit,
-    },
+    units::{lemma_part_unit, kept_units_column_matches, reads_are, reads_fit, units_fit},
     windows::{lemma_lows_stay, listed_are, listed_room, lows_are},
     writer::{lemma_none_written, lemma_one_written},
 };
 #[cfg(verus_keep_ghost)]
 use super::super::{
-    record_cells::{lemma_next_tokens, tokens_before},
-    record_picks::{output_count_before, lemma_emitting},
-    record_states::state_read_at,
+    record_aux_inputs::column_says,
+    record_cells::{lemma_next_tokens, lens_before_say, lens_say, slot_words_say, tokens_before},
+    record_feed::{feed_token_is, feed_words_are, feeding_step_of},
+    record_picks::{output_count_before, lemma_emitting, picks_match, picks_rest},
+    record_states::{starts_say, state_read_at, units_listed},
     written::cells::lemma_starts_rise,
 };
 use coral_plan_input_tables::column::Column;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::{
-    column::{apart, lemma_column_stays, lemma_only_same, only, word_of},
+    column::{
+        apart, lemma_column_stays, lemma_only_same, lemma_words_of, lemma_words_same, only,
+        word_of, words_of,
+    },
     layout::laid_out,
     table::{empty_from, lemma_empty_stays},
 };
@@ -61,7 +60,7 @@ mod what {
     use super::super::super::record_write_runs::{RunList, RunTable};
     use super::super::units::{ReadWord, UnitAsks};
     use super::super::aux_inputs::AuxiliaryInputColumn;
-    use super::super::feed::FeedColumn;
+    use super::super::super::record_feed::FeedColumn;
     use super::super::groups::GroupWord;
     use vstd::prelude::*;
     verus! {
@@ -323,21 +322,29 @@ pub open spec fn room_in<R: BatchSource>(t: BlockColumn, source: &R) -> bool {
 #[verifier::opaque]
 pub open(super) spec fn says<R: BatchSource>(b: Seq<u8>, t: BlockColumn, batch: &R) -> bool {
     match t.what {
-        ColumnContent::Starts => starts_are(b, t.at, batch.batch()),
-        ColumnContent::Lens => lens_are(b, t.at, batch.batch()),
-        ColumnContent::LensBefore => lens_before_are(b, t.at, batch.batch()),
+        ColumnContent::Starts => starts_say(words_of(b, t.at), batch.batch().den(), t.at.n - 1),
+        ColumnContent::Lens => lens_say(words_of(b, t.at), batch.batch(), t.at.n as int),
+        ColumnContent::LensBefore => lens_before_say(
+            words_of(b, t.at),
+            batch.batch(),
+            t.at.n as int,
+        ),
         ColumnContent::Firsts(e) => firsts_are(b, t.at, batch.pages(e as int), batch.batch()),
-        ColumnContent::Slots(e, cells) => slots_are(
-            b,
-            t.at,
+        ColumnContent::Slots(e, cells) => slot_words_say(
+            words_of(b, t.at),
             batch.pages(e as int),
             batch.batch(),
             cells as int,
+            t.at.n as int,
         ),
-        ColumnContent::Picks => picks_are(b, t.at, batch.batch()),
+        ColumnContent::Picks => picks_match(words_of(b, t.at), batch.batch()),
         ColumnContent::Leaf(x, picked, j) => leaf_is(b, t.at, batch, (x as int, picked, j as int)),
         ColumnContent::Read(g, w) => reads_are(b, t.at, batch.said(g as int).reads, w),
-        ColumnContent::Unit(g, _) => units_are(b, t.at, batch.said(g as int).writes),
+        ColumnContent::Unit(g, _) => units_listed(
+            words_of(b, t.at),
+            batch.said(g as int).writes,
+            t.at.n as int,
+        ),
         ColumnContent::Part(g, x, j) => kept_units_column_matches(
             b,
             t.at,
@@ -345,7 +352,11 @@ pub open(super) spec fn says<R: BatchSource>(b: Seq<u8>, t: BlockColumn, batch: 
             x.keeps as int,
             j as int,
         ),
-        ColumnContent::Cut(g, _) => units_are(b, t.at, batch.said(g as int).cuts),
+        ColumnContent::Cut(g, _) => units_listed(
+            words_of(b, t.at),
+            batch.said(g as int).cuts,
+            t.at.n as int,
+        ),
         ColumnContent::Listed(e, cells) => listed_are(
             b,
             t.at,
@@ -357,8 +368,18 @@ pub open(super) spec fn says<R: BatchSource>(b: Seq<u8>, t: BlockColumn, batch: 
         ColumnContent::List(x, l) => list_is(b, t.at, x, l, batch.batch()),
         ColumnContent::Whole(x, _) => whole_is(b, t.at, batch, x as int),
         ColumnContent::Beside(x) => beside_is(b, t.at, x, batch),
-        ColumnContent::Feed(w) => batch.fed() matches Some(x) && feed_are(b, t.at, x, w),
-        ColumnContent::AuxiliaryInput(w) => aux_inputs_are(b, t.at, batch.token_aux_inputs(), w),
+        ColumnContent::Feed(w) => batch.fed() matches Some(x) && feed_words_are(
+            words_of(b, t.at),
+            x.ups,
+            x.prev,
+            w,
+        ),
+        ColumnContent::AuxiliaryInput(w) => column_says(
+            words_of(b, t.at),
+            t.at.n as int,
+            batch.token_aux_inputs(),
+            w,
+        ),
         ColumnContent::Groups(_, _) => true,
         ColumnContent::Word(v) => empty_from(b, t.at, 0, v as int),
     }
@@ -473,16 +494,15 @@ proof fn lemma_says_stays<R: BatchSource>(old: Seq<u8>, new: Seq<u8>, t: BlockCo
     reveal(empty_from);
     let (batch, n) = (source.batch(), source.batch().requests@.len() as int);
     match t.what {
-        ColumnContent::Slots(e, cells) => lemma_cells_stay(
-            old,
-            new,
-            t.at,
-            source.pages(e as int),
-            batch,
-            n,
-            cells as int,
-        ),
-        ColumnContent::Picks => lemma_picks_stay(old, new, t.at, batch, n),
+        ColumnContent::Starts
+        | ColumnContent::Lens
+        | ColumnContent::LensBefore
+        | ColumnContent::Slots(_, _)
+        | ColumnContent::Picks
+        | ColumnContent::Feed(_)
+        | ColumnContent::AuxiliaryInput(_)
+        | ColumnContent::Unit(_, _)
+        | ColumnContent::Cut(_, _) => lemma_words_same(old, new, t.at),
         ColumnContent::Low(back) => lemma_lows_stay(old, new, t.at, batch, back as int, n),
         ColumnContent::List(x, l) => lemma_list_stays(old, new, t.at, x, l, batch),
         ColumnContent::Beside(_) => reveal(beside_is),
@@ -495,6 +515,36 @@ proof fn lemma_says_stays<R: BatchSource>(old: Seq<u8>, new: Seq<u8>, t: BlockCo
             n,
         ),
         _ => {},
+    }
+}
+
+/// A column of element `l.2` of client input `l.0` says what `leaf_is` asks.
+pub(super) proof fn lemma_leaf_says<R: BatchSource>(
+    b: Seq<u8>,
+    t: BlockColumn,
+    source: &R,
+    l: (usize, bool, usize),
+)
+    requires
+        says(b, t, source) && t.what == ColumnContent::Leaf(l.0, l.1, l.2),
+    ensures
+        leaf_is(b, t.at, source, (l.0 as int, l.1, l.2 as int)),
+{
+    reveal(says);
+}
+
+/// Words of `c` that are `v` from word `end` on are its empty words there.
+// verus-lint: allow(bytes): the block's bytes, which the writer fills
+proof fn lemma_ends_by_words(b: Seq<u8>, c: Column, end: int, v: int)
+    requires
+        forall|k: int| end <= k < c.n ==> #[trigger] words_of(b, c)[k] == v,
+    ensures
+        empty_from(b, c, end, v),
+{
+    reveal(empty_from);
+    lemma_words_of(b, c);
+    assert forall|k: int| end <= k < c.n && 0 <= k implies #[trigger] word_of(b, c, k) == v by {
+        assert(words_of(b, c)[k] == word_of(b, c, k));
     }
 }
 
@@ -512,26 +562,57 @@ proof fn lemma_says_ends<R: BatchSource>(b: Seq<u8>, t: BlockColumn, source: &R)
     lemma_starts_rise(batch, 0, n);
     lemma_emitting(batch, 0, n);
     match t.what {
-        ColumnContent::Feed(_) => {
-            reveal(empty_from);
+        ColumnContent::Feed(w) => {
             reveal(feed_room);
+            reveal(feed_words_are);
+            lemma_words_of(b, t.at);
+            let (ws, x) = (words_of(b, t.at), source.fed()->0);
+            assert forall|k: int| tokens_before(batch, n) <= k < t.at.n implies #[trigger] ws[k]
+                == 0 by {
+                assert(feed_token_is(ws[k], feeding_step_of(x.ups, k), x.prev, w));
+            }
+            lemma_ends_by_words(b, t.at, tokens_before(batch, n), 0);
         },
         ColumnContent::AuxiliaryInput(_) => {
-            reveal(empty_from);
             reveal(aux_inputs_room);
+            reveal(column_says);
+            lemma_ends_by_words(b, t.at, tokens_before(batch, n), 0);
+        },
+        ColumnContent::Lens => {
+            reveal(lens_say);
+            lemma_ends_by_words(b, t.at, n, 0);
+        },
+        ColumnContent::LensBefore => {
+            reveal(lens_before_say);
+            lemma_ends_by_words(b, t.at, n, 0);
+        },
+        ColumnContent::Slots(_, _) => {
+            reveal(slot_words_say);
+            lemma_ends_by_words(b, t.at, tokens_before(batch, n), -1);
         },
         ColumnContent::Groups(_, _) => {
             reveal(empty_from);
         },
-        ColumnContent::Starts
-        | ColumnContent::Lens
-        | ColumnContent::LensBefore
-        | ColumnContent::Firsts(_)
+        ColumnContent::Picks => {
+            reveal(picks_match);
+            reveal(picks_rest);
+            lemma_words_of(b, t.at);
+            lemma_ends_by_words(b, t.at, output_count_before(batch, n), 0);
+        },
+        ColumnContent::Starts => {
+            reveal(starts_say);
+            batch.lemma_batch();
+            lemma_ends_by_words(b, t.at, n, tokens_before(batch, n));
+        },
+        ColumnContent::Firsts(_)
         | ColumnContent::Read(_, _)
-        | ColumnContent::Unit(_, _)
         | ColumnContent::Listed(_, _)
         | ColumnContent::Cut(_, _) => {
             reveal(empty_from);
+        },
+        ColumnContent::Unit(_, x) => {
+            reveal(units_listed);
+            lemma_ends_by_words(b, t.at, n * x.keeps, 0);
         },
         ColumnContent::Part(g, x, j) => {
             reveal(empty_from);

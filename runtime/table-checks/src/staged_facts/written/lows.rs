@@ -1,7 +1,7 @@
 //! **Where the reads of a group start, right as the window writer writes them**
-//! (`lemma_starts_said`). For a store that is read through a window the block has the first
-//! position of each step's read, by the batch's own positions (`window_written`). A plan whose
-//! batch tokens are computed in groups names the same words in its tables of groups
+//! (`lemma_starts_said`, in the block's words). For a store that is read through a window the block
+//! has the first position of each step's read, by the batch's own positions (`window_written`). A
+//! plan whose batch tokens are computed in groups names the same words in its tables of groups
 //! (`GroupTables::near`, `whole`), where they must be what the session told of the batch token.
 //! This holds if
 //!
@@ -12,13 +12,11 @@
 //!   (`token_aux_inputs_match_batch`). Each step checks this (`token_aux_inputs_match_batch_x`).
 use super::super::record_aux_inputs::{TokenAuxiliaryInput, GroupTables};
 #[cfg(verus_keep_ghost)]
-use super::super::record_aux_inputs::{first_of, starts_said, AuxiliaryInputTables};
+use super::super::record_aux_inputs::{first_of, starts_say, AuxiliaryInputTables};
 #[cfg(verus_keep_ghost)]
 use super::super::record_cells::{lemma_next_tokens, tokens_before};
 #[cfg(verus_keep_ghost)]
-use super::super::page_words::table_word;
-#[cfg(verus_keep_ghost)]
-use super::super::record_check::{block_in, parts_inside, InboxPart};
+use super::super::record_check::{parts_apart, InboxPart};
 use super::super::record_check::InvocationPlaces;
 #[cfg(verus_keep_ghost)]
 use super::super::record_writer::placed;
@@ -27,16 +25,15 @@ use super::super::record_writer::{place, PlanBlockWriter};
 use super::{
     cell_laws::runs,
     cells::lemma_starts_rise,
-    lemma_placed_word,
+    placed_words::{block_words, lemma_block_words, lemma_placed_fits},
     plan::{block_written, window_there, StepGives},
     window_laws::{lowest, window_written},
-    word_at,
 };
 use crate::batch::Batch;
 use coral_plan_units::paged_read::TableAt;
 use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{Args, Mem};
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of, words_of};
 use vstd::prelude::*;
 
 verus! {
@@ -268,11 +265,10 @@ proof fn lemma_step_of(batch: Batch, n: int, t: int) -> (at: (int, int))
     }
 }
 
-/// The words of table `x.0` are the first positions of windows of `x.1` positions, by where the
-/// session told of the batch tokens. `at`: the block's parts and its bytes.
+/// The block's words of table `x.0` are the first positions of windows of `x.1` positions, by
+/// where the session told of the batch tokens. `at`: the block's parts and its bytes.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 proof fn lemma_low_words(
-    ma: (Mem, Args),
     at: (Seq<InboxPart>, Seq<u8>),
     w: PlanBlockWriter,
     r: StepGives,
@@ -281,21 +277,20 @@ proof fn lemma_low_words(
     x: (TableAt, u32),
 )
     requires
-        block_in(ma.0, ma.1, at.0, at.1) && parts_inside(at.0, at.1.len() as int),
+        parts_apart(at.0) && 0 <= n,
         block_written(at.1, w, r) && low_placed(w, at.0, n, x) && token_aux_inputs_match_batch(
             r.batch,
             r.token_aux_inputs,
             g,
         ),
     ensures
-        forall|t: int|
-            0 <= t < n ==> #[trigger] table_word(ma.0, ma.1, x.0, WordKindData::I32, t) == Some(
-                if t < r.token_aux_inputs.len() {
-                    lowest(r.token_aux_inputs[t].pos as int, x.1 as int)
-                } else {
-                    0int
-                },
-            ),
+        block_words(at.0, at.1, x.0, WordKindData::I32, n as nat) matches Some(ws) && ws.len() == n
+            && forall|t: int|
+            0 <= t < n ==> #[trigger] ws[t] == if t < r.token_aux_inputs.len() {
+                lowest(r.token_aux_inputs[t].pos as int, x.1 as int)
+            } else {
+                0int
+            },
 {
     let (parts, b) = at;
     reveal(low_placed);
@@ -306,20 +301,16 @@ proof fn lemma_low_words(
         reveal(block_written);
     }
     let requests = r.batch.requests@.len() as int;
-    assert forall|t: int| 0 <= t < n implies #[trigger] table_word(
-        ma.0,
-        ma.1,
-        x.0,
-        WordKindData::I32,
-        t,
-    ) == Some(
-        if t < r.token_aux_inputs.len() {
-            lowest(r.token_aux_inputs[t].pos as int, x.1 as int)
-        } else {
-            0int
-        },
-    ) by {
-        lemma_placed_word(ma.0, ma.1, parts, b, (x.0, WordKindData::I32, n), v.low.0 as int, t);
+    let c = column_at(v.low.0, WordKindData::I32, n);
+    lemma_placed_fits(parts, x.0, WordKindData::I32, n, v.low.0 as int);
+    lemma_block_words(parts, b, x.0, WordKindData::I32, n as nat, v.low.0 as int);
+    lemma_words_of(b, c);
+    assert forall|t: int| 0 <= t < n implies #[trigger] words_of(b, c)[t] == if t
+        < r.token_aux_inputs.len() {
+        lowest(r.token_aux_inputs[t].pos as int, x.1 as int)
+    } else {
+        0int
+    } by {
         reveal(token_aux_inputs_match_batch);
         reveal(window_written);
         if t < r.token_aux_inputs.len() {
@@ -327,19 +318,21 @@ proof fn lemma_low_words(
             assert(runs(r.batch, s, j));
             assert(aux_input_at(r.token_aux_inputs[t], r.batch.requests@[s].old + j, g));
         }
-        assert(word_at(b, v.low.0 as int, v.low.1, t) == if t < r.token_aux_inputs.len() {
+        let tokens = w.cells_plans@[v.store as int].tokens as int;
+        assert(word_of(b, column_at(v.low.0, v.low.1, tokens), t) == if t
+            < r.token_aux_inputs.len() {
             lowest(r.token_aux_inputs[t].pos as int, x.1 as int)
         } else {
             0int
         });
+        reveal(word_of);
     }
 }
 
 /// **A block that its writers filled says where the reads of each batch token of a group start**,
-/// in every memory that holds it.
+/// in its words of the plan's tables of first positions.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 pub(super) proof fn lemma_starts_said(
-    ma: (Mem, Args),
     b: Seq<u8>,
     w: PlanBlockWriter,
     t: InvocationPlaces,
@@ -348,7 +341,7 @@ pub(super) proof fn lemma_starts_said(
     g: GroupTables,
 )
     requires
-        block_in(ma.0, ma.1, t.parts@, b) && parts_inside(t.parts@, b.len() as int),
+        parts_apart(t.parts@),
         block_written(b, w, r) && lows_placed(w, t) && token_aux_inputs_match_batch(
             r.batch,
             r.token_aux_inputs,
@@ -356,7 +349,20 @@ pub(super) proof fn lemma_starts_said(
         ),
         t.aux_inputs == Some(f) && f.groups == Some(g),
     ensures
-        starts_said(ma.0, ma.1, g, f.tokens as int, r.token_aux_inputs),
+        g.near matches Some(x) ==> block_words(
+            t.parts@,
+            b,
+            x.0,
+            WordKindData::I32,
+            f.tokens as nat,
+        ) matches Some(s) && starts_say(s, f.tokens as int, r.token_aux_inputs, Some(x.1 as int)),
+        g.whole matches Some(x) ==> block_words(
+            t.parts@,
+            b,
+            x.0,
+            WordKindData::I32,
+            f.tokens as nat,
+        ) matches Some(s) && starts_say(s, f.tokens as int, r.token_aux_inputs, None),
 {
     let n = f.tokens as int;
     assert forall|k: int| 0 <= k < r.token_aux_inputs.len() implies ({
@@ -370,12 +376,13 @@ pub(super) proof fn lemma_starts_said(
         assert(aux_input_at(r.token_aux_inputs[k], r.batch.requests@[s].old + j, g));
     }
     if let Some(x) = g.near {
-        lemma_low_words(ma, (t.parts@, b), w, r, g, n, x);
+        lemma_low_words((t.parts@, b), w, r, g, n, x);
+        reveal(starts_say);
     }
     if let Some(x) = g.whole {
-        lemma_low_words(ma, (t.parts@, b), w, r, g, n, x);
+        lemma_low_words((t.parts@, b), w, r, g, n, x);
+        reveal(starts_say);
     }
-    reveal(starts_said);
 }
 
 /// Case: a batch token that the session tells of one position too far is refused before a word is

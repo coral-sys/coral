@@ -13,7 +13,7 @@ use coral_runtime_execution::session::control::marks::states::{
 };
 use coral_runtime_execution::session::control::marks::PrefixMarks;
 use coral_runtime_execution::session::control::prefix_cache::worth::{
-    needless_go, evict_states_for_places, PageToOffer, Stores,
+    needless_go, evict_states_for_places, PageToOffer, StateUnits, Stores,
 };
 use coral_runtime_execution::session::control::prefix_cache::{OfferedPage, PrefixCacheCoordinator};
 use coral_runtime_execution::session::control::{
@@ -80,6 +80,7 @@ struct Chat {
 struct Card {
     line: Lineage,
     s: Stores,
+    u: StateUnits,
     prefix_cache: PrefixCacheCoordinator<MarkTree>,
     worth: StatesByUse,
     recurrent_states: bool,
@@ -107,7 +108,8 @@ impl Card {
         let units = (units > 0).then_some((units, 0, 0));
         Card {
             line: run(),
-            s: Stores::new(&[pages], request_slots, 64, units),
+            s: Stores::new(&[pages], request_slots, 64),
+            u: StateUnits::new(request_slots, units),
             prefix_cache: PrefixCacheCoordinator::new(
                 tree,
                 pages as usize,
@@ -131,18 +133,31 @@ impl Card {
     /// itself. Returns the number of pages found.
     fn admit(&mut self, q: usize, text: &[u32]) -> usize {
         self.now += 1;
-        assert!(self.s.try_assign_request_slot(q));
+        assert!(self.u.allocate(q, false));
+        self.s.assign_request_slot(q);
         let w = bytes(text);
-        let hit =
-            self.prefix_cache
-                .look(&self.s, &w, w.len() - PAGE, self.now, Ghost::assume_new());
+        let hit = self.prefix_cache.look(
+            &self.s,
+            &self.u,
+            &w,
+            w.len() - PAGE,
+            self.now,
+            Ghost::assume_new(),
+        );
         if let Some(step) = hit.state_step {
             self.worth.used(step);
         }
         if hit.resumable_pages > 0 {
             assert!(self
                 .prefix_cache
-                .begin(&mut self.s, &self.line, q, &hit, false, Ghost::assume_new())
+                .begin(
+                    &mut self.s,
+                    &mut self.u,
+                    &self.line,
+                    q,
+                    (&hit, false),
+                    Ghost::assume_new()
+                )
                 .is_ok());
         }
         self.worth.begins(q, hit.state_step, text.len() - 2);
@@ -196,24 +211,23 @@ impl Card {
         let page = self.s.pages_of(0, q).len() - 1;
         let chat = self.chats[q].as_mut().unwrap();
         let (t, number) = chat.steps[page].take().unwrap();
-        self.s.launch(
-            self.record,
-            &[(q, number)],
-            &mut vec![],
-            Ghost::assume_new(),
-        );
+        self.s
+            .launch(self.record, &[(q, number)], Ghost::assume_new());
+        self.u.launch(self.record, &[(q, number)], &mut vec![]);
         self.s.finish_invocation_in_stores(self.record);
+        self.u.finish(self.record);
         let unit = (self.recurrent_states && recurrent_state).then(|| {
             evict_states_for_places(
                 &mut self.worth,
                 &self.prefix_cache,
-                &mut self.s,
+                &mut self.u,
                 (false, MayGive::Any),
                 1,
                 Ghost::assume_new(),
+                Ghost::assume_new(),
             );
             self.left.push(number);
-            self.s
+            self.u
                 .offer_slot_state(q, number)
                 .expect("a place for the state")
         });
@@ -235,7 +249,7 @@ impl Card {
         };
         assert!(self
             .prefix_cache
-            .offer(&mut self.s, &mut self.line, t, &new, self.now)
+            .offer(&mut self.s, &mut self.u, &mut self.line, t, &new, self.now)
             .is_ok());
         if let Some(unit) = unit {
             self.worth.came(
@@ -248,6 +262,7 @@ impl Card {
         }
         self.prefix_cache.evict_duplicates(
             &mut self.s,
+            &mut self.u,
             PageToOffer {
                 request_slot: q,
                 page_index: page,
@@ -257,7 +272,8 @@ impl Card {
         needless_go(
             &mut self.worth,
             &self.prefix_cache,
-            &mut self.s,
+            &mut self.u,
+            Ghost::assume_new(),
             Ghost::assume_new(),
         );
     }
@@ -273,6 +289,7 @@ impl Card {
 
     fn leaves(&mut self, q: usize) {
         self.s.release_whole_request_slot(q);
+        self.u.release(q);
         self.chats[q] = None;
     }
 
@@ -299,7 +316,7 @@ impl Card {
     fn kept(&self) -> usize {
         self.left
             .iter()
-            .filter(|n| self.s.is_state_offered(**n))
+            .filter(|n| self.u.is_state_offered(**n))
             .count()
     }
 }
@@ -357,7 +374,9 @@ fn the_longest_unused_goes_first() {
         if !held {
             c.leaves(0);
         }
-        assert!(c.prefix_cache.make_room(&mut c.s, 4, Ghost::assume_new()));
+        assert!(c
+            .prefix_cache
+            .make_room(&mut c.s, &mut c.u, 4, Ghost::assume_new()));
         let stay: Vec<Vec<bool>> = own.iter().map(|p| c.has(p)).collect();
         let front: Vec<Vec<bool>> = want
             .iter()
@@ -419,7 +438,7 @@ fn texts_part_by_tokens() {
         assert_eq!(c.cached(), 5, "both pages stand behind the third");
         c.page(0, true);
         assert_eq!(
-            (c.s.is_state_offered(first), c.s.is_state_offered(c.left[1])),
+            (c.u.is_state_offered(first), c.u.is_state_offered(c.left[1])),
             (stays, true),
             "beside it goes {other}"
         );

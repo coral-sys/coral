@@ -184,7 +184,10 @@ pub(in crate::execution_state) proof fn lemma_value_sent<
     assert(path_state(p0, d) && numbers_right(t.old.reads, p0, false) && written_right(
         t.old.written(),
     ) && caught_up(t.old.handle, t.old.ran(), p0.next) && t.old.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state_and_numbers();
+        t.old.lemma_written_right();
+        t.old.lemma_caught_up();
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     lemma_state(p0, d);
@@ -279,7 +282,10 @@ pub(in crate::execution_state) proof fn lemma_value_numbers<
     lemma_value_sent(t, s);
     assert(numbers_right(a, t.old.path.view(), false) && owed_right(a, k0, l0, opened)
         && places_named(a) && notes_ran(a, t.old.ran())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_numbers_right();
+        t.old.lemma_owed_right();
+        t.old.lemma_places_named();
+        t.old.lemma_notes_ran();
     }
     reveal(values_out);
     lemma_next_record(a);

@@ -57,7 +57,7 @@ use super::cells::{
 use super::owned::{pages_sized, state_words_match_batch};
 #[cfg(verus_keep_ghost)]
 use super::states_by_request_slot::untouched::rows_named;
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 use coral_runtime_session_tables::origins::InvocationCellUse;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::{FedToken, LinkInputs};
@@ -1046,7 +1046,7 @@ impl<
             ),
     {
         assert(self.path.inv()) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_path_inv();
         }
         self.path.lemma_view_opened();
         self.lemma_block_looked(plan, parts, v);
@@ -1100,7 +1100,7 @@ impl<
     {
         if let Some(t) = self.path.table() {
             assert(t.vouched(self.handle.issuer())) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_tables_vouched();
                 reveal(tables_vouched);
             }
             t.lemma_agrees(pages, self.handle.issuer());
@@ -1338,7 +1338,7 @@ impl<
         proof {
             self.lemma_engine_inv();
             assert(self.own.right() && batch.wf()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_own_right();
                 reveal(batch_as);
             }
         }
@@ -1395,10 +1395,10 @@ impl<
                 x,
             ),
             r matches Ok(x) ==> v.x.request_slots.per_step_states is None ==> (
-            self.handle.pages().stores().units() matches Some(u) ==> state_words_match_batch::<
+            self.handle.pages().units() matches Some(u) ==> state_words_match_batch::<
                 DriverListOf<L>,
             >(x, self.own.keeps(plan as int), *batch, u.units() as int)),
-            r matches Ok(x) ==> v.one is None ==> self.handle.pages().stores().units() is None
+            r matches Ok(x) ==> v.one is None ==> self.handle.pages().units() is None
                 ==> own_units_apart::<DriverListOf<L>>(
                 x,
                 self.own.keeps(plan as int),
@@ -1425,7 +1425,7 @@ impl<
             self.own_rows_without_state(plan, batch, v.one.is_some(), parts, &v.x, Ghost(v.ends@))
         } else if p.keeps_states() {
             proof {
-                self.lemma_followed();
+                self.lemma_own_followed();
             }
             self.handle.states_agree(&self.recurrent_states);
             proof {
@@ -1461,7 +1461,7 @@ impl<
                         batch.den()
                     },
                 );
-                if !at.without_state && self.handle.pages().stores().units() is Some {
+                if !at.without_state && self.handle.pages().units() is Some {
                     self.lemma_own_by_slots(plan, parts@, at, b, k);
                 } else {
                     self.lemma_own_as_is(plan, parts@, at, b, k);

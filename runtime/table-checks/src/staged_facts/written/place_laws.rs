@@ -24,7 +24,7 @@ use super::leaf_laws::leaf_place;
 use super::list_laws::{flat, one, three, two};
 #[cfg(verus_keep_ghost)]
 use super::{
-    cells::cells_written,
+    cells::lemma_store_counts,
     guarded::{
         flat_value, guarded_holds, guards_true, in_law, reach_fits, reach_value, spot_fits,
         spot_word,
@@ -34,8 +34,9 @@ use super::{
     leaf_laws::{lemma_leaf_place, place_is},
     list_laws::{lemma_points, place_point},
     window_laws::{counted_by, lemma_step_of, lemma_sum_1, lemma_sum_3},
-    word_at,
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, word_of};
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use crate::frame_names::{batch_steps, lemma_batch_len, lemma_batch_steps};
@@ -150,6 +151,28 @@ pub open spec fn store_spots(k: CellPlan) -> (Spot, Spot, Spot) {
     )
 }
 
+/// The tables have room for the batch; the start of batched request `s`, the next start and its
+/// length are words of the block.
+proof fn lemma_store_counted(p: PlacePlan, l: PlaceLeft, s: int)
+    requires
+        place_left(p, l) && p.k.w.requests < u32::MAX && 0 <= s < l.batch.requests@.len(),
+    ensures
+        l.batch.requests@.len() <= p.k.w.requests,
+        word_of(l.b, column_at(p.k.w.starts_at, p.k.w.kind, p.k.w.requests + 1), s)
+            == tokens_before(l.batch, s),
+        word_of(l.b, column_at(p.k.w.starts_at, p.k.w.kind, p.k.w.requests + 1), s + 1)
+            == tokens_before(l.batch, s + 1),
+        word_of(l.b, column_at(p.k.w.lens_at, p.k.w.kind, p.k.w.requests as int), s)
+            == l.batch.requests@[s].old + l.batch.requests@[s].count,
+{
+    reveal(place_known);
+    reveal(cells_known);
+    assert(l.batch.requests@.len() <= p.k.w.requests) by {
+        reveal(cells_given);
+    }
+    lemma_store_counts(l.b, p.k.w, l.u, l.batch, s);
+}
+
 /// **The store's words of batched request `s`.**
 proof fn lemma_store_words(p: PlacePlan, l: PlaceLeft, t: int, s: int)
     requires
@@ -165,10 +188,7 @@ proof fn lemma_store_words(p: PlacePlan, l: PlaceLeft, t: int, s: int)
                 && spot_has_value(l, w.2, t, s, r.old + r.count)
         }),
 {
-    reveal(place_known);
-    reveal(cells_known);
-    reveal(cells_given);
-    reveal(cells_written);
+    lemma_store_counted(p, l, s);
     reveal(store_spots);
     let (w, r, before) = (p.k.w, l.batch.requests@[s], tokens_before(l.batch, s));
     lemma_next_tokens(l.batch, s);
@@ -177,9 +197,11 @@ proof fn lemma_store_words(p: PlacePlan, l: PlaceLeft, t: int, s: int)
     lemma_signed(before);
     lemma_signed(before + r.count);
     lemma_signed(r.old + r.count);
-    assert(word_at(l.b, w.starts_at as int, w.kind, s) == before);
-    assert(word_at(l.b, w.starts_at as int, w.kind, s + 1) == tokens_before(l.batch, s + 1));
-    assert(word_at(l.b, w.lens_at as int, w.kind, s) == r.old + r.count);
+    let cs = column_at(w.starts_at, w.kind, w.requests + 1);
+    assert(column_at(w.starts_at, w.kind, ((w.requests + 1) as u32) as int) == cs);
+    assert(word_of(l.b, cs, s) == before);
+    assert(word_of(l.b, cs, s + 1) == tokens_before(l.batch, s + 1));
+    assert(word_of(l.b, column_at(w.lens_at, w.kind, w.requests as int), s) == r.old + r.count);
 }
 
 /// `at` is the leaf's word for the batch token that is coordinate 0.

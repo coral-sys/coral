@@ -7,24 +7,27 @@
 //! record made ahead still has it, or let its oldest pages go. A record keeps no list, only the
 //! words that change and the numbers of the lists. What it sends follows from what the rows on the
 //! GPU last had, in their order. A record that is made and given up counts for nothing.
+//!
+//! The lists here are fixtures: what the request slots lend in these scenarios, which the request
+//! slots' half of these tests asserts (`coral-runtime-request-state`, `lists_lent_tests`, the test
+//! of the same name). The two halves meet at the lent lists.
 use super::block_table::BlockTable;
 use super::cell_tests::{batch, entry};
 use super::record_cells::{LentLists, BatchPages};
 use super::record_group::{CheckedStepInvocations, TableState};
 use super::record_group_tests::{checked, ROWS, WIDTH};
-use crate::request_cells::RequestSlotPages;
-use vstd::prelude::Ghost;
 
 /// Tokens of a page.
 const CELLS: usize = 4;
 
-/// Request slots with their pages, the engine's block table, and the words that the GPU has.
-/// Records come one after another.
+/// One batched request's list as the request slots lend it to a record: its pages, the first page
+/// of its request that it lists, and the list's number.
+type Lent = (&'static [u32], u32, u64);
+
+/// The engine's block table, and the words that the GPU has. Records come one after another.
 struct Chats {
-    request_slots: RequestSlotPages,
     table: Option<TableState>,
     gpu: Vec<u32>,
-    records: u64,
 }
 
 /// A record that was made: the pages that each batched request had then, and what the record sends.
@@ -34,59 +37,32 @@ struct Made {
 }
 
 impl Chats {
-    /// Three request slots in a store of `pool` pages. `pages`: how many pages each of the first
-    /// slots has. `back`: how many tokens back the store is read, if it is read through a window.
-    fn with_pages(pool: u32, pages: &[usize], back: Option<u32>) -> Chats {
-        let mut request_slots =
-            RequestSlotPages::new(&[pool], 3, WIDTH, None, vec![CELLS], vec![back]);
-        for (q, n) in pages.iter().enumerate() {
-            assert!(
-                request_slots.try_assign_request_slot(q)
-                    && (0..*n).all(|_| request_slots.grow(0, q))
-            );
-        }
+    fn open() -> Chats {
         let table = BlockTable::open(1000, ROWS, WIDTH).into_iter().collect();
         Chats {
-            request_slots,
             table: Some(TableState::open(table)),
             gpu: vec![u32::MAX; ROWS * WIDTH],
-            records: 0,
         }
     }
 
-    fn list(&self, q: usize) -> Vec<u32> {
-        self.request_slots.pages_of(0, q).to_vec()
-    }
-
-    /// The request slots' own lists, for a record with a batched request for each of `on`.
-    fn lent(&self, on: &[usize]) -> BatchPages<'_> {
+    /// The lists `on` as a record is lent them, one batched request each.
+    fn lent(on: &[Lent]) -> BatchPages<'static> {
         let mut units = LentLists::with_capacity(on.len());
-        on.iter()
-            .for_each(|q| units.push_list(self.request_slots.pages_of(0, *q)));
+        on.iter().for_each(|l| units.push_list(l.0));
         BatchPages {
-            first: on
-                .iter()
-                .map(|q| self.request_slots.first_of(0, *q))
-                .collect(),
-            marks: on
-                .iter()
-                .map(|q| self.request_slots.number_of(0, *q))
-                .collect(),
+            first: on.iter().map(|l| l.1).collect(),
+            marks: on.iter().map(|l| l.2).collect(),
             ..BatchPages::whole(units)
         }
     }
 
-    /// Makes a record of one step for each of `on`. The request slots are free to go on afterwards.
-    fn build_record(&mut self, on: &[usize]) -> Made {
-        let given = batch(
-            on.iter()
-                .map(|q| entry(CELLS * self.list(*q).len() - 1, 1))
-                .collect(),
-        );
+    /// Makes a record of one step for each batched request of `on`.
+    fn build_record(&mut self, on: &[Lent]) -> Made {
+        let given = batch(on.iter().map(|l| entry(CELLS * l.0.len() - 1, 1)).collect());
         let table = self.table.as_ref().expect("the session goes on");
-        let record = checked(&[self.lent(on)], given, table).unwrap_or_else(|e| panic!("{e:?}"));
+        let record = checked(&[Chats::lent(on)], given, table).unwrap_or_else(|e| panic!("{e:?}"));
         Made {
-            lists: on.iter().map(|q| self.list(*q)).collect(),
+            lists: on.iter().map(|l| l.0.to_vec()).collect(),
             record,
         }
     }
@@ -122,40 +98,26 @@ impl Chats {
     }
 
     /// Makes a record and sends it at once.
-    fn step(&mut self, on: &[usize]) -> Vec<usize> {
+    fn step(&mut self, on: &[Lent]) -> Vec<usize> {
         let m = self.build_record(on);
         self.submit_built_record(m)
-    }
-
-    /// Request slot `q` runs `n` tokens, and they are judged.
-    fn ran(&mut self, q: usize, n: usize) {
-        self.records += 1;
-        let at = self.request_slots.steps_of(q) + n;
-        self.request_slots.launch(
-            self.records,
-            &[(q, at as u64)],
-            &[n],
-            &mut vec![],
-            Ghost::assume_new(),
-        );
-        self.request_slots.over(self.records);
-        assert!(self.request_slots.judge_to(q, at));
     }
 }
 
 /// **A request gets a page**: only its row is sent, and only once.
 #[test]
 fn a_list_that_grows_sends_its_row() {
-    let mut c = Chats::with_pages(9, &[2, 2, 1], None);
+    const FIRST: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5], 0, 2), (&[4], 0, 3)];
+    const GREW: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5, 3], 0, 2), (&[4], 0, 3)];
+    let mut c = Chats::open();
     assert_eq!(
-        c.step(&[0, 1, 2]).len(),
+        c.step(FIRST).len(),
         ROWS,
         "the first record sends the whole table"
     );
-    assert_eq!(c.step(&[0, 1, 2]), [], "nobody's list moved");
-    assert!(c.request_slots.grow(0, 1));
-    assert_eq!(c.step(&[0, 1, 2]), [1]);
-    assert_eq!(c.step(&[0, 1, 2]), []);
+    assert_eq!(c.step(FIRST), [], "nobody's list moved");
+    assert_eq!(c.step(GREW), [1]);
+    assert_eq!(c.step(GREW), []);
 }
 
 /// **A list that is cut and grows again with other pages is sent whole**, even if it is longer than
@@ -164,27 +126,16 @@ fn a_list_that_grows_sends_its_row() {
 /// the front.
 #[test]
 fn a_list_that_is_cut_and_grows_again_is_another_list() {
-    let mut c = Chats::with_pages(9, &[2, 2], None);
-    assert_eq!(c.step(&[0, 1]).len(), ROWS);
-    let (had, number) = (c.list(0), c.request_slots.number_of(0, 0));
-    assert!(
-        c.request_slots.grow(0, 0) && c.request_slots.number_of(0, 0) == number,
-        "a list that grows is the same one"
-    );
-    c.request_slots.vacate(0);
-    assert!(
-        c.request_slots.grow(0, 1)
-            && c.request_slots.try_assign_request_slot(0)
-            && (0..3).all(|_| c.request_slots.grow(0, 0))
-    );
-    assert!(c.list(0)[..2] != had[..], "{:?} behind {had:?}", c.list(0));
-    assert_ne!(c.request_slots.number_of(0, 0), number);
-    assert_eq!(c.step(&[0, 1]), [0, 1]);
+    const FIRST: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5], 0, 2)];
+    const AGAIN: &[Lent] = &[(&[7, 4, 3], 0, 4), (&[6, 5, 8], 0, 2)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(FIRST).len(), ROWS);
+    assert_eq!(c.step(AGAIN), [0, 1]);
     assert_eq!(
         (&c.gpu[..3], &c.gpu[WIDTH..][..3]),
-        (&*c.list(0), &*c.list(1))
+        (AGAIN[0].0, AGAIN[1].0)
     );
-    assert_eq!(c.step(&[0, 1]), []);
+    assert_eq!(c.step(AGAIN), []);
 }
 
 /// **A page goes from one request to another**: the request in slot 0 ends, slot 1 takes one of its
@@ -192,32 +143,15 @@ fn a_list_that_is_cut_and_grows_again_is_another_list() {
 /// the GPU has is sent.
 #[test]
 fn a_page_that_another_chat_took_goes_out_in_both_rows() {
-    let mut c = Chats::with_pages(4, &[2, 2], None);
-    assert_eq!(c.step(&[0, 1]).len(), ROWS);
-    let had = c.list(0);
-    c.request_slots.vacate(0);
-    assert!(
-        c.request_slots.grow(0, 1)
-            && c.request_slots.try_assign_request_slot(0)
-            && c.request_slots.grow(0, 0)
-    );
-    assert!(
-        had.contains(&c.list(1)[2]) && had.contains(&c.list(0)[0]),
-        "the pages of the request that left"
-    );
-    assert_ne!(c.list(0)[0], c.list(1)[2]);
-    let moved = c.list(0)[0] != had[0];
-    assert_eq!(c.step(&[0, 1]), if moved { vec![0, 1] } else { vec![1] });
+    const FIRST: &[Lent] = &[(&[3, 2], 0, 1), (&[1, 0], 0, 2)];
+    const SHARED: &[Lent] = &[(&[2], 0, 4), (&[1, 0, 3], 0, 2)];
+    const ALONE: &[Lent] = &[(&[1, 0, 3, 2], 0, 2)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(FIRST).len(), ROWS);
+    assert_eq!(c.step(SHARED), [0, 1]);
     // Request slot 0's last page goes to request slot 1, whose row changes with it.
-    c.request_slots.vacate(0);
-    assert!(
-        c.request_slots.grow(0, 1)
-            && c.request_slots.try_assign_request_slot(0)
-            && !c.request_slots.grow(0, 0),
-        "the pool has no other page"
-    );
     assert_eq!(
-        c.step(&[1]),
+        c.step(ALONE),
         [0],
         "request slot 1 in the row that request slot 0 had"
     );
@@ -228,54 +162,36 @@ fn a_page_that_another_chat_took_goes_out_in_both_rows() {
 /// that request's pages.
 #[test]
 fn a_record_made_ahead_has_the_pages_of_the_chat_that_left() {
-    let mut c = Chats::with_pages(6, &[2, 2], None);
-    assert_eq!(c.step(&[0, 1]).len(), ROWS);
-    assert!(c.request_slots.grow(0, 0));
-    let ahead = c.build_record(&[0, 1]);
-    let left = c.list(0);
-    c.request_slots.vacate(0);
+    const FIRST: &[Lent] = &[(&[5, 4], 0, 1), (&[3, 2], 0, 2)];
+    const LEFT: &[Lent] = &[(&[5, 4, 1], 0, 1), (&[3, 2], 0, 2)];
     // The next request has as many pages, so the length does not tell the lists apart, only the
     // entries do.
-    assert!(
-        c.request_slots.try_assign_request_slot(2)
-            && c.request_slots.grow(0, 2)
-            && c.request_slots.try_assign_request_slot(0)
-    );
-    assert!((0..3).all(|_| c.request_slots.grow(0, 0)));
-    let now = c.list(0);
-    assert!(now.len() == left.len() && now != left, "{now:?}, {left:?}");
+    const NOW: &[Lent] = &[(&[4, 1, 0], 0, 5), (&[3, 2], 0, 2)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(FIRST).len(), ROWS);
+    let ahead = c.build_record(LEFT);
     assert_eq!(
         c.submit_built_record(ahead),
         [0],
         "the page that the chat got before it left"
     );
-    assert_eq!(c.gpu[..left.len()], *left);
-    assert_eq!(c.step(&[0, 1]), [0], "the new request's pages");
-    assert_eq!(c.gpu[..now.len()], *now);
-    assert_eq!(c.step(&[0, 1]), []);
+    assert_eq!(c.gpu[..3], *LEFT[0].0);
+    assert_eq!(c.step(NOW), [0], "the new request's pages");
+    assert_eq!(c.gpu[..3], *NOW[0].0);
+    assert_eq!(c.step(NOW), []);
 }
 
 /// **The oldest pages go** in a store that is read through a window: the list begins at a later
 /// page, so each of its entries changes, and the row is sent though the request got no page.
 #[test]
 fn pages_that_leave_in_front_move_the_whole_row() {
-    let mut c = Chats::with_pages(9, &[4, 2], Some(CELLS as u32));
-    assert_eq!(c.step(&[0, 1]).len(), ROWS);
-    let had = c.list(0);
-    c.ran(0, 3 * CELLS);
-    assert_eq!(c.step(&[0, 1]), [], "the words that ran moved no list");
-    assert!(c.request_slots.pass(0));
-    let gone = c.request_slots.first_of(0, 0) as usize;
-    assert!(
-        gone > 0 && c.list(0) == had[gone..],
-        "{gone} pages left, {:?} of {had:?} stay",
-        c.list(0)
-    );
-    let lent = c.lent(&[0, 1]);
-    assert_eq!(lent.first, [gone as u32, 0]);
-    drop(lent);
-    assert_eq!(c.step(&[0, 1]), [0]);
-    assert_eq!(c.step(&[0, 1]), []);
+    const FIRST: &[Lent] = &[(&[8, 7, 6, 5], 0, 1), (&[4, 3], 0, 2)];
+    const PASSED: &[Lent] = &[(&[6, 5], 2, 3), (&[4, 3], 0, 2)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(FIRST).len(), ROWS);
+    assert_eq!(c.step(FIRST), [], "the words that ran moved no list");
+    assert_eq!(c.step(PASSED), [0]);
+    assert_eq!(c.step(PASSED), []);
 }
 
 /// **A record that is made and never sent changes nothing**: the row on the GPU has two pages, a
@@ -285,21 +201,25 @@ fn pages_that_leave_in_front_move_the_whole_row() {
 /// here, or only the fourth page.
 #[test]
 fn a_record_that_is_given_up_leaves_its_page_to_the_next_one() {
-    for more in [0, 1] {
-        let mut c = Chats::with_pages(9, &[2, 2], None);
-        assert_eq!(c.step(&[0, 1]).len(), ROWS);
+    const FIRST: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5], 0, 2)];
+    const GIVEN_UP: &[Lent] = &[(&[8, 7, 4], 0, 1), (&[6, 5], 0, 2)];
+    const MORE: [&[Lent]; 2] = [
+        &[(&[8, 7, 4], 0, 1), (&[6, 5], 0, 2)],
+        &[(&[8, 7, 4, 3], 0, 1), (&[6, 5], 0, 2)],
+    ];
+    for (more, next) in MORE.iter().enumerate() {
+        let mut c = Chats::open();
+        assert_eq!(c.step(FIRST).len(), ROWS);
         let had = c.gpu.clone();
-        assert!(c.request_slots.grow(0, 0));
-        drop(c.build_record(&[0, 1]));
+        drop(c.build_record(GIVEN_UP));
         assert_eq!(c.gpu, had, "nothing went");
-        assert!((0..more).all(|_| c.request_slots.grow(0, 0)));
         assert_eq!(
-            c.step(&[0, 1]),
+            c.step(next),
             [0],
             "the row with its new pages, {more} of them behind the one that was given up"
         );
-        assert_eq!(c.gpu[..3 + more], *c.list(0));
-        assert_eq!(c.step(&[0, 1]), []);
+        assert_eq!(c.gpu[..3 + more], *next[0].0);
+        assert_eq!(c.step(next), []);
     }
 }
 
@@ -308,53 +228,41 @@ fn a_record_that_is_given_up_leaves_its_page_to_the_next_one() {
 /// new places and given up changes nothing, neither for the new places nor for the old ones.
 #[test]
 fn two_rows_that_change_places_go_out_though_no_list_moved() {
-    let mut c = Chats::with_pages(9, &[2, 2], None);
-    assert_eq!(c.step(&[0, 1]).len(), ROWS);
-    drop(c.build_record(&[1, 0]));
-    assert_eq!(c.step(&[0, 1]), [], "the GPU has the old places still");
-    drop(c.build_record(&[1, 0]));
-    assert_eq!(c.step(&[1, 0]), [0, 1]);
+    const PLACES: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5], 0, 2)];
+    const SWAPPED: &[Lent] = &[(&[6, 5], 0, 2), (&[8, 7], 0, 1)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(PLACES).len(), ROWS);
+    drop(c.build_record(SWAPPED));
+    assert_eq!(c.step(PLACES), [], "the GPU has the old places still");
+    drop(c.build_record(SWAPPED));
+    assert_eq!(c.step(SWAPPED), [0, 1]);
     assert_eq!(
         (&c.gpu[..2], &c.gpu[WIDTH..][..2]),
-        (&*c.list(1), &*c.list(0))
+        (SWAPPED[0].0, SWAPPED[1].0)
     );
-    assert_eq!(c.step(&[1, 0]), []);
+    assert_eq!(c.step(SWAPPED), []);
 }
 
-/// **A page that a record in flight reads is given to nobody**, even if its request left and
-/// another one has the same request slot: the pool gives it once the record is over. Then the GPU
-/// gets the new request's list.
+/// **A page that a record in flight reads keeps its row on the GPU** until the pool gives it again
+/// (the request slots' half asks that it is given to nobody before): then the GPU gets the new
+/// request's list.
 #[test]
 fn a_page_with_a_reader_on_its_way_waits_for_it() {
-    let mut c = Chats::with_pages(3, &[2, 1], None);
-    assert_eq!(c.step(&[0, 1]).len(), ROWS);
-    let had = c.list(0);
-    c.request_slots.launch(
-        1,
-        &[(0, 1), (1, 2)],
-        &[1, 1],
-        &mut vec![],
-        Ghost::assume_new(),
+    const FIRST: &[Lent] = &[(&[2, 1], 0, 1), (&[0], 0, 2)];
+    const AFTER: &[Lent] = &[(&[1], 0, 4), (&[0, 2], 0, 2)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(FIRST).len(), ROWS);
+    assert_eq!(
+        c.gpu[..2],
+        *FIRST[0].0,
+        "record 1 finds both pages by its row"
     );
-    c.request_slots.vacate(0);
-    assert!(
-        c.request_slots.try_assign_request_slot(0)
-            && !c.request_slots.grow(0, 0)
-            && !c.request_slots.grow(0, 1),
-        "record 1 reads both pages still"
-    );
-    assert_eq!(c.gpu[..2], *had, "and finds them by its row");
-    c.request_slots.over(1);
-    assert!(
-        c.request_slots.grow(0, 1) && c.request_slots.grow(0, 0) && !c.request_slots.grow(0, 0)
-    );
-    assert!(had.contains(&c.list(1)[1]) && had.contains(&c.list(0)[0]));
-    c.step(&[0, 1]);
+    c.step(AFTER);
     assert_eq!(
         (&c.gpu[..1], &c.gpu[WIDTH..][..2]),
-        (&*c.list(0), &*c.list(1))
+        (AFTER[0].0, AFTER[1].0)
     );
-    assert_eq!(c.step(&[0, 1]), []);
+    assert_eq!(c.step(AFTER), []);
 }
 
 /// **A record of one request between two of three changes only the row that it has**: the requests
@@ -362,15 +270,18 @@ fn a_page_with_a_reader_on_its_way_waits_for_it() {
 /// got a page in the meantime is sent.
 #[test]
 fn a_narrow_record_leaves_the_other_rows_to_their_chats() {
-    let mut c = Chats::with_pages(9, &[2, 2, 1], None);
-    assert_eq!(c.step(&[0, 1, 2]).len(), ROWS);
-    assert_eq!(c.step(&[1]), [0], "request slot 1 alone, in the first row");
+    const ALL: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5], 0, 2), (&[4], 0, 3)];
+    const SECOND: &[Lent] = &[(&[6, 5], 0, 2)];
+    const FIRST: &[Lent] = &[(&[8, 7], 0, 1)];
+    const GREW: &[Lent] = &[(&[8, 7], 0, 1), (&[6, 5], 0, 2), (&[4, 3], 0, 3)];
+    let mut c = Chats::open();
+    assert_eq!(c.step(ALL).len(), ROWS);
     assert_eq!(
-        c.step(&[0, 1, 2]),
+        c.step(SECOND),
         [0],
-        "request slot 0 takes its row again"
+        "request slot 1 alone, in the first row"
     );
-    assert_eq!(c.step(&[0]), []);
-    assert!(c.request_slots.grow(0, 2));
-    assert_eq!(c.step(&[0, 1, 2]), [2]);
+    assert_eq!(c.step(ALL), [0], "request slot 0 takes its row again");
+    assert_eq!(c.step(FIRST), []);
+    assert_eq!(c.step(GREW), [2]);
 }

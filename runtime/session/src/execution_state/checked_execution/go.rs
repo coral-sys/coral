@@ -1886,7 +1886,7 @@ impl<
             Some(Early { half: Some((_, half)), .. }) => {
                 let (mut state, gate) = self.apart();
                 proof {
-                    state.lemma_path_stands();
+                    state.lemma_path_inv();
                 }
                 state.discard_opened_record(half);
                 proof {

@@ -665,7 +665,7 @@ proof fn lemma_runs_are<
     assert(b.steps.take(a.steps.len() as int) =~= a.steps);
     // The groups follow the rule's input edge in both.
     assert(schema_links(t.old.handle.steps().schema()) == step_graph_links(t.links())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     t.old.handle.steps().lemma_group_edge(t.links());
@@ -812,7 +812,7 @@ pub(in crate::execution_state) proof fn lemma_links_are<
         }),
 {
     let (g, l) = (s.handle.steps().schema(), s.links());
-    reveal(ExecutionState::state_holds);
+    s.lemma_engine_and_leaf_ground();
     reveal(engine_right);
     reveal(leaf_ground);
     reveal(links_ok);
@@ -1328,7 +1328,7 @@ proof fn lemma_note_holds<
         e.submitted(),
         e.next_id(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_runs_right();
     }
     lemma_whose(
         (t.old.runs, t.old.handle.outputs().client_by_later_run()),

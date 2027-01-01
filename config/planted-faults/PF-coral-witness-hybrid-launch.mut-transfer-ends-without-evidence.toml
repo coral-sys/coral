@@ -1,0 +1,8 @@
+# Control: A copy is ended before the edge said the copy queue finished it. Verus refuses copies_end_in_any_order: end needs the transfer to be Done.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-transfer-ends-without-evidence"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::copies_end_in_any_order"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-transfer-ends-without-evidence".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "copies_end_in_any_order"
+replace = 'owner.mark_transfer_complete(copy_b.id(), true);'
+with = ''

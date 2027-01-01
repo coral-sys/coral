@@ -6,7 +6,7 @@
 //!
 //! The lemmas take from the session that the parameter which bounds the batched requests is their
 //! number in the batch, and that the tables named by the facts are the checked ones
-//! (`cells_match`).
+//! (`cells_say`).
 use coral_runtime_table_checks::batch::Batch;
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 use coral_runtime_table_checks::staged_facts::record_cells::BatchPages;
@@ -17,8 +17,10 @@ use {
         first_page_table_matches, first_of_cells,
     },
     coral_runtime_table_checks::staged_facts::page_words::{lemma_buffer_word, table_word},
+    coral_runtime_table_checks::staged_facts::record_states::starts_say,
     coral_runtime_table_checks::staged_facts::record_cells::{
-        cells_match, first_matches, lens_judged, request_fits, tokens_before,
+        cells_at, cells_say, lens_say, words_say, lemma_cells_at, lens_judged, request_fits,
+        tokens_before,
     },
     coral_plan_ir::ids::BufferIx,
     coral_plan_dataflow::entry_page::{first_page, released_count_word, ReleasedPageCounts},
@@ -50,7 +52,7 @@ pub ghost struct JudgedTables {
 /// requests.
 #[verifier::opaque]
 pub open spec fn judged(m: Mem, args: Args, j: JudgedTables, reqs: u64) -> bool {
-    &&& cells_match(m, args, j.pages, j.batch, j.cells)
+    &&& cells_say(cells_at(m, args, j.cells), j.pages, j.batch, j.cells)
     &&& args.ints.contains_key(ParamId(reqs as nat)) && args.ints[ParamId(reqs as nat)]
         == j.batch.requests@.len()
 }
@@ -87,7 +89,12 @@ proof fn lemma_judged_words(m: Mem, args: Args, j: JudgedTables, reqs: u64, s: i
         ),
 {
     reveal(judged);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(starts_say);
+    j.batch.lemma_batch();
+    lemma_cells_at(m, args, j.cells);
 }
 
 /// The length word at a point is the batched request's length after the record.
@@ -182,9 +189,10 @@ pub(super) proof fn lemma_first_read(
         first_page(m, args, f, s) == Some(j.pages.first_of(s)),
 {
     reveal(judged);
-    reveal(cells_match);
-    assert(first_matches(m, args, j.pages, j.cells, s));
-    reveal(first_matches);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    lemma_cells_at(m, args, j.cells);
     if let (Some(w), Some(x)) = (f, j.cells.window) {
         lemma_table_read(
             m,
@@ -214,7 +222,9 @@ pub(super) proof fn lemma_row_fits(m: Mem, args: Args, j: JudgedTables, reqs: u6
             <= x.most,
 {
     reveal(judged);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
     assert(request_fits(j.pages, s, j.batch.requests@[s], j.cells));
     reveal(request_fits);
 }

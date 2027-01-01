@@ -39,9 +39,7 @@ impl<
     {
         let state = self.state_ref();
         proof {
-            assert(path_state(state.path.view(), state.path.startup().served().d())) by {
-                reveal(ExecutionState::state_holds);
-            }
+            state.lemma_path_state();
             lemma_state(state.path.view(), state.path.startup().served().d());
         }
         let r = state.path.look_world();

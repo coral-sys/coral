@@ -2,69 +2,20 @@
 //! earlier output on the GPU, and which of the kept outputs that is. The words after the last token
 //! are 0.
 #[cfg(verus_keep_ghost)]
-use super::super::record_feed::{entry_of, feeding_step_of, FeedGiven};
-use super::super::record_feed::TokenFeed;
+use super::super::record_feed::{feed_token_is, feed_words_are, feeding_step_of, FeedGiven};
+use super::super::record_feed::{FeedColumn, TokenFeed};
 use coral_plan_input_tables::column::{put, Column};
 use coral_plan_input_tables::table::clear;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::{
-    column::{lemma_only_next, lemma_only_same, only, word_of},
+    column::{lemma_only_next, lemma_only_same, lemma_words_of, only, word_of, words_of},
     table::empty_from,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 
-#[allow(
-    missing_docs,
-    reason = "verus! makes methods for the fields of the cases, without docs"
-)]
-mod feed_column {
-    use vstd::prelude::*;
-    verus! {
-
-/// Which of a token's two words a column holds.
-#[derive(Clone, Copy)]
-pub enum FeedColumn {
-    /// Whether the GPU feeds the token.
-    Has,
-    /// The entry of the kept outputs that it takes in.
-    Src,
-}
-
-} // verus!
-}
-pub use feed_column::FeedColumn;
-
 verus! {
-
-/// `v` is the word `w` of a token that takes in the output of step `up` on the GPU, or of one that
-/// takes in none.
-// verus-lint: allow(no-new-open-spec): a few words that every use unfolds
-pub open spec fn feed_token_is(v: int, up: Option<usize>, prev: Seq<usize>, w: FeedColumn) -> bool {
-    match (w, up) {
-        (_, None) => v == 0,
-        (FeedColumn::Has, Some(_)) => v == 1,
-        (FeedColumn::Src, Some(p)) => 0 <= v < prev.len() && entry_of(prev, v, p),
-    }
-}
-
-/// The word `w` of each batch token, and 0 after the last one.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn feed_are(
-    b: Seq<u8>,
-    c: Column,
-    x: FeedGiven,
-    w: FeedColumn,
-) -> bool {
-    forall|t: int|
-        0 <= t < c.n ==> feed_token_is(
-            #[trigger] word_of(b, c, t),
-            feeding_step_of(x.ups, t),
-            x.prev,
-            w,
-        )
-}
 
 /// The output that batch token `t` takes in, if any, is one of the kept ones.
 // verus-lint: allow(no-new-open-spec): the term that `feed_room` is matched on
@@ -142,7 +93,7 @@ pub(super) fn write_feed(b: &mut [u8], c: &Column, x: &TokenFeed<'_>, w: FeedCol
         ),
         empty_from(old(b)@, *c, was as int, 0),
     ensures
-        feed_are(final(b)@, *c, x.given(), w),
+        feed_words_are(words_of(final(b)@, *c), x.ups@, x.prev@, w),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = x.ups.len();
@@ -202,6 +153,8 @@ pub(super) fn write_feed(b: &mut [u8], c: &Column, x: &TokenFeed<'_>, w: FeedCol
     proof {
         lemma_only_next(old(b)@, mid, b@, *c);
         reveal(empty_from);
+        reveal(feed_words_are);
+        lemma_words_of(b@, *c);
         assert forall|k: int| 0 <= k < c.n implies feed_token_is(
             #[trigger] word_of(b@, *c, k),
             feeding_step_of(x.ups@, k),

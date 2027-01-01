@@ -1,8 +1,0 @@
-# Control: a request slot whose state a copy reads gives its places back; undo_begin must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-gives-up-its-front-under-a-copy"]
-site = "runtime/table-checks/src/request_cells/shared.rs::RequestSlotPages::undo_begin"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-gives-up-its-front-under-a-copy".edit]]
-file = "runtime/table-checks/src/request_cells/shared.rs"
-fn = "undo_begin"
-replace = '!was.copy_in_flight(q as int),'
-with = 'true,'

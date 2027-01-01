@@ -5,7 +5,7 @@
 //! Two facts are combined here. The plan verifier (`cache_writes_at_slots`) says that an event
 //! stores into row `v` of a kept cache only at a token whose slot word is the last cell that the
 //! row stands for (`v` itself if each cell has a row), by the slot table that the event's own
-//! `Apart` fact names. The record check (`cells_match`) says what that table holds: the cells of
+//! `Apart` fact names. The record check (`cells_say`) says what that table holds: the cells of
 //! the steps that the record runs, and -1. So no event stores into a row that belongs to no new
 //! step.
 //!
@@ -29,7 +29,9 @@ use {
     coral_runtime_table_checks::batch::Batch,
     coral_runtime_table_checks::staged_facts::apart_kv::{KvIds, kv_fact, lemma_kv_token},
     coral_runtime_table_checks::staged_facts::cell_facts::{lemma_slot_is_new, no_new_step},
-    coral_runtime_table_checks::staged_facts::record_cells::{CellTables, BatchPages, cells_match},
+    coral_runtime_table_checks::staged_facts::record_cells::{
+        CellTables, BatchPages, cells_at, cells_say,
+    },
     coral_runtime_table_checks::staged_facts::table_of::{event_on, facts_on_table, writers_on},
     coral_runtime_table_checks::staged_facts::table_words::{is_table, SpecTableShape},
     coral_math::blocks::closing_place,
@@ -71,7 +73,7 @@ pub open spec fn slots_at(
     &&& st.args.ints.contains_key(ParamId(ids.token_count_param.0 as nat)) && st.args.ints[ParamId(
         ids.token_count_param.0 as nat,
     )] <= t.tokens
-    &&& cells_match(st.units[at.0].events[at.1].m0, st.args, by.0, by.1, t)
+    &&& cells_say(cells_at(st.units[at.0].events[at.1].m0, st.args, t), by.0, by.1, t)
 }
 
 /// The fact at that place is the cache fact `it.0`. If it is over the block table `on.1`, its slot

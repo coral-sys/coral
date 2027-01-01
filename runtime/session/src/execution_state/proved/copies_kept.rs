@@ -50,16 +50,13 @@ use coral_runtime_execution::session::path::{
     submit::copy::{copy_gives, lemma_copy_listed},
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::{
-        host_transfers::CopyHold,
-        states_seen::{units_of, units_since},
-        copy_conflicts::requests_conflict_free,
-    },
-    store_driver::{
-        restores_one_state, lemma_records_longer, records_longer, batch_named, skipped, tells,
-        cells_of_actions, RestoredStateAt, RequestStores, SaidWords,
-    },
+use coral_runtime_table_checks::store_driver::{
+    restores_one_state, lemma_records_longer, records_longer, batch_named, skipped, tells,
+    cells_of_actions, RestoredStateAt, RequestStores, SaidWords,
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    host_transfers::CopyHold, states_seen::units_since, copy_conflicts::requests_conflict_free,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::prefix_cache::transfers::{
@@ -69,7 +66,7 @@ use coral_runtime_execution::session::control::prefix_cache::transfers::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::concurrent_copies::PageAt;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::BufferId;
 #[cfg(verus_keep_ghost)]
@@ -133,7 +130,10 @@ pub(in crate::execution_state) proof fn lemma_view_goes_on<
         old.path.view().lists.2,
         telling(old.handle.steps()),
     )) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_copies_right();
+        old.lemma_written_right();
+        old.lemma_own_right();
+        old.lemma_own_stores_match_records();
     }
     assert(a.kinds.len() == a.records.len()) by {
         reveal(written_right);
@@ -180,7 +180,7 @@ pub(in crate::execution_state) proof fn lemma_filled_kept<
         host_places_filled(new.copied(), new.copying, new.policy.host_cache),
 {
     assert(host_places_filled(old.copied(), old.copying, old.policy.host_cache)) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_host_places_filled();
     }
     lemma_filled_goes_on(old.copied(), new.copied(), old.copying, old.policy, new.policy);
 }
@@ -219,7 +219,8 @@ proof fn lemma_seen_kept<
     let (p0, p1, a, b) = (old.path.view(), new.path.view(), old.copied(), new.copied());
     assert(pages_seen(a, p0.finished_at_submission, own) && old.reads.collected()
         <= p0.finished_records) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_holds_now();
+        old.lemma_numbers_right();
         reveal(numbers_right);
     }
     new.path.lemma_inv_state();
@@ -294,7 +295,7 @@ pub(in crate::execution_state) proof fn lemma_holds_kept<
     lemma_seen_kept(old, new, true);
     if new.fault is None {
         assert(holds_now(old)) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_holds_now();
         }
         let (a, b) = (
             (old.handle.pages(), offload_in_flight(old.policy.host_cache)),
@@ -367,13 +368,13 @@ pub(in crate::execution_state) proof fn lemma_quiet_copies<
     assert(k.is_prefix_of(k) && l.is_prefix_of(l) && a.is_prefix_of(a));
     assert(t.new.copying == t.old.copying && t.old.copying_right()) by {
         reveal(quiet_beside);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_copying_right();
     }
     lemma_filled_kept(t.old, t.new);
     lemma_view_goes_on(t.old, t.new);
     lemma_copies_go_on(t.old.copied(), t.new.copied());
     assert(t.old.kinds@.len() == t.old.path.view().lists.2.len()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_written_right();
         reveal(written_right);
     }
     lemma_holds_kept(t.old, t.new);
@@ -429,7 +430,7 @@ proof fn lemma_submit_adds<
     }
     assert(t.new.copying == t.old.copying && t.old.copying_right()) by {
         reveal(sent_ghosts);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_copying_right();
     }
     assert(t.new.policy == t.old.policy) by {
         reveal(sent_links);
@@ -544,7 +545,7 @@ pub(in crate::execution_state) proof fn lemma_sent_shared_copies_seen<
         t.old.reads.collected(),
         false,
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_holds_now();
     }
     assert forall|j: int| t.old.kinds@.len() <= j < z.kinds.len() implies !is_copying(z, j) by {
         lemma_new_no_copy(t, s, j);
@@ -601,7 +602,7 @@ pub(in crate::execution_state) proof fn lemma_sent_shared_state_copies_seen<
     lemma_before_sent(t, s);
     t.old.lemma_said_len();
     assert(copies_held(t.old.copied(), x, offload, seen, true)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_holds_now();
     }
     assert forall|j: int| t.old.kinds@.len() <= j < z.kinds.len() implies !is_copying(z, j) by {
         lemma_new_no_copy(t, s, j);
@@ -784,7 +785,7 @@ pub(in crate::execution_state) proof fn lemma_passed_copies<
     assert(a.is_prefix_of(a));
     assert(t.new.copying == t.old.copying && t.old.copying_right()) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_copying_right();
     }
     lemma_passed_filled(t, s);
     if s.back() is Some && pass_listed(t) {
@@ -922,7 +923,7 @@ proof fn lemma_restored_state_users_seen<
         t.new.handle,
         m,
         (n + 1) as u64,
-    ) && n < u64::MAX && units_since(t.old.recurrent_states.seen(), units_of(t.old.handle.pages())))
+    ) && n < u64::MAX && units_since(t.old.recurrent_states.seen(), t.old.handle.pages().units()))
         by {
         reveal(passed_out);
     }
@@ -942,7 +943,7 @@ proof fn lemma_restored_state_users_seen<
             == s.plan;
     assert(y.raw == t.old.copying.over().raw && y.caches == t.old.copying.over().caches) by {
         assert(t.old.copying_right()) by {
-            reveal(ExecutionState::state_holds);
+            t.old.lemma_copying_right();
         }
         lemma_view_goes_on(t.old, t.new);
         assert(y.caches =~= t.old.copying.over().caches);
@@ -1151,7 +1152,7 @@ proof fn lemma_new_out_held<
     }
     assert(t.old.handle.taken().len() <= n && y.taken == t.old.handle.taken()) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_caught_up();
         reveal(caught_up);
     }
     assert forall|u: PageAt|
@@ -1237,7 +1238,7 @@ proof fn lemma_new_shared_records_seen<
                         reveal(restore_submitted_right);
                     }
                     assert(y.raw == t.old.copying.over().raw) by {
-                        reveal(ExecutionState::state_holds);
+                        t.old.lemma_copying_right();
                     }
                     lemma_back_owes_none(t.old, t.new.handle, y, n, m, b, m.page_store);
                 }
@@ -1448,7 +1449,7 @@ pub(in crate::execution_state) proof fn lemma_restore_listed<
         old.kinds@.len() as int,
     );
     assert(old.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_copying_right();
     }
     lemma_view_goes_on(old, new);
     old.own.lemma_words_grow(&new.own);
@@ -1505,10 +1506,10 @@ proof fn lemma_left_by_pass<
     assert(a.right() && b.right() && b.recorded_actions().len() == a.recorded_actions().len() + 1
         && b.recorded_actions().last() is None && records_longer(a.records(), b.records())) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_own_right();
     }
     assert(n <= a.recorded_actions().len()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_own_stores_match_records();
         reveal(own_stores_match_records);
     }
     a.lemma_records_len();

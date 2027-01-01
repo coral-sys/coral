@@ -29,7 +29,7 @@ use coral_runtime_session_tables::lineage::{
     lemma_linked_more, lemma_linked_none, linked_in_turn, same_place,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 use vstd::prelude::*;
 
 pub mod by_request_slot;

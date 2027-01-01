@@ -12,7 +12,7 @@ use crate::session::control::{
     ClaimedStep, Lineage, StepsToLink, StepInputForm, RuleStages, StepEdge, StepSchema, LinkInputs,
 };
 use coral_memory_pools::host_cache::HostCachePools;
-use coral_memory_pools::request_slots::{PageToOffer, Stores};
+use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
 use coral_spec::serving::request::ReqId;
 use coral_spec::model::value::{TensorCodec, WordKindData};
 use std::marker::PhantomData;
@@ -304,11 +304,8 @@ pub(in crate::session::control::prefix_cache) fn step_of(
 /// freed for it, however often room is asked for. After the restore the place is there.
 #[test]
 fn a_copy_that_reads_does_not_empty_the_hosts_memory() {
-    let (mut line, mut s, mut host_pools) = (
-        run(),
-        Stores::new(&[8], 1, 8, None),
-        HostCachePools::new(&[4]),
-    );
+    let (mut line, mut s, mut host_pools) =
+        (run(), Stores::new(&[8], 1, 8), HostCachePools::new(&[4]));
     let table = TieredMarks::new(List::default(), 16, 8, 4, 0).expect("so few marks");
     let mut prefix_cache =
         PrefixCacheCoordinator::new(table, 8, 1, false, Ghost::assume_new(), Ghost::assume_new());
@@ -356,7 +353,14 @@ fn a_copy_that_reads_does_not_empty_the_hosts_memory() {
     // A restore reads there.
     host_pools.launch_copy(9);
     assert!(
-        !prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 1, Ghost::assume_new()),
+        !prefix_cache.make_host_room(
+            &mut host_pools,
+            &mut s,
+            &mut StateUnits::new(1, None),
+            PAGE,
+            1,
+            Ghost::assume_new()
+        ),
         "the place waits for the copy"
     );
     assert_eq!(
@@ -366,14 +370,28 @@ fn a_copy_that_reads_does_not_empty_the_hosts_memory() {
     );
     // Asked again before the restore is over: a place will become free, so no other token sequence
     // is freed.
-    assert!(!prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 1, Ghost::assume_new()));
+    assert!(!prefix_cache.make_host_room(
+        &mut host_pools,
+        &mut s,
+        &mut StateUnits::new(1, None),
+        PAGE,
+        1,
+        Ghost::assume_new()
+    ));
     assert_eq!(
         (prefix_cache.cache.counts(), host_pools.free_count(PAGE)),
         ((3, 0), 0),
         "and none more, though it was asked again"
     );
     host_pools.finish_copies(9);
-    assert!(prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 1, Ghost::assume_new()));
+    assert!(prefix_cache.make_host_room(
+        &mut host_pools,
+        &mut s,
+        &mut StateUnits::new(1, None),
+        PAGE,
+        1,
+        Ghost::assume_new()
+    ));
     assert_eq!(
         (prefix_cache.cache.counts(), host_pools.free_count(PAGE)),
         ((3, 0), 1),
@@ -381,7 +399,14 @@ fn a_copy_that_reads_does_not_empty_the_hosts_memory() {
     );
     // With no copy in flight, each token sequence that is freed makes a place at once, and no more
     // are freed than needed.
-    assert!(prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 3, Ghost::assume_new()));
+    assert!(prefix_cache.make_host_room(
+        &mut host_pools,
+        &mut s,
+        &mut StateUnits::new(1, None),
+        PAGE,
+        3,
+        Ghost::assume_new()
+    ));
     assert_eq!(
         (prefix_cache.cache.counts(), host_pools.free_count(PAGE)),
         ((1, 0), 3)
@@ -395,11 +420,8 @@ fn a_copy_that_reads_does_not_empty_the_hosts_memory() {
 #[test]
 fn a_text_on_its_way_back_costs_no_other_one_its_end() {
     for comes in [true, false] {
-        let (mut line, mut s, mut host_pools) = (
-            run(),
-            Stores::new(&[8], 1, 8, None),
-            HostCachePools::new(&[2]),
-        );
+        let (mut line, mut s, mut host_pools) =
+            (run(), Stores::new(&[8], 1, 8), HostCachePools::new(&[2]));
         let table = TieredMarks::new(List::default(), 16, 8, 2, 0).expect("so few marks");
         let mut prefix_cache = PrefixCacheCoordinator::new(
             table,
@@ -455,6 +477,7 @@ fn a_text_on_its_way_back_costs_no_other_one_its_end() {
         assert!(!prefix_cache.make_host_room(
             &mut host_pools,
             &mut s,
+            &mut StateUnits::new(1, None),
             PAGE,
             1,
             Ghost::assume_new()
@@ -470,7 +493,14 @@ fn a_text_on_its_way_back_costs_no_other_one_its_end() {
                 .record_restored(marks[0], CachedPageId(5)));
         }
         host_pools.finish_copies(9);
-        assert!(prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 1, Ghost::assume_new()));
+        assert!(prefix_cache.make_host_room(
+            &mut host_pools,
+            &mut s,
+            &mut StateUnits::new(1, None),
+            PAGE,
+            1,
+            Ghost::assume_new()
+        ));
         let left = if comes { (2, 1) } else { (1, 0) };
         assert_eq!(
             (prefix_cache.cache.counts(), host_pools.free_count(PAGE)),
@@ -485,11 +515,8 @@ fn a_text_on_its_way_back_costs_no_other_one_its_end() {
 /// same call.
 #[test]
 fn a_copy_with_the_only_state_does_not_hold_up_the_line() {
-    let (mut line, mut s, mut host_pools) = (
-        run(),
-        Stores::new(&[8], 1, 8, None),
-        HostCachePools::new(&[2, 1]),
-    );
+    let (mut line, mut s, mut host_pools) =
+        (run(), Stores::new(&[8], 1, 8), HostCachePools::new(&[2, 1]));
     let table = TieredMarks::new(List::default(), 16, 8, 2, 0).expect("so few marks");
     let mut prefix_cache =
         PrefixCacheCoordinator::new(table, 8, 1, false, Ghost::assume_new(), Ghost::assume_new());
@@ -541,7 +568,14 @@ fn a_copy_with_the_only_state_does_not_hold_up_the_line() {
     assert!(prefix_cache
         .cache
         .record_restored(marks[0], CachedPageId(5)));
-    assert!(prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 1, Ghost::assume_new()));
+    assert!(prefix_cache.make_host_room(
+        &mut host_pools,
+        &mut s,
+        &mut StateUnits::new(1, None),
+        PAGE,
+        1,
+        Ghost::assume_new()
+    ));
     assert_eq!(
         (
             prefix_cache.cache.counts(),
@@ -569,7 +603,7 @@ fn pages_of(
     running: bool,
     held: bool,
 ) -> (PrefixCacheCoordinator<TieredMarks<List>>, Stores, Vec<u32>) {
-    let (mut line, mut s) = (run(), Stores::new(&[n], n as usize, 8, None));
+    let (mut line, mut s) = (run(), Stores::new(&[n], n as usize, 8));
     let table = TieredMarks::new(List::default(), 16, n as usize, 1, 0).expect("so few marks");
     let mut prefix_cache = PrefixCacheCoordinator::new(
         table,
@@ -582,10 +616,11 @@ fn pages_of(
     let mut pages = vec![];
     for token in 0..n {
         let (request_slot, batch) = (token as usize, u64::from(token) + 1);
-        assert!(s.try_assign_request_slot(request_slot) && s.grow(0, request_slot));
+        s.assign_request_slot(request_slot);
+        assert!(s.grow(0, request_slot));
         let page = s.pages_of(0, request_slot)[0];
         pages.push(page);
-        s.launch(batch, &[], &mut vec![], Ghost::assume_new());
+        s.launch(batch, &[], Ghost::assume_new());
         s.judged(request_slot, Ghost::assume_new());
         s.queue_page_for_cache(PageToOffer {
             request_slot,
@@ -632,7 +667,14 @@ fn a_page_waits_for_its_writer_and_is_not_evicted_without_a_copy() {
             (OutCopies::Full, false),
         ] {
             let (mut prefix_cache, mut s, _) = pages_without_copy(1, running);
-            prefix_cache.makes_room(&mut s, 1, None, 0, copies, Ghost::assume_new());
+            prefix_cache.makes_room(
+                &mut s,
+                &mut StateUnits::new(1, None),
+                1,
+                (None, 0),
+                copies,
+                Ghost::assume_new(),
+            );
             assert_eq!(
                 prefix_cache.cache.counts() == (1, 1),
                 kept,
@@ -652,7 +694,14 @@ fn a_page_can_be_copied_once_its_writer_is_over() {
         prefix_cache.next_out(&s, Ghost::assume_new()).is_none(),
         "its writer runs"
     );
-    prefix_cache.makes_room(&mut s, 1, None, 0, OutCopies::MayGo, Ghost::assume_new());
+    prefix_cache.makes_room(
+        &mut s,
+        &mut StateUnits::new(1, None),
+        1,
+        (None, 0),
+        OutCopies::MayGo,
+        Ghost::assume_new(),
+    );
     s.finish_invocation_in_stores(1);
     assert!(
         prefix_cache
@@ -700,7 +749,14 @@ fn a_page_that_is_read_may_be_copied_and_gives_nobody_room() {
 #[test]
 fn the_page_with_a_finished_writer_is_copied_first() {
     let (mut prefix_cache, mut s, pages) = pages_without_copy(2, true);
-    prefix_cache.makes_room(&mut s, 2, None, 0, OutCopies::MayGo, Ghost::assume_new());
+    prefix_cache.makes_room(
+        &mut s,
+        &mut StateUnits::new(1, None),
+        2,
+        (None, 0),
+        OutCopies::MayGo,
+        Ghost::assume_new(),
+    );
     assert_eq!(prefix_cache.cache.counts(), (2, 2), "both stay");
     assert!(
         prefix_cache
@@ -709,7 +765,14 @@ fn the_page_with_a_finished_writer_is_copied_first() {
         "batch 1 is over, batch 2 runs"
     );
     s.finish_invocation_in_stores(2);
-    prefix_cache.makes_room(&mut s, 2, None, 0, OutCopies::Full, Ghost::assume_new());
+    prefix_cache.makes_room(
+        &mut s,
+        &mut StateUnits::new(1, None),
+        2,
+        (None, 0),
+        OutCopies::Full,
+        Ghost::assume_new(),
+    );
     assert_eq!(
         (prefix_cache.cache.counts(), s.lacks(PAGE, 1, 2)),
         ((0, 0), 0),
@@ -721,8 +784,9 @@ fn the_page_with_a_finished_writer_is_copied_first() {
 /// of them can be evicted.
 #[test]
 fn what_a_request_slot_reads_is_no_room() {
-    let mut s = Stores::new(&[8], 2, 8, None);
-    assert!(s.try_assign_request_slot(0) && s.grow(0, 0) && s.grow(0, 0) && s.grow(0, 0));
+    let mut s = Stores::new(&[8], 2, 8);
+    s.assign_request_slot(0);
+    assert!(s.grow(0, 0) && s.grow(0, 0) && s.grow(0, 0));
     assert_eq!(s.free_pages_in(0), 5);
     assert!(s.has_room_for(0, 0, 5), "so many are free");
     assert!(
@@ -792,11 +856,8 @@ impl<const WHAT: usize> HostWindowOrder for Bad<WHAT> {}
 /// GPU. Returns whether there is room, how often the order was asked, how many marks remain and how
 /// many of them are on the GPU, and where on the GPU token sequence 1 is.
 fn room_by<const WHAT: usize>(back: bool) -> (bool, usize, (usize, usize), Option<u32>) {
-    let (mut line, mut s, mut host_pools) = (
-        run(),
-        Stores::new(&[8], 1, 8, None),
-        HostCachePools::new(&[1, 1]),
-    );
+    let (mut line, mut s, mut host_pools) =
+        (run(), Stores::new(&[8], 1, 8), HostCachePools::new(&[1, 1]));
     let table = TieredMarks::new(Texts::<Bad<WHAT>>::default(), 16, 8, 1, 0).expect("so few marks");
     let mut prefix_cache =
         PrefixCacheCoordinator::new(table, 8, 1, false, Ghost::assume_new(), Ghost::assume_new());
@@ -852,7 +913,14 @@ fn room_by<const WHAT: usize>(back: bool) -> (bool, usize, (usize, usize), Optio
             .cache
             .record_restored(marks[0], CachedPageId(5)));
     }
-    let ok = prefix_cache.make_host_room(&mut host_pools, &mut s, PAGE, 1, Ghost::assume_new());
+    let ok = prefix_cache.make_host_room(
+        &mut host_pools,
+        &mut s,
+        &mut StateUnits::new(1, None),
+        PAGE,
+        1,
+        Ghost::assume_new(),
+    );
     (
         ok,
         prefix_cache.cache.order().asked,

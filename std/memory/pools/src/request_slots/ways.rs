@@ -9,7 +9,7 @@ use super::*;
 use coral_collections::ragged::Ragged;
 #[cfg(verus_keep_ghost)]
 use crate::cached::{pool_right, rooted, states_right, cache_after_eviction as left, CachedPage};
-use crate::cached::{release_evicted_pages, release_evicted_states, CachedPages, EvictedPage};
+use crate::cached::{release_evicted_pages, CachedPages, EvictedPage};
 
 verus! {
 
@@ -265,9 +265,7 @@ impl Stores {
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
-                self,
-            ).units(),
+                && final(self).marks() == old(self).marks(),
             pool_right(final(self).store(e as int).pool(), b),
             forall|x: int|
                 0 <= x < old(self).count() && x != e ==> #[trigger] final(self).store(x) == old(
@@ -306,53 +304,6 @@ impl Stores {
         }
     }
 
-    /// **The states after the pages `gone` go too**: the units no longer hold them for the cache.
-    /// Does nothing where the model keeps none.
-    pub fn release_states_of_evicted(
-        &mut self,
-        gone: &[EvictedPage],
-        Ghost(a): Ghost<CachedPages>,
-        Ghost(b): Ghost<CachedPages>,
-    )
-        requires
-            old(self).inv() && left(a, b, gone@),
-            old(self).units() matches Some(u) ==> states_right(u, a),
-        ensures
-            final(self).inv() && final(self).unchanged_except(*old(self), -1)
-                && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).next() == old(
-                self,
-            ).next(),
-            forall|x: int|
-                0 <= x < old(self).count() ==> #[trigger] final(self).store(x) == old(self).store(
-                    x,
-                ),
-            units_stand(old(self).units(), final(self).units(), -1),
-            final(self).units() matches Some(u) ==> states_right(u, b) && forall|p: int| #[trigger]
-                a.contains_key(p) && !b.contains_key(p) ==> (a[p].state_step matches Some(s)
-                    ==> !u.offers(s)),
-    {
-        proof {
-            reveal(PagePool::unchanged_except);
-            reveal(Stores::slots_unchanged_except);
-            reveal(Stores::pass_positions_stay);
-            reveal(holder_ids_distinct);
-            reveal(holds_no_pages);
-            reveal(left);
-            reveal(names);
-            reveal(holder_id_unused);
-            reveal(moves_on);
-            reveal(pass_positions_stay);
-        }
-        let ghost was = *self;
-        if let Some(u) = &mut self.units {
-            release_evicted_states(u, gone, Ghost(a), Ghost(b));
-        }
-        proof {
-            self.lemma_units_moved(was, -1);
-        }
-    }
-
     /// Request slot `q` has just the pages `way` in store `e`, and none of them is open.
     // verus-lint: allow(no-new-open-spec): one request slot in one store
     pub open spec fn holds_exactly_closed_pages(self, e: int, q: int, way: Seq<u32>) -> bool {
@@ -375,7 +326,7 @@ impl Stores {
             was,
             self,
         )
-        &&& self.marks() == was.marks() && self.units() == was.units()
+        &&& self.marks() == was.marks()
         &&& self.request_slot_holders()[q] is Some && self.request_slot_holders()[q]->0.holder_id
             == was.request_slot_holders()[q]->0.holder_id
             && self.request_slot_holders()[q]->0.first_open_pages.len()
@@ -414,8 +365,7 @@ impl Stores {
                 *old(self),
                 q as int,
             ),
-            final(self).marks() == old(self).marks() && final(self).units() == old(self).units()
-                && stays_cached(*old(self), *final(self)),
+            final(self).marks() == old(self).marks() && stays_cached(*old(self), *final(self)),
             forall|e: int|
                 ways@.len() <= e < old(self).count() ==> #[trigger] final(self).untouched(
                     *old(self),
@@ -563,7 +513,7 @@ impl Stores {
                 *old(self),
                 q as int,
             ) && stays_cached(*old(self), *final(self)),
-            final(self).marks() == old(self).marks() && final(self).units() == old(self).units(),
+            final(self).marks() == old(self).marks(),
             final(self).only_slot_started(*old(self), q as int, c),
             ok ==> final(self).holds_exactly_closed_pages(e as int, q as int, way@),
             forall|x: int|

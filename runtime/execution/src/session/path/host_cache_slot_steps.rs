@@ -18,7 +18,7 @@ use {
     },
     crate::session::path::take::{take_right, takes_right, took_listed, SlotTake},
     crate::session::path::view::PathView,
-    coral_runtime_table_checks::staged_facts::record_open::const_len,
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_runner::runner::event_work::SideIndices,
     coral_runtime_runner::runner::record::between::kept_rest::lemma_kept_left_all,
     coral_runtime_runner::runner::record::last_use::kept_last::{

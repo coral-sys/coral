@@ -35,12 +35,13 @@ use super::{
     worth::only_states_freed,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::shared::{
+use coral_runtime_request_state::request_cells::shared::{
     claims_stay, lemma_claims_stay, lemma_same_cached, none_cached,
 };
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::{
     cached::{states_distinct, pool_right, rooted, states_right, CachedPages},
+    units::RecurrentStatePool,
     held::holder_unaffected,
     request_slots::{
         stays_cached,
@@ -65,7 +66,7 @@ use super::windowed::Windowed;
 use super::worth::StateEviction;
 use super::{PrefixHit, ReuseRefused, OfferedPage, PrefixCacheCoordinator};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{states_seen::units_of, RequestSlotPages};
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 use coral_memory_pools::request_slots::PageToOffer;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::Stores;
@@ -103,7 +104,7 @@ pub open spec fn cache_right<C: PrefixMarks>(h: SeenLast, f: MarksKept<C>) -> bo
     h.lineage.width() == 4 && ({
         let x = h.pages;
         &&& f.right(x.stores(), h.lineage.name()) && f.prefix_cache().matches_lineage(h.lineage)
-            && c.stores_per_mark() == 1
+            && c.stores_per_mark() == 1 && f.states_kept(x.units())
         &&& chains_true(c, h.lineage) && cells_kept(
             c,
             x,
@@ -218,7 +219,7 @@ proof fn lemma_cache_less<O: OpList, R: StepRule<O>, C: PrefixMarks>(
         cache_right(was.now(), f) && same_cells(was, now) && g.right(
             now.pages.stores(),
             now.steps.name(),
-        ) && less(g, f),
+        ) && less(g, f) && g.states_kept(now.pages.units()),
         g.prefix_cache().cache().page_token_bytes() == f.prefix_cache().cache().page_token_bytes()
             && g.prefix_cache().cache().stores_per_mark()
             == f.prefix_cache().cache().stores_per_mark(),
@@ -320,9 +321,11 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             reveal(cache_right);
             self.lemma_pages();
             self.pages.lemma_parts();
+            self.pages.lemma_units_ready();
         }
         let hit = f.prefix_cache.look(
             self.pages.stores_now(),
+            self.pages.units_now(),
             text,
             upto,
             now,
@@ -374,20 +377,23 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         let x = &mut self.pages;
         let ghost before = *x;
-        let lent = x.lend();
+        proof {
+            before.lemma_units_ready();
+        }
+        let (lent, units) = x.lend_both();
         proof {
             f.prefix_cache.lemma_right(*lent, run);
         }
         // A page that is evicted while a record runs is free only after that record. So the number
         // evicted is counted from the pages that are free or will be.
         let had = f.prefix_cache.short_of_all(lent);
-        let _all = f.prefix_cache.make_room(lent, want, windowed_pages, Ghost(run));
+        let _all = f.prefix_cache.make_room(lent, units, want, windowed_pages, Ghost(run));
         proof {
             f.prefix_cache.lemma_right(*lent, run);
         }
         let has = f.prefix_cache.short_of_all(lent);
         proof {
-            x.lemma_lent(before);
+            x.lemma_lent_both(before);
         }
         proof {
             self.lemma_cache_moved(was);
@@ -434,10 +440,16 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         let x = &mut self.pages;
         let ghost before = *x;
-        f.prefix_cache.tidy(worth, which, x.lend(), Ghost(run));
         proof {
-            x.lemma_lent(before);
+            before.lemma_units_ready();
+            f.prefix_cache.lemma_right(before.stores(), run);
+        }
+        f.prefix_cache.tidy(worth, which, x.lend_units(), Ghost(before.stores()), Ghost(run));
+        proof {
+            x.lemma_lent_units(before);
             lemma_same_cached(before.stores(), x.stores());
+            // The stores did not move.
+            before.stores().lemma_itself_but(-1);
         }
         proof {
             self.lemma_cache_moved(was);
@@ -462,7 +474,12 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.lemma_pages();
             self.pages.lemma_parts();
         }
-        f.prefix_cache.alone(worth, self.pages.stores_now(), Ghost(self.steps.name()))
+        f.prefix_cache.alone(
+            worth,
+            self.pages.units_now(),
+            Ghost(self.pages.stores()),
+            Ghost(self.steps.name()),
+        )
     }
 
     /// **The request in slot `q` had a fault: removes from the cache all its pages and every page
@@ -514,9 +531,13 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         let x = &mut self.pages;
         let ghost before = *x;
-        f.prefix_cache.invalidate(x.lend(), q, Ghost(run));
         proof {
-            x.lemma_lent(before);
+            before.lemma_units_ready();
+        }
+        let (lent, units) = x.lend_both();
+        f.prefix_cache.invalidate(lent, units, q, Ghost(run));
+        proof {
+            x.lemma_lent_both(before);
         }
         proof {
             self.lemma_cache_moved(was);
@@ -547,7 +568,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             }),
         ensures
             self.pages_stand() && self.full.right(self.pages) && self.recurrent_states.since(
-                units_of(self.pages),
+                self.pages.units(),
             ),
             self.same_session(was),
     {
@@ -645,9 +666,13 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         let x = &mut self.pages;
         let ghost before = *x;
-        let r = f.prefix_cache.offer(x.lend(), &mut self.steps, t, page, now);
         proof {
-            x.lemma_lent(before);
+            before.lemma_units_ready();
+        }
+        let (lent, units) = x.lend_both();
+        let r = f.prefix_cache.offer(lent, units, &mut self.steps, t, page, now);
+        proof {
+            x.lemma_lent_both(before);
             lemma_same_steps(before, *x);
             reveal(Stores::slots_unchanged_except);
         }
@@ -736,9 +761,13 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         let ghost (was, prefix_cache, run) = (*self, f.prefix_cache, self.steps.name());
         let x = &mut self.pages;
         let ghost before = *x;
-        f.prefix_cache.evict_duplicates(x.lend(), at, Ghost(run));
         proof {
-            x.lemma_lent(before);
+            before.lemma_units_ready();
+        }
+        let (lent, units) = x.lend_both();
+        f.prefix_cache.evict_duplicates(lent, units, at, Ghost(run));
+        proof {
+            x.lemma_lent_both(before);
         }
         proof {
             self.lemma_cache_moved(was);
@@ -1159,8 +1188,10 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 &&& q < x.stores().request_slot_holders().len()
                     && x.stores().request_slot_holders()[q as int] is Some && x.chain(
                     q as int,
-                ).len() == 0 && x.stores().unjudged(q as int) == 0 && !x.copy_in_flight(q as int)
-                &&& x.stores().units() matches Some(u) ==> u.prior_step(q as int) is None
+                ).len() == 0 && x.state_units().unjudged(q as int) == 0 && !x.copy_in_flight(
+                    q as int,
+                )
+                &&& x.units() matches Some(u) ==> u.prior_step(q as int) is None
                 &&& forall|e: int|
                     0 <= e < x.stores().count()
                         ==> #[trigger] x.stores().holds_exactly_closed_pages(
@@ -1195,8 +1226,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     StepId(number as nat),
                 ) && a.token_ids == Some(w) && y.chain(q as int) == a.chain
                 &&& n * 4 == w.len() && y.chain(q as int).len() == n && y.judged_to(q as int) == n
-                &&& !bare ==> (y.stores().units() matches Some(u) ==> u.prior_step(q as int)
-                    == Some(number as nat))
+                &&& !bare ==> (y.units() matches Some(u) ==> u.prior_step(q as int) == Some(
+                    number as nat,
+                ))
                 &&& y.stores().holds_exactly_closed_pages(
                     0,
                     q as int,
@@ -1233,7 +1265,11 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         let size = f.prefix_cache.page_bytes() / 4;
         let x = &mut self.pages;
         let ghost before = *x;
-        let r = f.prefix_cache.begin(x.lend(), &self.steps, q, hit, bare, Ghost(text));
+        proof {
+            lemma_slot_has_unit(before, q as int);
+        }
+        let (lent, units) = x.lend_both();
+        let r = f.prefix_cache.begin(lent, units, &self.steps, q, (hit, bare), Ghost(text));
         let r = match r {
             Ok((t, number)) => {
                 let ghost chain = self.steps.fact(t)->0.chain;
@@ -1267,14 +1303,17 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                         q as int,
                     );
                 }
+                let ghost mid = *x;
                 x.begins(q, n, number, bare, Ghost(before), Ghost(chain));
                 proof {
+                    // `begins` leaves the units as the cache's begin left them.
+                    assert(x.units() == mid.units());
                     lemma_began(was, *self, prefix_cache, f.prefix_cache, q as int);
                 }
                 Ok((t, number, n))
             },
             Err(ReuseRefused::TooManyHolders) => {
-                let ghost mid = x.stores();
+                let ghost (mid, mid_u) = (x.stores(), x.units());
                 assert(before.stores().holds_exactly_closed_pages(0, q as int, Seq::empty()));
                 x.undo_begin(q, Ghost(before));
                 let ghost after = *x;
@@ -1289,13 +1328,21 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     p) == before.judged_to(p) by {
                         assert(after.chain(p) == before.chain(p));
                     }
-                    lemma_began_not(was, *self, prefix_cache, f.prefix_cache, mid, after, q as int);
+                    lemma_began_not(
+                        was,
+                        *self,
+                        prefix_cache,
+                        f.prefix_cache,
+                        (mid, mid_u),
+                        after,
+                        q as int,
+                    );
                 }
                 Err(ReuseRefused::TooManyHolders)
             },
             Err(ReuseRefused::Stale) => {
                 proof {
-                    x.lemma_over_same(before);
+                    x.lemma_over_same_both(before);
                     lemma_cache_less(was, *self, prefix_cache, f.prefix_cache);
                     was.lemma_pages_waited(*self);
                     assert(self.pages == was.pages);
@@ -1374,7 +1421,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         proof {
             self.pages.lemma_parts();
         }
-        self.pages.stores_now().state_unit(number)
+        self.pages.units_now().state_unit(number)
     }
 
     /// The first waiting page is still the first after a call that changed no request slot.
@@ -1418,13 +1465,13 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         let ghost before = *x;
         proof {
             before.lemma_parts();
-            lemma_units_same(before.stores().units(), -1);
+            lemma_units_same(before.units(), -1);
         }
         x.lend().skip();
         proof {
             x.lemma_lent(before);
             lemma_same_cached(before.stores(), x.stores());
-            lemma_claims_stay(before.stores().units(), x.stores().units());
+            lemma_claims_stay(before.units(), x.units());
             x.lemma_keeps_by_log(before);
             lemma_same_steps(before, *x);
         }
@@ -1490,6 +1537,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         lemma_none_left_now(y);
         g.lemma_right(x.stores(), v.lineage.name());
         g.lemma_right_kept(x.stores(), y.stores(), v.lineage.name());
+        g.lemma_states_kept_stay(x.units(), y.units());
         reveal(Lineage::is_later_lineage_of);
         let c = g.prefix_cache().cache();
         lemma_chains_later(c, v.lineage, now.lineage);
@@ -1567,7 +1615,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         let marks = x.stores_now().size(0);
         let beside = if more == 0 {
             None
-        } else if x.stores_now().keeps_states() {
+        } else if x.units_now().keeps_states() {
             return None;
         } else {
             Some(
@@ -1638,6 +1686,12 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         };
         proof {
             reveal(cache_right);
+            reveal(none_cached);
+            reveal(states_right);
+            reveal(states_distinct);
+            // A new cache has no state yet, and a windowed one is only made where the model keeps
+            // none.
+            assert(prefix_cache.states_kept(self.pages.units()));
             assert(prefix_cache.prefix_cache().matches_lineage(self.steps));
             assert(chains_true(tree, self.steps)) by {
                 reveal(chains_true);
@@ -1907,7 +1961,7 @@ proof fn lemma_began_not<O: OpList, R: StepRule<O>, C: PrefixMarks>(
     now: EngineHandle<O, R>,
     f: MarksKept<C>,
     g: MarksKept<C>,
-    mid: Stores,
+    mid: (Stores, Option<RecurrentStatePool>),
     after: RequestSlotPages,
     q: int,
 )
@@ -1923,15 +1977,11 @@ proof fn lemma_began_not<O: OpList, R: StepRule<O>, C: PrefixMarks>(
             && now.pages.stores().last_invocations() == was.pages.stores().last_invocations(),
         now.pages.stores().request_slot_holders()[q] is None && now.pages.stores().marks()
             == was.pages.stores().marks(),
-        g.right(mid, was.steps.name()) && g.prefix_cache().cache() == f.prefix_cache().cache()
-            && less(g, f) && now.pages.stores().unchanged_except(mid, q) && mid.unchanged_except(
-            was.pages.stores(),
-            q,
-        ),
-        stays_cached(mid, now.pages.stores()) && claims_stay(
-            mid.units(),
-            now.pages.stores().units(),
-        ),
+        g.right(mid.0, was.steps.name()) && g.prefix_cache().cache() == f.prefix_cache().cache()
+            && less(g, f) && now.pages.stores().unchanged_except(mid.0, q)
+            && mid.0.unchanged_except(was.pages.stores(), q),
+        stays_cached(mid.0, now.pages.stores()) && claims_stay(mid.1, now.pages.units())
+            && g.states_kept(mid.1),
         0 <= q < was.pages.stores().request_slot_holders().len() && was.pages.chain(q).len() == 0,
         // Each fact has its own trigger: with one statement for both, the solver may not unfold the
         // second half.
@@ -1944,8 +1994,9 @@ proof fn lemma_began_not<O: OpList, R: StepRule<O>, C: PrefixMarks>(
             ) == was.pages.judged_to(p),
     ensures
         now.pages_stand() && cache_right(now.now(), g) && now.full.right(now.pages)
-            && now.recurrent_states.since(units_of(now.pages)),
+            && now.recurrent_states.since(now.pages.units()),
 {
+    let (mid, mid_u) = (mid.0, mid.1);
     reveal(PrefixCacheCoordinator::matches_lineage);
     assert(mid.count() == was.pages.stores().count()) by {
         reveal(Stores::slots_unchanged_except);
@@ -1972,7 +2023,20 @@ proof fn lemma_began_not<O: OpList, R: StepRule<O>, C: PrefixMarks>(
         reveal(cache_right);
     }
     g.lemma_right_kept(mid, t, was.steps.name());
+    g.lemma_states_kept_stay(mid_u, now.pages.units());
     lemma_began(was, now, f, g, q);
+}
+
+/// What the units' `begin_state` asks of request slot `q`, which has a holder: the units are well
+/// formed and give the slot a unit. Kept apart from `cache_resume`, whose proof is large already.
+proof fn lemma_slot_has_unit(x: RequestSlotPages, q: int)
+    requires
+        x.inv() && 0 <= q < x.stores().request_slot_holders().len()
+            && x.stores().request_slot_holders()[q] is Some,
+    ensures
+        x.state_units().inv() && x.state_units().allocated(q),
+{
+    x.lemma_units_ready();
 }
 
 /// **After a request slot resumed, or could not, the handle and the cache are right.**
@@ -1998,14 +2062,14 @@ proof fn lemma_began<O: OpList, R: StepRule<O>, C: PrefixMarks>(
                 now.pages.chain(p),
             )),
         g.right(now.pages.stores(), was.steps.name()) && g.prefix_cache().cache()
-            == f.prefix_cache().cache() && less(g, f),
+            == f.prefix_cache().cache() && less(g, f) && g.states_kept(now.pages.units()),
         now.pages.stores().marks() == was.pages.stores().marks() && was.pages.chain(q).len() == 0,
         forall|p: int|
             0 <= p < was.pages.stores().request_slot_holders().len() && p != q
                 ==> #[trigger] now.pages.judged_to(p) == was.pages.judged_to(p),
     ensures
         now.pages_stand() && cache_right(now.now(), g) && now.full.right(now.pages)
-            && now.recurrent_states.since(units_of(now.pages)),
+            && now.recurrent_states.since(now.pages.units()),
 {
     reveal(marks_subset);
     reveal(kept_less);
@@ -2022,20 +2086,35 @@ proof fn lemma_began<O: OpList, R: StepRule<O>, C: PrefixMarks>(
 }
 
 impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
-    /// **A change of the request slots keeps this invariant**: the cache holds the same pages, and
-    /// it owns no state that it did not own before.
+    /// **A change of the request slots keeps this invariant**: the cache holds the same pages.
     pub proof fn lemma_right_kept(&self, was: Stores, now: Stores, run: Loc)
         requires
-            self.right(was, run) && stays_cached(was, now) && claims_stay(was.units(), now.units())
-                && no_front_released(now, self.cache().stores_per_mark()),
+            self.right(was, run) && stays_cached(was, now) && no_front_released(
+                now,
+                self.cache().stores_per_mark(),
+            ),
         ensures
             self.right(now, run),
     {
         reveal(stays_cached);
         reveal(holder_unaffected);
+        lemma_pools_stay(was, now, maps(self.cache));
+    }
+
+    /// **A change of the units keeps the cache's states** if the cache owns no state that it did
+    /// not own before.
+    pub proof fn lemma_states_kept_stay(
+        &self,
+        was: Option<RecurrentStatePool>,
+        now: Option<RecurrentStatePool>,
+    )
+        requires
+            self.states_kept(was) && claims_stay(was, now),
+        ensures
+            self.states_kept(now),
+    {
         reveal(claims_stay);
         reveal(states_right);
-        lemma_pools_stay(was, now, maps(self.cache));
     }
 }
 

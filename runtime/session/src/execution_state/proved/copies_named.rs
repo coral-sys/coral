@@ -205,7 +205,7 @@ proof fn lemma_fact_rows<
     assert(e.plan == st.plan && e.ints == st.args.ints && e.names == st.names
         && z.kinds[n] is Copies);
     assert(copy_fits(z, n, e) && restored_values_were_offloaded(z, n, e)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_copies_right();
         reveal(copies_right);
     }
     if position_by_param_only(a) {

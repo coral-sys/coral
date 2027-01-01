@@ -1,0 +1,9 @@
+# Control: A record is over for the pages and not for the units.
+# No unit would come back. Verus refuses RequestSlotPages::over: the units count the same records as the pages (units_match_slots).
+[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-over-forgets-the-units"]
+site = "runtime/request-state/src/request_cells/over.rs::RequestSlotPages::over"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-over-forgets-the-units".edit]]
+file = "runtime/request-state/src/request_cells/over.rs"
+fn = "RequestSlotPages::over"
+replace = 'self.units.finish(record);'
+with = ''

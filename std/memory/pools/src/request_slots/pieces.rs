@@ -119,69 +119,10 @@ impl Stores {
         }
     }
 
-    /// How many units there are. 0: the model keeps no states.
-    pub fn all_units(&self) -> (n: usize)
-        requires
-            self.inv(),
-        ensures
-            n == (match self.units() {
-                Some(u) => u.units(),
-                None => 0,
-            }),
-    {
-        proof {
-            self.lemma_records();
-        }
-        match &self.units {
-            Some(u) => u.all_units(),
-            None => 0,
-        }
-    }
-
-    /// Whether each unit's number fits into 32 bits, as a copy names it. The model may have none.
-    pub fn units_fit(&self) -> (b: bool)
-        requires
-            self.inv(),
-        ensures
-            b == (self.units() matches Some(u) ==> u.units() <= u32::MAX),
-    {
-        proof {
-            self.lemma_records();
-        }
-        match &self.units {
-            Some(u) => u.all_units() <= u32::MAX as usize,
-            None => true,
-        }
-    }
-
-    /// The unit that request slot `q` goes on from, if its number fits 32 bits. `None`: the model
-    /// keeps no states.
-    #[allow(clippy::manual_map, reason = "Verus reads a plain match; Option::map takes a closure it does not specify")]
-    pub fn read_unit(&self, q: usize) -> (u: Option<u32>)
-        requires
-            self.inv() && q < self.request_slot_holders().len()
-                && self.request_slot_holders()[q as int] is Some && (self.units() matches Some(u)
-                ==> u.units() <= u32::MAX),
-        ensures
-            u is Some == self.units() is Some && (u matches Some(n) ==> n == (
-            self.units()->0).next_unit_words(q as int).read_unit),
-    {
-        proof {
-            self.lemma_records();
-        }
-        match &self.units {
-            Some(u) => {
-                assert(self.units()->0.is_allocated(q as int));
-                Some(u.read_next_unit_words(q).read_unit as u32)
-            },
-            None => None,
-        }
-    }
-
     /// What taking a piece leaves as it was.
     spec fn takes(self, was: Stores, q: int) -> bool {
         &&& self.inv() && self.unchanged_except(was, q) && self.marks() == was.marks()
-            && self.units() == was.units() && stays_cached(was, self)
+            && stays_cached(was, self)
         &&& self.request_slot_holders()[q] is Some && self.request_slot_holders()[q]->0.holder_id
             == was.request_slot_holders()[q]->0.holder_id && (was.count() > 0
             ==> self.request_slot_holders()[q]->0.first_open_pages.len() == was.count())
@@ -285,9 +226,10 @@ impl Stores {
                 && list@.no_duplicates() && old(self).list_there(e as int, list@),
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), q as int)
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
-                self,
-            ).units() && stays_cached(*old(self), *final(self)),
+                && final(self).marks() == old(self).marks() && stays_cached(
+                *old(self),
+                *final(self),
+            ),
             final(self).request_slot_holders()[q as int] == Some(
                 RequestSlotHolder {
                     holder_id: old(self).request_slot_holders()[q as int]->0.holder_id,
@@ -408,9 +350,10 @@ impl Stores {
             forall|e: int| 0 <= e < pages@.len() ==> (#[trigger] pages@[e]).no_duplicates(),
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), q as int)
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
-                self,
-            ).units() && stays_cached(*old(self), *final(self)),
+                && final(self).marks() == old(self).marks() && stays_cached(
+                *old(self),
+                *final(self),
+            ),
             final(self).request_slot_holders()[q as int] is Some
                 && final(self).request_slot_holders()[q as int]->0.holder_id == old(
                 self,
@@ -579,10 +522,11 @@ mod tests {
     /// once the record is over.
     #[test]
     fn a_piece_waits_for_the_record_that_wrote_it() {
-        let mut s = Stores::new(&[4], 2, 4, None);
-        assert!(s.try_assign_request_slot(0) && s.grow(0, 0));
+        let mut s = Stores::new(&[4], 2, 4);
+        s.assign_request_slot(0);
+        assert!(s.grow(0, 0));
         let page = s.pages_of(0, 0)[0];
-        s.launch(1, &[], &mut vec![], Ghost::assume_new());
+        s.launch(1, &[], Ghost::assume_new());
         s.judged(0, Ghost::assume_new());
         s.queue_page_for_cache(PageToOffer {
             request_slot: 0,

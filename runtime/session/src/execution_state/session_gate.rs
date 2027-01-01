@@ -246,7 +246,7 @@ impl SessionGate {
         s.lemma_trace_world(pins);
         let (p, d) = (s.path.view(), s.path.startup().served().d());
         assert(path_state(p, d)) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_path_state();
         }
         lemma_state(p, d);
         lemma_joined_groups(d, p.sides.devices(), p.comms);
@@ -514,7 +514,7 @@ impl<
     {
         let (p, d) = (self.path.view(), self.path.startup().served().d());
         assert(path_state(p, d)) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_path_state();
         }
         lemma_state(p, d);
         lemma_world(p.sides);

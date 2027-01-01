@@ -1,0 +1,8 @@
+# Control: Leases of another authority join a holder's leases. Verus refuses combine.
+[planted_features.expect."PF-coral-slot-ownership.mut-leases-of-another-owner"]
+site = "support/slot-ownership/src/ownership.rs::SlotLeases::combine"
+[[planted_features.expect."PF-coral-slot-ownership.mut-leases-of-another-owner".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotLeases::combine"
+replace = 'other.owner() == old(self).owner(),'
+with = 'true,'

@@ -7,12 +7,12 @@
 use super::list_laws::StartsAt;
 use super::state_laws::StatePlan;
 #[cfg(verus_keep_ghost)]
-use super::super::record_states::SpecUnitWords;
+use super::super::record_states::{starts_say, SpecUnitWords};
 #[cfg(verus_keep_ghost)]
 use super::{
-    list_laws::starts_are,
+    list_laws::starts_words,
     state_laws::{bounds_given, state_words_known},
-    states::{reads_written, units_written},
+    states::rows_said,
 };
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
@@ -114,11 +114,9 @@ pub open spec fn many_known(
     said: SpecUnitWords,
     batch: Batch,
 ) -> bool {
-    reads_written(b, k.of.w, said.reads) && units_written(b, k.of.w, said.writes) && starts_are(
-        b,
-        k.starts,
-        batch,
-    ) && many_given(k, params, said, batch)
+    &&& rows_said(b, k.of.w, said)
+    &&& starts_say(starts_words(b, k.starts), batch.den(), k.starts.requests as int)
+    &&& many_given(k, params, said, batch)
 }
 
 /// Its words are in their bounds, so the laws of one word (`state_laws`) are of it too. With one

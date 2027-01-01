@@ -1,8 +1,8 @@
 # Control: nobody says that a plan which copies out of a host cache slot states no word; then an upload whose words somebody counts on may be such a copy, which no host code filled.
 [planted_features.expect."PF-coral-runtime-session.mut-restore-words-unstated"]
-site = "runtime/session/src/execution_state/proved/serving_names.rs::lemma_uploaded"
+site = "runtime/session/src/execution_state/proved/upload_item.rs::lemma_restore_upload_states_no_fact"
 [[planted_features.expect."PF-coral-runtime-session.mut-restore-words-unstated".edit]]
-file = "runtime/session/src/execution_state/proved/upload_item.rs"
-fn = "restore_plans_state_no_word_fact"
-replace = '&& is_event(raw.den(), r, e)'
-with = '&& false && is_event(raw.den(), r, e)'
+file = "runtime/execution/src/session/opened_ok.rs"
+fn = "plan_ok"
+replace = 'is Copies ==> says_no_word(c.raw, p) && olds_named(c.raw, p)'
+with = 'is Copies ==> olds_named(c.raw, p)'

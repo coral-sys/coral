@@ -388,7 +388,8 @@ impl<
             }),
     {
         assert(self.path.inv() && self.handle.rule() == self.path.startup().step_rule()) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_path_inv();
+            self.lemma_engine_right();
             reveal(super::super::clauses::engine_right);
         }
         self.path.lemma_tied();
@@ -433,7 +434,7 @@ impl<
         self.lemma_plan_ties(q);
         assert(leaf_ground(self.path.startup().served().d(), self.links()) && self.links()
             == R::links(rule.words())) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_engine_and_leaf_ground();
             reveal(super::super::clauses::engine_right);
         }
         lemma_value_no_place::<L::Ops, R>(rule, self.path.startup().served().d(), kind);

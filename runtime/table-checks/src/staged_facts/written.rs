@@ -5,17 +5,20 @@
 //! What a writer promises is stated over the writer's plan (`PlanBlockWriter`), which verified
 //! startup showed to have the plan's places (`for_plan`), and over the same batch and pages that
 //! the conclusions speak of. So there is no second description of a batched request that could be
-//! wrong: `cells_written` has the words of `cells_match`, read from the block's bytes and not from
-//! a memory.
+//! wrong: the words that a writer writes into a store's tables (`cells_of`) say what `words_say`
+//! asks, and the check's conclusion is that meaning of the same words of the block.
 //!
-//! `lemma_placed_word` connects the two: a word of a placed table, by its bytes in the block, is
-//! the word in every memory that holds the block at its parts.
+//! `lemma_placed_word` carries a word to memory: a word of a placed table, by its bytes in the
+//! block, is the word in every memory that holds the block's part. The placement lemmas of each
+//! kind of table rest on it (`placed_words`).
 #[cfg(verus_keep_ghost)]
 use super::{
     page_words::{lemma_word_of_bytes, table_word},
     record_check::{block_in, part_in_memory, parts_inside, InboxPart},
     record_writer::{lies_in, placed},
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{step_of, word_of, Column};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::paged_read::TableAt;
 #[cfg(verus_keep_ghost)]
@@ -65,6 +68,7 @@ pub mod pairs_laws;
 pub mod part_laws;
 pub mod pick_laws;
 pub mod picks;
+pub mod placed_words;
 pub mod plan;
 pub mod place_laws;
 pub mod plan_laws;
@@ -79,8 +83,6 @@ mod way_tests;
 pub mod ways;
 pub mod word_laws;
 pub mod window_laws;
-#[cfg(verus_keep_ghost)]
-pub use coral_plan_dataflow::guarded_words::word_at;
 
 verus! {
 
@@ -92,26 +94,28 @@ pub(super) proof fn lemma_placed_word(
     args: Args,
     parts: Seq<InboxPart>,
     b: Seq<u8>,
-    t: (TableAt, WordKindData, int),
-    from: int,
+    at: TableAt,
+    c: Column,
     i: int,
 )
     requires
         block_in(m, args, parts, b),
         parts_inside(parts, b.len() as int),
-        placed(parts, t.0, t.1, t.2, from),
-        0 <= i < t.2,
+        placed(parts, at, c.kind, c.n as int, c.at as int),
+        c.step == step_of(c.kind),
+        0 <= i < c.n,
     ensures
-        table_word(m, args, t.0, t.1, i) == Some(word_at(b, from, t.1, i)),
+        table_word(m, args, at, c.kind, i) == Some(word_of(b, c, i)),
 {
+    reveal(step_of);
     reveal(placed);
     reveal(block_in);
     reveal(parts_inside);
-    reveal(word_at);
-    let (at, kind) = (t.0, t.1);
+    reveal(word_of);
+    let (kind, from, n) = (c.kind, c.at as int, c.n as int);
     let w = word_width(kind.den()) as int;
-    let j = choose|j: int|
-        0 <= j < parts.len() && #[trigger] lies_in(parts[j], at, kind, t.2, from);
+    assert(c.first(i) == from + i * w);
+    let j = choose|j: int| 0 <= j < parts.len() && #[trigger] lies_in(parts[j], at, kind, n, from);
     let p = parts[j];
     assert(part_in_memory(m, args, p, b));
     lemma_mul_is_commutative(w, at.at + i);
@@ -120,7 +124,7 @@ pub(super) proof fn lemma_placed_word(
     lemma_mul_basics(w);
     lemma_mul_nonnegative(i, w);
     lemma_mul_nonnegative(at.at as int, w);
-    lemma_mul_inequality(i + 1, t.2, w);
+    lemma_mul_inequality(i + 1, n, w);
     lemma_word_of_bytes(m, args, coral_plan_ir::ids::BufferIx(at.buf), kind, at.at + i);
     lemma_part_bytes((m, args), p, b, w * (at.at + i), w);
 }

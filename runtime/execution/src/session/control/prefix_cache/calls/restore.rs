@@ -30,6 +30,8 @@ use coral_memory_pools::{held::holds_pages, pool::cache_holder};
 use coral_runtime_session_tables::lineage::StepFact;
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::mul::lemma_mul_is_distributive_add_other_way;
+use coral_memory_pools::request_slots::StateUnits;
+#[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::Stores;
 use coral_spec::model::graph::StepId;
 
@@ -51,14 +53,14 @@ impl<C: PrefixMarks> Cache<TieredMarks<C>> {
     /// offloads nothing, because the host's memory has no room for it.
     pub(in crate::session::control::prefix_cache) fn reach(
         &mut self,
-        s: &Stores,
+        units: &StateUnits,
         text: &[u8],
         upto: usize,
         now: u64,
         Ghost(session): Ghost<SessionName>,
     ) -> (r: Option<ReusablePrefix<C::Place>>)
         requires
-            old(self).inv(session) && s.inv() && upto <= text@.len(),
+            old(self).inv(session) && units.inv() && upto <= text@.len(),
         ensures
             final(self).inv(session) && final(self).keeps_hits(old(self)),
             r matches Some(r) ==> final(self).tree().has_host_cache() && final(self).tree().leads(
@@ -80,7 +82,7 @@ impl<C: PrefixMarks> Cache<TieredMarks<C>> {
                         was.there.seen().lineage.name(),
                     );
                 }
-                let r = f.reaches(s, text, upto, now);
+                let r = f.reaches(units, text, upto, now);
                 proof {
                     lemma_quiet_right(was.there.seen(), had, *f);
                     f.lemma_quiet(
@@ -723,6 +725,11 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         proof {
             reveal(kept_less);
+            reveal(cache_right);
+            // The units did not move, and the cache kept its states with the page.
+            assert(self.pages.units() == before.units());
+            assert(prefix_cache.states_kept(before.units()));
+            assert(f.prefix_cache.states_kept(self.pages.units()));
             self.lemma_came(was, prefix_cache, f.prefix_cache, h);
             lemma_way_stays(
                 prefix_cache.prefix_cache().cache(),
@@ -757,7 +764,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 now.prefix_cache().cache(),
                 h.mark_id,
                 h.page,
-            ),
+            ) && now.states_kept(self.pages.units()),
             now.prefix_cache().cache().has_host_cache() && kept_less(
                 now.prefix_cache().cache(),
                 kept.prefix_cache().cache(),

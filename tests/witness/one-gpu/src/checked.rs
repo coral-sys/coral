@@ -12,8 +12,9 @@ use {
     coral_runtime_execution::session::control::PageReusePolicy,
     coral_runtime_execution::session::path::groups::path_state,
     coral_runtime_execution::session::upload_checks::{
-        copy_entry, entries_checked, entry_checked, log_left, upload_checked,
+        copy_entry, entries_checked, entry_checked, upload_checked,
     },
+    coral_runtime_staged_copies::log::log_left,
     coral_runtime_plugin::plugin::backend::{Backend, DevRange},
     coral_spec::execution::plan_verifier::*,
     coral_spec::execution::kernel_contract::*,

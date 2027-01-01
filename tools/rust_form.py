@@ -13,6 +13,7 @@ The configuration is coral/rustfmt.toml unless named. RUSTFMT and VERUSFMT name 
 from __future__ import annotations
 
 import argparse
+import bisect
 import fcntl
 import hashlib
 import os
@@ -114,6 +115,33 @@ def more_than_layout(old: str, new: str) -> str:
         else:
             return f"`{' '.join(a[max(0, i - 6):i + 6])[:200]}` would be `{' '.join(b[max(0, j - 6):j + 6])[:200]}`"
     return ""
+
+
+# Verus's post-state `final(x)` broken over lines, `final(\n self,\n )`: the Verus parser refuses it, and with it the whole file, and so does verusfmt. Such text comes from an edit of `old(\n self,\n )`, a
+# form that verusfmt writes and Verus reads. Its code goes to verusfmt whole, and whatever comes back is whole too, so a line never ends inside `final(..)`.
+FINAL = re.compile(r"(?<![\w.])final\(\s*([\w.@]+)\s*,?\s*\)")
+
+
+def whole_final(text: str) -> str:
+    """`text` with each `final(x)` of its code on one line and without a comma; comments and strings stay."""
+    if "final" not in text:
+        return text
+    prose, i = [], 0
+    while m := TOK.search(text, i):
+        i = m.end()
+        if m["c"] == "/*":
+            depth = 1
+            while depth and (n := ENDS.search(text, i)):
+                depth, i = depth + (1 if n[0] == "/*" else -1), n.end()
+        if m["c"] or m["s"]:
+            prose.append((m.start(), i))
+    starts = [a for a, _ in prose]
+
+    def one(m: re.Match) -> str:
+        k = bisect.bisect_right(starts, m.start()) - 1
+        return m[0] if k >= 0 and m.start() < prose[k][1] else f"final({m[1]})"
+
+    return FINAL.sub(one, text)
 
 
 # ---------------------------------------------------------------- the width of comments
@@ -424,13 +452,17 @@ class Form:
         left = next((f for f in LEFT if ("/" + path).endswith("/" + f)), None)
         if has_block(text) and not left:
             self.verusfmt = self.verusfmt or verusfmt()
-            return self.run([self.verusfmt, "--edition", "2021"], text), "verusfmt"
+            return self.verus(["--edition", "2021"], text), "verusfmt"
         return self.run([self.rustfmt, "--edition", "2021"], text), "left" if left else "rustfmt"
 
     def changed(self, text: str) -> str:
         """What verusfmt's own part, the text inside `verus!`, would change of `text` besides its layout. rustfmt's part is trusted, as everywhere: it puts braces around the body of a closure, for one."""
         self.verusfmt = self.verusfmt or verusfmt()
-        return more_than_layout(text, self.run([self.verusfmt, "--verus-only"], text))
+        return more_than_layout(text, self.verus(["--verus-only"], text))
+
+    def verus(self, args: list[str], text: str) -> str:
+        """What verusfmt makes of `text`, each `final(x)` whole before and after (whole_final)."""
+        return whole_final(self.run([self.verusfmt, *args], whole_final(text)))
 
 
 def files(form: Form, paths: list[str], write: bool, jobs: int) -> int:

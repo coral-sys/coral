@@ -176,9 +176,9 @@ impl Stores {
                     == q ==> k <= old(self).page_index_in_list(old(self).marks()[i], e as int),
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), q as int)
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
+                && final(self).marks() == old(self).marks() && final(self).next() == old(
                 self,
-            ).units() && final(self).next() == old(self).next(),
+            ).next(),
             final(self).request_slot_holders() == open_pages_shifted(
                 old(self).request_slot_holders(),
                 e as int,
@@ -228,16 +228,6 @@ impl Stores {
             }
             assert forall|x: int| 0 <= x < now.len() implies (#[trigger] now[x] is Some) == (
             was.request_slot_holders@[x] is Some) by {}
-            assert(self.units_right(now)) by {
-                if self.units is Some {
-                    assert forall|x: int|
-                        0 <= x < now.len() implies #[trigger] self.units->0.is_allocated(x) == (
-                    now[x] is Some) by {
-                        assert(was.units->0.is_allocated(x) == (
-                        was.request_slot_holders@[x] is Some));
-                    }
-                }
-            }
             assert(self.numbers_right()) by {
                 assert forall|a: int, b: int|
                     #![trigger now[a], now[b]]
@@ -297,7 +287,7 @@ impl Stores {
             final(self).inv() && final(self).unchanged_except(*old(self), q as int)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks(),
-            final(self).units() == old(self).units() && final(self).next() == old(self).next(),
+            final(self).next() == old(self).next(),
             forall|x: int|
                 0 <= x < old(self).count() && x != e ==> #[trigger] final(self).store(x) == old(
                     self,
@@ -419,8 +409,8 @@ mod tests {
     /// goes into the prefix cache in both stores, also those that wait while an older one leaves.
     #[test]
     fn a_chat_whose_first_pages_left_still_shares_its_later_ones() {
-        let mut s = Stores::new(&[8, 8], 2, 8, None);
-        assert!(s.try_assign_request_slot(0));
+        let mut s = Stores::new(&[8, 8], 2, 8);
+        s.assign_request_slot(0);
         for e in [0, 1, 0, 1, 0, 1] {
             assert!(s.grow(e, 0));
         }
@@ -459,7 +449,7 @@ mod tests {
             (5, 5, 0)
         );
         // Another request begins after the last of them.
-        assert!(s.try_assign_request_slot(0));
+        s.assign_request_slot(0);
         s.set_first_page(1, 0, 2);
         assert!(s.begin(1, 0, windowed[2]));
         assert_eq!(

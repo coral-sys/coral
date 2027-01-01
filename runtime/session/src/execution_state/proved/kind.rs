@@ -777,7 +777,7 @@ pub(in crate::execution_state) proof fn lemma_submit_kind<
     let (h, lk, d) = (t.old.handle, t.links(), t.old.path.startup().served().d());
     let (a, b) = (h.steps(), s.linked.steps());
     assert(h.inv() && schema_links(a.schema()) == step_graph_links(lk) && leaf_ground(d, lk)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_and_leaf_ground();
         reveal(engine_right);
     }
     h.lemma_schema();

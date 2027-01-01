@@ -27,11 +27,6 @@ use coral_runtime_execution::session::path::open::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
-    request_cells::{
-        states::{lemma_states_stay, state_cells, states_below},
-        states_seen::{units_of, units_since, StatesStoreHalf},
-        RequestSlotPages,
-    },
     served_list::PlacedList,
     state_records::says_state,
     store_driver::{
@@ -39,9 +34,15 @@ use coral_runtime_table_checks::{
         cells_of_actions, unit_of, StoresWithHistories, RequestStores, StoreDrivers,
     },
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    states::{lemma_states_stay, state_cells, states_below},
+    states_seen::{units_since, StatesStoreHalf},
+    RequestSlotPages,
+};
 use coral_runtime_table_checks::store_driver::RestoredStateAt;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::states::RecurrentStatePool;
+use coral_runtime_request_state::request_cells::states::RecurrentStatePool;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::{no_steps_added, StoreCell, CellContents};
 #[cfg(verus_keep_ghost)]
@@ -94,12 +95,12 @@ pub(super) proof fn lemma_state_restored(
     n: nat,
 )
     requires
-        now.one_state_came(was, q, last as nat) && states_below(units_of(was)->0, n) && last < n,
+        now.one_state_came(was, q, last as nat) && states_below(was.units()->0, n) && last < n,
     ensures
         ({
-            let (a, b) = (units_of(was)->0, units_of(now)->0);
+            let (a, b) = (was.units()->0, now.units()->0);
             let unit = a.next_unit_words(q).write_unit as int;
-            &&& units_of(was) is Some && units_of(now) is Some && 0 < unit < a.units() <= u32::MAX
+            &&& was.units() is Some && now.units() is Some && 0 < unit < a.units() <= u32::MAX
                 && held_but(a, unit)(unit_of(unit)) is None
             &&& no_steps_added(state_cells(a), held_but(a, unit)) && no_steps_added(
                 held_back(held_but(a, unit), unit, last),
@@ -107,7 +108,7 @@ pub(super) proof fn lemma_state_restored(
             ) && states_below(b, n)
         }),
 {
-    let (a, b) = (units_of(was)->0, units_of(now)->0);
+    let (a, b) = (was.units()->0, now.units()->0);
     let unit = a.next_unit_words(q).write_unit as int;
     reveal(RequestSlotPages::one_state_came);
     reveal(RecurrentStatePool::no_state_new);
@@ -256,7 +257,7 @@ pub(super) proof fn lemma_own_came<
     );
     let parts = p.opened.1.keys.parts;
     assert(old.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_copying_right();
     }
     assert(z.raw == x.raw && x.state_store_count == <L::Kinds as PlacedList>::cells(
         z.raw,

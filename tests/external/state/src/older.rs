@@ -16,7 +16,9 @@
 //! links but the want of space. A request that was preempted begins a new chain, whose steps have
 //! new numbers and find no old link.
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::cell_join::{cell_of, places_of, PlanStore};
+use coral_runtime_table_checks::cell_join::{cell_of, places_of};
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::kept_cells::PlanStore;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::frame_names::BatchedRequest;
 #[cfg(verus_keep_ghost)]

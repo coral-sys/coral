@@ -1,0 +1,13 @@
+# Control: A batch names request slot 0 twice, so one launch would lend its Writing leases twice. Verus refuses both_read_the_prefix: the paged store binds only a batch of distinct request slots.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-batch-names-a-slot-twice"]
+site = "tests/witness/hybrid-launch/src/example.rs::both_read_the_prefix"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-batch-names-a-slot-twice".edit]]
+file = "tests/witness/hybrid-launch/src/example.rs"
+fn = "both_read_the_prefix"
+replace = 'let x = batch_of_two(a, c);'
+with = 'let x = batch_of_two(a, a);'
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-batch-names-a-slot-twice".edit]]
+file = "tests/witness/hybrid-launch/src/example.rs"
+fn = "both_read_the_prefix"
+replace = 'assert(x@.no_duplicates());'
+with = ''

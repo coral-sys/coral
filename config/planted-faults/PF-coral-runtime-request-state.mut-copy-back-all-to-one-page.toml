@@ -1,0 +1,8 @@
+# Control: all pages that come back go to one place; lacks_in must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-all-to-one-page"]
+site = "runtime/request-state/src/request_cells/host_transfers/restore.rs::RequestSlotPages::lacks_in"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-all-to-one-page".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers/restore.rs"
+fn = "lacks_in"
+replace = 'device_place: list[done - first + i]'
+with = 'device_place: list[done - first]'

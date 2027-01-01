@@ -182,7 +182,7 @@ fn each_run_length_has_a_plan_that_sends_it_to_every_gpu() {
             // Each GPU's copy has its own slot and its own inbox: a record has one part for each.
             for (i, x) in u.copies.iter().enumerate() {
                 assert_eq!(
-                    (x.table.0, x.fill, x.upload),
+                    (x.dst.0, x.fill, x.upload),
                     (i as u64, 2 * i, 2 * i + 1),
                     "{}",
                     c.name

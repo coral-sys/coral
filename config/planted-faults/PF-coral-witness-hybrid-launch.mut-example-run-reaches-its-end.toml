@@ -1,0 +1,8 @@
+# Control: The example run is not vacuous: its end is reached, so `assert(false)` there is refused. Verus refuses reject_and_complete.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-example-run-reaches-its-end"]
+site = "tests/witness/hybrid-launch/src/example.rs::reject_and_complete"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-example-run-reaches-its-end".edit]]
+file = "tests/witness/hybrid-launch/src/example.rs"
+fn = "reject_and_complete"
+replace = 's.mark_complete(Ghost(3));'
+with = 's.mark_complete(Ghost(3)); assert(false);'

@@ -17,6 +17,8 @@ use super::super::steps::run::*;
 use super::super::steps::submit::*;
 use super::super::*;
 #[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::{moves, staged_copy};
+#[cfg(verus_keep_ghost)]
 use super::records::{lemma_entry_stays, lemma_logged_listed, lemma_logs_later, lemma_row_of};
 #[cfg(verus_keep_ghost)]
 use super::records_upload::{new_cells_apart, table_read, uploads_tied};
@@ -61,8 +63,10 @@ use coral_runtime_execution::session::path::view::PathView;
 use coral_runtime_execution::session::session_run::lemma_records_are;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::upload_checks::{
-    copy_entry, entries_checked, entry_checked, log_left, upload_checked,
+    copy_entry, entries_checked, entry_checked, upload_checked,
 };
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::log_left;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::between::lemma_grew_facts;
 #[cfg(verus_keep_ghost)]
@@ -90,7 +94,7 @@ use coral_runtime_table_checks::staged_facts::device_table::{run_right, update_o
 use coral_runtime_table_checks::staged_facts::record_group::{step_checked, table_checked};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_open::{
-    contract_at, copy_opened, moves_run, run_ints, update_opened,
+    contract_at, run_copy, run_ints, update_opened,
 };
 use coral_runtime_session_tables::origins::StoreCell;
 #[cfg(verus_keep_ghost)]
@@ -123,8 +127,8 @@ use coral_spec::execution::run::{EventRef, Run, SlotWord};
 use coral_spec::execution::run::{entry_has, event_of, parts};
 #[cfg(verus_keep_ghost)]
 use super::uploads_sent::{
-    entry_sent, inbox_has, lemma_item_built, lemma_raw_plans, lemma_run_upload, lemma_update_plan,
-    run_copied, run_on_list, upload_of,
+    entry_sent, inbox_has, lemma_item_built, lemma_raw_plans, lemma_run_placed, lemma_update_plan,
+    lemma_upload_sent, run_on_list, upload_of,
 };
 #[cfg(verus_keep_ghost)]
 use super::super::steps::propose::*;
@@ -664,9 +668,20 @@ proof fn lemma_update_entry<B: Backend, K: HostKernel<B>>(
     let ((qi, c), (x, run), raw, st) = (up, on, p.opened.1.raw, r.invocations[up.0.0]);
     let size = p.tables[ti].shape;
     let (u, w) = (p.update@[ti][x], p.lists.0[qi.0].ws[qi.1]);
-    lemma_run_upload(ti, p, d, r, up, on, had.0);
-    let n = choose|n: int| #[trigger] run_copied(ti, p, r, up, on, n);
     lemma_path(p, d, r);
+    lemma_raw_plans(p, d);
+    let (n, y) = lemma_run_placed(ti, p, d, r, up, on, had.0);
+    assert(seq![y][0] == y);
+    lemma_upload_sent(
+        p,
+        r,
+        qi,
+        c,
+        u.copies@[n],
+        (seq![y], y, run.spec_bytes()),
+        (c.2.addr().device, 0),
+    );
+    assert(run.spec_bytes().subrange(0, run.spec_bytes().len() as int) =~= run.spec_bytes());
     lemma_update_plan(ti, p, d, x);
     lemma_updates_kept(p, d, ti);
     lemma_update_checked(
@@ -679,20 +694,19 @@ proof fn lemma_update_entry<B: Backend, K: HostKernel<B>>(
         had.1,
     );
     let kd = contract_at(raw, u.plan as int, u.copies@[n].upload as int);
-    lemma_path(p, d, r);
     lemma_state(p, d);
-    lemma_raw_plans(p, d);
     assert(u.plan < raw.plans@.len() && w.unit < raw.plans@[u.plan as int].units@.len()) by {
         lemma_update_plan(ti, p, d, x);
         reveal(update_opened);
-        reveal(copy_opened);
-        assert(copy_opened(
+        reveal(run_copy);
+        reveal(staged_copy);
+        assert(run_copy(
             raw,
             u.plan as int,
             u.copies@[n],
             u.first,
-            size.1 * u.rows,
-            size.1 * size.0,
+            4 * (size.1 * u.rows),
+            4 * (size.1 * size.0),
         ));
     }
     lemma_bounds_unit(raw, u.plan as int, w.unit as int);
@@ -701,16 +715,17 @@ proof fn lemma_update_entry<B: Backend, K: HostKernel<B>>(
     assert(kd.events@.len() == 1) by {
         lemma_update_plan(ti, p, d, x);
         reveal(update_opened);
-        assert(copy_opened(
+        assert(run_copy(
             raw,
             u.plan as int,
             u.copies@[n],
             u.first,
-            size.1 * u.rows,
-            size.1 * size.0,
+            4 * (size.1 * u.rows),
+            4 * (size.1 * size.0),
         ));
-        reveal(copy_opened);
-        reveal(moves_run);
+        reveal(run_copy);
+        reveal(staged_copy);
+        reveal(moves);
     }
     assert(contract_of(d, st.plan, w.unit as int).events[w.local as int] == kd.events@[0].den());
 }
@@ -820,7 +835,7 @@ proof fn lemma_tables_read<
     lemma_state(p, t.w.d);
     lemma_opened_kept(p.opened.0, p.opened.1, p.host.0);
     assert(tables_stated(raw, q) && q < raw.plans@.len()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_plans_right();
         reveal(plans_right);
         assert(pages_opened(raw, q, p.opened.0.spec_plans()[q].spec_params()));
     }
@@ -963,7 +978,7 @@ proof fn lemma_sent_all<
         assert(t.old.run_holds(t.w));
         reveal(ExecutionState::run_holds);
         lemma_path(p, t.w.d, t.w.r);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_numbers_right();
         reveal(numbers_right);
     }
     lemma_state(p, t.w.d);
@@ -1125,7 +1140,8 @@ proof fn lemma_copy_says_nothing<
         reveal(pass_sent);
     }
     assert(p1.opened.1.raw.den() == d && readout_facts(raw) && input_bounds_ok(raw)) by {
-        reveal(ExecutionState::state_holds);
+        t.new.lemma_raw_is_deployment();
+        t.new.lemma_readout_facts();
         reveal(ExecutionState::is_run);
         t.new.path.lemma_view_opened();
     }
@@ -1206,7 +1222,8 @@ proof fn lemma_passed_entry<
                 );
                 assert(p1.opened.1.raw.den() == d && readout_facts(p1.opened.1.raw)
                     && input_bounds_ok(p1.opened.1.raw)) by {
-                    reveal(ExecutionState::state_holds);
+                    t.new.lemma_raw_is_deployment();
+                    t.new.lemma_readout_facts();
                     reveal(ExecutionState::is_run);
                     t.new.path.lemma_view_opened();
                 }

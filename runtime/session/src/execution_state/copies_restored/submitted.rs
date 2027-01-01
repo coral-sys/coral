@@ -66,13 +66,15 @@ use coral_runtime_execution::session::{
 use coral_runtime_table_checks::{
     batch::{Batch, BatchEntry},
     frame_names::{frame_names, lemma_position_names_step, BatchedRequest},
-    request_cells::RequestSlotPages,
     staged_facts::{
-        record_open::lemma_one_tile,
         record_params::{rows_counted, ParamNames},
     },
     unit_restore::{number_at, unit_key, unit_named, UnitStore},
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::const_len::lemma_one_tile;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::data::{AssertData, DeploymentData};
 #[cfg(verus_keep_ghost)]
@@ -354,7 +356,9 @@ proof fn lemma_cache_store<
         p.stores,
         p.opened.0.spec_plans(),
     ) && old.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_state();
+        old.lemma_stores_right();
+        old.lemma_copying_right();
     }
     lemma_pool_units(p, old.path.startup().served().d());
     let (cs, e) = (h.chain_stores(), table_of(p.stores, i));
@@ -414,7 +418,10 @@ proof fn lemma_restore_page<
     lemma_restore_numbers(old.copying.over(), old.copying.plans(), b, Some(g), c, m);
     assert(path_state(p, d) && stores_right(h, p.stores, p.opened.0.spec_plans()) && h.inv()
         && old.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_state();
+        old.lemma_stores_right();
+        old.lemma_engine_right();
+        old.lemma_copying_right();
         reveal(engine_right);
     }
     lemma_pool_units(p, d);
@@ -506,7 +513,7 @@ proof fn lemma_restored_copies_fit<
     let (d, q, record) = (z.raw, b.plan as int, (old.kinds@.len() + 1) as u64);
     let es = d.plans@[q].entry@;
     assert(old.copying_right()) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_copying_right();
     }
     let over = old.copying.over();
     assert(over.raw == d && over.caches =~= z.caches);
@@ -705,7 +712,7 @@ proof fn lemma_filler<
     // It is a copy like any other, so its plan is one of them.
     assert(by.plan < z.raw.plans@.len()) by {
         assert(copies_right(z)) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_copies_right();
         }
         reveal(copies_right);
         assert(copy_fits(z, j, e));
@@ -732,7 +739,7 @@ proof fn lemma_filler<
     assert(w.r.step_graph.steps.is_prefix_of(step_graph.steps)) by {
         reveal(ExecutionState::is_run);
         assert(s.ran() <= step_graph.steps.len()) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_engine_right();
             reveal(engine_right);
         }
     }
@@ -845,7 +852,8 @@ proof fn lemma_restore_left<
     let es = d.plans@[q].entry@;
     let kind = a.next.kind as int;
     assert(old.copying_right() && host_places_filled(z, old.copying, old.policy.host_cache)) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_copying_right();
+        old.lemma_host_places_filled();
     }
     assert(filled_by_copy(z, old.copying, kind, by)) by {
         reveal(filled_right);

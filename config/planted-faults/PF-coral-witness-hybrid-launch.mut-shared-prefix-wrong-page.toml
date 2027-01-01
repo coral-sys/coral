@@ -1,0 +1,8 @@
+# Control: A request slot goes on after another page than the shared prefix's. Verus refuses share_prefix.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-shared-prefix-wrong-page"]
+site = "tests/witness/hybrid-launch/src/mutations.rs::PagedCacheStore::share_prefix"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-shared-prefix-wrong-page".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+fn = "PagedCacheStore::share_prefix"
+replace = 'l.push(p);'
+with = 'l.push(p / 2);'

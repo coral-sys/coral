@@ -1,9 +1,0 @@
-# Control: a request slot whose pages a copy still writes says that no copy moved it, so a batched request may go on from it.
-# Verus refuses launch_copy_in.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-moved-request-slot-says-that-it-may-run"]
-site = "runtime/table-checks/src/request_cells/moved.rs::RequestSlotPages::launch_copy_in"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-moved-request-slot-says-that-it-may-run".edit]]
-file = "runtime/table-checks/src/request_cells/moved.rs"
-fn = "launch_copy_in"
-replace = 'moved: true, bare: true, out: false'
-with = 'moved: false, bare: true, out: false'

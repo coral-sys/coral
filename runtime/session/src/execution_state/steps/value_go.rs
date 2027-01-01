@@ -225,7 +225,8 @@ pub(in crate::execution_state) proof fn lemma_value_asks<
     reveal(aux_input_record_valid);
     reveal(step_of_value);
     assert(old.path.inv() && tables_vouched(old.path.table(), old.handle.issuer())) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_inv();
+        old.lemma_tables_vouched();
     }
     if let Some(t) = old.path.table() {
         reveal(tables_vouched);
@@ -285,7 +286,7 @@ pub(in crate::execution_state) proof fn lemma_value_refused<
     let t = SessionTransition { old, new, w, w2: w };
     assert(old.run_holds(w));
     assert(still(t)) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_state();
         reveal(ExecutionState::run_holds);
         reveal(delivery_right);
         reveal(still);
@@ -421,7 +422,9 @@ pub(in crate::execution_state) proof fn lemma_value_built<
     lemma_build_home((p, p), tables, g, c);
     lemma_build_sends(p, old.path.table(), g, c);
     assert(new.own.right() && readouts_holds(new.reads) && new.reads.next_record() == p.next) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_own_right();
+        old.lemma_readouts_holds();
+        old.lemma_numbers_right();
         reveal(numbers_right);
     }
     s
@@ -558,7 +561,8 @@ pub(in crate::execution_state) proof fn lemma_value_went<
     }
     assert(t.new.own.recorded_actions() =~= t.old.own.recorded_actions().push(None));
     assert(readouts_holds(a) && a.next_record() == t.old.path.view().next) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_readouts_holds();
+        t.old.lemma_numbers_right();
         reveal(numbers_right);
     }
     if s.r is Ok {

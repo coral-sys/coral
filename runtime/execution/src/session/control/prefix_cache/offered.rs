@@ -5,7 +5,10 @@ use coral_memory_pools::cached::{pool_right, states_right};
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::held::{holds_pages, moves_on, pass_positions_stay};
 #[cfg(verus_keep_ghost)]
-use coral_memory_pools::request_slots::{marked_page_shared, same_states, units_stand};
+use coral_memory_pools::request_slots::{
+    lemma_same_slots_itself, lemma_same_slots_twice, marked_page_shared, same_slots, same_states,
+    units_stand,
+};
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::ways::{no_front_released, lemma_fronts_stay, pools_right};
 #[cfg(verus_keep_ghost)]
@@ -23,7 +26,7 @@ use super::{
 use super::lemmas::{*, lemma_units_same};
 #[cfg(verus_keep_ghost)]
 use super::super::marks::{parent_mark, entry_of, has_token_ids, kept_less, kept_more, marks_subset};
-use coral_memory_pools::request_slots::{PageToOffer, Stores};
+use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
 use coral_runtime_session_tables::lineage::{ClaimedStep, Lineage};
 use super::{MOST_EQUAL, OfferedPage, PrefixCacheCoordinator, PrefixHit, is_among};
 use super::super::marks::{PrefixMarkFacts, CachedPageId, PagePut, PrefixMarks};
@@ -48,15 +51,11 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                 && self.generation == before.generation && self.snapshots == before.snapshots
                 && self.late == before.late,
             forall|e: int| 0 <= e < was.count() ==> #[trigger] now.store(e) == was.store(e),
-            now.units() == was.units() || (now.units() is Some == was.units() is Some
-                && same_states(was.units(), now.units())),
         ensures
             self.right(now, run) && self.keeps_hits(before),
     {
         reveal(pools_right);
         reveal(no_front_released);
-        reveal(states_right);
-        reveal(RecurrentStatePool::same_offers);
         let (c, b) = (self.cache, before.cache);
         c.lemma_same(&b);
         assert forall|e: int, q: int|
@@ -73,10 +72,31 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             assert(maps(c)[e] == c.cached(e) && maps(b)[e] == b.cached(e) && c.cached(e)
                 == b.cached(e));
         }
-        assert(c.cached(0) == b.cached(0));
         if let Some(n) = self.generation {
             c.lemma_same_on(&b, &self.snapshots@[n]);
         }
+    }
+
+    /// The units keep the states of a cache that differs only in its times, where they offer the
+    /// same states as before.
+    pub(super) proof fn lemma_same_cache_keeps_states(
+        &self,
+        before: &Self,
+        was: Option<RecurrentStatePool>,
+        now: Option<RecurrentStatePool>,
+    )
+        requires
+            before.states_kept(was) && before.cache().stores_per_mark() > 0 && self.cache().same(
+                &before.cache(),
+            ),
+            now == was || (now is Some == was is Some && same_states(was, now)),
+        ensures
+            self.states_kept(now),
+    {
+        reveal(states_right);
+        reveal(RecurrentStatePool::same_offers);
+        self.cache().lemma_same(&before.cache());
+        assert(self.cache().cached(0) == before.cache().cached(0));
     }
 
     /// `matches_lineage` still holds if the marks are the same.
@@ -175,22 +195,23 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
         }
     }
 
-    /// Inserts the offered page into the tree after the page before it, which ends at `ahead`, and
-    /// then into the pools. `Err`: the step is returned. In both cases the page does not wait any
-    /// longer.
+    /// Inserts the offered page into the tree after the page before it, which ends at the place of
+    /// `at` (with the time of `at`), and then into the pools. `Err`: the step is returned. In both
+    /// cases the page does not wait any longer.
     pub(super) fn insert_offered_page(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         page: &OfferedPage<'_>,
-        ahead: &C::Place,
+        at: (&C::Place, u64),
         step: ClaimedStep,
-        now: u64,
         Ghost(line): Ghost<Lineage>,
     ) -> (r: Result<(), ClaimedStep>)
         requires
             old(self).right(*old(s), line.name()) && old(s).inv() && old(self).matches_lineage(
                 line,
             ),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
             old(s).marks().len() > 0 && old(s).marks()[0] == (PageToOffer {
                 request_slot: page.request_slot,
                 page_index: page.page,
@@ -206,7 +227,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             cached_parent_of(*old(s), *page) matches Some(b) ==> old(
                 self,
             ).cache().marks_by_page()[b].fact.chain.is_prefix_of(step.fact().chain),
-            old(self).cache().at(*ahead, cached_parent_of(*old(s), *page)),
+            old(self).cache().at(*at.0, cached_parent_of(*old(s), *page)),
             step.name() == line.name() && step.fact().token_ids == Some(page.text@)
                 && step.fact().step == Some(StepId(page.number as nat)),
             line.says(page.number as nat, page.text@),
@@ -214,10 +235,14 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             forall|f: StepFact| #[trigger] old(self).cache().kept(f) ==> f.step != step.fact().step,
         ensures
             final(self).right(*final(s), line.name()) && final(s).inv(),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(s).unchanged_except(*old(s), -1) && final(s).request_slot_holders() == old(
                 s,
             ).request_slot_holders() && final(s).marks() == old(s).marks().drop_first(),
-            units_stand(old(s).units(), final(s).units(), -1),
+            units_stand(old(u).units(), final(u).units(), -1) && same_slots(
+                old(u).units(),
+                final(u).units(),
+            ),
             final(self).cache().page_token_bytes() == old(self).cache().page_token_bytes()
                 && final(self).cache().stores_per_mark() == old(self).cache().stores_per_mark()
                 && final(self).late() == old(self).late() && final(self).keeps_hits(old(self)),
@@ -256,6 +281,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                     && final(self).cache().marks_by_page() == old(self).cache().marks_by_page(),
             },
     {
+        let (ahead, now) = at;
         proof {
             reveal(marks_subset);
         }
@@ -273,7 +299,8 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
         proof {
             first.lemma_mark(0);
             first.lemma_request_slot(0, page.request_slot as int);
-            lemma_units_same(first.units(), -1);
+            lemma_units_same(u.units(), -1);
+            lemma_same_slots_itself(u.units());
         }
         self.collect_offered_pages(s, page);
         let ghost (given, before) = (self.pages@, cached_parent_of(first, *page));
@@ -308,7 +335,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                         lemma_no_such_state(d, page.number as nat);
                     }
                 }
-                self.retain_inserted_pages(s, page, Ghost(x), Ghost(d), Ghost(line.name()));
+                self.retain_inserted_pages(s, u, page, Ghost(x), Ghost(d), Ghost(line.name()));
                 assert(self.keeps_hits(&own));
                 Ok(())
             },
@@ -317,6 +344,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                 proof {
                     lemma_as_many(first, *s);
                     self.lemma_same_cache_preserves_invariant(&own, first, *s, line.name());
+                    self.lemma_same_cache_keeps_states(&own, u.units(), u.units());
                     self.cache.lemma_same(&d);
                 }
                 Err(step)
@@ -382,6 +410,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
     pub(super) fn retain_inserted_pages(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         page: &OfferedPage<'_>,
         Ghost(x): Ghost<PrefixMarkFacts>,
         Ghost(was): Ghost<C>,
@@ -395,7 +424,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             was.inv() && 0 < was.stores_per_mark() <= old(s).count() && old(self).full_store_count
                 == was.stores_per_mark() && no_front_released(*old(s), was.stores_per_mark())
                 && pools_right(*old(s), maps(was)),
-            old(s).units() matches Some(u) ==> states_right(u, was.cached(0)),
+            old(u).inv() && (old(u).units() matches Some(y) ==> states_right(y, was.cached(0))),
             page.tokens_end_with_page(was.page_token_bytes()),
             page.page > 0 ==> has_pages(
                 was,
@@ -436,10 +465,14 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                 0 <= i < old(self).late@.len() ==> (#[trigger] old(self).late@[i]).name() == run,
         ensures
             final(self).right(*final(s), run) && final(s).inv(),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(s).unchanged_except(*old(s), -1) && final(s).request_slot_holders() == old(
                 s,
             ).request_slot_holders() && final(s).marks() == old(s).marks().drop_first(),
-            units_stand(old(s).units(), final(s).units(), -1),
+            units_stand(old(u).units(), final(u).units(), -1) && same_slots(
+                old(u).units(),
+                final(u).units(),
+            ),
             forall|e: int|
                 was.stores_per_mark() <= e < old(s).count() ==> marked_page_shared(
                     old(s).store(e),
@@ -467,22 +500,24 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             reveal(kept_more);
         }
         proof {}
-        let ghost (first, w, m) = (
+        let ghost (first, first_u, w, m) = (
             *s,
+            *u,
             page.text@,
             PageToOffer { request_slot: page.request_slot, page_index: page.page },
         );
         proof {
             first.lemma_mark(0);
             first.lemma_request_slot(0, page.request_slot as int);
-            lemma_units_same(first.units(), -1);
+            lemma_units_same(first_u.units(), -1);
+            lemma_same_slots_itself(first_u.units());
             lemma_cached_parent_in_all_stores(was, first, m, w);
         }
         self.advance_generation();
         let _went = s.offer(self.full_store_count);
         let ghost mid = *s;
         if page.recurrent_state {
-            s.claim_state(page.number);
+            u.claim_state(page.number);
         }
         proof {
             assert(s.unchanged_except(first, -1)) by {
@@ -504,7 +539,15 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                 reveal(Stores::pass_positions_stay);
             }
             lemma_fronts_stay(first, *s, was.stores_per_mark(), -1);
-            lemma_insert_preserves_pool_agreement(was, self.cache, first, *s, m, w, x);
+            lemma_insert_preserves_pool_agreement(
+                was,
+                self.cache,
+                (first, first_u.units()),
+                (*s, u.units()),
+                m,
+                w,
+                x,
+            );
             lemma_inserted_mark_has_request_slot_pages(self.cache, first, *s, m, w, x);
         }
     }
@@ -614,8 +657,15 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
     /// with the same tokens is evicted if no mark follows it, only the cache holds it and it has no
     /// state. Then the page before is checked in the same way, since a token sequence is evicted
     /// from its end. The request slot's own page stays and serves later requests.
-    pub fn evict_duplicates(&mut self, s: &mut Stores, at: PageToOffer, Ghost(run): Ghost<Loc>)
+    pub fn evict_duplicates(
+        &mut self,
+        s: &mut Stores,
+        u: &mut StateUnits,
+        at: PageToOffer,
+        Ghost(run): Ghost<Loc>,
+    )
         requires
+            old(self).states_kept(old(u).units()) && old(u).inv(),
             old(self).right(*old(s), run) && old(s).inv() && at.request_slot < old(
                 s,
             ).request_slot_holders().len() && at.page_index < old(s).store(0).list(
@@ -623,12 +673,14 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             ).len(),
         ensures
             final(self).right(*final(s), run) && final(s).inv(),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(s).unchanged_except(*old(s), -1) && final(s).request_slot_holders() == old(
                 s,
             ).request_slot_holders() && final(s).marks() == old(s).marks(),
-            units_stand(old(s).units(), final(s).units(), -1) && final(self).evictions_recorded(
-                old(self),
-            ),
+            units_stand(old(u).units(), final(u).units(), -1) && same_slots(
+                old(u).units(),
+                final(u).units(),
+            ) && final(self).evictions_recorded(old(self)),
             forall|e: int|
                 old(self).cache().stores_per_mark() <= e < old(s).count()
                     ==> #[trigger] final(s).store(e) == old(s).store(e),
@@ -641,9 +693,10 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
         proof {
             reveal(marks_subset);
         }
-        let ghost (was, first) = (*self, *s);
+        let ghost (was, first, first_u) = (*self, *s, *u);
         proof {
-            lemma_units_same(first.units(), -1);
+            lemma_units_same(first_u.units(), -1);
+            lemma_same_slots_itself(first_u.units());
             lemma_same_stores(first);
             reveal(kept_less);
             lemma_no_eviction_to_record(was.went@, was.cache.cached(0), was.cache.cached(0));
@@ -653,13 +706,14 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             invariant
                 self.right(*s, run) && s.inv() && self.keeps_hits(&was) && self.evictions_recorded(
                     &was,
-                ) && was == *old(self) && first == *old(s),
+                ) && was == *old(self) && first == *old(s) && first_u == *old(u),
+                self.states_kept(u.units()) && u.inv(),
                 s.unchanged_except(first, -1) && s.request_slot_holders()
                     == first.request_slot_holders() && s.marks() == first.marks() && units_stand(
-                    first.units(),
-                    s.units(),
+                    first_u.units(),
+                    u.units(),
                     -1,
-                ),
+                ) && same_slots(first_u.units(), u.units()),
                 forall|e: int|
                     was.cache.stores_per_mark() <= e < first.count() ==> #[trigger] s.store(e)
                         == first.store(e),
@@ -685,13 +739,14 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                 ));
             }
             let n = s.pages_of(0, at.request_slot)[k];
-            let ghost (mid, t) = (*self, *s);
-            let went = self.evict_unshared_duplicate(s, n, Ghost(run));
+            let ghost (mid, t, tu) = (*self, *s, *u);
+            let went = self.evict_unshared_duplicate(s, u, n, Ghost(run));
             proof {
                 reveal(kept_less);
                 reveal(moves_on);
                 reveal(pass_positions_stay);
-                lemma_units_twice(first.units(), t.units(), s.units(), -1);
+                lemma_units_twice(first_u.units(), tu.units(), u.units(), -1);
+                lemma_same_slots_twice(first_u.units(), tu.units(), u.units());
                 lemma_as_many(first, t);
                 if self.records_evictions {
                     lemma_recorded_evictions_compose(
@@ -721,19 +776,23 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
     pub(super) fn evict_unshared_duplicate(
         &mut self,
         s: &mut Stores,
+        u: &mut StateUnits,
         n: u32,
         Ghost(run): Ghost<Loc>,
     ) -> (went: bool)
         requires
             old(self).right(*old(s), run) && old(s).inv(),
+            old(self).states_kept(old(u).units()) && old(u).inv(),
         ensures
             final(self).right(*final(s), run) && final(s).inv(),
+            final(self).states_kept(final(u).units()) && final(u).inv(),
             final(s).unchanged_except(*old(s), -1) && final(s).request_slot_holders() == old(
                 s,
             ).request_slot_holders() && final(s).marks() == old(s).marks(),
-            units_stand(old(s).units(), final(s).units(), -1) && final(self).evictions_recorded(
-                old(self),
-            ),
+            units_stand(old(u).units(), final(u).units(), -1) && same_slots(
+                old(u).units(),
+                final(u).units(),
+            ) && final(self).evictions_recorded(old(self)),
             forall|e: int|
                 old(self).cache().stores_per_mark() <= e < old(s).count()
                     ==> #[trigger] final(s).store(e) == old(s).store(e),
@@ -746,9 +805,10 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
         proof {
             reveal(marks_subset);
         }
-        let ghost (was, first) = (*self, *s);
+        let ghost (was, first, first_u) = (*self, *s, *u);
         proof {
-            lemma_units_same(first.units(), -1);
+            lemma_units_same(first_u.units(), -1);
+            lemma_same_slots_itself(first_u.units());
             lemma_same_stores(first);
             lemma_no_eviction_to_record(was.went@, was.cache.cached(0), was.cache.cached(0));
             reveal(kept_less);
@@ -757,15 +817,16 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
         let mut most = MOST_EQUAL;
         while let Some(x) = next
             invariant
-                *self == was && *s == first && was == *old(self) && first == *old(s) && was.right(
-                    first,
-                    run,
-                ) && first.inv(),
+                *self == was && *s == first && *u == first_u && was == *old(self) && first == *old(
+                    s,
+                ) && first_u == *old(u) && was.right(first, run) && first.inv(),
+                was.states_kept(first_u.units()) && first_u.inv(),
                 was.evictions_recorded(&was) && first.unchanged_except(first, -1) && units_stand(
-                    first.units(),
-                    first.units(),
+                    first_u.units(),
+                    first_u.units(),
                     -1,
                 ) && kept_less(was.cache, was.cache),
+                same_slots(first_u.units(), first_u.units()),
             decreases most,
         {
             proof {
@@ -776,7 +837,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             }
             most -= 1;
             next = self.cache.next_equal(x);
-            if self.is_unshared_without_retained_state(s, x, Ghost(run)) {
+            if self.is_unshared_without_retained_state(s, u, x, Ghost(run)) {
                 let ghost before = self.cache;
                 if self.cache.remove_leaf_mark(x) {
                     let ghost cut = *self;
@@ -786,7 +847,7 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
                         self.cache.lemma_left(&before);
                         assert(cut.keeps_hits(&was));
                     }
-                    self.apply_evictions(s, Ghost(before), Ghost(run));
+                    self.apply_evictions(s, u, Ghost(before), Ghost(run));
                     assert(self.keeps_hits(&cut));
                     return true;
                 }
@@ -800,11 +861,12 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
     pub(super) fn is_unshared_without_retained_state(
         &self,
         s: &Stores,
+        units: &StateUnits,
         n: u32,
         Ghost(run): Ghost<Loc>,
     ) -> (b: bool)
         requires
-            self.right(*s, run) && s.inv(),
+            self.right(*s, run) && s.inv() && units.inv(),
     {
         let Some((_, number, recurrent_state)) = self.cache.mark(n) else {
             return false;
@@ -817,9 +879,8 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<C> {
             assert(c.cached(0).contains_key(c.marks_by_page()[n as int].pages[0]));
             assert(maps(c)[0] == c.cached(0) && pool_right(s.store(0).pool(), maps(c)[0]));
         }
-        s.in_cache(n) && s.only_cache_holds_page(0, n) && !(recurrent_state && (s.is_state_offered(
-            number,
-        ) || self.cache.has_offloaded_state(CachedPageId(n))))
+        s.in_cache(n) && s.only_cache_holds_page(0, n) && !(recurrent_state && (
+        units.is_state_offered(number) || self.cache.has_offloaded_state(CachedPageId(n))))
     }
 
     /// How many steps were removed from the tree and are still held.

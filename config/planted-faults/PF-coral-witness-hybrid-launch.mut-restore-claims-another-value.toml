@@ -1,0 +1,12 @@
+# Control: The restored slot is said to hold another host place's value than the one restored. Verus refuses copies_end_in_any_order.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-restore-claims-another-value"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::copies_end_in_any_order"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-restore-claims-another-value".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "copies_end_in_any_order"
+replace = '''final(host)@[LeaseKey::Writing(
+            ha,
+        )].value(),'''
+with = '''final(host)@[LeaseKey::Writing(
+            hb,
+        )].value(),'''

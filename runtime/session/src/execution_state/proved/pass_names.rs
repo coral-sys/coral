@@ -9,9 +9,7 @@ use coral_runtime_execution::session::control::{EngineHandle, OpList, StepRule};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::SubmittedAs;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::states_seen::units_of, staged_facts::record_check::plain_pages::PassPositions,
-};
+use coral_runtime_table_checks::staged_facts::record_check::plain_pages::PassPositions;
 use vstd::prelude::*;
 
 verus! {
@@ -160,8 +158,8 @@ pub(crate) open spec fn pages_beside<O: OpList, R: StepRule<O>>(
     b: EngineHandle<O, R>,
 ) -> bool {
     b.finished_record_count() == a.finished_record_count() && b.taken() == a.taken()
-        && a.pages().copy_holds().subset_of(b.pages().copy_holds()) && units_of(b.pages())
-        == units_of(a.pages())
+        && a.pages().copy_holds().subset_of(b.pages().copy_holds()) && b.pages().units()
+        == a.pages().units()
 }
 
 /// A pass leaves the pages so (`EngineHandle::record_pass_positions`).

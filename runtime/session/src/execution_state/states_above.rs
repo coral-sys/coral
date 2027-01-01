@@ -55,7 +55,7 @@ pub(super) proof fn lemma_left_above<
         s.path.view().lists.2,
         telling(s.handle.steps()),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_stores_match_records();
     }
     let (x, units) = (s.own.recorded_actions()[k]->0, s.own.drivers().units());
     assert(said_as(s.own, k, z.kinds[k], z.records[k].plan as int, telling(s.handle.steps()))) by {

@@ -1,0 +1,9 @@
+# Control: when a record is over the units of states are told that every record that went is, so one that a record on its way reads or writes could be given on.
+# Verus refuses RequestSlotPages::over: pages and units count the same records (units_match_slots).
+[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-over-units-early"]
+site = "runtime/request-state/src/request_cells/over.rs::RequestSlotPages::over"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-request-slots-over-units-early".edit]]
+file = "runtime/request-state/src/request_cells/over.rs"
+fn = "RequestSlotPages::over"
+replace = 'self.units.finish(record);'
+with = 'self.units.finish(self.last_launched);'

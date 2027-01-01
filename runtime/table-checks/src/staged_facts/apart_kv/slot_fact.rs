@@ -21,9 +21,11 @@ use {
         device_table::buffer_holds_words,
         fact_in,
         page_words::{buffer_word, lemma_buffer_word, table_word},
+        record_states::starts_say,
         record_cells::{
-            cached_position_of_step, cells_match, first_matches, lemma_next_tokens, request_fits,
-            slots_match, tokens_before, CellTables, BatchPages,
+            cells_at, cells_say, lens_say, slot_words_say, words_say, lemma_cells_at,
+            lemma_next_tokens, lemma_step_slot, request_fits, tokens_before, CellTables,
+            BatchPages,
         },
     },
     super::{
@@ -693,6 +695,7 @@ proof fn lemma_guards(m: Mem, args: Args, ids: KvIds, pt: Point, x: (int, int, i
             + ids.cells * pt[2] + pt[3] == x.2 - x.1 + pt[0],
 {
     hide(eval_affine);
+    hide(word_value);
     lemma_start_guards(m, args, ids, pt, x.0, x.1);
     lemma_place_least(m, args, ids, pt, x.1, x.2, x.3);
     lemma_place_most(m, args, ids, pt, x.1, x.2, x.3);
@@ -805,15 +808,14 @@ proof fn lemma_cell(
     let w = ids.width * s + p;
     // The page's number in the request, which also counts the pages that have left.
     let q = u.first_of(s) + p;
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
     lemma_mul_is_distributive_add(c, u.first_of(s), p);
     lemma_mul_is_commutative(c, q);
     lemma_fundamental_div_mod_converse(b.old + i, c, q, r);
-    assert(slots_match(m, args, u, batch, t, s, b.count as int));
-    reveal(slots_match);
-    assert(table_word(m, args, t.slots, t.slot_kind, tokens_before(batch, s) + i) == Some(
-        cached_position_of_step(u, s, b, c, i),
-    ));
+    lemma_step_slot(m, args, u, batch, t, (s, i));
     assert(request_fits(u, s, b, t));
     reveal(request_fits);
     let n = u.units@[s].len() as int;
@@ -860,15 +862,19 @@ pub(super) proof fn lemma_request_words(
     hide(word_value);
     let (u, batch, t) = of;
     reveal(slot_given);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    reveal(starts_say);
+    batch.lemma_batch();
+    lemma_cells_at(m, args, t);
     lemma_next_tokens(batch, s);
     assert(table_word(m, args, t.starts, t.kind, s) == Some(tokens_before(batch, s)));
     assert(table_word(m, args, t.starts, t.kind, s + 1) == Some(tokens_before(batch, s + 1)));
     assert(table_word(m, args, t.lens, t.kind, s) == Some(
         batch.requests@[s].old + batch.requests@[s].count,
     ));
-    assert(first_matches(m, args, u, t, s));
-    reveal(first_matches);
 }
 
 /// The words at one point of the box: the batched request's starts and length, the slot of the
@@ -915,7 +921,7 @@ proof fn lemma_point(
 }
 
 /// What the slot facts rest on, in memory `m` under `args`: the tables of the GPU's block are the
-/// batch's (`cells_match`), at the places that the fact names; the page table's buffer holds
+/// batch's (`cells_say`), at the places that the fact names; the page table's buffer holds
 /// `words`, which have each batched request's pages; and the parameter for the number of batched
 /// requests is the batch's.
 #[verifier::opaque]
@@ -928,7 +934,7 @@ pub open spec fn slot_given(
 ) -> bool {
     let (u, batch, t) = of;
     let (live, reqs) = (ParamId(ids.token_count_param.0 as nat), ParamId(ids.reqs.0 as nat));
-    &&& cells_match(m, args, u, batch, t)
+    &&& cells_say(cells_at(m, args, t), u, batch, t)
     &&& t.starts == ids.starts && t.lens == ids.lens && t.slots == ids.slots
     &&& t.kind == ids.kind && t.slot_kind == ids.slot_kind && t.cells == ids.cells
         && ids.kind is I32
@@ -949,7 +955,7 @@ pub open spec fn slot_given(
 
 /// **The two slot facts of the cache write hold if the record's cells were checked and the GPU
 /// holds the page table's words.** `slot_given` comes from three places: the record check gives the
-/// cells (`block_checked`, carried to the GPU's block by `lemma_cells_copied`) and the counts, the
+/// cells (`block_checked`, read in the GPU's copy by `lemma_cells_copied`) and the counts, the
 /// step's own check gives the pages (`table_checked`), and the session gives that the table's words
 /// are on the GPU when the upload ends.
 pub proof fn lemma_slot_fact_in(

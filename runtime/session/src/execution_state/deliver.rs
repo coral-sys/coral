@@ -540,7 +540,7 @@ impl<
         proof {
             let (x, y) = (was.reads, self.reads);
             assert(readouts_holds(x)) by {
-                reveal(ExecutionState::state_holds);
+                was.lemma_readouts_holds();
             }
             assert(readouts_kept(SessionTransition { old: was, new: *self, w, w2: w })) by {
                 lemma_next_record(x);
@@ -798,7 +798,8 @@ impl<
                 self.stitched(w),
             ),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_readouts_holds();
+        self.lemma_engine_right();
         reveal(ExecutionState::run_holds);
         reveal(engine_right);
         reveal(delivery_right);
@@ -827,7 +828,9 @@ impl<
             links: R::links(old.handle.rule().words()),
             schema: old.handle.steps().schema(),
         };
-        reveal(ExecutionState::state_holds);
+        old.lemma_readouts_holds();
+        old.lemma_engine_right();
+        old.lemma_places_right();
         assert(old.handle.rule() == old.path.startup().step_rule()) by {
             reveal(engine_right);
         }
@@ -884,7 +887,9 @@ impl<
         broadcast use vstd::seq_lib::group_to_multiset_ensures;
 
         let (q, x, y, e0) = (outs[0].note.req, old.reads, self.reads, old.delivery.emitter());
-        reveal(ExecutionState::state_holds);
+        old.lemma_ends_right();
+        old.lemma_begun_right();
+        old.lemma_gave_right();
         let reqs = Seq::new(outs.len(), |i: int| outs[i].note.req);
         assert(outs.len() > 0 && reqs.len() == outs.len());
         assert(reqs[0] == q);
@@ -1042,7 +1047,7 @@ impl<
             None if d.ended => {
                 let how = self.end_noted(q);
                 proof {
-                    reveal(ExecutionState::state_holds);
+                    was.lemma_ends_right();
                     reveal(ends_right);
                     assert(was.reads.waits().count(id) > 0 && !was.live(id));
                     assert(how is Some && was.end_of(id) == how);
@@ -1410,7 +1415,7 @@ impl<
             Ghost((old, outs0, w)),
         );
         proof {
-            reveal(ExecutionState::state_holds);
+            old.lemma_own_right();
         }
         self.tell_stores(q.number, ended.is_some(), Ghost(old.reads.collected() as nat));
         let x = Handed { ended, wake: None, next };

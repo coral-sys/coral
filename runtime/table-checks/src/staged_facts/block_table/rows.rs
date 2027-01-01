@@ -5,7 +5,9 @@ use coral_collections::lent::LentLists;
 #[cfg(verus_keep_ghost)]
 use coral_collections::row_major::{lemma_cell_unique, lemma_row_inside};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{decode_word, le_u32};
+use coral_plan_input_tables::word::word_at;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::memory::{decode_word, word_width};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
@@ -283,63 +285,41 @@ pub(super) proof fn lemma_zeros(bytes: Seq<u8>, words: Seq<u32>)
     }
 }
 
-/// Sets word `k` of the bytes to `u`. `of`: the bytes are the words `of.0 .. of.0 + of.1` of
-/// `of.2`.
-pub(super) fn put_word(bytes: &mut Vec<u8>, k: usize, u: u32, of: Ghost<(int, int, Seq<u32>)>)
+/// Word `k` of bytes that hold `of.1` words lies inside them.
+pub(super) proof fn lemma_word_room(bytes: Seq<u8>, of: (int, int, Seq<u32>), k: int)
     requires
-        holds_words(old(bytes)@, of@.0, of@.1, of@.2),
-        k < of@.1,
-        u < 0x8000_0000,
+        holds_words(bytes, of.0, of.1, of.2),
+        0 <= k < of.1,
     ensures
-        holds_words(final(bytes)@, of@.0, of@.1, of@.2.update(of@.0 + k, u)),
+        4 * k + word_width(WordKindData::I32.den()) <= bytes.len(),
 {
-    proof {
-        reveal(holds_words);
-    }
-    let ghost before = bytes@;
-    let _ = bytes.len();
-    let (a, q) = ((u % 256) as u8, u / 256);
-    let (b, r) = ((q % 256) as u8, q / 256);
-    let (c, d) = ((r % 256) as u8, (r / 256) as u8);
-    bytes.set(4 * k, a);
-    bytes.set(4 * k + 1, b);
-    bytes.set(4 * k + 2, c);
-    bytes.set(4 * k + 3, d);
-    proof {
-        assert(u == a + 256 * q && q == b + 256 * r && r == c + 256 * d);
-        lemma_word_put((before, bytes@), of@, k as int, u, seq![a, b, c, d]);
-    }
+    reveal(holds_words);
+    assert(word_width(WordKindData::I32.den()) == 4);
 }
 
-/// The bytes `at.1` after word `k` was put in `at.0` are the new words'.
-pub(super) proof fn lemma_word_put(
-    at: (Seq<u8>, Seq<u8>),
-    of: (int, int, Seq<u32>),
-    k: int,
-    u: u32,
-    w: Seq<u8>,
-)
+/// **The bytes after word `k` was put as `u`** (`word::put_word`, an `I32` word, so `u` is below
+/// 2^31) are the words with `u` in its place. `of`: the bytes before were the words
+/// `of.0 .. of.0 + of.1` of `of.2`.
+pub(super) proof fn lemma_word_put(at: (Seq<u8>, Seq<u8>), of: (int, int, Seq<u32>), k: int, u: u32)
     requires
         holds_words(at.0, of.0, of.1, of.2),
         0 <= k < of.1,
-        u < 0x8000_0000,
-        w.len() == 4 && le_u32(w) == u,
-        at.1 == at.0.update(4 * k, w[0]).update(4 * k + 1, w[1]).update(4 * k + 2, w[2]).update(
-            4 * k + 3,
-            w[3],
-        ),
+        at.1.len() == at.0.len(),
+        forall|j: int|
+            0 <= j < at.0.len() && !(4 * k <= j < 4 * k + word_width(WordKindData::I32.den()))
+                ==> #[trigger] at.1[j] == at.0[j],
+        word_at(at.1, 4 * k, WordKindData::I32.den()) == u,
     ensures
         holds_words(at.1, of.0, of.1, of.2.update(of.0 + k, u)),
 {
     reveal(holds_words);
+    assert(word_width(WordKindData::I32.den()) == 4);
     let new = of.2.update(of.0 + k, u);
     assert forall|x: int| 0 <= x < of.1 implies decode_word(
         WordKindData::I32.den(),
         #[trigger] at.1.subrange(4 * x, 4 * x + 4),
     ) == new[of.0 + x] by {
-        if x == k {
-            assert(at.1.subrange(4 * x, 4 * x + 4) =~= w);
-        } else {
+        if x != k {
             assert(at.1.subrange(4 * x, 4 * x + 4) =~= at.0.subrange(4 * x, 4 * x + 4));
         }
     }

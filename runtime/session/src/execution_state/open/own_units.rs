@@ -214,7 +214,7 @@ pub(super) fn assign_units_to_request_slots<S: RequestStores>(
         // Both directions: nobody is told that the stores manage their units if the request slots
         // could have them, or the reverse; and never of a mix.
         r matches Ok(a) ==> (a is StoreManaged <==> !old(own).hands_units_over()),
-        r matches Ok(a) ==> a is StoreManaged ==> !old(own).some_offers_units(),
+        r matches Ok(a) ==> a is StoreManaged ==> !old(own).drivers().some_offers_units(),
         r matches Err(e) ==> e is NoRequestSlots || e is StoresNotOpened || e is OfferedUnitsMissing
             || e is MixedStores || e is PlanLacksStore || e is PlanHasSeveralStores
             || e is RoundsLeaveSeveral || e is RoundsNeedRequestSlots,
@@ -245,15 +245,14 @@ pub(super) fn assign_units_to_request_slots<S: RequestStores>(
         q += 1;
     }
     let units = own.request_slot_units();
-    let offered = own.does_some_offer_units();
     let kept = own.has_a_store();
     let given = own.use_request_slots();
     if given && !kept {
         return Ok(StateStorage::NoStore);
     }
-    match (given, offered) {
-        (false, true) => Err(SessionRefused::MixedStores),
-        (false, false) => if let Some((plan, stores)) = several {
+    match (given, units) {
+        (false, Some(_)) => Err(SessionRefused::MixedStores),
+        (false, None) => if let Some((plan, stores)) = several {
             Err(SessionRefused::PlanHasSeveralStores { plan, stores })
         } else if kept && rounds {
             Err(SessionRefused::RoundsNeedRequestSlots)
@@ -263,14 +262,10 @@ pub(super) fn assign_units_to_request_slots<S: RequestStores>(
             // There is no such store: one that no plan has is `Kept::Nowhere`.
             Err(SessionRefused::StoresNotOpened)
         },
-        (true, false) => Err(SessionRefused::OfferedUnitsMissing),
-        (true, true) => match (units, several) {
-            (None, _) => Err(SessionRefused::OfferedUnitsMissing),
-            (Some(_), Some((plan, stores))) => Err(
-                SessionRefused::PlanHasSeveralStores { plan, stores },
-            ),
-            (Some((unit_count, most_per_request, spare)), None) => if rounds && most_per_request
-                > 1 {
+        (true, None) | (true, Some((0, _, _))) => Err(SessionRefused::OfferedUnitsMissing),
+        (true, Some((unit_count, most_per_request, spare))) => match several {
+            Some((plan, stores)) => Err(SessionRefused::PlanHasSeveralStores { plan, stores }),
+            None => if rounds && most_per_request > 1 {
                 Err(SessionRefused::RoundsLeaveSeveral { units: most_per_request })
             } else {
                 Ok(StateStorage::RequestSlots { unit_count, most_per_request, spare })

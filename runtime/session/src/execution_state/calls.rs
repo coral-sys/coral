@@ -687,7 +687,7 @@ impl<
         ensures
             self.pinned() <= self.settings().host_limit,
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_state();
         lemma_state(self.path.view(), self.path.startup().served().d());
         self.path.view().sides.arena().lemma_pinned();
     }

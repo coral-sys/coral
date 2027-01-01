@@ -21,12 +21,13 @@ use super::{
     apart_laws::apart_holds,
     guarded::*,
     laws::*,
-    list_laws::{lemma_points, place_point, starts_are},
+    list_laws::{lemma_points, lemma_starts_word, place_point},
     many::{is_short, many_given, many_known, request_asked, short_first, word_kept, word_named},
     pairs_laws::{pairs_hold, point_counts},
-    states::{read_written, reads_written, units_written},
-    word_at,
+    states::{lemma_reads_at, lemma_writes_at},
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, word_of};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -96,21 +97,16 @@ pub(super) proof fn lemma_words_of_request(
             &&& 0 <= i < batch.requests@.len() * w.keeps <= w.requests * w.keeps && i == w.keeps * r
                 + j && said.writes.len() == batch.requests@.len() * w.keeps && said.reads.len()
                 == batch.requests@.len()
-            &&& word_at(b, w.to_at as int, w.kind, i) == said.writes[i] && word_at(
-                b,
-                w.from_at as int,
-                w.kind,
-                r,
-            ) == said.reads[r].from
-            &&& word_at(b, k.starts.at as int, k.starts.kind, r + 1) - word_at(
-                b,
-                k.starts.at as int,
-                k.starts.kind,
-                r,
-            ) == batch.requests@[r].count
+            &&& word_of(b, column_at(w.to_at, w.kind, w.requests * w.keeps), i) == said.writes[i]
+                && word_of(b, column_at(w.from_at, w.kind, w.requests as int), r)
+                == said.reads[r].from
+            &&& word_of(b, column_at(k.starts.at, k.starts.kind, k.starts.requests + 1), r + 1)
+                - word_of(b, column_at(k.starts.at, k.starts.kind, k.starts.requests + 1), r)
+                == batch.requests@[r].count
             &&& (1 <= said.writes[i]) == word_named(k, said, batch, r, j) && 1
                 <= batch.requests@[r].count
-            &&& word_at(b, w.has_at as int, w.has_kind, r) == if said.reads[r].has {
+            &&& word_of(b, column_at(w.has_at, w.has_kind, w.requests as int), r)
+                == if said.reads[r].has {
                 1int
             } else {
                 0int
@@ -127,19 +123,14 @@ pub(super) proof fn lemma_words_of_request(
     lemma_mul_basics(m);
     lemma_mul_inequality(r + 1, n, m);
     lemma_mul_inequality(n, w.requests as int, m);
-    assert(word_at(b, w.to_at as int, w.kind, i) == unit_at(said.writes, i)) by {
-        reveal(units_written);
-    }
-    assert(read_written(b, w, state_read_at(said.reads, r), r)) by {
-        reveal(reads_written);
-    }
-    reveal(read_written);
-    reveal(starts_are);
+    lemma_writes_at(b, w, said, i);
+    lemma_reads_at(b, w, said, r);
+    lemma_starts_word(b, k.starts, batch);
     lemma_next_tokens(batch, r);
-    assert(word_at(b, k.starts.at as int, k.starts.kind, r) == tokens_before(batch, r) && word_at(
+    assert(word_of(b, column_at(k.starts.at, k.starts.kind, k.starts.requests + 1), r)
+        == tokens_before(batch, r) && word_of(
         b,
-        k.starts.at as int,
-        k.starts.kind,
+        column_at(k.starts.at, k.starts.kind, k.starts.requests + 1),
         r + 1,
     ) == tokens_before(batch, r + 1));
     assert(word_kept(k, said, batch, r, j));
@@ -309,8 +300,8 @@ proof fn lemma_has_step(
     reveal(reach_fits);
     reveal_with_fuel(spots_value, 3);
     let (first, end) = (
-        word_at(b, k.starts.at as int, k.starts.kind, x),
-        word_at(b, k.starts.at as int, k.starts.kind, x + 1),
+        word_of(b, column_at(k.starts.at, k.starts.kind, k.starts.requests + 1), x),
+        word_of(b, column_at(k.starts.at, k.starts.kind, k.starts.requests + 1), x + 1),
     );
     lemma_mul_basics(x);
     lemma_mul_basics(y);
@@ -416,6 +407,38 @@ pub open spec fn counts(
     }
 }
 
+/// The words of row `r` that a count reads: where its steps start and end, and whether it has a
+/// state before them. Only these, so that `lemma_counts` carries no other fact of the row.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(super) proof fn lemma_count_words(
+    k: ManyPlan,
+    b: Seq<u8>,
+    params: Seq<i64>,
+    said: SpecUnitWords,
+    batch: Batch,
+    r: int,
+)
+    requires
+        many_known(k, b, params, said, batch) && 0 <= r < batch.requests@.len(),
+        k.starts.requests < u32::MAX,
+    ensures
+        k.of.live < params.len() && params[k.of.live as int] == batch.requests@.len()
+            <= k.of.w.requests == k.starts.requests && said.reads.len() == batch.requests@.len(),
+        word_of(b, column_at(k.starts.at, k.starts.kind, start_spot(k, 0).room as int), r + 1)
+            - word_of(b, column_at(k.starts.at, k.starts.kind, start_spot(k, 0).room as int), r)
+            == batch.requests@[r].count,
+        word_of(b, column_at(k.of.w.has_at, k.of.w.has_kind, k.of.w.requests as int), r)
+            == if said.reads[r].has {
+            1int
+        } else {
+            0int
+        },
+{
+    lemma_many_live(k, b, params, said, batch);
+    lemma_words_of_request(k, b, params, said, batch, r, 0);
+    assert(start_spot(k, 0).room == k.starts.requests + 1);
+}
+
 /// What it says of the row.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 pub(super) proof fn lemma_counts(
@@ -451,13 +474,12 @@ pub(super) proof fn lemma_counts(
 {
     let ((s, (next, short, times, less)), (x, y)) = (s, p);
     let r = x + next;
-    lemma_many_live(k, b, params, said, batch);
-    lemma_words_of_request(k, b, params, said, batch, r, 0);
+    lemma_count_words(k, b, params, said, batch, r);
     reveal(reach_fits);
     reveal_with_fuel(spots_value, 4);
     let (first, end) = (
-        word_at(b, k.starts.at as int, k.starts.kind, r),
-        word_at(b, k.starts.at as int, k.starts.kind, r + 1),
+        spot_word(b, params, start_spot(k, next), x, y),
+        spot_word(b, params, start_spot(k, (next + 1) as i64), x, y),
     );
     lemma_mul_basics(x);
     lemma_mul_basics(y);
@@ -1103,6 +1125,26 @@ proof fn lemma_line_at(
     lemma_mul_basics(place_word(b, params, p, d));
 }
 
+/// A word that names a unit is none that a row reads: one instance of what the owner gave.
+proof fn lemma_written_not_read(
+    k: ManyPlan,
+    b: Seq<u8>,
+    params: Seq<i64>,
+    said: SpecUnitWords,
+    batch: Batch,
+    id: (int, int),
+)
+    requires
+        many_known(k, b, params, said, batch),
+        0 <= id.0 < batch.requests@.len() * k.of.w.keeps && 0 <= id.1 < batch.requests@.len(),
+        said.writes[id.0] >= 1,
+    ensures
+        said.writes[id.0] != said.reads[id.1].from,
+{
+    reveal(many_known);
+    reveal(many_given);
+}
+
 /// The law of word `j`.
 fn apart_at(k: &ManyPlan, room: u32, j: u32) -> (a: ApartLaw)
     requires
@@ -1157,9 +1199,7 @@ fn apart_at(k: &ManyPlan, room: u32, j: u32) -> (a: ApartLaw)
                     >= 0 implies #[trigger] line_value(b, params, a.left, d)
                 != #[trigger] line_value(b, params, a.right, x) by {
                 assert(line_fits(params, a.left, d) && line_fits(params, a.right, x));
-                reveal(many_known);
-                reveal(many_given);
-                assert(said.writes[x * m + j] != said.reads[d].from);
+                lemma_written_not_read(*k, b, params, said, batch, (x * m + j, d));
             }
             reveal(apart_holds);
         }

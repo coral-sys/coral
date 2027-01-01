@@ -21,6 +21,8 @@ use coral_memory_pools::{
 };
 use coral_memory_pools::request_slots::{PageToOffer, Stores};
 #[cfg(verus_keep_ghost)]
+use coral_memory_pools::units::RecurrentStatePool;
+#[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::StepFact;
 use vstd::prelude::*;
 use vstd::resource::Loc;
@@ -80,14 +82,12 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
                 old(self).cache().cached(0).contains_key(p) ==> old(self).cache().cached(
                     0,
                 )[p].state_step != Some(of.step as nat),
-            t.unchanged_except(s, -1) && t.units() == s.units() && marked_page_shared(
-                s.store(0),
-                t.store(0),
-                h.slot_page,
-            ),
+            t.unchanged_except(s, -1) && marked_page_shared(s.store(0), t.store(0), h.slot_page),
         ensures
             final(self).right(t, run) && final(self).keeps_hits(old(self)) && final(self).late()
                 == old(self).late(),
+            forall|u: Option<RecurrentStatePool>| #[trigger]
+                old(self).states_kept(u) ==> final(self).states_kept(u),
             final(self).records_evictions() == old(self).records_evictions()
                 && final(self).untaken_evicted_marks() == old(self).untaken_evicted_marks(),
             mark_restored_at(old(self).cache(), final(self).cache(), of, page) && has_pages(
@@ -123,40 +123,38 @@ impl<C: PrefixMarks> PrefixCacheCoordinator<TieredMarks<C>> {
         self.advance_generation();
         proof {
             self.lemma_hits_kept(&mid, &own);
-            lemma_restored_pools_right(c, d, s, t, h);
+            lemma_restored_pools_right(c, d, s, t, h, None);
             lemma_restored_page_has_mark(c, d, s, t, h);
             assert(self.right(t, run));
+            assert forall|u: Option<RecurrentStatePool>| #[trigger]
+                own.states_kept(u) implies self.states_kept(u) by {
+                lemma_restored_pools_right(c, d, s, t, h, u);
+            }
         }
     }
 }
 
-/// The pools and the recurrent states are right for the tree with the page.
+/// The pools and the recurrent states `units` are right for the tree with the page.
 proof fn lemma_restored_pools_right<C: PrefixMarks>(
     c: TieredMarks<C>,
     d: TieredMarks<C>,
     s: Stores,
     t: Stores,
     h: RestoredPage,
+    units: Option<RecurrentStatePool>,
 )
     requires
         c.inv() && c.stores_per_mark() == 1 && 0 < s.count() && no_front_released(s, 1)
-            && pools_right(s, maps(c)) && (s.units() matches Some(u) ==> states_right(
-            u,
-            c.cached(0),
-        )),
+            && pools_right(s, maps(c)) && (units matches Some(u) ==> states_right(u, c.cached(0))),
         mark_restored_at(c, d, h.mark_id, h.page) && s.inv() && h.in_slot_uncached(c, s),
         forall|p: int| #[trigger]
             c.cached(0).contains_key(p) ==> c.cached(0)[p].state_step != Some(
                 h.mark_id.step as nat,
             ),
-        t.unchanged_except(s, -1) && t.units() == s.units() && marked_page_shared(
-            s.store(0),
-            t.store(0),
-            h.slot_page,
-        ),
+        t.unchanged_except(s, -1) && marked_page_shared(s.store(0), t.store(0), h.slot_page),
     ensures
         t.count() == s.count() && no_front_released(t, 1) && pools_right(t, maps(d)) && (
-        t.units() matches Some(u) ==> states_right(u, d.cached(0))),
+        units matches Some(u) ==> states_right(u, d.cached(0))),
 {
     reveal(mark_restored_at);
     reveal(pools_right);
@@ -188,7 +186,7 @@ proof fn lemma_restored_pools_right<C: PrefixMarks>(
     }
     lemma_offered(a, b, c.cached(0), p, e);
     assert(d.cached(0) == c.cached(0).insert(p, e));
-    if let Some(u) = s.units() {
+    if let Some(u) = units {
         reveal(states_right);
         reveal(states_distinct);
         reveal(state_is_there);

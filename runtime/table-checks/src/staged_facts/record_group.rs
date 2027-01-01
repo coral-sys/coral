@@ -15,11 +15,10 @@
 //!
 //! **What a GPU holds is said of finished records only.** `settle` knows that records were
 //! submitted, not that they ran. That the table on each GPU has the step's words while a finished
-//! token record runs is proved of the running session, from its logs: `lemma_table_held`
-//! (`execution_state/needs_proof/table_held.rs` in coral-runtime-session). There a step's update
-//! records ran on the GPU in order and before its token record, and no other work wrote the table
-//! (`device_table::table_words_unchanged`). The first step needs nothing of the kind, since it
-//! sends the whole table.
+//! token record runs is proved of the running session, from its logs: the table arrives by a
+//! channel over the noted updates' runs up to where the record stands on the GPU
+//! (`noted::lemma_noted_channel` in coral-runtime-session), and no entry of the record writes it.
+//! The first update sends the whole table.
 //!
 //! Some things are not judged here and are taken from the builder: which batch tokens give an
 //! output (`emits` in the batch), the client's values (`LeafInputs::values`), the request's buffer

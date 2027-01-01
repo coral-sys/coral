@@ -32,7 +32,6 @@ use coral_runtime_session_tables::cells::exit::{lemma_exit_is_true, pair_valid_a
 use coral_runtime_session_tables::cells::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::{StoreCell, CellContents};
-use coral_plan_dataflow::kept_cells::KeptKind;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::kept_cells::*;
 #[cfg(verus_keep_ghost)]
@@ -62,17 +61,6 @@ use vstd::view::View as _; // the trait behind `@`, which `execution::memory::Vi
 verus! {
 
 // ---------------------------------------------------------------- Cells and steps
-/// One store of a session as the plans see it: which one it is, how many units it has, and what the
-/// plans say of the value kept there.
-pub ghost struct PlanStore {
-    /// The store.
-    pub store: int,
-    /// How many units it has.
-    pub units: int,
-    /// Its cells in the plans' buffer, and the lists of pairs.
-    pub kind: KeptKind,
-}
-
 /// Cell number `v` of the store.
 // verus-lint: allow(no-new-open-spec): one division, which the join computes with
 pub open spec fn cell_of(w: PlanStore, v: int) -> StoreCell {
@@ -89,12 +77,6 @@ pub open spec fn number_of(w: PlanStore, c: StoreCell) -> int {
     w.kind.cells.rows_per_page * c.unit + c.cell
 }
 
-/// `v` is the number of one of the store's cells.
-// verus-lint: allow(no-new-open-spec): two bounds
-pub open spec fn is_number(w: PlanStore, v: int) -> bool {
-    0 <= v < w.kind.cells.rows_per_page * w.units
-}
-
 /// `p` is the pair that a plan's pair `q` stands for: its cell, and the step that the names give
 /// its key.
 // verus-lint: allow(no-new-open-spec): one pair
@@ -109,13 +91,6 @@ pub open spec fn listed(w: PlanStore, names: Names, l: ISet<(int, ItemKey)>, p: 
 }
 
 // ---------------------------------------------------------------- What a record owes
-/// Every pair of the list is about a cell of the store, by a key that has a name.
-#[verifier::opaque]
-pub open spec fn in_store(w: PlanStore, names: Names, l: ISet<(int, ItemKey)>) -> bool {
-    forall|q: (int, ItemKey)| #[trigger]
-        l.contains(q) ==> is_number(w, q.0) && names.contains_key(q.1)
-}
-
 /// **The record reads in the store exactly what its plan's entry fact speaks of**, at the words
 /// where it starts.
 #[verifier::opaque]

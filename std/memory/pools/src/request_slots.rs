@@ -39,6 +39,12 @@ use crate::pool::PagePool;
 #[cfg(verus_keep_ghost)]
 use crate::pool::{cache_holder, PageOwner};
 use crate::units::{RecurrentStatePool, UnitWords};
+pub use states::StateUnits;
+#[cfg(verus_keep_ghost)]
+pub use states::{
+    units_stand, same_states, same_slots, units_went, lemma_same_slots_intro,
+    lemma_same_slots_facts, lemma_same_slots_itself, lemma_same_slots_twice,
+};
 use std::collections::VecDeque;
 use vstd::prelude::*;
 
@@ -167,32 +173,6 @@ pub open spec fn marked_page_shared(
     )
 }
 
-/// The units are there as before, only `q` of their request slots moved, and no state came.
-// verus-lint: allow(no-new-open-spec): the units there or not there
-pub open spec fn units_stand(
-    was: Option<RecurrentStatePool>,
-    now: Option<RecurrentStatePool>,
-    q: int,
-) -> bool {
-    match (was, now) {
-        (Some(a), Some(b)) => b.unchanged_except(a, q) && b.no_state_new(a, -1),
-        (None, None) => true,
-        _ => false,
-    }
-}
-
-/// The same states are offered as before.
-// verus-lint: allow(no-new-open-spec): the units there or not there
-pub open spec fn same_states(
-    was: Option<RecurrentStatePool>,
-    now: Option<RecurrentStatePool>,
-) -> bool {
-    match (was, now) {
-        (Some(a), Some(b)) => b.same_offers(a),
-        _ => true,
-    }
-}
-
 /// **In each store the prefix cache holds the pages that it held.**
 #[verifier::opaque]
 pub open spec fn stays_cached(was: Stores, now: Stores) -> bool {
@@ -269,186 +249,6 @@ spec fn store_after_record(
     &&& holder_unaffected(was.pool(), now.pool(), cache_holder())
 }
 
-/// The first `n` batched requests of record `record` have their units: `words` says what each reads
-/// and writes, and the record uses both now. A request slot without a batched request among them is
-/// as it was.
-#[verifier::opaque]
-pub open spec fn units_went(
-    was: RecurrentStatePool,
-    now: RecurrentStatePool,
-    rows: Seq<(usize, u64)>,
-    n: int,
-    words: Seq<UnitWords>,
-    record: u64,
-) -> bool {
-    &&& now.inv() && now.request_slots() == was.request_slots() && now.units() == was.units()
-        && now.most() == was.most() && now.free_unit_count() >= was.free_unit_count()
-        && now.same_offers(was) && now.ended() == was.ended() && words.len() == n
-    &&& now.same_stock(was) && forall|u: int, s: nat| #[trigger]
-        was.rests_in(u, s) ==> now.rests_in(u, s)
-    &&& now.launched() == if n > 0 {
-        record as nat
-    } else {
-        was.launched()
-    }
-    &&& forall|q: int|
-        0 <= q < was.request_slots() ==> #[trigger] now.is_allocated(q) == was.is_allocated(q)
-            && now.unjudged_step_count(q) == was.unjudged_step_count(q)
-    &&& forall|q: int|
-        0 <= q < was.request_slots() && (forall|i: int| 0 <= i < n ==> (#[trigger] rows[i]).0 != q)
-            ==> #[trigger] now.slot_unchanged(was, q)
-    &&& forall|u: int| 0 <= u < was.units() ==> was.at(u).used <= (#[trigger] now.at(u)).used
-    &&& now.same_offers(was)
-    &&& forall|i: int|
-        0 <= i < n ==> {
-            let q = (#[trigger] rows[i]).0 as int;
-            &&& words[i] == was.next_unit_words(q) && now.prior_step(q) == Some(rows[i].1 as nat)
-                && now.last(q) == record && now.unjudged_step_count(q) == 0
-                && now.at_batched_request_end(q)
-            &&& now.at(words[i].read_unit as int).used >= record && now.at(
-                words[i].write_unit as int,
-            ).used >= record
-        }
-}
-
-/// One more batched request.
-proof fn lemma_one_went(
-    was: RecurrentStatePool,
-    before: RecurrentStatePool,
-    now: RecurrentStatePool,
-    rows: Seq<(usize, u64)>,
-    i: int,
-    words: Seq<UnitWords>,
-    record: u64,
-)
-    requires
-        was.inv() && 0 <= i < rows.len() && rows[i].0 < was.request_slots() && was.is_allocated(
-            rows[i].0 as int,
-        ) && was.launched() < record,
-        forall|x: int|
-            0 <= x < rows.len() ==> (#[trigger] rows[x]).0 < was.request_slots()
-                && was.is_allocated(rows[x].0 as int),
-        forall|x: int, y: int|
-            0 <= x < y < rows.len() ==> (#[trigger] rows[x]).0 != (#[trigger] rows[y]).0,
-        words.len() == i + 1 && units_went(was, before, rows, i, words.drop_last(), record),
-        now.inv() && now.unchanged_except(before, rows[i].0 as int) && now.ended() == before.ended()
-            && now.launched() == record && now.free_unit_count() >= before.free_unit_count()
-            && now.same_offers(before) && now.same_stock(before),
-        forall|u: int, s: nat| #[trigger] before.rests_in(u, s) ==> now.rests_in(u, s),
-        words[i] == before.next_unit_words(rows[i].0 as int) && now.is_allocated(rows[i].0 as int)
-            && now.unjudged_step_count(rows[i].0 as int) == was.unjudged_step_count(
-            rows[i].0 as int,
-        ) && now.unjudged_step_count(rows[i].0 as int) == 0 && now.at_batched_request_end(
-            rows[i].0 as int,
-        ),
-        now.prior_step(rows[i].0 as int) == Some(rows[i].1 as nat) && now.last(rows[i].0 as int)
-            == record,
-        now.at(words[i].read_unit as int).used >= record && now.at(words[i].write_unit as int).used
-            >= record,
-    ensures
-        units_went(was, now, rows, i + 1, words, record),
-{
-    reveal(PagePool::unchanged_except);
-    reveal(Stores::slots_unchanged_except);
-    reveal(Stores::pass_positions_stay);
-    reveal(holder_ids_distinct);
-    reveal(holds_no_pages);
-    reveal(names);
-    reveal(holder_id_unused);
-    reveal(moves_on);
-    reveal(pass_positions_stay);
-    reveal(units_went);
-    reveal(RecurrentStatePool::unchanged_except);
-    now.lemma_same_twice(before, was);
-    now.lemma_stock_twice(before, was);
-    let s = rows[i].0 as int;
-    assert(before.slot_unchanged(was, s)) by {
-        assert forall|x: int| 0 <= x < i implies (#[trigger] rows[x]).0 != s by {
-            assert(rows[x].0 != rows[i].0);
-        }
-    }
-    assert forall|q: int| 0 <= q < was.request_slots() implies #[trigger] now.is_allocated(q)
-        == was.is_allocated(q) && now.unjudged_step_count(q) == was.unjudged_step_count(q) by {
-        assert(before.is_allocated(q) == was.is_allocated(q));
-        if q != s {
-            assert(now.slot_unchanged(before, q));
-        }
-    }
-    assert forall|q: int|
-        0 <= q < was.request_slots() && (forall|x: int|
-            0 <= x < i + 1 ==> (#[trigger] rows[x]).0 != q) implies #[trigger] now.slot_unchanged(
-        was,
-        q,
-    ) by {
-        assert(rows[i].0 != q);
-        assert(before.slot_unchanged(was, q));
-        assert(now.slot_unchanged(before, q));
-        now.lemma_stays_twice(before, was, q);
-    }
-    assert forall|u: int| 0 <= u < was.units() implies was.at(u).used <= (#[trigger] now.at(
-        u,
-    )).used by {
-        assert(was.at(u).used <= before.at(u).used);
-        assert(before.at(u).used <= now.at(u).used);
-    }
-    assert forall|x: int| 0 <= x < i + 1 implies {
-        let q = (#[trigger] rows[x]).0 as int;
-        &&& words[x] == was.next_unit_words(q) && now.prior_step(q) == Some(rows[x].1 as nat)
-            && now.last(q) == record && now.unjudged_step_count(q) == 0
-            && now.at_batched_request_end(q)
-        &&& now.at(words[x].read_unit as int).used >= record && now.at(
-            words[x].write_unit as int,
-        ).used >= record
-    } by {
-        if x < i {
-            let q = rows[x].0 as int;
-            assert(words.drop_last()[x] == words[x]);
-            assert(rows[x].0 != rows[i].0);
-            assert(now.slot_unchanged(before, q));
-            was.lemma_words(q);
-            assert(before.at(words[x].read_unit as int).used <= now.at(
-                words[x].read_unit as int,
-            ).used);
-            assert(before.at(words[x].write_unit as int).used <= now.at(
-                words[x].write_unit as int,
-            ).used);
-        }
-    }
-}
-
-/// Request slot `q` got a holder or lost it, and has a unit exactly while it has a holder. So this
-/// holds of all request slots.
-proof fn lemma_units_but(
-    a: RecurrentStatePool,
-    b: RecurrentStatePool,
-    was: Seq<Option<RequestSlotHolder>>,
-    now: Seq<Option<RequestSlotHolder>>,
-    q: int,
-)
-    requires
-        a.request_slots() == was.len() && now.len() == was.len() && b.unchanged_except(a, q) && 0
-            <= q < was.len(),
-        forall|x: int| 0 <= x < was.len() ==> #[trigger] a.is_allocated(x) == (was[x] is Some),
-        forall|x: int| 0 <= x < was.len() && x != q ==> #[trigger] now[x] == was[x],
-        b.is_allocated(q) == (now[q] is Some),
-    ensures
-        forall|x: int| 0 <= x < now.len() ==> #[trigger] b.is_allocated(x) == (now[x] is Some),
-{
-    reveal(PagePool::unchanged_except);
-    reveal(Stores::slots_unchanged_except);
-    reveal(Stores::pass_positions_stay);
-    reveal(moves_on);
-    reveal(pass_positions_stay);
-    reveal(RecurrentStatePool::unchanged_except);
-    assert forall|x: int| 0 <= x < now.len() implies #[trigger] b.is_allocated(x) == (
-    now[x] is Some) by {
-        if x != q {
-            assert(b.slot_unchanged(a, x));
-            assert(a.is_allocated(x) == (was[x] is Some));
-        }
-    }
-}
-
 /// A number that holds no page still holds none after a move of another number.
 proof fn lemma_none_stays(a: PagePool, b: PagePool, h: int)
     requires
@@ -468,11 +268,11 @@ proof fn lemma_none_stays(a: PagePool, b: PagePool, h: int)
     }
 }
 
-/// **The stores of a session**: pages in each, and the units of its states if the model has any.
+/// **The page stores of a session**: pages in each. The units of its recurrent states are a store
+/// of their own ([`StateUnits`]).
 #[allow(dead_code, reason = "the ghost fields are read by specifications alone")]
 pub struct Stores {
     stores: Vec<RequestSlotStore>,
-    units: Option<RecurrentStatePool>,
     /// The last record that was launched, and the last one that is over.
     launched_invocation: u64,
     finished_invocation: u64,
@@ -514,11 +314,6 @@ impl Stores {
         self.stores@.len()
     }
 
-    /// The units.
-    pub closed spec fn units(self) -> Option<RecurrentStatePool> {
-        self.units
-    }
-
     /// The last record that was launched, and the last one that is over.
     pub closed spec fn last_invocations(self) -> (nat, nat) {
         (self.launched_invocation as nat, self.finished_invocation as nat)
@@ -534,27 +329,6 @@ impl Stores {
         s.right(request_slot_holders, e) && s.pool().last_launched_invocation()
             == self.launched_invocation && s.pool().last_finished_invocation()
             == self.finished_invocation
-    }
-
-    /// A request slot has a unit exactly if it has a holder.
-    spec fn units_right(self, request_slot_holders: Seq<Option<RequestSlotHolder>>) -> bool {
-        self.units matches Some(u) ==> {
-            &&& u.inv() && u.request_slots() == request_slot_holders.len() && u.ended()
-                == self.finished_invocation && u.launched() == self.launched_invocation
-            &&& forall|q: int|
-                0 <= q < request_slot_holders.len() ==> #[trigger] u.is_allocated(q) == (
-                request_slot_holders[q] is Some)
-        }
-    }
-
-    /// How many steps of the request in request slot `q` are in flight and not judged. A plan
-    /// without proposed tokens has none.
-    // verus-lint: allow(no-new-open-spec): the units there or not there
-    pub open spec fn unjudged(self, q: int) -> nat {
-        match self.units() {
-            Some(u) => u.unjudged_step_count(q),
-            None => 0,
-        }
     }
 
     /// The number that the next holder gets.
@@ -612,9 +386,8 @@ impl Stores {
     /// **Every store has for each request slot exactly what it holds, and all count the same
     /// records.**
     pub closed spec fn inv(self) -> bool {
-        &&& self.numbers_right() && self.units_right(self.request_slot_holders@)
-            && self.marks_right() && self.finished_invocation <= self.launched_invocation
-            && self.request_slot_holders@.len() <= usize::MAX
+        &&& self.numbers_right() && self.marks_right() && self.finished_invocation
+            <= self.launched_invocation && self.request_slot_holders@.len() <= usize::MAX
         &&& forall|e: int|
             0 <= e < self.stores@.len() ==> #[trigger] self.store_right(
                 self.request_slot_holders@,
@@ -634,25 +407,12 @@ impl Stores {
 
     /// Stores with the given numbers of pages, none of them reserved
     /// ([`Stores::with_reserved_pages`]).
-    pub fn new(
-        pages: &[u32],
-        request_slots: usize,
-        most: usize,
-        units: Option<(usize, usize, usize)>,
-    ) -> (s: Stores)
-        requires
-            units matches Some((n, _, _)) ==> n > 0,
+    pub fn new(pages: &[u32], request_slots: usize, most: usize) -> (s: Stores)
         ensures
             s.inv() && s.count() == pages@.len() && s.request_slot_holders() == Seq::new(
                 request_slots as nat,
                 |q: int| None::<RequestSlotHolder>,
             ) && s.last_invocations() == (0nat, 0nat) && s.marks().len() == 0,
-            s.units() is Some == units is Some,
-            forall|q: int| 0 <= q < request_slots ==> #[trigger] s.unjudged(q) == 0,
-            (s.units(), units) matches (Some(u), Some((n, steps, _))) ==> u.units() == n && u.most()
-                == steps,
-            s.units() matches Some(u) ==> forall|x: int|
-                0 <= x < u.units() ==> (#[trigger] u.state_in(x)) is None,
             forall|e: int|
                 0 <= e < pages@.len() ==> (#[trigger] s.store(e)).pool().pages() == pages@[e]
                     && s.store(e).pool().free_page_count() == pages@[e],
@@ -660,35 +420,25 @@ impl Stores {
                 0 <= e < pages@.len() && 0 <= p < pages@[e] ==> #[trigger] s.store(e).pool().owner(
                     p,
                 ) is Free,
-            s.units() matches Some(u) ==> (forall|n: nat| !#[trigger] u.offers(n)) && (forall|
-                n: nat,
-            |
-                !#[trigger] u.claimed(n)) && (forall|q: int, n: nat| !#[trigger] u.unclaimed(q, n)),
             forall|e: int|
                 0 <= e < pages@.len() ==> (#[trigger] s.store(e)).pool().reserved_pages() == 0,
             s.names_none(),
     {
         let none: [u32; 0] = [];
-        Stores::with_reserved_pages(pages, &none, request_slots, most, units)
+        Stores::with_reserved_pages(pages, &none, request_slots, most)
     }
 
     /// Stores with the given numbers of pages. The first ones of each store, as many as
     /// `reserved_pages_by_store` says, are given to no request; a store that it does not name has
     /// none. There are `request_slots` empty request slots, with room for `most` pages in each
     /// store.
-    ///
-    /// `units`, if the model keeps states: how many units there are, how many steps a batched
-    /// request may have that may not all count, and how many such steps the batched requests of one
-    /// record have together.
     pub fn with_reserved_pages(
         pages: &[u32],
         reserved_pages_by_store: &[u32],
         request_slots: usize,
         most: usize,
-        units: Option<(usize, usize, usize)>,
     ) -> (s: Stores)
         requires
-            units matches Some((n, _, _)) ==> n > 0,
             forall|e: int|
                 0 <= e < pages@.len() ==> reserved_pages_of(reserved_pages_by_store@, e)
                     <= #[trigger] pages@[e],
@@ -697,12 +447,6 @@ impl Stores {
                 request_slots as nat,
                 |q: int| None::<RequestSlotHolder>,
             ) && s.last_invocations() == (0nat, 0nat) && s.marks().len() == 0,
-            s.units() is Some == units is Some,
-            forall|q: int| 0 <= q < request_slots ==> #[trigger] s.unjudged(q) == 0,
-            (s.units(), units) matches (Some(u), Some((n, steps, _))) ==> u.units() == n && u.most()
-                == steps,
-            s.units() matches Some(u) ==> forall|x: int|
-                0 <= x < u.units() ==> (#[trigger] u.state_in(x)) is None,
             forall|e: int|
                 0 <= e < pages@.len() ==> (#[trigger] s.store(e)).pool().pages() == pages@[e]
                     && s.store(e).pool().reserved_pages() == reserved_pages_of(
@@ -715,10 +459,6 @@ impl Stores {
             forall|e: int, p: int|
                 0 <= e < pages@.len() && reserved_pages_of(reserved_pages_by_store@, e) <= p
                     < pages@[e] ==> #[trigger] s.store(e).pool().owner(p) is Free,
-            s.units() matches Some(u) ==> (forall|n: nat| !#[trigger] u.offers(n)) && (forall|
-                n: nat,
-            |
-                !#[trigger] u.claimed(n)) && (forall|q: int, n: nat| !#[trigger] u.unclaimed(q, n)),
             s.names_none(),
     {
         proof {
@@ -783,23 +523,8 @@ impl Stores {
             );
             e += 1;
         }
-        #[allow(clippy::manual_map, reason = "a closure would need contracts of its own")]
-        let units = match units {
-            Some((n, steps, apart)) => {
-                let made = RecurrentStatePool::new(n, request_slots, steps, apart);
-                assert forall|x: nat| !#[trigger] made.offers(x) by {
-                    let c = made.claimed(x);
-                }
-                assert forall|x: nat| !#[trigger] made.claimed(x) by {
-                    let o = made.offers(x);
-                }
-                Some(made)
-            },
-            None => None,
-        };
         let s = Stores {
             stores,
-            units,
             launched_invocation: 0,
             finished_invocation: 0,
             marks: VecDeque::new(),
@@ -836,12 +561,6 @@ impl Stores {
                 assert(s.stores@[x].pool().positions_of(p) == none_noted(0));
             }
             s.lemma_names_none();
-            if s.units is Some {
-                assert forall|q: int| 0 <= q < request_slots implies #[trigger] s.unjudged(q)
-                    == 0 by {
-                    assert(!s.units->0.is_allocated(q));
-                }
-            }
         }
         s
     }
@@ -883,82 +602,32 @@ impl Stores {
         self.slots_unchanged_except(was, q) && self.pass_positions_stay(was)
     }
 
-    /// **Gives the empty request slot `q` a holder**, with a number that nobody ever had, no page
-    /// yet, and a unit if the model keeps states. `false`: no unit is free, and nothing changed.
-    pub fn try_assign_request_slot(&mut self, q: usize) -> (ok: bool)
+    /// **Gives the empty request slot `q` a holder**, with a number that nobody ever had, and no
+    /// page yet. Its unit, where the model keeps states, is the units' own business
+    /// ([`StateUnits::allocate`]): the composition asks for it first, so that a request slot with
+    /// no unit gets no holder.
+    pub fn assign_request_slot(&mut self, q: usize)
         requires
             old(self).inv() && q < old(self).request_slot_holders().len() && old(
                 self,
             ).request_slot_holders()[q as int] is None,
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), q as int),
-            ok == (old(self).units() matches Some(u) ==> u.can_have(true) > 0),
-            !ok ==> *final(self) == *old(self),
             final(self).marks() == old(self).marks(),
+            final(self).request_slot_holders()[q as int] == Some(
+                RequestSlotHolder {
+                    holder_id: old(self).next(),
+                    first_open_pages: Seq::new(old(self).count(), |e: int| 0int),
+                },
+            ) && final(self).next() == old(self).next() + 1,
+            forall|e: int|
+                0 <= e < old(self).count() ==> (#[trigger] final(self).store(e)).list(
+                    q as int,
+                ).len() == 0 && final(self).store(e).first(q as int) == 0,
             forall|e: int|
                 0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
                     e,
                 ),
-            ok ==> units_stand(old(self).units(), final(self).units(), q as int) && same_states(
-                old(self).units(),
-                final(self).units(),
-            ),
-            ok ==> (final(self).units() matches Some(u) ==> u.prior_step(q as int) is None
-                && u.last(q as int) == u.ended()) && final(self).unjudged(q as int) == 0,
-            ok ==> {
-                &&& final(self).request_slot_holders()[q as int] == Some(
-                    RequestSlotHolder {
-                        holder_id: old(self).next(),
-                        first_open_pages: Seq::new(old(self).count(), |e: int| 0int),
-                    },
-                ) && final(self).next() == old(self).next() + 1
-                &&& forall|e: int|
-                    0 <= e < old(self).count() ==> (#[trigger] final(self).store(e)).list(
-                        q as int,
-                    ).len() == 0 && final(self).store(e).first(q as int) == 0
-            },
-    {
-        self.try_assign_request_slot_with(q, false)
-    }
-
-    /// The same. With `again` the request is the one that just left the request slot, and it takes
-    /// any free unit (`RecurrentStatePool::try_reallocate`).
-    pub fn try_assign_request_slot_with(&mut self, q: usize, again: bool) -> (ok: bool)
-        requires
-            old(self).inv() && q < old(self).request_slot_holders().len() && old(
-                self,
-            ).request_slot_holders()[q as int] is None,
-        ensures
-            final(self).inv() && final(self).unchanged_except(*old(self), q as int),
-            ok == (old(self).units() matches Some(u) ==> if again {
-                u.free_unit_count() > 0
-            } else {
-                u.can_have(true) > 0
-            }),
-            !ok ==> *final(self) == *old(self),
-            final(self).marks() == old(self).marks(),
-            forall|e: int|
-                0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
-                    e,
-                ),
-            ok ==> units_stand(old(self).units(), final(self).units(), q as int) && same_states(
-                old(self).units(),
-                final(self).units(),
-            ),
-            ok ==> (final(self).units() matches Some(u) ==> u.prior_step(q as int) is None
-                && u.last(q as int) == u.ended()) && final(self).unjudged(q as int) == 0,
-            ok ==> {
-                &&& final(self).request_slot_holders()[q as int] == Some(
-                    RequestSlotHolder {
-                        holder_id: old(self).next(),
-                        first_open_pages: Seq::new(old(self).count(), |e: int| 0int),
-                    },
-                ) && final(self).next() == old(self).next() + 1
-                &&& forall|e: int|
-                    0 <= e < old(self).count() ==> (#[trigger] final(self).store(e)).list(
-                        q as int,
-                    ).len() == 0 && final(self).store(e).first(q as int) == 0
-            },
     {
         proof {
             reveal(PagePool::unchanged_except);
@@ -972,16 +641,6 @@ impl Stores {
             reveal(pass_positions_stay);
         }
         let ghost was = *self;
-        if let Some(u) = &mut self.units {
-            let there = if again {
-                u.try_reallocate(q)
-            } else {
-                u.try_allocate(q)
-            };
-            if !there {
-                return false;
-            }
-        }
         proof {
             let s = RequestSlotHolder {
                 holder_id: was.next@,
@@ -990,16 +649,6 @@ impl Stores {
             assert(holder_id_unused(was.request_slot_holders@, s.holder_id));
             self.request_slot_holders@ = was.request_slot_holders@.update(q as int, Some(s));
             self.next@ = was.next@ + 1;
-            if was.units is Some {
-                reveal(RecurrentStatePool::unchanged_except);
-                lemma_units_but(
-                    was.units->0,
-                    self.units->0,
-                    was.request_slot_holders@,
-                    self.request_slot_holders@,
-                    q as int,
-                );
-            }
             assert forall|e: int| 0 <= e < self.stores@.len() implies #[trigger] self.store_right(
                 self.request_slot_holders@,
                 e,
@@ -1030,7 +679,6 @@ impl Stores {
                 }
             }
         }
-        true
     }
 
     /// Adds one page of store `e` for request slot `q`. `false`: none is free, and nothing changed.
@@ -1048,7 +696,7 @@ impl Stores {
                 },
             ) && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks(),
-            final(self).units() == old(self).units() && final(self).next() == old(self).next(),
+            final(self).next() == old(self).next(),
             forall|x: int|
                 0 <= x < old(self).count() && x != e ==> #[trigger] final(self).store(x) == old(
                     self,
@@ -1137,9 +785,7 @@ impl Stores {
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).next() == old(self).next(),
-            final(self).marks() == old(self).marks().drop_first() && final(self).units() == old(
-                self,
-            ).units(),
+            final(self).marks() == old(self).marks().drop_first(),
             ok <==> forall|e: int|
                 0 <= e < whole ==> #[trigger] old(self).reaches(old(self).marks()[0], e),
             !ok ==> forall|e: int|
@@ -1372,6 +1018,36 @@ impl Stores {
         }
     }
 
+    /// **The page that has waited longest stops waiting, and is not offered**, because the tree has
+    /// a page for the same tokens from another request already. It stays its request's own.
+    pub fn skip(&mut self)
+        requires
+            old(self).inv() && old(self).marks().len() > 0,
+        ensures
+            final(self).inv() && final(self).unchanged_except(*old(self), -1)
+                && final(self).request_slot_holders() == old(self).request_slot_holders()
+                && final(self).next() == old(self).next(),
+            final(self).marks() == old(self).marks().drop_first(),
+            forall|e: int|
+                0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
+                    e,
+                ),
+    {
+        proof {
+            reveal(Stores::slots_unchanged_except);
+            reveal(Stores::pass_positions_stay);
+            reveal(holder_ids_distinct);
+            reveal(moves_on);
+            reveal(pass_positions_stay);
+        }
+        let ghost was = *self;
+        let _first = self.marks.pop_front();
+        proof {
+            assert(self.marks@ =~= was.marks@.drop_first());
+            was.lemma_first_waits_no_more(*self);
+        }
+    }
+
     /// The marks stay right if no holder lost a page that it holds alone.
     proof fn lemma_marks_stay(self, was: Stores)
         requires
@@ -1436,9 +1112,7 @@ impl Stores {
                 } else {
                     -1
                 },
-            ) && final(self).marks() == old(self).marks() && final(self).units() == old(
-                self,
-            ).units(),
+            ) && final(self).marks() == old(self).marks(),
             ok == (old(self).store(e as int).pool().owner(p as int).holders().len() < u32::MAX),
             forall|x: int|
                 0 <= x < old(self).store(e as int).pool().pages() && x != p

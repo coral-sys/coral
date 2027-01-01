@@ -90,7 +90,7 @@ pub(super) proof fn lemma_values_units_noted<
     reveal(values_out);
     reveal(values_right);
     assert(values_right(a, k0, false)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_values_right();
     }
     Lineage::lemma_value_linked(b, a, s.value, s.unit);
     if values_listed(t) {

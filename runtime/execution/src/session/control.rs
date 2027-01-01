@@ -9,7 +9,7 @@
 //! this session, and never brings in a fact from outside.
 //!
 //! The pages of the request slots say what is in a store's cells
-//! (`coral_runtime_table_checks::request_cells`): which request a page belongs to, and which step
+//! (`coral_runtime_request_state::request_cells`): which request a page belongs to, and which step
 //! each cell holds.
 #[cfg(verus_keep_ghost)]
 pub use coral_runtime_session_tables::lineage::{schema_ok, lemma_input_edge};
@@ -112,9 +112,9 @@ pub use rows::InvocationPart;
 pub use policy::PageReusePolicy;
 pub use outputs::Outputs;
 
-use coral_runtime_table_checks::request_cells::states_seen::{StatesOwnerHalf, StatesStoreHalf};
+use coral_runtime_request_state::request_cells::states_seen::{StatesOwnerHalf, StatesStoreHalf};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::states_seen::{no_state_in, units_of, units_since};
+use coral_runtime_request_state::request_cells::states_seen::{no_state_in, units_since};
 
 verus! {
 
@@ -159,9 +159,9 @@ pub struct EngineHandle<O: OpList, R: StepRule<O>> {
     #[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost: only proofs read it"))]
     shapes: Ghost<Seq<(nat, nat)>>,
     /// The pages of the request slots, and what is in them.
-    pages: coral_runtime_table_checks::request_cells::RequestSlotPages,
+    pages: coral_runtime_request_state::request_cells::RequestSlotPages,
     /// Which recurrent states the session's store saw last: this side's half of the record.
-    recurrent_states: coral_runtime_table_checks::request_cells::states_seen::StatesOwnerHalf,
+    recurrent_states: coral_runtime_request_state::request_cells::states_seen::StatesOwnerHalf,
     /// The run and the pages as the session's prefix cache saw them last. The cache has the other
     /// half.
     seen: seen::SeenHere,
@@ -267,7 +267,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
     }
 
     /// The request slots' pages.
-    pub closed spec fn pages(&self) -> coral_runtime_table_checks::request_cells::RequestSlotPages {
+    pub closed spec fn pages(
+        &self,
+    ) -> coral_runtime_request_state::request_cells::RequestSlotPages {
         self.pages
     }
 
@@ -294,7 +296,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.pages,
         )
         // The request slots' units have no state that the store did not see.
-        &&& self.recurrent_states.since(units_of(self.pages))
+        &&& self.recurrent_states.since(self.pages.units())
     }
 
     /// The ghost name of the record of which states the session's store saw last. The session has
@@ -317,7 +319,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             broadcast use crate::session::control::pass_positions::group_names;
 
         }
-        self.recurrent_states.give(Ghost(units_of(self.pages)))
+        self.recurrent_states.give(Ghost(self.pages.units()))
     }
 
     /// **What the session learns of the units from its half**: they hold no state that its store
@@ -326,9 +328,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         requires
             self.inv() && there.name() == self.states_name(),
         ensures
-            units_since(there.seen(), units_of(self.pages())),
+            units_since(there.seen(), self.pages().units()),
     {
-        self.recurrent_states.agree(there, Ghost(units_of(self.pages)))
+        self.recurrent_states.agree(there, Ghost(self.pages.units()))
     }
 
     /// The ghost name of what the session's prefix cache saw last.

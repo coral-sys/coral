@@ -4,16 +4,18 @@
 //! two ways: `written::plan` proves it of a batch's block as it is written, and `last_record` reads
 //! the block of a record of one request back.
 //!
-//! Its conclusion is about every memory that holds the block's bytes at its parts, under any
-//! arguments. The block is made before the record's staging slot is taken, so no single memory or
-//! base can be named then (`block_in`).
+//! What it concludes of the tables is said of the block's own words: each table's meaning applied
+//! to the words at the table's place in the block (`written::placed_words`). A memory that holds
+//! the block's parts has those words there, by one placement lemma for each kind of table. Only the
+//! client leaves are said of every memory that holds the block (`block_in`), under the record's
+//! parameters.
 use super::kept_block::kept::ColumnEnds;
 use super::record_cells::CellTables;
 pub use super::record_cells::{LentLists, BatchPages};
 use super::leaves::LeafCheckInputs;
 use super::record_aux_inputs::{AuxiliaryInputTables, TokenAuxiliaryInput};
 #[cfg(verus_keep_ghost)]
-use super::record_aux_inputs::aux_inputs_said;
+use super::record_aux_inputs::{aux_say, every_batch_token_alone, no_value_read, of_kind, room_of};
 use super::record_feed::{FeedAt, FeedGiven};
 use super::record_states::{has_state, StoreCopies, SpecUnitWords, StoreTables};
 use super::record_picks::PicksAt;
@@ -24,14 +26,24 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
     super::eval::{byte_in, staged_in, table_in},
-    super::record_cells::cells_match,
-    super::record_feed::feed_matches,
+    super::record_cells::cells_say,
+    super::record_feed::feed_say,
     super::StagedTable,
     coral_plan_ir::data::AssertData,
-    super::record_states::{all_stated, lives_counted, no_store, states_in, each_store_in_tables},
+    super::record_states::{
+        all_stated, intermediate_states_match_table, lives_counted, no_store, room, states_in,
+        units_say,
+    },
     super::record_picks::{output_count_before, picks_match},
+    super::written::{
+        aux_inputs::aux_of,
+        cells::cells_of,
+        placed_words::{aux_in, block_words, cells_place, feed_in, state_place},
+        states::store_words_of,
+    },
     super::eval::params_are,
     crate::frame_names::last_step::InvocationBatch,
+    crate::frame_names::BatchedRequest,
     super::leaves::{client_fact, leaf_carried, leaf_fact_ok, made_env},
     coral_spec::model::graph::OperatorGraph,
     coral_spec::execution::memory::{addr_plus, Args, BufferId, Mem},
@@ -232,17 +244,67 @@ pub open spec fn cells_use(c: StoreCells, b: u64) -> bool {
 }
 
 /// **The starts, lengths and slots of every store are the batch's**, each against the batched
-/// requests' pages in that store.
+/// requests' pages in that store (`pages[e]` for store `e`): the store's tables lie in parts of the
+/// block, and the block's words there (`cells_of` at the tables' columns) say what `cells_say`
+/// asks.
 #[verifier::opaque]
-pub open spec fn stores_match(
-    m: Mem,
-    args: Args,
+pub open spec fn block_cells_say(
+    bytes: Seq<u8>,
+    parts: Seq<InboxPart>,
     pages: Seq<BatchPages>,
     b: Batch,
     cells: Seq<StoreCells>,
 ) -> bool {
-    cells.len() <= pages.len() && forall|e: int|
-        0 <= e < cells.len() ==> cells_match(m, args, pages[e], b, (#[trigger] cells[e]).at)
+    forall|e: int|
+        0 <= e < cells.len() ==> (cells_place(parts, (#[trigger] cells[e]).at) matches Some(w)
+            && cells_say(Some(cells_of(bytes, w)), pages[e], b, cells[e].at))
+}
+
+/// **What the block says of its batch tokens' auxiliary inputs, `tokens`, for a plan with the
+/// tables `f`**: the tables lie in parts of the block and the block's words there say what
+/// `aux_say` asks, the plan has room for the batch tokens, and each value that a token reads is of
+/// the plan's kind. Without tables of values no token reads one, and without tables of groups each
+/// token is computed alone.
+#[verifier::opaque]
+pub open spec fn block_aux_say(
+    bytes: Seq<u8>,
+    parts: Seq<InboxPart>,
+    f: Option<AuxiliaryInputTables>,
+    tokens: Seq<TokenAuxiliaryInput>,
+) -> bool {
+    &&& f matches Some(x) ==> {
+        &&& aux_in(parts, bytes, x) matches Some(w) && aux_say(w, room_of(x), tokens)
+        &&& tokens.len() <= x.tokens
+        &&& x.values matches Some(v) ==> of_kind(tokens, v.kind)
+    }
+    &&& !(f matches Some(x) && x.values is Some) ==> no_value_read(tokens)
+    &&& !(f matches Some(x) && x.groups is Some) ==> every_batch_token_alone(tokens)
+}
+
+/// **Each store's tables have the words that it gave, in the block.** `at`: by store, its tables in
+/// the plan, or none where the plan does not read the store. `words`: by store. The tables lie in
+/// parts of the block, the block's words there (`store_words_of` at the tables' columns) say what
+/// `units_say` asks, and the batched requests leave states on the way exactly if the plan has the
+/// table for them.
+#[verifier::opaque]
+pub open spec fn block_units_say(
+    bytes: Seq<u8>,
+    parts: Seq<InboxPart>,
+    at: Seq<Option<StoreTables>>,
+    words: Seq<SpecUnitWords>,
+    batch: Seq<BatchedRequest>,
+) -> bool {
+    forall|g: int|
+        0 <= g < at.len() ==> (#[trigger] at[g] matches Some(t) ==> {
+            &&& g < words.len() && words[g].reads.len() == batch.len()
+            &&& state_place(parts, t) matches Some(w) && units_say(
+                Some(store_words_of(bytes, w)),
+                words[g],
+                batch,
+                room(t.inbox),
+            )
+            &&& intermediate_states_match_table(t.inbox.cut is Some, batch)
+        })
 }
 
 /// **Some table or leaf that a check reads lies in part `p`'s buffer**, so its bytes are judged. It
@@ -597,13 +659,14 @@ pub open spec fn params_counted(made: InvocationCheckInputs) -> bool {
 }
 
 /// **What the check concludes of a block.** It covers its parts, each in a buffer of its own, and
-/// every part is judged. Every memory that holds it at its parts holds the batch's starts, lengths,
-/// slots and pick table, the feed table of the batch tokens' parents, what the session said of the
-/// tokens' values and groups, and the words that each store gave for the batched requests; and,
-/// under the record's parameters, its client leaves. Where the plan hands every batch token's
-/// output to the host, every new token of every batched request gives an output. The parameters
-/// count the batched requests and the outputs, and the batched requests that the kernels run for
-/// each store, and the batch is one that the store's tables can speak of.
+/// every part is judged. The block's words hold the batch's starts, lengths, slots and pick table,
+/// the feed table of the batch tokens' parents, what the session said of the tokens' values and
+/// groups, and the words that each store gave for the batched requests, each at the table's place;
+/// and every memory that holds it at its parts has, under the record's parameters, its client
+/// leaves. Where the plan hands every batch token's output to the host, every new token of every
+/// batched request gives an output. The parameters count the batched requests and the outputs, and
+/// the batched requests that the kernels run for each store, and the batch is one that the store's
+/// tables can speak of.
 #[verifier::opaque]
 pub open spec fn block_checked(bytes: Seq<u8>, made: InvocationCheckInputs) -> bool {
     &&& parts_cover(made.parts, bytes.len() as int)
@@ -617,30 +680,22 @@ pub open spec fn block_checked(bytes: Seq<u8>, made: InvocationCheckInputs) -> b
         made.leaf_bufs,
     ) && bufs_judged(made) && carried_outside(made)
     &&& made.cells.len() > 0 ==> made.cells.len() <= made.pages.len() && (made.batch matches Some(b)
-        && forall|m: Mem, args: Args| #[trigger]
-        block_in(m, args, made.parts, bytes) ==> stores_match(m, args, made.pages, b, made.cells))
-    &&& made.picks matches Some(k) ==> (made.batch matches Some(b) && forall|m: Mem, args: Args|
-     #[trigger]
-        block_in(m, args, made.parts, bytes) ==> picks_match(m, args, b, k))
-    &&& made.feed matches Some(f) ==> (made.fed matches Some(x) && forall|m: Mem, args: Args|
-     #[trigger]
-        block_in(m, args, made.parts, bytes) ==> feed_matches(m, args, f, x.ups, x.prev))
-    &&& forall|m: Mem, args: Args| #[trigger]
-        block_in(m, args, made.parts, bytes) ==> aux_inputs_said(
-            m,
-            args,
-            made.aux_inputs,
-            made.token_aux_inputs,
-        )
+        && block_cells_say(bytes, made.parts, made.pages, b, made.cells))
+    &&& made.picks matches Some(k) ==> (made.batch matches Some(b) && block_words(
+        made.parts,
+        bytes,
+        k.at,
+        k.kind,
+        k.entries as nat,
+    ) matches Some(ws) && picks_match(ws, b))
+    &&& made.feed matches Some(f) ==> (made.fed matches Some(x) && feed_in(
+        made.parts,
+        bytes,
+        f,
+    ) matches Some(fw) && feed_say(fw, x.ups, x.prev))
+    &&& block_aux_say(bytes, made.parts, made.aux_inputs, made.token_aux_inputs)
     &&& match made.batch {
-        Some(b) => forall|m: Mem, args: Args| #[trigger]
-            block_in(m, args, made.parts, bytes) ==> each_store_in_tables(
-                m,
-                args,
-                made.recurrent_states,
-                made.words,
-                b.den(),
-            ),
+        Some(b) => block_units_say(bytes, made.parts, made.recurrent_states, made.words, b.den()),
         None => no_store(made.recurrent_states),
     }
     &&& made.every_step ==> tokens_are_outputs(made)

@@ -7,18 +7,17 @@ use super::super::record_writer::{FeedWritePlan, LeafWriteSpec};
 #[cfg(verus_keep_ghost)]
 use super::super::{
     record_cells::tokens_before,
-    record_feed::feeding_step_of,
+    record_feed::{feed_say, feeding_step_of},
     record_picks::{output_count_before, gives, lemma_nth_output, output_step},
 };
 #[cfg(verus_keep_ghost)]
 use super::{
     guarded::guarded_holds,
     cell_laws::counted,
-    feed::feed_written,
+    feed::feed_words,
     feed_laws::{feed_has_word, lemma_feed_tokens},
     laws::{law_holds, place_fits, place_word, sum_value},
     leaf::{leaf_output, item_holds, items_used, leaf_word, leaf_written},
-    word_at,
     word_laws::{keeps, lemma_each, lemma_word_law, lemma_under, word_keeps, word_keeps_if},
 };
 use super::guarded::GuardedLaw;
@@ -131,7 +130,7 @@ pub open spec fn values_known(
 ) -> bool {
     &&& leaf_written(b, *k.s, g.batch, g.env) && values_in(k, g, x)
     &&& counted(params, k.names, g.batch) && params.len() == k.params
-    &&& k.feed matches Some(w) ==> feed_written(b, w, g.ups, g.prev) && tokens_before(
+    &&& k.feed matches Some(w) ==> feed_say(feed_words(b, w), g.ups, g.prev) && tokens_before(
         g.batch,
         g.batch.requests@.len() as int,
     ) <= w.tokens
@@ -216,7 +215,8 @@ pub(super) proof fn lemma_leaf_place(
 {
     reveal(place_is);
     reveal(leaf_word);
-    reveal(word_at);
+    reveal(coral_plan_input_tables::column::word_of);
+    reveal(coral_plan_input_tables::column::step_of);
     let (w, k, n) = (s.elem_stride as int, p.at.d as int, s.elem_count as int);
     let i = e + k * r;
     lemma_mul_nonnegative(k, r);
@@ -306,7 +306,7 @@ pub(super) proof fn lemma_items_param(
         values_known(k, x, b, params, g) && items_param_said(k) < k.params,
     ensures
         params.len() == k.params && params[items_param_said(k) as int] == items_used(*k.s, g.batch),
-        k.feed matches Some(w) ==> feed_written(b, w, g.ups, g.prev) && (!k.s.picked_only
+        k.feed matches Some(w) ==> feed_say(feed_words(b, w), g.ups, g.prev) && (!k.s.picked_only
             ==> items_used(*k.s, g.batch) <= w.tokens),
 {
     reveal(values_known);

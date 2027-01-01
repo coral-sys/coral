@@ -1,0 +1,8 @@
+# Control: A copy out starts while the launch that last wrote its share may still run. Verus refuses copies_end_in_any_order: begin needs the share's written_at to have completed.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-copy-before-writer-completed"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::copies_end_in_any_order"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-copy-before-writer-completed".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "copies_end_in_any_order"
+replace = 'old(device)@[LeaseKey::ReadShare(a)].written_at() <= old(owner).completed(),'
+with = ''

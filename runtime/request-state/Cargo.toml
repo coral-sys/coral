@@ -1,0 +1,43 @@
+[package]
+name = "coral-runtime-request-state"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral engine, part request state: the request slots' pages and recurrent states, what each request slot holds, and what they promise the cells of a record."
+
+[lib]
+name = "coral_runtime_request_state"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-collections = { path = "../../support/collections", version = "0.1.0" }
+coral-math = { path = "../../support/math", version = "0.1.0" }
+coral-memory-pools = { path = "../../std/memory/pools", version = "0.1.0" }
+coral-runtime-session-tables = { path = "../session-tables", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../table-checks", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[dev-dependencies]
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-units = { path = "../../plan/units", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

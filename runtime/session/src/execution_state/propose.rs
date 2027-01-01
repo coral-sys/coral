@@ -47,7 +47,7 @@ use coral_runtime_execution::session::readouts::notes::{owed_reqs, InFlight};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::CellContents;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{last_run_batched_requests, same_requests};
+use coral_runtime_request_state::request_cells::{last_run_batched_requests, same_requests};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
     record_check::{
@@ -1437,7 +1437,7 @@ impl<
         self.lemma_engine_inv();
         reveal(ExecutionState::reads_own);
         assert(pass_positions_by_passes(self.handle, self.kinds@)) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_pass_positions_by_passes();
         }
         reveal(pass_positions_by_passes);
         assert forall|s: int, j: int|
@@ -1561,7 +1561,8 @@ impl<
                 == pass_table_index(self.path.view().stores.0),
     {
         self.lemma_engine_inv();
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_inv();
+        self.lemma_stores_right();
         reveal(stores_right);
         reveal(pass_cells_match_store);
         assert(plan_cells_match_kind(
@@ -1983,7 +1984,7 @@ impl<
     {
         proof {
             self.lemma_engine_inv();
-            reveal(ExecutionState::state_holds);
+            self.lemma_caught_up();
             reveal(caught_up);
         }
         let n = self.handle.steps_made()?;
@@ -2090,7 +2091,8 @@ impl<
         let t = SessionTransition { old, new: *self, w, w2: w };
         self.path.lemma_inv_state();
         assert(readouts_holds(old.reads)) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_readouts_holds();
+            old.lemma_numbers_right();
             reveal(numbers_right);
         }
         assert(pass_sent(t, s)) by {
@@ -2137,7 +2139,7 @@ impl<
         if s.r is Ok {
             lemma_passed(t, s);
             assert(old.next_record() == old.path.view().next) by {
-                reveal(ExecutionState::state_holds);
+                old.lemma_numbers_right();
                 reveal(numbers_right);
             }
             let (p, l) = (old.path.view(), self.path.view().lists.2);

@@ -20,10 +20,13 @@ use super::super::{
     facts_in,
     page_words::{buffer_word, lemma_buffer_word, lemma_word_of_bytes},
     record_open::{fill_states, slot_whole},
-    table_open::{contract_at, copy_opened, run_ints, update_opened},
+    table_open::{contract_at, run_copy, run_ints, update_opened},
     whole_write::reads_whole,
 };
-use super::super::table_open::{TableCopy, UpdatePlan};
+use super::super::table_open::UpdatePlan;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::{moves, staged_copy};
+use coral_plan_verifier::staged_copy::StagedCopy;
 use super::super::whole_write::check_reads_whole;
 use super::{bound_of, known_before};
 #[cfg(verus_keep_ghost)]
@@ -153,9 +156,9 @@ pub open spec fn facts_hold_after_run_write(
 /// `words` words of the inbox and nothing else, writes the whole slot, which shares no byte with
 /// the inbox, and states that their words are equal. Only a host kernel's contract says what it
 /// leaves in its slot, so without this nothing would tie the slot's bytes to the run's. That no
-/// other event writes either buffer is part of `copy_opened`.
+/// other event writes either buffer is part of `staged_copy`.
 #[verifier::opaque]
-pub open spec fn run_filled(d: DeploymentData, q: int, c: TableCopy, words: int) -> bool {
+pub open spec fn run_filled(d: DeploymentData, q: int, c: StagedCopy, words: int) -> bool {
     &&& reads_whole(contract_at(d, q, c.fill as int), c.inbox, 4 * words)
     &&& slot_whole(d, q, c.fill as int, c.slot, 4 * words)
     &&& tiles_apart(d.plans@[q].frame.den(), BufferId(c.inbox.0 as nat), BufferId(c.slot.0 as nat))
@@ -169,7 +172,7 @@ pub open spec fn run_filled(d: DeploymentData, q: int, c: TableCopy, words: int)
 pub open spec fn copy_keeps(
     d: DeploymentData,
     u: UpdatePlan,
-    c: TableCopy,
+    c: StagedCopy,
     size: (int, int),
     pool: int,
 ) -> bool {
@@ -179,7 +182,7 @@ pub open spec fn copy_keeps(
         0 <= row && row + u.rows <= size.0 ==> facts_hold_after_run_write(
             contract_at(d, u.plan as int, c.upload as int).events@[0],
             #[trigger] run_ints(u, size.1, row),
-            RunPlace { buffer: c.table, first: size.1 * row, words },
+            RunPlace { buffer: c.dst, first: size.1 * row, words },
             pool,
         )
 }
@@ -590,7 +593,7 @@ proof fn lemma_event_kept(e: EventData, ints: Seq<i64>, run: RunPlace, pool: int
 
 // ---------------------------------------------------------------- One plan
 /// `run_filled`, decided.
-fn check_fill(d: &DeploymentData, q: usize, c: &TableCopy, words: usize) -> (r: bool)
+fn check_fill(d: &DeploymentData, q: usize, c: &StagedCopy, words: usize) -> (r: bool)
     requires
         input_bounds_ok(*d),
         q < d.plans@.len(),
@@ -622,6 +625,32 @@ fn check_fill(d: &DeploymentData, q: usize, c: &TableCopy, words: usize) -> (r: 
     )
 }
 
+/// The two units of copy `x` of `u` are the plan's, and the upload's contract has one event.
+proof fn lemma_copy_units(d: DeploymentData, u: UpdatePlan, x: int, size: (int, int))
+    requires
+        update_opened(d, u, size.0, size.1),
+        0 <= x < u.copies@.len(),
+    ensures
+        ({
+            let c = u.copies@[x];
+            &&& u.plan < d.plans@.len() && c.fill < c.upload < d.plans@[u.plan as int].units@.len()
+            &&& contract_at(d, u.plan as int, c.upload as int).events@.len() == 1
+        }),
+{
+    reveal(update_opened);
+    reveal(run_copy);
+    reveal(staged_copy);
+    reveal(moves);
+    assert(run_copy(
+        d,
+        u.plan as int,
+        u.copies@[x],
+        u.first,
+        4 * (size.1 * u.rows),
+        4 * (size.1 * size.0),
+    ));
+}
+
 /// `copy_keeps` of the plan's copy number `x`, decided.
 fn check_copy(d: &DeploymentData, u: &UpdatePlan, x: usize, size: (usize, usize), pool: u32) -> (r:
     Result<(), CopyRefused>)
@@ -643,16 +672,7 @@ fn check_copy(d: &DeploymentData, u: &UpdatePlan, x: usize, size: (usize, usize)
     let ghost sz = (size.0 as int, size.1 as int);
     proof {
         reveal(update_opened);
-        reveal(copy_opened);
-        reveal(super::super::table_open::moves_run);
-        assert(copy_opened(
-            *d,
-            u.plan as int,
-            u.copies@[x as int],
-            u.first,
-            size.1 * u.rows,
-            size.1 * size.0,
-        ));
+        lemma_copy_units(*d, *u, x as int, (size.0 as int, size.1 as int));
         coral_plan_ir::bounds::lemma_bounds_unit(*d, u.plan as int, c.upload as int);
         lemma_mul_nonnegative(size.1 as int, u.rows as int);
     }
@@ -680,7 +700,7 @@ fn check_copy(d: &DeploymentData, u: &UpdatePlan, x: usize, size: (usize, usize)
                 0 <= x < row ==> facts_hold_after_run_write(
                     *e,
                     #[trigger] run_ints(*u, sz.1, x),
-                    RunPlace { buffer: c.table, first: sz.1 * x, words: sz.1 * u.rows },
+                    RunPlace { buffer: c.dst, first: sz.1 * x, words: sz.1 * u.rows },
                     pool as int,
                 ),
         ensures
@@ -688,17 +708,17 @@ fn check_copy(d: &DeploymentData, u: &UpdatePlan, x: usize, size: (usize, usize)
                 0 <= x <= last ==> facts_hold_after_run_write(
                     *e,
                     #[trigger] run_ints(*u, sz.1, x),
-                    RunPlace { buffer: c.table, first: sz.1 * x, words: sz.1 * u.rows },
+                    RunPlace { buffer: c.dst, first: sz.1 * x, words: sz.1 * u.rows },
                     pool as int,
                 ),
         decreases last - row,
     {
         let ints = u.ints_at(row, size, Ghost(*d));
-        if let Err((i, why)) = check_event(e, ints.as_slice(), c.table, pool) {
+        if let Err((i, why)) = check_event(e, ints.as_slice(), c.dst, pool) {
             return Err(CopyRefused::Fact(i, why));
         }
         proof {
-            let run = RunPlace { buffer: c.table, first: sz.1 * row, words: sz.1 * u.rows };
+            let run = RunPlace { buffer: c.dst, first: sz.1 * row, words: sz.1 * u.rows };
             assert(facts_hold_after_run_write(*e, ints@, run, pool as int));
         }
         if row == last {

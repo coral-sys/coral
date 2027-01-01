@@ -437,19 +437,57 @@ impl Batch {
                 &&& new.contains_key(at) && old.contains_key(by) && new[at] == old[by]
             }),
     {
+        // The list of outputs and the names are two queries (`lemma_kept_step`,
+        // `lemma_token_name`): in one, the solver searched the sequence lemmas for millions of
+        // rlimit.
+        self.lemma_batched_request_fits(s);
+        self.lemma_kept_step(s, j);
+        self.lemma_token_name(s, self.requests@[s].emit_first() + j);
+        lemma_kept_names(reader, self.output_steps_before(self.requests@.len() as int));
+    }
+
+    /// The `j`-th output of batched request `s` is entry `output_steps_before(s).len() + j` of all
+    /// outputs, and it is step `first + emit_first + j`.
+    proof fn lemma_kept_step(self, s: int, j: int)
+        requires
+            self.wf(),
+            0 <= s < self.requests@.len(),
+            0 <= j < self.requests@[s].emit_count(),
+        ensures
+            ({
+                let (prev, i) = (
+                    self.output_steps_before(self.requests@.len() as int),
+                    self.output_steps_before(s).len() + j,
+                );
+                &&& i < prev.len()
+                &&& prev[i] == StepId(
+                    (self.requests@[s].first + self.requests@[s].emit_first() + j) as nat,
+                )
+            }),
+    {
         let n = self.requests@.len() as int;
         let i = self.output_steps_before(s).len() + j;
-        self.lemma_batch();
         self.lemma_given(s);
-        self.lemma_batched_request_fits(s);
         self.lemma_picked_grows(s + 1, n);
-        lemma_kept_names(reader, self.output_steps_before(n));
         assert(self.output_steps_before(s + 1)[i] == self.given(s)[j]);
         assert(self.output_steps_before(s + 1)[i] == self.output_steps_before(n)[i]);
-        reveal(Batch::wf);
-        reveal(BatchEntry::wf);
-        assert(self.requests@[s].wf());
-        lemma_batch_token_names(self.den(), self.load@, s, self.requests@[s].emit_first() + j);
+    }
+
+    /// Batch token `first_token_index(den, s) + t` is named, and names step `first + t` of batched
+    /// request `s`.
+    proof fn lemma_token_name(self, s: int, t: int)
+        requires
+            0 <= s < self.requests@.len(),
+            0 <= t < self.requests@[s].count,
+        ensures
+            self.names().contains_key(
+                ItemKey { group: -2, index: first_token_index(self.den(), s) + t },
+            ),
+            self.names()[(ItemKey { group: -2, index: first_token_index(self.den(), s) + t })]
+                == StepId((self.requests@[s].first + t) as nat),
+    {
+        self.lemma_batch();
+        lemma_batch_token_names(self.den(), self.load@, s, t);
     }
 
     /// More batched requests only add outputs at the end.

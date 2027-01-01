@@ -1,8 +1,8 @@
 # Planted negative control `mut-row-any-length`: where old pages leave, a request may be longer than the plan's facts about kept pages speak of.
 [planted_features.expect."PF-coral-runtime-table-checks.mut-row-any-length"]
-site = "runtime/table-checks/src/staged_facts/record_cells.rs::Check::slots"
+site = "runtime/table-checks/src/staged_facts/record_cells.rs::Check::fits"
 [[planted_features.expect."PF-coral-runtime-table-checks.mut-row-any-length".edit]]
 file = "runtime/table-checks/src/staged_facts/record_cells.rs"
-fn = "slots"
+fn = "fits"
 replace = 'if r.old as u64 + r.count as u64 > x.most as u64 {'
 with = 'if r.old as u64 + r.count as u64 > u64::MAX {'

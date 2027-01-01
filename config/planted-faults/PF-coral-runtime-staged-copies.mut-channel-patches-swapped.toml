@@ -1,0 +1,15 @@
+# Control: a new patch goes before the earlier ones, so two patches stand in the other order than their entries.
+# Verus refuses `lemma_send`'s postcondition (the patches are in log order).
+[planted_features.expect."PF-coral-runtime-staged-copies.mut-channel-patches-swapped"]
+site = "runtime/staged-copies/src/channel.rs::lemma_send"
+[[planted_features.expect."PF-coral-runtime-staged-copies.mut-channel-patches-swapped".edit]]
+file = "runtime/staged-copies/src/channel.rs"
+fn = "lemma_send"
+replace = '''
+    ensures
+        channel(d, r, g, hi + 1, ps.push(p)),
+'''
+with = '''
+    ensures
+        channel(d, r, g, hi + 1, seq![p] + ps),
+'''

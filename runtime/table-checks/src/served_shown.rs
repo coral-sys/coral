@@ -15,8 +15,8 @@ use crate::{
         StoreDrivers,
     },
     store_served::{
-        batch_ran, names_no_number, record_facts_shown, request_starts_in_tables,
-        store_facts_shown, store_words_in_tables, StorePlaced,
+        batch_ran, names_no_number, record_facts_shown, store_facts_shown, store_words_in_tables,
+        StorePlaced,
     },
 };
 #[cfg(verus_keep_ghost)]
@@ -90,13 +90,13 @@ pub open spec fn store_shown<S: PlacedList + ?Sized>(
         s.edge,
         s.load,
         batch,
-    ) && request_starts_in_tables(st, t->0, copies, batch) && store_words_in_tables(
+    ) && store_words_in_tables(
         st,
         t->0,
         copies,
         s.units[g],
-        batch.len(),
         <S::Own as RequestStores>::words_of(s.recorded_actions[j]->0)[g],
+        batch,
     )
 }
 
@@ -242,8 +242,8 @@ proof fn lemma_first_record<A: StorePlaced, T: PlacedList>(
                 y,
                 A::copies(d, n, st.plan as int),
                 one.units,
-                one.batches[j].requests.len(),
                 <A::Driver as RequestStore>::words_of(x.first),
+                one.batches[j].requests,
             ));
         }
     } else {

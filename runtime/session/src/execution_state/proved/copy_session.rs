@@ -204,7 +204,7 @@ proof fn lemma_ground_planned<
     let (raw, z) = (p.opened.1.raw, s.copied());
     s.path.lemma_view_opened();
     assert(path_state(p, v.d())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(p, v.d());
     lemma_opened_copies::<B, K>(p.opened.0, p.opened.1, p.host.0);
@@ -295,7 +295,8 @@ proof fn lemma_load_plan<
     lemma_records_are(p.lists.2, w.r);
     assert(s.reads.collected() <= p.next && s.kinds@.len() == p.lists.2.len() == p.lists.0.len())
         by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
+        s.lemma_written_right();
         reveal(numbers_right);
         reveal(written_right);
     }
@@ -412,7 +413,7 @@ proof fn lemma_ground_stores<
     s.path.lemma_view_opened();
     lemma_opened_copies::<B, K>(p.opened.0, p.opened.1, p.host.0);
     assert(<L::Kinds as PlacedList>::fits(raw, g.n, z.units)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_opened();
         reveal(own_opened);
     }
     <L::Kinds as PlacedList>::lemma_lens(raw, g.n, 0, z.units);
@@ -430,7 +431,7 @@ proof fn lemma_ground_stores<
     lemma_plans_tabled(raw, p.opened.0.spec_plans(), (p.pools, p.stores), p.update, p.shapes());
     assert(rows_apart(ts));
     assert(stores_right(h, p.stores, p.opened.0.spec_plans())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_stores_right();
     }
     reveal(stores_right);
     reveal(units_fit);
@@ -479,7 +480,8 @@ proof fn lemma_ground_stores<
         p.lists.2,
         telling(s.handle.steps()),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_own_right();
+        s.lemma_own_stores_match_records();
     }
     s.own.lemma_records_len();
     assert forall|x: int| 0 <= x < z.histories.len() implies z.kinds.len() <= (

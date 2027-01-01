@@ -100,13 +100,15 @@ proof fn lemma_sent<
     reveal(sent_links);
     assert(path_state(p0, d) && t.old.handle.inv() && t.old.ran() == a.step_graph().steps.len())
         by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state();
+        t.old.lemma_engine_right();
+        t.old.lemma_caught_up();
         reveal(engine_right);
         reveal(caught_up);
     }
     lemma_state(p0, d);
     assert(p0.lists.0.len() == p0.lists.2.len()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_written_right();
         reveal(written_right);
     }
     lemma_submit_listed((p0, p1), s.tables, s.c, s.at, s.r, d);
@@ -145,7 +147,7 @@ pub(in crate::execution_state) proof fn lemma_submit_numbers<
         reveal(sent_links);
     }
     assert(numbers_right(t.old.reads, t.old.path.view(), false)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_numbers_right();
     }
     assert(t.new.fault is Some == (s.r is Err)) by {
         reveal(sent_ghosts);
@@ -205,7 +207,8 @@ pub(in crate::execution_state) proof fn lemma_submit_engine<
     let (p0, p1) = (t.old.path.view(), t.new.path.view());
     assert(engine_right(h0, t.old.policy, o.step_rule(), o.opened_from().row_shape, t.old.ran())
         && stores_right(h0, p0.stores, p0.opened.0.spec_plans())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
+        t.old.lemma_stores_right();
     }
     reveal(sent_links);
     assert(h1.chain_stores() == h0.chain_stores());
@@ -243,7 +246,7 @@ pub(in crate::execution_state) proof fn lemma_submit_watermark<
     lemma_sent(t, s);
     let c = t.old.reads.collected();
     assert(watermark_right(t.old.handle, c, t.old.fault is Some)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_watermark_right();
     }
     assert(t.new.reads.collected() == c) by {
         reveal(sent_notes);
@@ -278,7 +281,7 @@ pub(in crate::execution_state) proof fn lemma_submit_caught_up<
     reveal(sent_links);
     reveal(caught_up);
     assert(t.old.handle.taken().len() <= t.old.path.view().next) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_caught_up();
     }
 }
 
@@ -301,7 +304,7 @@ pub(in crate::execution_state) proof fn lemma_submit_gave<
         gave_right(t.new.gave@, t.new.reads, t.new.handle),
 {
     assert(gave_right(t.old.gave@, t.old.reads, t.old.handle)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_gave_right();
     }
     assert(t.new.handle.outputs() == t.old.handle.outputs()) by {
         reveal(sent_links);
@@ -398,7 +401,7 @@ proof fn lemma_sent_took<
     assert(rule == t.old.path.startup().step_rule() && schema_links(a.schema()) == step_graph_links(
         l,
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     assert(requests_right(a, w, rule)) by {
@@ -451,7 +454,7 @@ pub(in crate::execution_state) proof fn lemma_submit_grew<
     let (old, new) = (t.old, t.new);
     assert(old.kinds@.is_prefix_of(new.kinds@)) by {
         assert(old.kinds@.len() == old.path.view().lists.2.len()) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_written_right();
             reveal(written_right);
         }
         reveal(sent_ghosts);

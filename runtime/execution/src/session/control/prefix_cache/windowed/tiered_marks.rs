@@ -186,6 +186,8 @@ impl<C: PrefixMarks> Windowed<TieredMarks<C>> {
                 from.0.prefix_cache,
                 from.1,
                 *old(s),
+                None,
+                None,
             ),
         ensures
             final(self).right(*final(s), run) && marks_only_removed(
@@ -290,8 +292,11 @@ impl<C: PrefixMarks> Windowed<TieredMarks<C>> {
             self.prefix_cache.lemma_some(first, run);
         }
         let order = &self.order;
+        // A model whose steps read a store through a window keeps no states.
+        let mut none = StateUnits::new(0, None);
         let mut p = self.prefix_cache.next_piece(
             s,
+            &mut none,
             places,
             most,
             |p: u32| -> (b: bool) { order.is_before_last_prompt_end(p) },
@@ -599,7 +604,9 @@ impl<C: PrefixMarks> Windowed<TieredMarks<C>> {
             self.prefix_cache.lemma_some(first, run);
         }
         let (whole, near) = want;
-        self.prefix_cache.makes_room(s, whole, own, now, copies, Ghost(run));
+        // A model whose steps read a store through a window keeps no states.
+        let mut none = StateUnits::new(0, None);
+        self.prefix_cache.makes_room(s, &mut none, whole, (own, now), copies, Ghost(run));
         self.drains(s, Ghost((me, first)), Ghost(run));
         proof {
             self.prefix_cache.lemma_some(*s, run);
@@ -710,7 +717,7 @@ impl<C: PrefixMarks> Windowed<TieredMarks<C>> {
             self.prefix_cache == was.prefix_cache && self.back == was.back && fewer(
                 self.windowed_pages,
                 was.windowed_pages,
-            ) && only_windowed_stores(s, t, was.full_store_total()) && s.units() is None,
+            ) && only_windowed_stores(s, t, was.full_store_total()),
         ensures
             marks_only_removed(MarksKept::Windowed(*self), MarksKept::Windowed(*was), s, t),
     {
@@ -827,11 +834,8 @@ impl<C: PrefixMarks> Windowed<TieredMarks<C>> {
                 old(self).prefix_cache().cache().cached(0).contains_key(p) ==> old(
                     self,
                 ).prefix_cache().cache().cached(0)[p].state_step != Some(of.step as nat),
-            t.unchanged_except(s, -1) && t.units() == s.units() && marked_page_shared(
-                s.store(0),
-                t.store(0),
-                h.slot_page,
-            ) && forall|e: int| 1 <= e < s.count() ==> #[trigger] t.store(e) == s.store(e),
+            t.unchanged_except(s, -1) && marked_page_shared(s.store(0), t.store(0), h.slot_page)
+                && forall|e: int| 1 <= e < s.count() ==> #[trigger] t.store(e) == s.store(e),
         ensures
             final(self).right(t, run) && final(self).windowed_pages() == old(self).windowed_pages()
                 && final(self).back() == old(self).back(),
@@ -915,8 +919,11 @@ impl<C: PrefixMarks> Windowed<TieredMarks<C>> {
                 && s.slot_alone_holds_marked(at, 1) && at.page_index < s.store(0).list(
                 at.request_slot as int,
             ).len(),
-            t.unchanged_except(s, -1) && t.units() == s.units() && t.store(0) == s.store(0)
-                && marked_page_shared(s.store(1), t.store(1), at),
+            t.unchanged_except(s, -1) && t.store(0) == s.store(0) && marked_page_shared(
+                s.store(1),
+                t.store(1),
+                at,
+            ),
         ensures
             final(self).right(*t, run) && final(self).prefix_cache() == old(self).prefix_cache()
                 && final(self).back() == old(self).back(),
@@ -1026,7 +1033,6 @@ proof fn lemma_some_on<C: PrefixMarks>(
     reveal(marks_subset);
     reveal(fewer);
     lemma_but_twice(a, b, c, -1, -1);
-    super::super::lemma_units_twice(a.units(), b.units(), c.units(), -1);
     h.prefix_cache().lemma_hits_kept(&g.prefix_cache(), &f.prefix_cache());
     let (x, y, z) = (
         f.prefix_cache().cache().marks_by_page(),

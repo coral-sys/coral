@@ -1,0 +1,13 @@
+# Control: When the last share comes back, the region is made free from the last completed launch, not the last that can have used it (the newest, in device memory): a launch still in flight that was lent the share may read it while it is given out again. Verus refuses release_share.
+[planted_features.expect."PF-coral-slot-ownership.mut-share-freed-before-its-readers"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::release_share"
+[[planted_features.expect."PF-coral-slot-ownership.mut-share-freed-before-its-readers".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::release_share"
+replace = 'stamp: self.free_since(g),'
+with = 'stamp: self.completed,'
+[[planted_features.expect."PF-coral-slot-ownership.mut-share-freed-before-its-readers".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::release_share"
+replace = '&& final(held)@[LeaseKey::Free(g)].since() == old(self).free_since(g)'
+with = '&& final(held)@[LeaseKey::Free(g)].since() == old(self).completed()'

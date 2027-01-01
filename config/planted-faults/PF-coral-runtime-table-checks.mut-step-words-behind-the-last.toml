@@ -1,9 +1,0 @@
-# Control: A batched request that ends early is told a unit at the place behind its last step.
-# Verus refuses `RequestSlotPages::list_units`.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-step-words-behind-the-last"]
-site = "runtime/table-checks/src/request_cells/step_words.rs::RequestSlotPages::list_units"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-step-words-behind-the-last".edit]]
-file = "runtime/table-checks/src/request_cells/step_words.rs"
-fn = "RequestSlotPages::list_units"
-replace = 'if first <= j && j - first < n {'
-with = 'if first <= j && j - first <= n && n > 0 && j > first {'

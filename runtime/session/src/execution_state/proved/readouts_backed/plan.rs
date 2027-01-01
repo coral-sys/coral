@@ -58,7 +58,13 @@ use coral_runtime_table_checks::frame_names::{
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::frame_names::last_step::lemma_last_step_names;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::page_words::table_word;
+use coral_runtime_table_checks::staged_facts::page_words::{lemma_table_word, table_word};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::{
+    cell_facts::lemma_parts_inside,
+    record_check::parts_cover,
+    written::placed_words::{block_words, lemma_placed_table},
+};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_check::{
     InvocationCheckInputs, block_checked, block_in, lemma_steps_all_give, params_counted,
@@ -452,14 +458,29 @@ pub(super) proof fn lemma_pick_there(
             output_token(b, o.0, o.1),
         ),
 {
-    assert(picks_match(m, args, b, k)) by {
+    let ws = block_words(made.parts, block, k.at, k.kind, k.entries as nat)->Some_0;
+    assert(block_words(made.parts, block, k.at, k.kind, k.entries as nat) == Some(ws)
+        && picks_match(ws, b) && parts_cover(made.parts, block.len() as int)) by {
         reveal(block_checked);
     }
-    assert(picks_of_request(m, args, b, k, o.0)) by {
+    lemma_parts_inside(made.parts, block.len() as int);
+    lemma_placed_table(m, args, made.parts, block, k.at, k.kind, k.entries as nat);
+    assert(picks_of_request(ws, b, o.0) && output_count_before(b, b.requests@.len() as int)
+        <= ws.len()) by {
         reveal(picks_match);
     }
     reveal(picks_of_request);
-    assert(pick_entry(m, args, b, k, o.0, o.1));
+    assert(pick_entry(ws, b, o.0, o.1));
+    lemma_emitting(b, o.0, b.requests@.len() as int);
+    lemma_table_word(
+        m,
+        args,
+        k.at,
+        k.kind,
+        k.entries as nat,
+        ws,
+        output_count_before(b, o.0) + o.1,
+    );
 }
 
 /// **What the record's index form says of output `o.1` of batched request `o.0`**, at the record's
@@ -689,7 +710,6 @@ pub(super) proof fn lemma_token_row<B: Backend, K: HostKernel<B>>(
     let (x, j) = choose|x: int, j: int| #[trigger]
         gives(b, x, j) && output_count_before(b, x) + j == i && s == output_step(b, x, j);
     lemma_output_runs(b, x, j);
-    b.lemma_batch();
     lemma_batch_token_names(b.den(), StepId(0), x, b.requests@[x].emit_first() + j);
     lemma_index_says(z, n, f, b, (x, j));
     let row = output_token(b, x, j);

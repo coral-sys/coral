@@ -1,0 +1,8 @@
+# Control: A launch is lent a lease that the same launch wrote. Verus refuses lend.
+[planted_features.expect."PF-coral-slot-ownership.mut-launch-reads-its-own-write"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::lend"
+[[planted_features.expect."PF-coral-slot-ownership.mut-launch-reads-its-own-write".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::lend"
+replace = 'keys.contains(k) ==> !(k is Free) && old(held)@[k].written_at() < ticket.launch(),'
+with = 'keys.contains(k) ==> !(k is Free),'

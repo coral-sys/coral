@@ -107,7 +107,8 @@ pub(in crate::execution_state) proof fn lemma_value_sources<
         reveal(run_later);
     }
     assert(readout_facts(p0.opened.1.raw) && p0.opened.1.raw.den() == d) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_readout_facts();
+        t.old.lemma_raw_is_deployment();
         reveal(ExecutionState::is_run);
         t.old.path.lemma_view_opened();
     }

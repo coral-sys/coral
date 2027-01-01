@@ -1,9 +1,9 @@
 # Control: Every batched request gets the steps of the first one.
 # Verus refuses note_proposed_launch.
 [planted_features.expect."PF-coral-memory-pools.mut-stores-launch-n-first-rows-steps"]
-site = "std/memory/pools/src/request_slots/proposed_steps.rs::Stores::note_proposed_launch"
+site = "std/memory/pools/src/request_slots/states.rs::StateUnits::note_proposed_launch"
 [[planted_features.expect."PF-coral-memory-pools.mut-stores-launch-n-first-rows-steps".edit]]
-file = "std/memory/pools/src/request_slots/proposed_steps.rs"
-fn = "Stores::note_proposed_launch"
+file = "std/memory/pools/src/request_slots/states.rs"
+fn = "StateUnits::note_proposed_launch"
 replace = 'ends.row(i), record)'
 with = 'ends.row(0), record)'

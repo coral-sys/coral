@@ -1,9 +1,0 @@
-# Control: A record is over for the pages and not for the units.
-# No unit would come back. Verus refuses finish_invocation_in_stores: all count the same records.
-[planted_features.expect."PF-coral-memory-pools.mut-stores-over-forgets-the-units"]
-site = "std/memory/pools/src/request_slots/ends.rs::Stores::finish_invocation_in_stores"
-[[planted_features.expect."PF-coral-memory-pools.mut-stores-over-forgets-the-units".edit]]
-file = "std/memory/pools/src/request_slots/ends.rs"
-fn = "Stores::finish_invocation_in_stores"
-replace = 'u.finish_invocations_in_units(record);'
-with = ''

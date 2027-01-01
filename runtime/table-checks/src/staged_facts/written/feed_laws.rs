@@ -4,15 +4,16 @@
 use super::super::record_params::ParamNames;
 use super::super::record_writer::FeedWritePlan;
 #[cfg(verus_keep_ghost)]
-use super::super::record_feed::feeding_step_of;
+use super::super::record_feed::{feed_say, feed_token_is, feed_words_are, feeding_step_of, FeedColumn};
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of};
 use super::guarded::GuardedLaw;
 use super::laws::IndexedLaw;
 #[cfg(verus_keep_ghost)]
 use super::{
     guarded::guarded_holds,
-    feed::{fed_token_written, feed_written},
+    feed::feed_words,
     laws::{law_holds, place_word, sum_value},
-    word_at,
     word_laws::{keeps, lemma_each, lemma_word_law, lemma_under, word_keeps, word_keeps_if},
 };
 use super::word_laws::{all_of_class, below, each, least, line_of, most, guarded_word_law, WordBound};
@@ -45,7 +46,7 @@ pub open spec fn feed_known(
     ups: Seq<Option<usize>>,
     prev: Seq<usize>,
 ) -> bool {
-    &&& feed_written(b, k.w, ups, prev) && params.len() == k.params && prev.len() <= k.kept
+    &&& feed_say(feed_words(b, k.w), ups, prev) && params.len() == k.params && prev.len() <= k.kept
     &&& k.names.prev < params.len() ==> params[k.names.prev as int] == prev.len()
 }
 
@@ -66,13 +67,13 @@ pub open spec fn feed_law_if(k: FeedPlan, l: GuardedLaw) -> bool {
 /// `has` of batch token `d`.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills
 pub open spec fn feed_has_word(b: Seq<u8>, w: FeedWritePlan, d: int) -> int {
-    word_at(b, w.has_at as int, WordKindData::I32, d)
+    word_of(b, column_at(w.has_at, WordKindData::I32, w.tokens as int), d)
 }
 
 /// `src` of batch token `d`.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills
 pub open spec fn src_word(b: Seq<u8>, w: FeedWritePlan, d: int) -> int {
-    word_at(b, w.src_at as int, WordKindData::I32, d)
+    word_of(b, column_at(w.src_at, WordKindData::I32, w.tokens as int), d)
 }
 
 /// `has` of batch token `d`, or its `src`.
@@ -95,7 +96,7 @@ pub proof fn lemma_feed_tokens(
     d: int,
 )
     requires
-        feed_written(b, w, ups, prev),
+        feed_say(feed_words(b, w), ups, prev),
         0 <= d < w.tokens,
     ensures
         feed_has_word(b, w, d) == if feeding_step_of(ups, d) is Some {
@@ -105,9 +106,17 @@ pub proof fn lemma_feed_tokens(
         },
         0 <= src_word(b, w, d) && (feed_has_word(b, w, d) >= 1 ==> src_word(b, w, d) < prev.len()),
 {
-    reveal(feed_written);
-    assert(fed_token_written(b, w, feeding_step_of(ups, d), prev, d));
-    reveal(fed_token_written);
+    let (has, src) = (
+        column_at(w.has_at, WordKindData::I32, w.tokens as int),
+        column_at(w.src_at, WordKindData::I32, w.tokens as int),
+    );
+    lemma_words_of(b, has);
+    lemma_words_of(b, src);
+    reveal(feed_say);
+    reveal(feed_words_are);
+    let ws = feed_words(b, w);
+    assert(feed_token_is(ws.0[d], feeding_step_of(ups, d), prev, FeedColumn::Has));
+    assert(feed_token_is(ws.1[d], feeding_step_of(ups, d), prev, FeedColumn::Src));
 }
 
 /// A bound that one of the two words keeps for every batch token.
@@ -217,7 +226,7 @@ fn fed_law(k: &FeedPlan, on: WordBound, s: WordBound) -> (l: GuardedLaw)
         assert forall|b: Seq<u8>, params: Seq<i64>, ups: Seq<Option<usize>>, prev: Seq<usize>|
          #[trigger]
             feed_known(*k, b, params, ups, prev) implies guarded_holds(b, params, l) by {
-            assert(params.len() == k.params && feed_written(b, k.w, ups, prev)) by {
+            assert(params.len() == k.params && feed_say(feed_words(b, k.w), ups, prev)) by {
                 reveal(feed_known);
             }
             assert forall|d: int|

@@ -1,8 +1,0 @@
-# Control: a list that moved gets the number that was given last, so two lists have one (expected refusal: numbers.rs::renew).
-[planted_features.expect."PF-coral-runtime-table-checks.mut-list-number-again"]
-site = "runtime/table-checks/src/request_cells/numbers.rs::ListNumbers::renew"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-list-number-again".edit]]
-file = "runtime/table-checks/src/request_cells/numbers.rs"
-fn = "ListNumbers::renew"
-replace = 'let k = if self.last < u64::MAX { self.last + 1 } else { 0 };'
-with = 'let k = self.last;'

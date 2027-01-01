@@ -4,9 +4,8 @@
 use super::*;
 use coral_runtime_table_checks::staged_facts::record_check::plain_pages::PassPositions;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
-    last_run_batched_requests, same_requests, states_seen::units_of, RequestSlotSteps,
-    RequestSlotPages,
+use coral_runtime_request_state::request_cells::{
+    last_run_batched_requests, same_requests, RequestSlotSteps, RequestSlotPages,
 };
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::{
@@ -405,9 +404,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         requires
             self.all_but_pass_positions(old),
         ensures
-            units_of(self.pages()) == units_of(old.pages()),
+            self.pages().units() == old.pages().units(),
     {
-        reveal(Stores::same_but_pass_positions);
+        self.pages().lemma_over_stores_units(old.pages(), self.pages().stores());
     }
 
     /// **Which pass made position `j` of batched request `batch_index` of the last record**, in the

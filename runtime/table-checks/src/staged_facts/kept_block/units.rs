@@ -3,13 +3,13 @@
 //! after the last batched request are 0.
 use super::super::record_states::RequestStateRead;
 #[cfg(verus_keep_ghost)]
-use super::super::record_states::{unit_at, state_read_at};
+use super::super::record_states::{unit_at, units_listed, state_read_at};
 use super::rows::check_word_fits;
 use coral_plan_input_tables::column::{put, Column};
 use coral_plan_input_tables::table::clear;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::{
-    column::{lemma_only_next, lemma_only_same, only, word_of},
+    column::{lemma_only_next, lemma_only_same, lemma_words_of, only, word_of, words_of},
     table::empty_from,
     word::fits,
 };
@@ -93,12 +93,6 @@ pub(super) open(super) spec fn reads_are(
 ) -> bool {
     forall|r: int|
         0 <= r < c.n ==> #[trigger] word_of(b, c, r) == word_of_read(state_read_at(reads, r), w)
-}
-
-/// The units that are written, and 0 after the last one.
-// verus-lint: allow(bytes): the block's bytes, which the writer fills
-pub(super) open(super) spec fn units_are(b: Seq<u8>, c: Column, units: Seq<usize>) -> bool {
-    forall|i: int| 0 <= i < c.n ==> #[trigger] word_of(b, c, i) == unit_at(units, i)
 }
 
 /// Word `w` of what batched request `r` reads. `None`: it does not fit 63 bits.
@@ -260,7 +254,7 @@ pub(super) fn write_units(b: &mut [u8], c: &Column, units: &[usize], was: usize)
         ),
         empty_from(old(b)@, *c, was as int, 0),
     ensures
-        units_are(final(b)@, *c, units@),
+        units_listed(words_of(final(b)@, *c), units@, c.n as int),
         only(old(b)@, final(b)@, *c) && final(b)@.len() == old(b)@.len(),
 {
     let n = units.len();
@@ -288,6 +282,10 @@ pub(super) fn write_units(b: &mut [u8], c: &Column, units: &[usize], was: usize)
         i += 1;
     }
     clear_old_tail(b, c, n, was, Ghost(old(b)@));
+    proof {
+        lemma_words_of(b@, *c);
+        reveal(units_listed);
+    }
 }
 
 /// Unit `j` of the `keeps` units of each batched request, and 0 after the last one.

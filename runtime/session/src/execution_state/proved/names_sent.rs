@@ -523,7 +523,9 @@ proof fn lemma_names_before<
         }),
 {
     let p = t.old.path.view();
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_written_right();
+    t.old.lemma_caught_up();
     assert(p.sides.live() && p.next >= 1) by {
         reveal(numbers_right);
     }

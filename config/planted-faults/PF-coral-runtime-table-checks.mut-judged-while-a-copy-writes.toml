@@ -1,8 +1,0 @@
-# Control: steps count that a copy still writes or failed to bring, and their pages may go to the prefix cache; judge_to must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-judged-while-a-copy-writes"]
-site = "runtime/table-checks/src/request_cells/moves.rs::RequestSlotPages::judge_to"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-judged-while-a-copy-writes".edit]]
-file = "runtime/table-checks/src/request_cells/moves.rs"
-fn = "judge_to"
-replace = ' || r.moved {'
-with = ' || r.out && r.moved {'

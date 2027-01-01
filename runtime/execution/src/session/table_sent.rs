@@ -1,6 +1,6 @@
 //! **A record of the update plan writes its run to the run's place in the table**
 //! (`lemma_run_call`). This follows from what the plan's launches say of a run
-//! (`table_open::copy_opened`), at the arguments of a record that sends one. The upload on each
+//! (`table_open::run_copy`), at the arguments of a record that sends one. The upload on each
 //! GPU, as it was submitted (`copy_right`), copies the run's bytes from the slot to the run's own
 //! place in that GPU's table, and nothing else.
 //!
@@ -17,11 +17,10 @@ use crate::session::control::built::copy_right;
 use coral_runtime_runner::runner::entries::lemma_launches_on_range;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    table_open::{
-        contract_at, copy_opened, ints_opened, evaluates_to, moves_run, run_ints, update_opened,
-        UpdatePlan,
-    },
+    table_open::{contract_at, ints_opened, run_copy, run_ints, update_opened, UpdatePlan},
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::{dst_at, evaluates_to, moves, staged_copy};
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::{
     bounds::{input_bounds_ok, lemma_bounds_unit},
@@ -182,7 +181,7 @@ proof fn lemma_run_terms(
             &&& k.events@.len() == 1 && k.events@[0].launches@.len() == 1
             &&& copy_terms(l, v, 0, 4 * (size.1 * row), 4 * (size.1 * u.rows))
             &&& l.args@[0]->Ptr_buffer == u.copies@[c].slot && l.args@[1]->Ptr_buffer
-                == u.copies@[c].table
+                == u.copies@[c].dst
         }),
         0 < size.1,
 {
@@ -190,18 +189,20 @@ proof fn lemma_run_terms(
     let k = contract_at(d, q, y.upload as int);
     let (first, words) = (size.1 * row, size.1 * u.rows);
     let s = ParamId(u.first.0 as nat);
-    assert(moves_run(k, y.slot, y.table, u.first, words, true) && v.ints.contains_key(s)
-        && v.ints[s] == first && 0 < size.1) by {
+    assert(moves(k, y.slot, y.dst, y.first, 4 * words) && y.first == Some(u.first)
+        && v.ints.contains_key(s) && v.ints[s] == first && 0 < size.1) by {
         reveal(update_opened);
-        reveal(copy_opened);
+        reveal(run_copy);
+        reveal(staged_copy);
         reveal(ints_opened);
         vstd::arithmetic::mul::lemma_mul_nonnegative(size.1, row);
         vstd::arithmetic::mul::lemma_mul_is_commutative(size.1, row);
         vstd::arithmetic::mul::lemma_mul_is_commutative(size.1, size.0 - u.rows);
         vstd::arithmetic::mul::lemma_mul_inequality(row, size.0 - u.rows, size.1);
     }
-    reveal(moves_run);
+    reveal(moves);
     reveal(copy_terms);
+    assert(dst_at(v, y.first) == 4 * first);
 }
 
 /// **What the upload of a run reads and writes, by its contract**: copy `c` of `u`, at the
@@ -224,7 +225,7 @@ pub proof fn lemma_run_range(
         v.ints == ints_den(run_ints(u, size.1, row)),
         args_ok(d.den(), u.plan as nat, v),
         v.base.contains_key(BufferId(u.copies@[c].slot.0 as nat)),
-        v.base.contains_key(BufferId(u.copies@[c].table.0 as nat)),
+        v.base.contains_key(BufferId(u.copies@[c].dst.0 as nat)),
     ensures
         ({
             let k = contract_of(d.den(), u.plan as nat, u.copies@[c].upload as int);
@@ -235,7 +236,7 @@ pub proof fn lemma_run_range(
                 n,
             )
             &&& views_write_bytes(m, v, k.events[0].writes) == byte_range(
-                addr_plus(v.base[BufferId(u.copies@[c].table.0 as nat)], 4 * (size.1 * row)),
+                addr_plus(v.base[BufferId(u.copies@[c].dst.0 as nat)], 4 * (size.1 * row)),
                 n,
             )
         }),
@@ -252,7 +253,8 @@ pub proof fn lemma_run_range(
         k,
     ) && 0 <= n) by {
         reveal(update_opened);
-        reveal(copy_opened);
+        reveal(run_copy);
+        reveal(staged_copy);
         vstd::arithmetic::mul::lemma_mul_nonnegative(size.1, u.rows as int);
     }
     lemma_bounds_unit(d, q, ui);
@@ -270,7 +272,7 @@ pub proof fn lemma_run_range(
         reveal(received);
     }
     lemma_copy_reads_named(kd, v, m, slot, n);
-    lemma_copy_writes_named(kd, v, m, addr_plus(v.base[BufferId(y.table.0 as nat)], first), n);
+    lemma_copy_writes_named(kd, v, m, addr_plus(v.base[BufferId(y.dst.0 as nat)], first), n);
 }
 
 /// The call that copy `on` of `u` makes for a record that sends the rows from `row` on: it copies
@@ -296,11 +298,11 @@ pub proof fn lemma_run_call<B: Backend>(
             sent.2,
         ),
         sent.0.base.contains_key(BufferId(u.copies@[on.0].slot.0 as nat)),
-        sent.0.base.contains_key(BufferId(u.copies@[on.0].table.0 as nat)),
+        sent.0.base.contains_key(BufferId(u.copies@[on.0].dst.0 as nat)),
     ensures
         sent.1.addr() == sent.0.base[BufferId(u.copies@[on.0].slot.0 as nat)],
         sent.2.addr() == addr_plus(
-            sent.0.base[BufferId(u.copies@[on.0].table.0 as nat)],
+            sent.0.base[BufferId(u.copies@[on.0].dst.0 as nat)],
             4 * (size.1 * row),
         ),
         sent.1.len() == 4 * (size.1 * u.rows),
@@ -329,8 +331,8 @@ proof fn control_run_elsewhere<B: Backend>(
         0 <= row && row + u.rows <= size.0,
         sent.0.ints == ints_den(run_ints(u, size.1, row)),
         sent.0.base.contains_key(BufferId(u.copies@[on.0].slot.0 as nat)),
-        sent.0.base.contains_key(BufferId(u.copies@[on.0].table.0 as nat)),
-        (0 < row && sent.2.addr() == sent.0.base[BufferId(u.copies@[on.0].table.0 as nat)])
+        sent.0.base.contains_key(BufferId(u.copies@[on.0].dst.0 as nat)),
+        (0 < row && sent.2.addr() == sent.0.base[BufferId(u.copies@[on.0].dst.0 as nat)])
             || sent.1.len() != 4 * (size.1 * u.rows),
     ensures
         !copy_right::<B>(

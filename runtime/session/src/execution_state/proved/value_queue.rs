@@ -114,7 +114,7 @@ proof fn lemma_value_begun<
     lemma_upto_whole(a);
     lemma_upto_whole(b);
     assert(begun_right(begun, m, e, false)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_begun_right();
     }
     assert(t.w.m == m && t.w.r.step_graph == a.step_graph()) by {
         reveal(ExecutionState::is_run);
@@ -216,7 +216,11 @@ pub(in crate::execution_state) proof fn lemma_value_queue<
         h0,
         t.old.later(),
     ) && gave_right(t.old.gave@, t.old.reads, h0)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_queue_right();
+        t.old.lemma_places_right();
+        t.old.lemma_ends_right();
+        t.old.lemma_requests_admitted();
+        t.old.lemma_gave_right();
     }
     assert(t.new.delivery == t.old.delivery && t.new.intake == t.old.intake && t.new.ends
         == t.old.ends && t.new.gave == t.old.gave && t.new.reads.waits() == t.old.reads.waits());

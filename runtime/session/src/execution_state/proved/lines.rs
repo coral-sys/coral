@@ -109,7 +109,7 @@ pub(super) proof fn lemma_run_held<
     assert(h.inv() && s.ran() <= h.steps().step_graph().steps.len() && h.steps().no_group_crosses(
         s.ran(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     h.lemma_steps();
@@ -146,7 +146,8 @@ proof fn lemma_here<
         startup.opened_from().row_shape,
         s.ran(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
+        s.lemma_engine_right();
     }
     lemma_state(s.path.view(), v.d());
     s.path.lemma_view_opened();
@@ -207,7 +208,7 @@ pub(in crate::execution_state) proof fn lemma_session_lines<
     lemma_records_are(p.lists.2, w.r);
     lemma_listed_number(p.host, p.sides, p.lists, w.d);
     assert(s.reads.collected() <= p.next) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     s.path.lemma_view_opened();

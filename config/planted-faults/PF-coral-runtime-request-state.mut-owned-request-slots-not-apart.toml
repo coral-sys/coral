@@ -1,0 +1,8 @@
+# Control: that two request slots have two units is not asked of the units' owner, so nothing says that two batched requests write two units.
+[planted_features.expect."PF-coral-runtime-request-state.mut-owned-request-slots-not-apart"]
+site = "runtime/request-state/src/request_cells/units_given.rs::lemma_two_units"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-owned-request-slots-not-apart".edit]]
+file = "runtime/request-state/src/request_cells/units_given.rs"
+fn = "lemma_two_units"
+replace = 'u.lemma_apart(q, t);'
+with = ''

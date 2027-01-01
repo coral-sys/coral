@@ -4,6 +4,7 @@ name = "runtime/plugin"
 dir = "runtime/plugin"
 may_depend_on = [
   "support/collections",
+  "support/slot-ownership",
   "runtime/submission",
   "support/sha256",
   "core/theorems",

@@ -1,0 +1,8 @@
+# Control: The edge marks a transfer complete that never began. Verus refuses copies_end_in_any_order: mark_transfer_complete needs an open transfer.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-transfer-marked-before-it-began"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::copies_end_in_any_order"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-transfer-marked-before-it-began".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "copies_end_in_any_order"
+replace = 'owner.mark_transfer_complete(copy_a.id(), true);'
+with = 'owner.mark_transfer_complete(copy_a.id() + copy_b.id() + 1, true); owner.mark_transfer_complete(copy_a.id(), true);'

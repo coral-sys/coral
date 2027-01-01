@@ -123,7 +123,8 @@ proof fn lemma_answers_by_model<
     shown::lemma_meanings_opened(s, pins);
     assert(verified(v.d(), v.pe()) && v.raw().den() == v.d()) by {
         reveal(startup_facts);
-        reveal(ExecutionState::state_holds);
+        s.lemma_verified();
+        s.lemma_raw_is_deployment();
     }
     assert forall|k: int| #[trigger] t.opened.rules.contains_key(k) implies graph_fits(
         t.opened.d,

@@ -24,7 +24,11 @@ use super::super::*;
 #[cfg(verus_keep_ghost)]
 use super::groups_ground::lemma_groups_ground;
 #[cfg(verus_keep_ghost)]
-use super::serving_names::{lemma_block_here, lemma_session_ground, serving_at};
+use super::serving_names::{
+    lemma_arrive_ground, lemma_block_here, lemma_kind_known, lemma_session_ground, serving_at,
+};
+#[cfg(verus_keep_ghost)]
+use super::records_upload::is_update;
 use coral_runtime_plugin::plugin::checkpoint::served::Checkpoint;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::{
@@ -145,7 +149,9 @@ pub(super) proof fn lemma_steps_linked<
 {
     let (p, h, r) = (s.path.view(), s.session(), w.r);
     assert(s.state_holds() && s.run_holds(w));
-    reveal(ExecutionState::state_holds);
+    s.lemma_path_state_and_numbers();
+    s.lemma_written_right();
+    s.lemma_engine_right();
     reveal(ExecutionState::run_holds);
     lemma_path(p, w.d, r);
     lemma_state(p, w.d);
@@ -307,6 +313,10 @@ proof fn lemma_feed_block_read<
         }
         reveal(plan_ok);
     }
+    lemma_arrive_ground(s, w, k, ck);
+    assert(!is_update(p, r, n)) by {
+        lemma_kind_known(s, w, k, ck, n);
+    }
     lemma_block_here(p, x.raw, r, (k, n), b.table_places, block);
     if m.feed is None {
         lemma_unfed(block, m);
@@ -376,7 +386,7 @@ proof fn lemma_feed_block_linked<
         }
         lemma_rows_in_run(r, n, bt, kept_for(h, n));
         assert(s.ran() <= x.step_graph.steps.len()) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_engine_right();
             reveal(engine_right);
         }
         assert(r.step_graph.steps == x.step_graph.steps.take(s.ran() as int)) by {
@@ -434,7 +444,7 @@ pub(super) proof fn lemma_feed_tokens<
     lemma_recorded_run(h, r, k);
     assert(feed_tables_checked(x, g)) by {
         assert(s.state_holds());
-        reveal(ExecutionState::state_holds);
+        s.lemma_feed_tables_checked();
     }
     assert forall|n: int| 0 <= n <= k && n < r.invocations.len() implies ((
     #[trigger] j.kinds[n]) matches SubmittedAs::Tokens(bt) ==> runs_none(bt) || bt.wf()

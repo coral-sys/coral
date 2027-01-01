@@ -35,15 +35,16 @@ use super::{
         names_param_of, law_holds, line_fits, line_true, line_value, place_fits, place_word,
         sum_value,
     },
-    list_laws::{lemma_points, place_point, starts_are},
+    list_laws::{lemma_points, lemma_starts_word, place_point},
     pairs_laws::{pairs_hold, point_counts},
-    states::{cuts_written, part_written, read_written, reads_written, units_written},
+    states::{lemma_cut_at, lemma_part_at, lemma_reads_at, rows_said},
     ways::{
         kept_of, last_state_unit, steps_before_intermediate_state, way_cut, way_given, way_known,
         way_ok, way_request,
     },
-    word_at,
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, word_of};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -300,20 +301,16 @@ proof fn lemma_cut_there(
     requires
         way_known(k, b, params, said, batch) && 0 <= r <= k.of.w.requests,
     ensures
-        word_at(b, k.cut.0 as int, k.cut.1, r) == said.cuts[r],
+        word_of(b, column_at(k.cut.0, k.cut.1, k.of.w.requests + 1), r) == said.cuts[r],
+        said.cuts.len() == k.of.w.requests + 1,
 {
-    assert(way_ok(k) && cuts_written(b, k.of.w, said.cuts)) by {
+    assert(way_ok(k) && rows_said(b, k.of.w, said)) by {
         reveal(way_known);
         reveal(way_given);
     }
     let s = k.of.w.cut_at->0;
     assert(k.of.w.cut_at == Some(s) && s == k.cut);
-    assert(said.cuts.len() == k.of.w.requests + 1) by {
-        reveal(cuts_written);
-    }
-    assert(word_at(b, s.0 as int, s.1, r) == said.cuts[r]) by {
-        reveal(cuts_written);
-    }
+    lemma_cut_at(b, k.of.w, said, r);
 }
 
 /// The unit in part `j` of the table of written units.
@@ -330,10 +327,9 @@ proof fn lemma_part_word(
     requires
         way_known(k, b, params, said, batch) && 0 <= r < k.of.w.requests && (j == 0 || j == 1),
     ensures
-        word_at(
+        word_of(
             b,
-            k.of.w.to_at as int,
-            k.of.w.kind,
+            column_at(k.of.w.to_at, k.of.w.kind, k.of.w.requests * k.of.w.keeps),
             r + if j == 0 {
                 0
             } else {
@@ -347,9 +343,8 @@ proof fn lemma_part_word(
 {
     reveal(way_known);
     reveal(way_given);
-    reveal(units_written);
     lemma_mul_basics(k.of.w.requests as int);
-    assert(part_written(b, k.of.w, said.writes, r, j));
+    lemma_part_at(b, k.of.w, said, r, j);
 }
 
 /// **The word stands in the block**: at row `r` its own, inside its table.
@@ -368,10 +363,9 @@ proof fn lemma_table_word(
     ensures
         ({
             let p = way_spot(k, w, false);
-            0 <= p.at.c + p.at.x * r < p.room && word_at(
+            0 <= p.at.c + p.at.x * r < p.room && word_of(
                 b,
-                p.from as int,
-                p.kind,
+                column_at(p.from, p.kind, p.room as int),
                 p.at.c + p.at.x * r,
             ) == way_word(k, said, batch, w, r)
         }),
@@ -385,9 +379,7 @@ proof fn lemma_table_word(
     match w {
         StoreWord::From | StoreWord::Has => {
             reveal(way_known);
-            reveal(reads_written);
-            assert(read_written(b, s, state_read_at(said.reads, r), r));
-            reveal(read_written);
+            lemma_reads_at(b, s, said, r);
         },
         StoreWord::Unit => {
             if r < requests {
@@ -400,11 +392,10 @@ proof fn lemma_table_word(
         StoreWord::Last => lemma_part_word(k, b, params, said, batch, r, 1),
         StoreWord::Start | StoreWord::Next => {
             reveal(way_known);
-            reveal(starts_are);
+            lemma_starts_word(b, k.starts, batch);
         },
         StoreWord::Cut => {
             reveal(way_known);
-            reveal(cuts_written);
             assert(way_cut(said, batch, r)) by {
                 reveal(way_given);
             }
@@ -1207,6 +1198,9 @@ proof fn lemma_law_point(
     ensures
         place_point(b, params, of.1, x, 0),
 {
+    // The terms come from the lemmas' ensures, so the match of the 22 laws stays shut: open, the
+    // solver searched it for 0.9M rlimit (0.25M shut).
+    hide(way_form);
     let (l, law) = of;
     let (w, guard, line) = way_form(k, l);
     let idle = w is Idle;
@@ -1344,7 +1338,7 @@ fn first_law(k: &IntermediateStatePlan, up: bool) -> (l: IndexedLaw)
         assert forall|b: Seq<u8>, params: Seq<i64>, said: SpecUnitWords, batch: Batch| #[trigger]
             way_known(*k, b, params, said, batch) implies law_holds(b, params, l) by {
             reveal(law_holds);
-            assert(word_at(b, k.cut.0 as int, k.cut.1, 0) == 0) by {
+            assert(word_of(b, column_at(k.cut.0, k.cut.1, k.of.w.requests + 1), 0) == 0) by {
                 lemma_cut_there(*k, b, params, said, batch, 0);
                 reveal(way_known);
                 reveal(way_given);
@@ -1619,6 +1613,85 @@ pub enum UnitsApart {
     Down,
 }
 
+/// The right side of the law and its guard at row `d`: the unit that the right side names, and the
+/// two units that the guard compares, less 1.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+proof fn lemma_apart_right(
+    k: IntermediateStatePlan,
+    a: ApartLaw,
+    b: Seq<u8>,
+    params: Seq<i64>,
+    said: SpecUnitWords,
+    batch: Batch,
+    at: (UnitsApart, int),
+)
+    requires
+        way_known(k, b, params, said, batch) && 0 <= at.1 < batch.requests@.len(),
+        a.right.sum == (IndexSum { c: 0, d: 0, by: None }) && a.guard.sum == (IndexSum {
+            c: -1i64,
+            d: 0,
+            by: None,
+        }),
+        a.right.words@ == seq![
+            (
+                1i64,
+                place_of(
+                    k,
+                    if at.0 is Kept {
+                        StoreWord::Kept
+                    } else {
+                        StoreWord::From
+                    },
+                ),
+            ),
+        ],
+        a.guard.words@ == match at.0 {
+            UnitsApart::Kept => seq![(1i64, place_of(k, StoreWord::Kept))],
+            UnitsApart::Up => seq![
+                (1i64, place_of(k, StoreWord::Last)),
+                (-1i64, place_of(k, StoreWord::From)),
+            ],
+            UnitsApart::Down => seq![
+                (1i64, place_of(k, StoreWord::From)),
+                (-1i64, place_of(k, StoreWord::Last)),
+            ],
+        },
+    ensures
+        line_fits(params, a.right, at.1) && line_fits(params, a.guard, at.1),
+        line_value(b, params, a.right, at.1) == way_word(
+            k,
+            said,
+            batch,
+            if at.0 is Kept {
+                StoreWord::Kept
+            } else {
+                StoreWord::From
+            },
+            at.1,
+        ),
+        line_value(b, params, a.guard, at.1) == (match at.0 {
+            UnitsApart::Kept => kept_of(said, at.1) - 1,
+            UnitsApart::Up => last_state_unit(said, at.1) - said.reads[at.1].from - 1,
+            UnitsApart::Down => said.reads[at.1].from - last_state_unit(said, at.1) - 1,
+        }),
+{
+    let (x, d) = at;
+    assert(way_given(k, params, said, batch)) by {
+        reveal(way_known);
+    }
+    reveal(way_given);
+    if x is Kept {
+        lemma_unit_place(k, b, params, said, batch, StoreWord::Kept, d);
+    } else {
+        lemma_unit_place(k, b, params, said, batch, StoreWord::From, d);
+        lemma_unit_place(k, b, params, said, batch, StoreWord::Last, d);
+    }
+    lemma_sum(a.right.sum, params, d);
+    lemma_sum(a.guard.sum, params, d);
+    lemma_line(b, params, a.right, d);
+    lemma_line(b, params, a.guard, d);
+}
+
 /// The law.
 fn apart_of(k: &IntermediateStatePlan, x: UnitsApart) -> (a: ApartLaw)
     requires
@@ -1695,14 +1768,7 @@ fn apart_of(k: &IntermediateStatePlan, x: UnitsApart) -> (a: ApartLaw)
                 UnitsApart::Up => last_state_unit(said, d) - said.reads[d].from - 1,
                 UnitsApart::Down => said.reads[d].from - last_state_unit(said, d) - 1,
             }) by {
-                reveal(way_given);
-                lemma_unit_place(*k, b, params, said, batch, StoreWord::From, d);
-                lemma_unit_place(*k, b, params, said, batch, StoreWord::Kept, d);
-                lemma_unit_place(*k, b, params, said, batch, StoreWord::Last, d);
-                lemma_sum(a.right.sum, params, d);
-                lemma_sum(a.guard.sum, params, d);
-                lemma_line(b, params, a.right, d);
-                lemma_line(b, params, a.guard, d);
+                lemma_apart_right(*k, a, b, params, said, batch, (x, d));
             }
             assert forall|d: int, y: int|
                 0 <= d < n && 0 <= y < n && line_value(b, params, a.guard, y)

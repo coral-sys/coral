@@ -405,7 +405,7 @@ pub(in crate::execution_state) proof fn lemma_ground_of<
         s.handle.inv() && s.handle.rule() == s.path.startup().step_rule(),
         steps_ground(s.handle.steps().schema(), w.d, s.links()),
 {
-    reveal(ExecutionState::state_holds);
+    s.lemma_engine_and_leaf_ground();
     reveal(engine_right);
     reveal(steps_ground);
     assert(w.d == s.path.startup().served().d()) by {
@@ -442,7 +442,7 @@ pub(in crate::execution_state) proof fn lemma_leaves_ground<
         reveal(ExecutionState::run_holds);
     }
     assert(requests_admitted(d.emitter(), h, s.later())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_requests_admitted();
     }
     assert(d.emitter().inv(&rule)) by {
         reveal(delivery_right);

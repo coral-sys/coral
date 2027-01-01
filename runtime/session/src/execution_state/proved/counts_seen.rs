@@ -103,7 +103,7 @@ pub(in crate::execution_state) proof fn lemma_updates_agree<
     let (p, x) = (old.path.view(), old.reads);
     lemma_later_parts(p, new.path.view());
     assert(owed_right(x, old.kinds@, p.lists.2, p.opened.0.spec_plans())) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_owed_right();
     }
     assert(names_right(old.session(), w, p.lists.2.len())) by {
         assert(old.run_holds(w));

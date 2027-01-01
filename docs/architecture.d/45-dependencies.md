@@ -5,7 +5,7 @@ some plugins implement a block's trait. A block never names a plugin: it takes p
 and the root passes them in.
 
 The standard library also provides verified memory pools. Only `runtime/execution` and
-`runtime/table-checks` may use `std/memory/pools` directly in the runtime. The pools depend
+`runtime/request-state` may use `std/memory/pools` directly in the runtime. The pools depend
 only on `support/collections` within Coral. This gives neither caller access to the chunk arena.
 
 Two kinds of plugin follow:

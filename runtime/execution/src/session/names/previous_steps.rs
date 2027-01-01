@@ -50,6 +50,8 @@ use coral_spec::model::graph::parent;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::*;
 #[cfg(verus_keep_ghost)]
+use {coral_plan_units::paged_read::TableAt, coral_spec::model::value::WordKindData};
+#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
     staged_facts::{
         record_exits::{lemma_picked_word, picked_index},
@@ -58,8 +60,8 @@ use coral_runtime_table_checks::{
             some_copy_has_word, unit_back_ports_use_words,
         },
         record_states::{
-            starts_copy, starts_from_upload, starts_there, state_read_written, state_read_at,
-            words_from_upload, words_there,
+            lemma_start_word, lemma_state_words, room, starts_copy, store_words_at,
+            units_from_upload, units_say,
         },
     },
     state_records::lemma_single_starts,
@@ -156,8 +158,13 @@ pub open spec fn flags_shown(
     b: Seq<BatchedRequest>,
     on: (StepGraph, EdgeId),
 ) -> bool {
-    &&& words_from_upload(st, y.by(), y.at, w)
-    &&& starts_from_upload(st, y.by(), starts_copy(t, y), t.inbox.requests, b)
+    &&& y.at.requests == t.inbox.requests && units_from_upload(
+        st,
+        y.by(),
+        (y.at, starts_copy(t, y)),
+        w,
+        b,
+    )
     &&& st.args.ints.contains_key(ParamId(t.live as nat)) && st.args.ints[ParamId(t.live as nat)]
         == b.len()
     &&& has_words_match_graph(w.reads, on, b)
@@ -218,7 +225,7 @@ spec fn port_flags(x: NamedUnit, e: EdgeId, b: Seq<BatchedRequest>, p: int) -> b
 proof fn lemma_request_flag(
     x: NamedUnit,
     e: EdgeId,
-    of: (StoreCopy, SpecUnitWords),
+    of: (StoreCopy, SpecUnitWords, Option<(TableAt, WordKindData)>),
     b: Seq<BatchedRequest>,
     p: int,
     s: int,
@@ -227,20 +234,15 @@ proof fn lemma_request_flag(
         x.contract.inputs[p].pin.get() is None && x.contract.inputs[p].members == picked_index(
             has_word_as_picks(of.0.at),
         ),
-        words_there(x.memory, x.args, of.0.at, of.1) && has_words_match_graph(
-            of.1.reads,
-            (x.world.step_graph, e),
-            b,
-        ),
+        units_say(store_words_at(x.memory, x.args, of.0.at, of.2), of.1, b, room(of.0.at))
+            && has_words_match_graph(of.1.reads, (x.world.step_graph, e), b),
         0 <= s < b.len() && b[s].count == 1 && first_token_index(b, s) == s,
     ensures
         flag_there(x, e, b, p, s, 0),
 {
-    let (y, w) = of;
+    let (y, w, ss) = of;
     reveal(has_words_match_graph);
-    reveal(words_there);
-    assert(state_read_written(x.memory, x.args, y.at, state_read_at(w.reads, s), s));
-    reveal(state_read_written);
+    lemma_state_words(x.memory, x.args, (y.at, ss), w, b, s);
     lemma_picked_word(x.memory, x.args, has_word_as_picks(y.at), s);
 }
 
@@ -272,21 +274,17 @@ proof fn lemma_port_flags(
         reveal(ContractData::den);
     }
     lemma_no_pin();
-    assert(words_there(x.memory, x.args, y.at, w)) by {
-        reveal(words_from_upload);
+    assert(units_say(store_words_at(x.memory, x.args, y.at, starts_copy(t, y)), w, b, room(y.at)))
+        by {
+        reveal(units_from_upload);
         assert(st.units[u].events[0].m0 == x.memory);
     }
-    assert(forall|s: int| 0 <= s < b.len() ==> (#[trigger] b[s]).count == 1) by {
-        reveal(starts_from_upload);
-        assert(st.units[u].events[0].m0 == x.memory);
-        assert(starts_there(x.memory, x.args, starts_copy(t, y), t.inbox.requests, b));
-        reveal(starts_there);
-    }
+    lemma_start_word(x.memory, x.args, (y.at, starts_copy(t, y)), w, b);
     assert forall|s: int, i: int|
         0 <= s < b.len() && 0 <= i < b[s].count implies #[trigger] flag_there(x, e, b, p, s, i) by {
         lemma_single_starts(b, s);
         assert(b[s].count > 0);
-        lemma_request_flag(x, e, (y, w), b, p, s);
+        lemma_request_flag(x, e, (y, w, starts_copy(t, y)), b, p, s);
     }
 }
 

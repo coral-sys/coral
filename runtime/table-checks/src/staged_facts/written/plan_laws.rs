@@ -14,12 +14,12 @@ use super::super::record_write_states::StateWritePlan;
 #[cfg(verus_keep_ghost)]
 use super::super::record_write_states::one_table;
 #[cfg(verus_keep_ghost)]
-use super::super::record_states::SpecUnitWords;
+use super::super::record_states::{starts_say, units_say, SpecUnitWords};
 use super::super::record_writer::{CellsWritePlan, PlanBlockWriter};
 use super::apart_laws::ApartLaw;
 use super::beside_laws::{alone_laws, beside_laws, BesidePlan};
 use super::cell_laws::{
-    cell_laws, cell_most_law, cell_once, one_law, request_law, CellPlan, RequestLaw,
+    cell_laws, cell_most_law, cell_once, one_law, request_law, starts_law, CellPlan, RequestLaw,
 };
 use super::const_laws::const_laws;
 use super::feed_laws::{feed_laws, feed_laws_if, FeedPlan};
@@ -57,7 +57,10 @@ use super::window_laws::{plan_ok, window_given, window_known, window_law};
 #[cfg(verus_keep_ghost)]
 use super::plan::{beside_there, window_there};
 #[cfg(verus_keep_ghost)]
-use super::super::{record_cells::tokens_before, record_uploads::uploads_ordered};
+use super::super::{
+    record_cells::{tokens_before, words_say},
+    record_uploads::uploads_ordered,
+};
 #[cfg(verus_keep_ghost)]
 use super::{
     cell_laws::{cell_law, cell_once_law, cells_given, cells_known, counted},
@@ -67,9 +70,8 @@ use super::{
     const_laws::{consts_law_of, consts_written},
     feed_laws::{feed_known, feed_law, feed_law_if},
     guarded::guarded_holds,
-    cells::cells_written,
     laws::{law_holds, line_fits, line_true, once_holds},
-    list_laws::{gives, gives_guarded, laws_of, left, starts_are},
+    list_laws::{gives, gives_guarded, laws_of, left, starts_words},
     start_laws::{requests_run, requests_short, start_law_of, starts_known},
     leaf_laws::{leaf_law, leaf_law_if, values_in, values_known, LeafGiven},
     pick_laws::{pick_law, pick_once_law, picks_known},
@@ -81,7 +83,7 @@ use super::{
         lemma_units_words, state_apart_of, state_law_of, state_once_of, units_given, units_known,
         state_words_known,
     },
-    states::{own_state_written, starts_written, state_fits, states_written},
+    states::{lemma_rows_said, own_state_written, states_written, store_words_of},
     uploads::laws_hold,
     recurrent_store_laws::{way_apart, way_law_if, way_line, way_pair},
     ways::{way_given, way_known, way_ok},
@@ -808,6 +810,7 @@ proof fn lemma_unit_given(k: PlanAsks, w: PlanBlockWriter, t: InvocationPlaces, 
         reveal(states_written);
         assert(unit_met(k, params, r, i));
         assert(own_state_written(b, w.states_plan@[at], r.words, r.batch.den()));
+        lemma_rows_said(b, w.states_plan@[at], r.words[s.w.store as int], r.batch.den());
         assert(units_known(s, b, params, r.words[s.w.store as int], r.batch.requests@.len() as int))
             by {
             reveal(units_known);
@@ -855,11 +858,12 @@ proof fn lemma_many_known(
         reveal(starts_of);
         assert(states_start(w.states_plan@[at], s.starts));
     }
-    lemma_starts_are(w, b, r, s.starts);
+    lemma_starts_written(w, b, r, s.starts);
     reveal(block_written);
     reveal(states_written);
     reveal(many_known);
     assert(own_state_written(b, w.states_plan@[at], r.words, r.batch.den()));
+    lemma_rows_said(b, w.states_plan@[at], r.words[s.of.w.store as int], r.batch.den());
 }
 
 /// The laws that relate the words of such a store: a word names a unit where its batched request
@@ -1018,11 +1022,12 @@ pub(super) proof fn lemma_way_known(
         reveal(starts_of);
         assert(states_start(w.states_plan@[at], s.starts));
     }
-    lemma_starts_are(w, b, r, s.starts);
+    lemma_starts_written(w, b, r, s.starts);
     reveal(block_written);
     reveal(states_written);
     reveal(way_known);
     assert(own_state_written(b, w.states_plan@[at], r.words, r.batch.den()));
+    lemma_rows_said(b, w.states_plan@[at], r.words[s.of.w.store as int], r.batch.den());
 }
 
 /// The laws of store `i` of those with mid-prompt states: of its words, of its cuts and its list,
@@ -1655,28 +1660,27 @@ pub open spec fn states_start(c: StateWritePlan, a: StartsAt) -> bool {
 
 /// Every table of starts is written for the step's batch.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_starts_are(w: PlanBlockWriter, b: Seq<u8>, r: StepGives, a: StartsAt)
+proof fn lemma_starts_written(w: PlanBlockWriter, b: Seq<u8>, r: StepGives, a: StartsAt)
     requires
         block_written(b, w, r) && starts_of(w, a),
     ensures
-        starts_are(b, a, r.batch),
+        starts_say(starts_words(b, a), r.batch.den(), a.requests as int),
 {
     reveal(block_written);
     reveal(starts_of);
-    reveal(starts_are);
     if exists|e: int|
         0 <= e < w.cells_plans@.len() && a == cells_start(#[trigger] w.cells_plans@[e]) {
         let e = choose|e: int|
             0 <= e < w.cells_plans@.len() && a == cells_start(#[trigger] w.cells_plans@[e]);
         assert(store_written(b, w, r, e));
-        reveal(cells_written);
+        reveal(words_say);
     } else {
         let i = choose|i: int|
             0 <= i < w.states_plan@.len() && states_start(#[trigger] w.states_plan@[i], a);
         reveal(states_written);
         assert(own_state_written(b, w.states_plan@[i], r.words, r.batch.den()));
-        reveal(starts_written);
-        r.batch.lemma_batch();
+        reveal(units_say);
+        reveal(store_words_of);
     }
 }
 
@@ -1690,7 +1694,7 @@ proof fn lemma_states_room(w: PlanBlockWriter, b: Seq<u8>, r: StepGives, i: int)
 {
     reveal(block_written);
     reveal(states_written);
-    reveal(state_fits);
+    reveal(units_say);
     r.batch.lemma_batch();
     assert(own_state_written(b, w.states_plan@[i], r.words, r.batch.den()));
 }
@@ -1709,7 +1713,7 @@ proof fn lemma_lists_given(k: PlanAsks, w: PlanBlockWriter, t: InvocationPlaces,
     assert forall|b: Seq<u8>, params: Seq<i64>, r: StepGives| #[trigger]
         block_meets(k, w, t, b, params, r) implies left(b, x, r.batch) by {
         reveal(block_meets);
-        lemma_starts_are(w, b, r, a);
+        lemma_starts_written(w, b, r, a);
         reveal(block_written);
     }
     assert forall|l: IndexedLaw| #[trigger] gives(x, l) implies line_given(k, w, t, l) by {
@@ -1753,7 +1757,7 @@ proof fn lemma_starts_given(
         reveal(block_meets);
         reveal(asks_met);
         reveal(asks_ready);
-        lemma_starts_are(w, b, r, a);
+        lemma_starts_written(w, b, r, a);
         lemma_states_room(w, b, r, i);
         reveal(starts_known);
     }

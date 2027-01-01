@@ -1,0 +1,8 @@
+# Control: the pages of a request slot that follows rounds go to the host, and its last round is told as if it had stayed; launch_offload must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-out-under-rounds"]
+site = "runtime/request-state/src/request_cells/host_transfers/offload.rs::RequestSlotPages::launch_offload"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-out-under-rounds".edit]]
+file = "runtime/request-state/src/request_cells/host_transfers/offload.rs"
+fn = "launch_offload"
+replace = 'if self.by_round || !self.has_nothing(q)'
+with = 'if !self.has_nothing(q)'

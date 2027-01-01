@@ -25,7 +25,9 @@ use super::super::{
     record_writer::{lies_in, placed},
 };
 #[cfg(verus_keep_ghost)]
-use super::{lemma_placed_word, word_at};
+use super::lemma_placed_word;
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, word_of};
 use coral_plan_ir::data::{kind_width, AffineData, AssertData, LinearData, VarData, WordData};
 use coral_plan_ir::terms::kind_eq;
 #[cfg(verus_keep_ghost)]
@@ -230,7 +232,7 @@ pub struct WordPlace {
 /// The word at row `d`.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills
 pub open spec fn place_word(b: Seq<u8>, params: Seq<i64>, p: WordPlace, d: int) -> int {
-    word_at(b, p.from as int, p.kind, sum_value(p.at, params, d))
+    word_of(b, column_at(p.from, p.kind, p.room as int), sum_value(p.at, params, d))
 }
 
 /// The word at row `d` is one of the table's.
@@ -645,7 +647,15 @@ proof fn lemma_word_read(
         reveal(placed);
         assert(lies_in(upload_ends(u)[i], t, p.kind, p.room as int, p.from as int));
     }
-    lemma_placed_word(ma.0, ma.1, upload_ends(u), b, (t, p.kind, p.room as int), p.from as int, at);
+    lemma_placed_word(
+        ma.0,
+        ma.1,
+        upload_ends(u),
+        b,
+        t,
+        column_at(p.from, p.kind, p.room as int),
+        at,
+    );
     assert(eval_linear(ma.1, q, w.index.den()) == Some(w0 + at)) by {
         reveal(reads);
     }

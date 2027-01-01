@@ -152,7 +152,18 @@ pub(super) proof fn lemma_own_before<
     ensures
         own_state(s),
 {
-    reveal(ExecutionState::state_holds);
+    s.lemma_readouts_holds();
+    s.lemma_numbers_right();
+    s.lemma_places_named();
+    s.lemma_notes_ran();
+    s.lemma_begun_right();
+    s.lemma_owed_right();
+    s.lemma_ends_right();
+    s.lemma_watermark_right();
+    s.lemma_queue_right();
+    s.lemma_places_right();
+    s.lemma_requests_admitted();
+    s.lemma_gave_right();
 }
 
 /// Such a call submits nothing and takes nothing back.
@@ -180,7 +191,9 @@ proof fn lemma_calm_quiet<
     assert(path_state(p, old.path.startup().served().d()) && old.path.inv() && old.policy.inv(
         old.handle.name(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_path_state();
+        old.lemma_path_inv();
+        old.lemma_engine_right();
         reveal(engine_right);
     }
     lemma_path_same(p, old.path.startup().served().d());
@@ -542,7 +555,7 @@ proof fn lemma_served_before<
     }
     lemma_own_before(t.old);
     assert(h0.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     // Each number of the table was drawn before the call; so one that is admitted after it was
@@ -831,7 +844,7 @@ pub(in crate::execution_state) proof fn lemma_admit_state<
             e0.submitted(),
             e0.next_id(),
         )) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_runs_right();
         }
         reveal(preempt::runs_right);
         reveal(one_more_asked);

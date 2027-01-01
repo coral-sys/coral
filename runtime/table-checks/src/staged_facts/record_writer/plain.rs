@@ -29,7 +29,7 @@ use super::super::record_uploads::{BlockUpload, FactFrom};
 use super::super::record_uploads::uploads_opened;
 use super::super::record_write_leaves::write_word;
 #[cfg(verus_keep_ghost)]
-use super::super::record_write_leaves::{in_word_kind, lemma_word_reads, word_put};
+use super::super::record_write_leaves::word_put;
 #[cfg(verus_keep_ghost)]
 use super::super::table_words::is_table;
 use super::super::table_words::{check_is_table, SpecTableShape, TableShape};
@@ -58,7 +58,8 @@ use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
-    coral_spec::execution::memory::{decode_word, word_width},
+    coral_spec::execution::memory::word_width,
+    coral_plan_input_tables::word::{fits, word_at},
     vstd::arithmetic::mul::{
         lemma_mul_inequality, lemma_mul_is_distributive_add_other_way, lemma_mul_nonnegative,
     },
@@ -98,8 +99,7 @@ pub open spec fn word_place(runs: Seq<PlainRun>, k: int, i: int) -> int {
 /// The word of kind `kind` at byte `at` of `bytes` is `v`, as the core reads a word.
 // verus-lint: allow(bytes, no-new-open-spec): the block's bytes, and one word of them read
 pub open spec fn word_is(bytes: Seq<u8>, at: int, kind: WordKindData, v: int) -> bool {
-    &&& 0 <= at && at + word_width(kind.den()) <= bytes.len()
-    &&& decode_word(kind.den(), bytes.subrange(at, at + word_width(kind.den()))) == v
+    0 <= at && at + word_width(kind.den()) <= bytes.len() && word_at(bytes, at, kind.den()) == v
 }
 
 /// The words before word `i` of run `k` are in their places.
@@ -251,11 +251,10 @@ proof fn lemma_word_stays(
 proof fn lemma_word_there(before: Seq<u8>, after: Seq<u8>, runs: Seq<PlainRun>, k: int, i: int)
     requires
         word_put(before, after, word_place(runs, k, i), runs[k].kind, runs[k].words@[i] as int),
-        in_word_kind(runs[k].kind, runs[k].words@[i] as int),
+        fits(runs[k].kind, runs[k].words@[i] as int),
     ensures
         word_is(after, word_place(runs, k, i), runs[k].kind, runs[k].words@[i] as int),
 {
-    lemma_word_reads(before, after, word_place(runs, k, i), runs[k].kind, runs[k].words@[i] as int);
     reveal(word_put);
 }
 
@@ -266,7 +265,7 @@ proof fn lemma_word_next(before: Seq<u8>, after: Seq<u8>, runs: Seq<PlainRun>, k
         0 <= k < runs.len() && 0 <= i < runs[k].words@.len(),
         words_written_below(before, runs, k, i),
         word_put(before, after, word_place(runs, k, i), runs[k].kind, runs[k].words@[i] as int),
-        in_word_kind(runs[k].kind, runs[k].words@[i] as int),
+        fits(runs[k].kind, runs[k].words@[i] as int),
     ensures
         words_written_below(after, runs, k, i + 1),
 {

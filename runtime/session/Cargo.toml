@@ -19,8 +19,10 @@ coral-runtime-execution = { path = "../execution", version = "0.1.0" }
 vstd.workspace = true
 coral-collections = { path = "../../support/collections", version = "0.1.0" }
 coral-runtime-output-streams = { path = "../output-streams", version = "0.1.0" }
+coral-runtime-request-state = { path = "../request-state", version = "0.1.0" }
 coral-runtime-table-checks = { path = "../table-checks", version = "0.1.0" }
 coral-runtime-runner = { path = "../runner", version = "0.1.0" }
+coral-runtime-staged-copies = { path = "../staged-copies", version = "0.1.0" }
 coral-runtime-session-tables = { path = "../session-tables", version = "0.1.0" }
 coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
 coral-math = { path = "../../support/math", version = "0.1.0" }

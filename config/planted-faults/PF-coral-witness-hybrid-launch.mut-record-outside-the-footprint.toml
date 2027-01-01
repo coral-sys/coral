@@ -1,0 +1,8 @@
+# Control: The paged store's record says that the launch wrote a unit outside the plan's footprint. Verus refuses commit_step: the authority lends no such unit, and the record must write what the plan's events store.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-record-outside-the-footprint"]
+site = "tests/witness/hybrid-launch/src/paged.rs::PagedCacheStore::commit_step"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-record-outside-the-footprint".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+fn = "PagedCacheStore::commit_step"
+replace = 'let ghost written = was.batch_written(b, at@);'
+with = 'let ghost written = was.batch_written(b, at@).insert(SlotRegion::device(paged_store(), 9), Map::<int, StepId>::empty());'

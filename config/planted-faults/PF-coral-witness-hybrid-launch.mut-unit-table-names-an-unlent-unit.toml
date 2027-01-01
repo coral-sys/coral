@@ -1,0 +1,27 @@
+# Control: The recurrent store (a unit store) does not lend the state of a batched request that holds and adds nothing, while that request's table word names the state's unit, which the kernels may read. The store's own lemmas are weakened to match, so the one refusal left is the contract's: Verus refuses lemma_recurrent_named, the record's units_named_lent.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-unit-table-names-an-unlent-unit"]
+site = "tests/witness/hybrid-launch/src/recurrent.rs::lemma_recurrent_named"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-unit-table-names-an-unlent-unit".edit]]
+file = "tests/witness/hybrid-launch/src/recurrent.rs"
+fn = "RecurrentStore::batch_keys"
+replace = '''        } else {
+            self.batch_keys(batch.drop_last()).insert('''
+with = '''        } else if batch.last().new == 0 && self.len_of(batch.last().slot as int) == 0 {
+            self.batch_keys(batch.drop_last())
+        } else {
+            self.batch_keys(batch.drop_last()).insert('''
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-unit-table-names-an-unlent-unit".edit]]
+file = "tests/witness/hybrid-launch/src/recurrent.rs"
+fn = "lemma_rec_has"
+replace = '        s.batch_keys(batch.take(x)).contains(LeaseKey::Writing(s.state(batch[r].slot as int))),'
+with = '        batch[r].new > 0 || s.len_of(batch[r].slot as int) > 0 ==> s.batch_keys(batch.take(x)).contains(LeaseKey::Writing(s.state(batch[r].slot as int))),'
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-unit-table-names-an-unlent-unit".edit]]
+file = "tests/witness/hybrid-launch/src/recurrent.rs"
+fn = "lemma_recurrent_batch"
+replace = '0 <= r < batch.len() ==> s.batch_keys(batch).contains('
+with = '0 <= r < batch.len() ==> !(batch[r].new > 0 || s.len_of(batch[r].slot as int) > 0) || s.batch_keys(batch).contains('
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-unit-table-names-an-unlent-unit".edit]]
+file = "tests/witness/hybrid-launch/src/recurrent.rs"
+fn = "lemma_recurrent_batch"
+replace = '0 <= r < batch.len() implies s.batch_keys(batch).contains('
+with = '0 <= r < batch.len() implies !(batch[r].new > 0 || s.len_of(batch[r].slot as int) > 0) || s.batch_keys(batch).contains('

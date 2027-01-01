@@ -67,6 +67,8 @@ tracked_types = [
   # that the abort of every communicator of some handles has begun, one GPU's communicator tokens with whose they are, and those of all GPUs
   # under the seal that the first opens
   "AllAbortsBegun", "GpuCommunicators", "SealedCommunicators",
+  # support/slot-ownership: the one authority over a session's slots, the leases it gives, and a copy's pin on a slot
+  "SlotOwnership", "SlotLeases", "AsyncTransferPin",
 ]
 open_carriers = true  # a struct that only carries a token (Held, Waits, HostCall) takes that token to build
 exempt = ["GridRef", "RaggedRef", "BytePieces", "LiveHostSlice", "PinnedTensor"]

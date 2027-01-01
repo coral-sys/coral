@@ -927,14 +927,10 @@ fn build_first_page_word(f: &TableAt, kind: WordKindData, d: u64) -> (w: WordDat
     }
 }
 
-/// **The cache write's fact over `ids`, as plan data**: exactly that of `kv_store` or
-/// `kv_store_slid`.
-pub fn kv_fact_data(ids: &KvIds) -> (a: AssertData)
-    requires
-        ids.cells > i64::MIN,
-        ids.starts.at < i64::MAX,
+/// The left family of the cache write's fact over `ids`, as plan data.
+fn build_kv_left(ids: &KvIds) -> (f: FamilyData)
     ensures
-        a.den() == kv_fact(*ids),
+        f.den() == kv_fact(*ids)->Apart_left,
 {
     let mut lb: Vec<LinearData> = Vec::new();
     lb.push(build_linear_one_term(0, 1, VarData::Param(ids.token_count_param)));
@@ -942,6 +938,23 @@ pub fn kv_fact_data(ids: &KvIds) -> (a: AssertData)
     lg.push(build_slot_guard(ids));
     let lguard = build_slot_guard(ids);
     let left = FamilyData { rank: 1, bounds: lb, guards: lg, value: lguard };
+    proof {
+        let f = kv_fact(*ids);
+        assert(left.den().bounds =~= f->Apart_left.bounds);
+        assert(left.den().value == f->Apart_left.value);
+        assert(left.den().guards =~= f->Apart_left.guards);
+    }
+    left
+}
+
+/// The guard of the right family of the cache write's fact over `ids`, as plan data.
+fn build_kv_right_guard(ids: &KvIds) -> (g: AffineData)
+    requires
+        ids.cells > i64::MIN,
+        ids.starts.at < i64::MAX,
+    ensures
+        g.den() == kv_fact(*ids)->Apart_right.guards[0],
+{
     let len = WordData {
         buffer: BufferIx(ids.lens.buf),
         index: build_linear_one_term(ids.lens.at, 1, VarData::Dim(0)),
@@ -957,11 +970,6 @@ pub fn kv_fact_data(ids: &KvIds) -> (a: AssertData)
         index: build_linear_one_term(ids.starts.at, 1, VarData::Dim(0)),
         kind: ids.kind,
     };
-    let bt = WordData {
-        buffer: ids.block,
-        index: build_linear_two_terms(0, ids.width, VarData::Dim(0), 1, VarData::Dim(1)),
-        kind: ids.kind,
-    };
     let mut gw: Vec<(i64, WordData)> = Vec::new();
     gw.push((1, len));
     gw.push((-1, t_next));
@@ -973,6 +981,27 @@ pub fn kv_fact_data(ids: &KvIds) -> (a: AssertData)
         linear: build_linear_two_terms(-1, -ids.cells, VarData::Dim(1), -1, VarData::Dim(2)),
         words: gw,
     };
+    proof {
+        let f = kv_fact(*ids);
+        assert(rguard.den().words =~= f->Apart_right.guards[0].words);
+    }
+    rguard
+}
+
+/// The right family of the cache write's fact over `ids`, as plan data.
+fn build_kv_right(ids: &KvIds) -> (f: FamilyData)
+    requires
+        ids.cells > i64::MIN,
+        ids.starts.at < i64::MAX,
+    ensures
+        f.den() == kv_fact(*ids)->Apart_right,
+{
+    let bt = WordData {
+        buffer: ids.block,
+        index: build_linear_two_terms(0, ids.width, VarData::Dim(0), 1, VarData::Dim(1)),
+        kind: ids.kind,
+    };
+    let rguard = build_kv_right_guard(ids);
     let mut vw: Vec<(i64, WordData)> = Vec::new();
     vw.push((ids.cells, bt));
     let rvalue = AffineData { linear: build_linear_one_term(0, 1, VarData::Dim(2)), words: vw };
@@ -983,22 +1012,31 @@ pub fn kv_fact_data(ids: &KvIds) -> (a: AssertData)
     let mut rg: Vec<AffineData> = Vec::new();
     rg.push(rguard);
     let right = FamilyData { rank: 3, bounds: rb, guards: rg, value: rvalue };
-    let a = AssertData::Apart { left, right };
     proof {
-        reveal(AssertData::den);
         let f = kv_fact(*ids);
-        assert(a.den() is Apart);
-        assert(left.den().bounds =~= f->Apart_left.bounds);
-        assert(left.den().value == f->Apart_left.value);
-        assert(left.den().guards =~= f->Apart_left.guards);
-        assert(left.den() == f->Apart_left);
         assert(right.den().bounds =~= f->Apart_right.bounds);
-        assert(right.den().guards[0].words =~= f->Apart_right.guards[0].words);
-        assert(right.den().guards[0] == f->Apart_right.guards[0]);
         assert(right.den().guards =~= f->Apart_right.guards);
         assert(right.den().value.words =~= f->Apart_right.value.words);
         assert(right.den().value == f->Apart_right.value);
-        assert(right.den() == f->Apart_right);
+    }
+    right
+}
+
+/// **The cache write's fact over `ids`, as plan data**: exactly that of `kv_store` or
+/// `kv_store_slid`.
+pub fn kv_fact_data(ids: &KvIds) -> (a: AssertData)
+    requires
+        ids.cells > i64::MIN,
+        ids.starts.at < i64::MAX,
+    ensures
+        a.den() == kv_fact(*ids),
+{
+    let left = build_kv_left(ids);
+    let right = build_kv_right(ids);
+    let a = AssertData::Apart { left, right };
+    proof {
+        reveal(AssertData::den);
+        assert(a.den() == kv_fact(*ids));
     }
     a
 }

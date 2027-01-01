@@ -15,11 +15,12 @@ use super::super::{
     beside::{beside_word, beside_written, front, lemma_front, pieces_from, short_request},
     guarded::{flat_value, spot_fits, spot_word, Flat},
     laws::names_param_of,
-    list_laws::starts_are,
+    list_laws::lemma_starts_word,
     many::{is_short, many_given, many_known, short_first, ManyPlan},
     many_laws::{lemma_many_live, lemma_words_of_request},
-    word_at,
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, word_of};
 #[cfg(verus_keep_ghost)]
 use super::super::super::{
     record_cells::{lemma_next_tokens, lemma_no_more_tokens, tokens_before},
@@ -181,7 +182,7 @@ pub(super) proof fn lemma_own_word(
 {
     reveal(beside_known);
     reveal(beside_written);
-    assert(word_at(b, p.t.at as int, p.t.kind, q.2) == beside_word(
+    assert(word_of(b, column_at(p.t.at, p.t.kind, p.t.n as int), q.2) == beside_word(
         p.t.word,
         p.t.keeps as int,
         said,
@@ -551,7 +552,7 @@ proof fn lemma_same_starts(
     }
     lemma_many_live(p.k, b, params, said, batch);
     lemma_words_of_request(p.k, b, params, said, batch, x, 0);
-    assert(many_given(p.k, params, said, batch) && starts_are(b, p.k.starts, batch)) by {
+    assert(many_given(p.k, params, said, batch)) by {
         reveal(many_known);
     }
     lemma_split(p.k, params, said, batch, x);
@@ -559,10 +560,14 @@ proof fn lemma_same_starts(
     lemma_mul_basics(y);
     lemma_mul_basics(params[p.k.of.live as int] as int);
     lemma_mul_basics(p.k.of.w.requests as int);
-    assert(word_at(b, p.k.starts.at as int, p.k.starts.kind, x) == tokens_before(batch, x)
-        && word_at(b, p.k.starts.at as int, p.k.starts.kind, x + 1) == tokens_before(batch, x + 1))
-        by {
-        reveal(starts_are);
+    assert(word_of(b, column_at(p.k.starts.at, p.k.starts.kind, p.k.starts.requests + 1), x)
+        == tokens_before(batch, x) && word_of(
+        b,
+        column_at(p.k.starts.at, p.k.starts.kind, p.k.starts.requests + 1),
+        x + 1,
+    ) == tokens_before(batch, x + 1)) by {
+        reveal(many_known);
+        lemma_starts_word(b, p.k.starts, batch);
     }
     lemma_index_value(p, params, (0, 1, 0, 0), q);
     lemma_index_value(p, params, (1, 1, 0, 0), q);

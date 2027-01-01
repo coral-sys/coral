@@ -1,0 +1,8 @@
+# Control: The last share of a copied page is given back twice. Verus refuses copies_end_in_any_order: the second release_share names a share the holder no longer has.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-lease-released-twice"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::copies_end_in_any_order"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-lease-released-twice".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "copies_end_in_any_order"
+replace = 'owner.release_share(device, a);'
+with = 'owner.release_share(device, a); owner.release_share(device, a);'

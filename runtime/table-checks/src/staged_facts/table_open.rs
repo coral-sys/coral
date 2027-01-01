@@ -18,13 +18,11 @@ use super::block_table::BlockTable;
 use super::carried::table_facts::{check_update, CopyRefused};
 #[cfg(verus_keep_ghost)]
 use super::carried::table_facts::{update_keeps, updates_keep};
+use super::copy_chains::{open_staged_copy, CopyFault};
 use super::device_table::TableRun;
 #[cfg(verus_keep_ghost)]
 use super::exit_lens::device_of;
 use super::exit_lens::find_device_of;
-use super::record_open::find_const_len;
-#[cfg(verus_keep_ghost)]
-use super::record_open::const_len;
 use super::table_words::{
     check_table_reads, check_table_writers, ReadRefused, TableShape, WriteRefused,
 };
@@ -32,27 +30,20 @@ use super::table_words::{
 use super::table_words::{only_writers_write_table, table_read, SpecTableShape};
 #[cfg(verus_keep_ghost)]
 use super::table_runs::slot_rows;
-use coral_plan_devices::copy::check_upload;
-#[cfg(verus_keep_ghost)]
-use coral_plan_ir::data::LinearData;
-use coral_plan_ir::data::{AffineData, ArgData, ContractData, DeploymentData, FrameData, VarData};
+use coral_plan_ir::data::{ContractData, DeploymentData};
 use super::table_runs::slot_length_ok;
 use coral_plan_ir::ids::{BufferIx, ParamIx};
 use coral_plan_analysis::event_tiles::EventTiles;
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::event_tiles::plans_listed;
-use coral_plan_verifier::only_upload::check_one_writer;
+use coral_plan_verifier::staged_copy::StagedCopy;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::staged_copy;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::const_len::const_len;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
-use {
-    coral_plan_ir::bounds::input_bounds_ok,
-    coral_plan_devices::copy::upload_in,
-    coral_plan_verifier::only_upload::never_written,
-    coral_spec::execution::memory::{
-        eval_linear, sum_strides, sum_terms, var_val, Args, BufferId, ParamId,
-    },
-    coral_spec::execution::run::staged_tables::only_upload_writes,
-};
+use coral_plan_ir::bounds::input_bounds_ok;
 
 pub use fault::TableFault;
 
@@ -118,22 +109,6 @@ pub enum TableFault {
 
 verus! {
 
-/// How an update plan brings its run to one GPU.
-#[derive(Clone, Copy)]
-pub struct TableCopy {
-    /// The table on that GPU, by the number it has in every plan.
-    pub table: BufferIx,
-    /// The staging slot that the upload copies from.
-    pub slot: BufferIx,
-    /// The host buffer that the run's bytes are put in. Two copies may name one inbox, or one slot:
-    /// `open_table` does not refuse that.
-    pub inbox: BufferIx,
-    /// The unit that uploads the slot.
-    pub upload: usize,
-    /// The unit that fills it.
-    pub fill: usize,
-}
-
 /// **A plan that writes a run of `rows` rows of the table to every GPU**, as `open_table` read it
 /// from the deployment. The value alone proves nothing: what a proof uses is `update_opened`.
 pub struct UpdatePlan {
@@ -145,84 +120,36 @@ pub struct UpdatePlan {
     pub ints: Vec<i64>,
     /// Which integer is the run's first word.
     pub first: ParamIx,
-    /// The GPUs' copies.
-    pub copies: Vec<TableCopy>,
+    /// The GPUs' copies, each to the run's place in that GPU's table.
+    pub copies: Vec<StagedCopy>,
 }
 
 // ---------------------------------------------------------------- Statements
-/// The term reads no memory and is `n` under `args`.
-// verus-lint: allow(no-new-open-spec): one evaluation
-pub open spec fn evaluates_to(args: Args, a: AffineData, n: int) -> bool {
-    a.words@.len() == 0 && eval_linear(args, Seq::empty(), a.linear.den()) == Some(n)
-}
-
-/// **The one launch of contract `k` copies the run**, `words` words of four bytes, from the first
-/// byte of `from` to `to`. If `placed`, it writes from the word that parameter `first` gives, else
-/// from the first byte.
-#[verifier::opaque]
-pub open spec fn moves_run(
-    k: ContractData,
-    from: BufferIx,
-    to: BufferIx,
-    first: ParamIx,
-    words: int,
-    placed: bool,
-) -> bool {
-    let args = k.events@[0].launches@[0].args@;
-    let s = ParamId(first.0 as nat);
-    &&& k.events@.len() == 1 && k.events@[0].launches@.len() == 1 && args.len() == 3
-    &&& match (args[0], args[1], args[2]) {
-        (
-            ArgData::Ptr { buffer: a, offset: x },
-            ArgData::Ptr { buffer: b, offset: y },
-            ArgData::Scalar { value: n, .. },
-        ) => {
-            &&& a == from && b == to
-            &&& forall|v: Args|
-                #![trigger v.ints.contains_key(s)]
-                v.ints.contains_key(s) ==> evaluates_to(v, x, 0) && evaluates_to(
-                    v,
-                    y,
-                    if placed {
-                        4 * v.ints[s]
-                    } else {
-                        0
-                    },
-                ) && evaluates_to(v, n, 4 * words)
-        },
-        _ => false,
-    }
-}
-
 /// The contract of unit `u` of plan `q`.
 // verus-lint: allow(no-new-open-spec): one lookup
 pub open spec fn contract_at(d: DeploymentData, q: int, u: int) -> ContractData {
     d.contracts@[d.plans@[q].units@[u].contract.0 as int]
 }
 
-/// **Copy `c` of plan `q` brings a run of `words` words to one GPU.** An earlier unit alone fills
-/// the slot, from the first byte of an inbox that no event writes. The upload alone writes the
-/// table there, at the run's place. Slot and inbox are as long as the run, and the table is `all`
-/// words long.
+/// **Copy `c` of plan `q` brings a run of `len` bytes to one GPU**, to the word that parameter
+/// `first` gives in a table of `all` bytes there (`staged_copy`). The three lengths are those of
+/// the frame's buffers (`const_len`), as the slot counts compare them.
 #[verifier::opaque]
-pub open spec fn copy_opened(
+pub open spec fn run_copy(
     d: DeploymentData,
     q: int,
-    c: TableCopy,
+    c: StagedCopy,
     first: ParamIx,
-    words: int,
+    len: int,
     all: int,
 ) -> bool {
     let f = d.plans@[q].frame;
-    &&& c.fill < c.upload < d.plans@[q].units@.len()
-    &&& upload_in(d.devices@, f, contract_at(d, q, c.upload as int))
-    &&& moves_run(contract_at(d, q, c.upload as int), c.slot, c.table, first, words, true)
-    &&& moves_run(contract_at(d, q, c.fill as int), c.inbox, c.slot, first, words, false)
-    &&& only_upload_writes(d.den(), q as nat, c.upload as int, 0, BufferId(c.table.0 as nat))
-    &&& only_upload_writes(d.den(), q as nat, c.fill as int, 0, BufferId(c.slot.0 as nat))
-    &&& never_written(d.den(), q as nat, BufferId(c.inbox.0 as nat))
-    &&& const_len(f, c.table.0 as int, 4 * all) && const_len(f, c.slot.0 as int, 4 * words)
-        && const_len(f, c.inbox.0 as int, 4 * words)
+    &&& staged_copy(d, q, c) && c.first == Some(first) && c.len == len && c.dst_len == all
+    &&& const_len(f, c.dst.0 as int, all) && const_len(f, c.slot.0 as int, len) && const_len(
+        f,
+        c.inbox.0 as int,
+        len,
+    )
 }
 
 /// Some launch of contract `k`, in any of its events, is a copy from another device.
@@ -236,15 +163,15 @@ pub open spec fn from_peer(k: ContractData) -> bool {
 /// The copies between devices that plan `q` makes are those of `cs`, each to a different GPU, so a
 /// GPU gets one upload in each record.
 #[verifier::opaque]
-pub open spec fn uploads_listed(d: DeploymentData, q: int, cs: Seq<TableCopy>) -> bool {
+pub open spec fn uploads_listed(d: DeploymentData, q: int, cs: Seq<StagedCopy>) -> bool {
     &&& forall|u: int|
         0 <= u < d.plans@[q].units@.len() && from_peer(#[trigger] contract_at(d, q, u)) ==> exists|
             c: int,
         |
             0 <= c < cs.len() && (#[trigger] cs[c]).upload == u
     &&& forall|x: int, y: int|
-        0 <= x < y < cs.len() ==> device_of(d.plans@[q].frame, (#[trigger] cs[x]).table.0)
-            != device_of(d.plans@[q].frame, (#[trigger] cs[y]).table.0)
+        0 <= x < y < cs.len() ==> device_of(d.plans@[q].frame, (#[trigger] cs[x]).dst.0)
+            != device_of(d.plans@[q].frame, (#[trigger] cs[y]).dst.0)
 }
 
 /// Some launch of contract `k`, in any of its events, is one GPU's part of a collective.
@@ -284,13 +211,13 @@ pub open spec fn update_opened(d: DeploymentData, u: UpdatePlan, rows: int, widt
     &&& 0 < u.rows <= rows && slot_rows(u.rows as int, rows)
     &&& ints_opened(u, d.plans@[u.plan as int].frame.params@, rows, width)
     &&& forall|c: int|
-        0 <= c < u.copies@.len() ==> copy_opened(
+        0 <= c < u.copies@.len() ==> run_copy(
             d,
             u.plan as int,
             #[trigger] u.copies@[c],
             u.first,
-            width * u.rows,
-            width * rows,
+            4 * (width * u.rows),
+            4 * (width * rows),
         )
     &&& uploads_listed(d, u.plan as int, u.copies@)
     &&& no_collective(d, u.plan as int)
@@ -299,7 +226,7 @@ pub open spec fn update_opened(d: DeploymentData, u: UpdatePlan, rows: int, widt
 /// The copies of the table that `u` writes, one buffer for each.
 // verus-lint: allow(no-new-open-spec): one field of each copy
 pub open spec fn tables_of(u: UpdatePlan) -> Seq<BufferIx> {
-    u.copies@.map_values(|c: TableCopy| c.table)
+    u.copies@.map_values(|c: StagedCopy| c.dst)
 }
 
 /// One of the plans sends runs of `n` rows.
@@ -370,250 +297,51 @@ pub open spec fn ints_admitted(v: Seq<i64>, ps: Seq<(i64, i64)>) -> bool {
         0 <= p < v.len() ==> (#[trigger] ps[p]).0 <= v[p] <= ps[p].1
 }
 
-// ---------------------------------------------------------------- The terms of a launch
-/// `4 * p` and a constant, as the core evaluates them.
-proof fn lemma_terms(v: Args, l: LinearData, p: ParamIx)
-    requires
-        l.stride_terms@.len() == 0,
-        v.ints.contains_key(ParamId(p.0 as nat)),
-    ensures
-        l.terms@.len() == 0 ==> eval_linear(v, Seq::empty(), l.den()) == Some(l.constant as int),
-        l.constant == 0 && l.terms@.len() == 1 && l.terms@[0] == (4i64, VarData::Param(p))
-            ==> eval_linear(v, Seq::empty(), l.den()) == Some(4 * v.ints[ParamId(p.0 as nat)]),
-{
-    reveal(var_val);
-    reveal_with_fuel(sum_terms, 2);
-    reveal_with_fuel(sum_strides, 1);
-    let ts = l.den().terms;
-    assert(ts.len() == l.terms@.len() && l.den().stride_terms.len() == 0);
-    if ts.len() == 1 {
-        assert(ts[0] == (l.terms@[0].0 as int, l.terms@[0].1.den()));
-    }
-}
-
-/// The constant that the term is, if it is one.
-fn constant_of(a: &AffineData) -> (r: Option<i64>)
-    ensures
-        r matches Some(n) ==> a.words@.len() == 0 && a.linear.stride_terms@.len() == 0
-            && a.linear.terms@.len() == 0 && a.linear.constant == n,
-{
-    if a.words.is_empty() && a.linear.stride_terms.is_empty() && a.linear.terms.is_empty() {
-        Some(a.linear.constant)
-    } else {
-        None
-    }
-}
-
-/// The parameter `p`, if the term is `4 * p`.
-fn words_at(a: &AffineData) -> (r: Option<ParamIx>)
-    ensures
-        r matches Some(p) ==> a.words@.len() == 0 && a.linear.constant == 0
-            && a.linear.stride_terms@.len() == 0 && a.linear.terms@.len() == 1 && a.linear.terms@[0]
-            == (4i64, VarData::Param(p)),
-{
-    let l = &a.linear;
-    if !a.words.is_empty() || l.constant != 0 || !l.stride_terms.is_empty() || l.terms.len() != 1
-        || l.terms[0].0 != 4 {
-        return None;
-    }
-    match l.terms[0].1 {
-        VarData::Param(p) => Some(p),
-        _ => None,
-    }
-}
-
-/// What the one launch of a contract copies.
-struct WordCopy {
-    from: BufferIx,
-    to: BufferIx,
-    /// The parameter that gives the first word it writes. `None`: it writes from the first byte on.
-    first: Option<ParamIx>,
-    /// How many words it copies.
-    words: usize,
-}
-
-/// The launch of `k`, if it is a copy of whole words from the first byte of a buffer, to the first
-/// byte of another or to the word that a parameter gives.
-fn match_word_copy(k: &ContractData) -> (r: Option<WordCopy>)
-    ensures
-        r matches Some(m) ==> {
-            &&& m.first matches Some(p) ==> moves_run(*k, m.from, m.to, p, m.words as int, true)
-            &&& m.first is None ==> forall|p: ParamIx| #[trigger]
-                moves_run(*k, m.from, m.to, p, m.words as int, false)
-        },
-{
-    if k.events.len() != 1 || k.events[0].launches.len() != 1 || k.events[0].launches[0].args.len()
-        != 3 {
-        return None;
-    }
-    let args = &k.events[0].launches[0].args;
-    let (from, x, to, y, n) = match (&args[0], &args[1], &args[2]) {
-        (
-            ArgData::Ptr { buffer: a, offset: x },
-            ArgData::Ptr { buffer: b, offset: y },
-            ArgData::Scalar { value: n, .. },
-        ) => (*a, x, *b, y, n),
-        _ => return None,
-    };
-    let bytes = constant_of(n)?;
-    if constant_of(x)? != 0 || bytes < 0 || bytes % 4 != 0 {
-        return None;
-    }
-    let first = words_at(y);
-    if first.is_none() && constant_of(y)? != 0 {
-        return None;
-    }
-    let quarter = bytes as u64 / 4;
-    if quarter > usize::MAX as u64 {
-        return None;
-    }
-    let words = quarter as usize;
-    proof {
-        reveal(moves_run);
-        assert(4 * (words as int) == bytes as int);
-        assert forall|v: Args, p: ParamIx| #[trigger]
-            v.ints.contains_key(ParamId(p.0 as nat)) implies evaluates_to(v, *x, 0) && evaluates_to(
-            v,
-            *n,
-            4 * (words as int),
-        ) && (first == Some(p) ==> evaluates_to(v, *y, 4 * v.ints[ParamId(p.0 as nat)])) && (
-        first is None ==> evaluates_to(v, *y, 0)) by {
-            lemma_terms(v, x.linear, p);
-            lemma_terms(v, y.linear, p);
-            lemma_terms(v, n.linear, p);
-        }
-    }
-    Some(WordCopy { from, to, first, words })
-}
-
-// ---------------------------------------------------------------- One update plan
-/// The unit of plan `q` whose first event alone writes buffer `b`, or `None` if no event does.
-/// `Err`: another event writes it too.
-fn writer_of(d: &DeploymentData, q: usize, b: BufferIx, steps: &mut u64) -> (r: Result<
-    Option<usize>,
-    (),
->)
-    requires
-        input_bounds_ok(*d),
-        q < d.plans@.len(),
-    ensures
-        r matches Ok(Some(u)) ==> u < d.plans@[q as int].units@.len() && only_upload_writes(
-            d.den(),
-            q as nat,
-            u as int,
-            0,
-            BufferId(b.0 as nat),
-        ),
-        r matches Ok(None) ==> never_written(d.den(), q as nat, BufferId(b.0 as nat)),
-{
-    if b.0 > usize::MAX as u64 {
-        return Err(());
-    }
-    proof {
-        assert(b.0 as usize as nat == b.0 as nat);
-    }
-    match check_one_writer(d, q, b.0 as usize, steps) {
-        Ok(Some((u, 0))) => Ok(Some(u)),
-        Ok(None) => Ok(None),
-        _ => Err(()),
-    }
-}
-
-/// Buffer `b` is `words` words long.
-fn is_long(f: &FrameData, b: BufferIx, words: usize) -> (r: bool)
-    ensures
-        r ==> const_len(*f, b.0 as int, 4 * (words as int)),
-{
-    if b.0 > usize::MAX as u64 {
-        return false;
-    }
-    assert(b.0 as usize as int == b.0 as int);
-    match find_const_len(f, b.0 as usize) {
-        Some(n) => n % 4 == 0 && n / 4 == words,
-        None => false,
-    }
-}
-
 /// Reads unit `u` of plan `q`, which copies from another device, as the upload of one run to one
-/// GPU, for a table of `all` words. Returns the copy, the parameter that gives the run's first
-/// word, and the words of the run.
-fn open_copy(d: &DeploymentData, q: usize, u: usize, all: usize, steps: &mut u64) -> (r: Result<
-    (TableCopy, ParamIx, usize),
-    TableFault,
->)
+/// GPU, for a table of `all` words (`open_staged_copy`). Returns the copy, the parameter that gives
+/// the run's first word, and the words of the run.
+fn open_copy(
+    d: &DeploymentData,
+    q: usize,
+    u: usize,
+    all: usize,
+    listed: &EventTiles,
+    steps: &mut u64,
+) -> (r: Result<(StagedCopy, ParamIx, usize), TableFault>)
     requires
         input_bounds_ok(*d),
         q < d.plans@.len(),
         u < d.plans@[q as int].units@.len(),
+        listed.are_of(d.plans@[q as int], d.contracts@),
     ensures
-        r matches Ok((c, first, words)) ==> c.upload == u && copy_opened(
+        r matches Ok((c, first, words)) ==> c.upload == u && run_copy(
             *d,
             q as int,
             c,
             first,
-            words as int,
-            all as int,
+            4 * words,
+            4 * all,
         ),
 {
     let (plan, unit) = (q, u);
-    let p = &d.plans[q];
-    proof {
-        coral_plan_ir::bounds::lemma_bounds_unit(*d, q as int, u as int);
-    }
-    let nk = d.contracts.len();
-    let ci = p.units[u].contract.0;
-    assert(ci < nk as u64);
-    let k = &d.contracts[ci as usize];
-    let (slot, table, first, words) = match match_word_copy(k) {
-        Some(m) => match m.first {
-            Some(first) => (m.from, m.to, first, m.words),
-            None => return Err(TableFault::Upload { plan, unit }),
-        },
-        None => return Err(TableFault::Upload { plan, unit }),
+    let c = match open_staged_copy(d, q, u, listed, steps) {
+        Ok(c) => c,
+        Err(CopyFault::Upload) => return Err(TableFault::Upload { plan, unit }),
+        Err(CopyFault::Writers) => return Err(TableFault::Writers { plan, unit }),
+        Err(CopyFault::DstLength) => return Err(TableFault::Size { plan, unit }),
+        Err(_) => return Err(TableFault::Fill { plan, unit }),
     };
-    if !check_upload(d.devices.as_slice(), &p.frame, k) {
+    let Some(first) = c.first else { return Err(TableFault::Upload { plan, unit }) };
+    if c.len % 4 != 0 {
         return Err(TableFault::Upload { plan, unit });
     }
-    match writer_of(d, q, table, steps) {
-        Ok(Some(w)) if w == u => {},
-        _ => return Err(TableFault::Writers { plan, unit }),
-    }
-    let fill = match writer_of(d, q, slot, steps) {
-        Ok(Some(w)) if w < u => w,
-        _ => return Err(TableFault::Fill { plan, unit }),
-    };
-    proof {
-        coral_plan_ir::bounds::lemma_bounds_unit(*d, q as int, fill as int);
-    }
-    let cf = p.units[fill].contract.0;
-    assert(cf < nk as u64);
-    let inbox = match match_word_copy(&d.contracts[cf as usize]) {
-        Some(m) if m.first.is_none() && m.to.0 == slot.0 && m.words == words => m.from,
-        _ => return Err(TableFault::Fill { plan, unit }),
-    };
-    match writer_of(d, q, inbox, steps) {
-        Ok(None) => {},
-        _ => return Err(TableFault::Fill { plan, unit }),
-    }
-    if !is_long(&p.frame, slot, words) || !is_long(&p.frame, inbox, words) {
-        return Err(TableFault::Fill { plan, unit });
-    }
-    if !is_long(&p.frame, table, all) {
+    if c.dst_len % 4 != 0 || c.dst_len / 4 != all {
         return Err(TableFault::Size { plan, unit });
     }
-    let c = TableCopy { table, slot, inbox, upload: u, fill };
     proof {
-        reveal(copy_opened);
-        assert(moves_run(
-            contract_at(*d, q as int, fill as int),
-            inbox,
-            slot,
-            first,
-            words as int,
-            false,
-        ));
+        reveal(run_copy);
     }
-    Ok((c, first, words))
+    Ok((c, first, c.len / 4))
 }
 
 /// Decides `from_peer`.
@@ -755,29 +483,33 @@ fn check_no_collective(d: &DeploymentData, q: usize) -> (r: Result<(), TableFaul
 
 /// Reads every unit of plan `q` that copies from another device, each as the upload of one run to a
 /// GPU of its own.
-fn open_copies(d: &DeploymentData, q: usize, all: usize, steps: &mut u64) -> (r: Result<
-    (Vec<TableCopy>, ParamIx, usize),
-    TableFault,
->)
+fn open_copies(
+    d: &DeploymentData,
+    q: usize,
+    all: usize,
+    listed: &EventTiles,
+    steps: &mut u64,
+) -> (r: Result<(Vec<StagedCopy>, ParamIx, usize), TableFault>)
     requires
         input_bounds_ok(*d),
         q < d.plans@.len(),
+        listed.are_of(d.plans@[q as int], d.contracts@),
     ensures
         r matches Ok((cs, first, words)) ==> {
             &&& cs@.len() > 0 && uploads_listed(*d, q as int, cs@)
             &&& forall|c: int|
-                0 <= c < cs@.len() ==> copy_opened(
+                0 <= c < cs@.len() ==> run_copy(
                     *d,
                     q as int,
                     #[trigger] cs@[c],
                     first,
-                    words as int,
-                    all as int,
+                    4 * words,
+                    4 * all,
                 )
         },
 {
     let p = &d.plans[q];
-    let mut cs: Vec<TableCopy> = Vec::new();
+    let mut cs: Vec<StagedCopy> = Vec::new();
     let mut run: (ParamIx, usize) = (ParamIx(0), 0);
     let mut u: usize = 0;
     proof {
@@ -790,14 +522,15 @@ fn open_copies(d: &DeploymentData, q: usize, all: usize, steps: &mut u64) -> (r:
             q < d.plans@.len(),
             *p == d.plans@[q as int],
             u <= p.units@.len(),
+            listed.are_of(d.plans@[q as int], d.contracts@),
             forall|c: int|
-                0 <= c < cs@.len() ==> copy_opened(
+                0 <= c < cs@.len() ==> run_copy(
                     *d,
                     q as int,
                     #[trigger] cs@[c],
                     run.0,
-                    run.1 as int,
-                    all as int,
+                    4 * run.1,
+                    4 * all,
                 ),
             copy_units_uploaded_below(*d, q as int, cs@, u as int),
             gpus_apart(*d, q as int, cs@),
@@ -811,9 +544,9 @@ fn open_copies(d: &DeploymentData, q: usize, all: usize, steps: &mut u64) -> (r:
         assert(ci < nk as u64);
         let k = &d.contracts[ci as usize];
         // If the copy from another device is not the unit's only launch, `open_copy` refuses the
-        // unit, since it is not the upload of a run (`match_word_copy`).
+        // unit, since it is not the upload of a run (`open_staged_copy`).
         if check_copies_from_peer(k) {
-            let (c, first, words) = open_copy(d, q, u, all, steps)?;
+            let (c, first, words) = open_copy(d, q, u, all, listed, steps)?;
             if !cs.is_empty() && (first.0 != run.0.0 || words != run.1) {
                 return Err(TableFault::OtherRun { plan: q, unit: u });
             }
@@ -847,7 +580,7 @@ fn open_copies(d: &DeploymentData, q: usize, all: usize, steps: &mut u64) -> (r:
 
 /// Each of the first `n` units that copies from another device is the upload of one of the copies.
 #[verifier::opaque]
-spec fn copy_units_uploaded_below(d: DeploymentData, q: int, cs: Seq<TableCopy>, n: int) -> bool {
+spec fn copy_units_uploaded_below(d: DeploymentData, q: int, cs: Seq<StagedCopy>, n: int) -> bool {
     forall|u: int|
         0 <= u < n && from_peer(#[trigger] contract_at(d, q, u)) ==> exists|c: int|
             0 <= c < cs.len() && (#[trigger] cs[c]).upload == u
@@ -855,20 +588,20 @@ spec fn copy_units_uploaded_below(d: DeploymentData, q: int, cs: Seq<TableCopy>,
 
 /// No two of the copies go to the same GPU.
 #[verifier::opaque]
-spec fn gpus_apart(d: DeploymentData, q: int, cs: Seq<TableCopy>) -> bool {
+spec fn gpus_apart(d: DeploymentData, q: int, cs: Seq<StagedCopy>) -> bool {
     forall|x: int, y: int|
-        0 <= x < y < cs.len() ==> device_of(d.plans@[q].frame, (#[trigger] cs[x]).table.0)
-            != device_of(d.plans@[q].frame, (#[trigger] cs[y]).table.0)
+        0 <= x < y < cs.len() ==> device_of(d.plans@[q].frame, (#[trigger] cs[x]).dst.0)
+            != device_of(d.plans@[q].frame, (#[trigger] cs[y]).dst.0)
 }
 
 /// One more copy, unit `u`'s.
-proof fn lemma_copy_more(d: DeploymentData, q: int, cs: Seq<TableCopy>, c: TableCopy, u: int)
+proof fn lemma_copy_more(d: DeploymentData, q: int, cs: Seq<StagedCopy>, c: StagedCopy, u: int)
     requires
         copy_units_uploaded_below(d, q, cs, u) && gpus_apart(d, q, cs),
         c.upload == u,
         forall|x: int|
-            0 <= x < cs.len() ==> device_of(d.plans@[q].frame, (#[trigger] cs[x]).table.0)
-                != device_of(d.plans@[q].frame, c.table.0),
+            0 <= x < cs.len() ==> device_of(d.plans@[q].frame, (#[trigger] cs[x]).dst.0)
+                != device_of(d.plans@[q].frame, c.dst.0),
     ensures
         copy_units_uploaded_below(d, q, cs.push(c), u + 1) && gpus_apart(d, q, cs.push(c)),
 {
@@ -887,8 +620,8 @@ proof fn lemma_copy_more(d: DeploymentData, q: int, cs: Seq<TableCopy>, c: Table
     }
     assert forall|x: int, y: int| 0 <= x < y < n.len() implies device_of(
         d.plans@[q].frame,
-        (#[trigger] n[x]).table.0,
-    ) != device_of(d.plans@[q].frame, (#[trigger] n[y]).table.0) by {
+        (#[trigger] n[x]).dst.0,
+    ) != device_of(d.plans@[q].frame, (#[trigger] n[y]).dst.0) by {
         assert(n[x] == cs[x]);
         if y < cs.len() {
             assert(n[y] == cs[y]);
@@ -897,7 +630,7 @@ proof fn lemma_copy_more(d: DeploymentData, q: int, cs: Seq<TableCopy>, c: Table
 }
 
 /// Unit `u` copies nothing from another device.
-proof fn lemma_copies_skip(d: DeploymentData, q: int, cs: Seq<TableCopy>, u: int)
+proof fn lemma_copies_skip(d: DeploymentData, q: int, cs: Seq<StagedCopy>, u: int)
     requires
         copy_units_uploaded_below(d, q, cs, u),
         !from_peer(contract_at(d, q, u)),
@@ -909,30 +642,27 @@ proof fn lemma_copies_skip(d: DeploymentData, q: int, cs: Seq<TableCopy>, u: int
 
 /// Whether one of `cs` goes to the GPU of `c`. A table without a device counts as being on every
 /// GPU, so that it is refused.
-fn same_gpu(d: &DeploymentData, q: usize, cs: &[TableCopy], c: &TableCopy) -> (r: bool)
+fn same_gpu(d: &DeploymentData, q: usize, cs: &[StagedCopy], c: &StagedCopy) -> (r: bool)
     requires
         q < d.plans@.len(),
     ensures
         !r ==> forall|x: int|
-            0 <= x < cs@.len() ==> device_of(d.plans@[q as int].frame, (#[trigger] cs@[x]).table.0)
-                != device_of(d.plans@[q as int].frame, c.table.0),
+            0 <= x < cs@.len() ==> device_of(d.plans@[q as int].frame, (#[trigger] cs@[x]).dst.0)
+                != device_of(d.plans@[q as int].frame, c.dst.0),
 {
     let f = &d.plans[q].frame;
-    let g = find_device_of(f, c.table.0);
+    let g = find_device_of(f, c.dst.0);
     let mut x: usize = 0;
     while x < cs.len()
         invariant
             x <= cs@.len(),
             *f == d.plans@[q as int].frame,
-            g matches Some(n) ==> device_of(*f, c.table.0) == n,
+            g matches Some(n) ==> device_of(*f, c.dst.0) == n,
             forall|y: int|
-                0 <= y < x ==> device_of(*f, (#[trigger] cs@[y]).table.0) != device_of(
-                    *f,
-                    c.table.0,
-                ),
+                0 <= y < x ==> device_of(*f, (#[trigger] cs@[y]).dst.0) != device_of(*f, c.dst.0),
         decreases cs@.len() - x,
     {
-        match (find_device_of(f, cs[x].table.0), g) {
+        match (find_device_of(f, cs[x].dst.0), g) {
             (Some(a), Some(b)) if a != b => {},
             _ => return true,
         }
@@ -984,6 +714,17 @@ fn open_ints(plan: usize, ps: &[(i64, i64)], first: ParamIx, last: usize) -> (r:
     Ok(v)
 }
 
+/// The lists of plan `q`'s events, among those of every plan.
+proof fn lemma_listed_at(d: DeploymentData, events: Seq<EventTiles>, q: int)
+    requires
+        plans_listed(d, events),
+        0 <= q < d.plans@.len(),
+    ensures
+        q < events.len() && events[q].are_of(d.plans@[q], d.contracts@),
+{
+    reveal(plans_listed);
+}
+
 /// **Reads plan `q` as an update of a table of `size`** (its rows and the words in a row), with
 /// `all` words in total.
 fn open_update(
@@ -991,18 +732,23 @@ fn open_update(
     q: usize,
     size: (usize, usize),
     all: usize,
+    events: &[EventTiles],
     steps: &mut u64,
 ) -> (r: Result<UpdatePlan, TableFault>)
     requires
         input_bounds_ok(*d),
         0 < size.0 && 0 < size.1 && all == size.1 * size.0,
+        plans_listed(*d, events@),
     ensures
         r matches Ok(u) ==> u.plan == q && update_opened(*d, u, size.0 as int, size.1 as int),
 {
     if q >= d.plans.len() {
         return Err(TableFault::NoPlan(q));
     }
-    let (copies, first, words) = open_copies(d, q, all, steps)?;
+    proof {
+        lemma_listed_at(*d, events@, q as int);
+    }
+    let (copies, first, words) = open_copies(d, q, all, &events[q], steps)?;
     // After the copies: a plan of steps that is wrongly in the list is refused because it is not an
     // update plan, not because of its collectives.
     check_no_collective(d, q)?;
@@ -1040,10 +786,10 @@ pub fn buffers_of(u: &UpdatePlan) -> (r: Vec<BufferIx>)
             *cs == u.copies,
             c <= cs@.len(),
             out@.len() == c,
-            forall|x: int| 0 <= x < c ==> #[trigger] out@[x] == cs@[x].table,
+            forall|x: int| 0 <= x < c ==> #[trigger] out@[x] == cs@[x].dst,
         decreases cs@.len() - c,
     {
-        out.push(cs[c].table);
+        out.push(cs[c].dst);
         c += 1;
     }
     proof {
@@ -1064,10 +810,10 @@ fn writes_those(u: &UpdatePlan, bs: &[BufferIx]) -> (r: bool)
     while c < bs.len()
         invariant
             c <= bs@.len() == u.copies@.len(),
-            forall|x: int| 0 <= x < c ==> (#[trigger] u.copies@[x]).table == bs@[x],
+            forall|x: int| 0 <= x < c ==> (#[trigger] u.copies@[x]).dst == bs@[x],
         decreases bs@.len() - c,
     {
-        if u.copies[c].table.0 != bs[c].0 {
+        if u.copies[c].dst.0 != bs[c].0 {
             return false;
         }
         c += 1;
@@ -1130,11 +876,17 @@ fn lengths_there(us: &[UpdatePlan], rows: usize) -> (r: Result<(), usize>)
 }
 
 /// **Reads the update plans `qs`** of a table of `size`: its rows and the words in a row.
-fn open_updates(d: &DeploymentData, qs: &[usize], size: (usize, usize), steps: &mut u64) -> (r:
-    Result<Vec<UpdatePlan>, TableFault>)
+fn open_updates(
+    d: &DeploymentData,
+    qs: &[usize],
+    size: (usize, usize),
+    events: &[EventTiles],
+    steps: &mut u64,
+) -> (r: Result<Vec<UpdatePlan>, TableFault>)
     requires
         input_bounds_ok(*d),
         0 < size.0 && 0 < size.1,
+        plans_listed(*d, events@),
     ensures
         r matches Ok(us) ==> updates_opened(*d, us@, size.0 as int, size.1 as int),
 {
@@ -1148,6 +900,7 @@ fn open_updates(d: &DeploymentData, qs: &[usize], size: (usize, usize), steps: &
         invariant
             input_bounds_ok(*d),
             0 < size.0 && 0 < size.1 && all == size.1 * size.0,
+            plans_listed(*d, events@),
             i <= qs@.len(),
             us@.len() == i,
             forall|x: int|
@@ -1155,7 +908,7 @@ fn open_updates(d: &DeploymentData, qs: &[usize], size: (usize, usize), steps: &
                     && tables_of(us@[x]) == tables_of(us@[0]),
         decreases qs@.len() - i,
     {
-        let u = open_update(d, qs[i], size, all, steps)?;
+        let u = open_update(d, qs[i], size, all, events, steps)?;
         if i > 0 {
             let first = buffers_of(&us[0]);
             if !writes_those(&u, first.as_slice()) {
@@ -1337,7 +1090,7 @@ pub fn open_table(
     let (us, shape) = match table {
         Some((qs, t)) => {
             let (rows, width) = t.size();
-            let us = open_updates(d, qs, (rows, width), steps)?;
+            let us = open_updates(d, qs, (rows, width), events, steps)?;
             check_updates(d, us.as_slice(), (rows, width), t.pages())?;
             proof {
                 reveal(updates_opened);

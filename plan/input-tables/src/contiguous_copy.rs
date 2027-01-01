@@ -46,7 +46,7 @@ pub fn copy_words(b: &mut [u8], c: &Column, from: &[u8])
 mod tests {
     use super::*;
     use crate::column::put;
-    use crate::layout::width_of;
+    use crate::column::width_of;
     use coral_spec::model::value::WordKindData::{I32, U32, U8};
 
     /// One copy leaves the same block as a word at a time, the bytes around it untouched.

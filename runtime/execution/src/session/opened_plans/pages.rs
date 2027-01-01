@@ -50,12 +50,14 @@ use coral_plan_dataflow::proposals::{keeps_apart, proposals_apart, proposes};
 use coral_plan_dataflow::kept_cache_writes::names_slots;
 use coral_runtime_table_checks::staged_facts::record_check::InvocationPlaces;
 #[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::StagedCopy;
+#[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
     apart_kv::{kv_fact, lemma_kv_same, KvIds},
     exit_lens::{exits_read_cache_lengths, lemma_exits_read_cache_lengths, lemma_lens_named},
     record_open::{
         apart_at, apart_in, cells_everywhere, cells_opened, cells_alike, cells_placed, apart_of,
-        places_opened, UploadChain,
+        places_opened,
     },
     record_params::InvocationParams,
 };
@@ -393,7 +395,7 @@ proof fn lemma_fact_rows(d: DeploymentData, p: int, t: InvocationPlaces, ids: Kv
             (u, j, i),
         );
     reveal(apart_of);
-    let (x, c) = choose|x: KvIds, c: UploadChain|
+    let (x, c) = choose|x: KvIds, c: StagedCopy|
         kv_fact(x) == kv_fact(ids) && #[trigger] cells_opened(d, p, t.cells@[e].at, x, c);
     reveal(cells_alike);
     lemma_kv_same(ids, x);

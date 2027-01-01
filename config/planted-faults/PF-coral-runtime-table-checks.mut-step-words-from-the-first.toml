@@ -1,9 +1,0 @@
-# Control: Every batched request is told the units of the first one's steps.
-# Verus refuses `RequestSlotPages::step_words`.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-step-words-from-the-first"]
-site = "runtime/table-checks/src/request_cells/step_words.rs::RequestSlotPages::step_words"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-step-words-from-the-first".edit]]
-file = "runtime/table-checks/src/request_cells/step_words.rs"
-fn = "RequestSlotPages::step_words"
-replace = 'self.list_units(&mut writes, all, first, n, keeps);'
-with = 'self.list_units(&mut writes, 0, first, n, keeps);'

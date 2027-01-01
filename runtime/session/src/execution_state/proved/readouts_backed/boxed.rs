@@ -73,7 +73,8 @@ use coral_spec::execution::kernel_contract::finite_val;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::{
     Args, BufferId, DimId, ItemKey, Mem, MemAssert, ParamId, Point, Var, eval_affine, eval_linear,
-    in_box, point_ok, sum_strides, sum_terms, sum_words, var_val, view_footprint, view_scalar,
+    in_box, point_ok, sum_strides, sum_terms, sum_words, target_id, var_val, view_footprint,
+    view_scalar,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::{
@@ -84,7 +85,7 @@ use coral_spec::execution::run::{Emission, Run, element_backed, emission_backed,
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::eval::{CodecEnv, Scalar};
 #[cfg(verus_keep_ghost)]
-use coral_spec::model::graph::ValueId;
+use coral_spec::model::graph::{StepId, ValueId};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::TensorDataV;
 #[cfg(verus_keep_ghost)]
@@ -619,29 +620,123 @@ pub(super) proof fn lemma_element_by_key(
         ),
 {
     let (i, row, el) = at;
-    let st = r.invocations[e.invocation as int];
-    let (m, v, x, pt) = (
-        invocation_exit(st),
-        view_of(d, r, e.invocation as int, f),
-        target_of(d, r, e.invocation as int, f),
-        row_pt(i, el),
-    );
-    let key = ItemKey { group: -2, index: row };
-    assert(st.names.contains_key(key) && st.names[key] == e.value.step && eval_affine(
-        m,
-        st.args,
-        pt,
-        x.index,
-    ) == Some(row)) by {
-        reveal(row_shown);
-    }
-    assert(eval_affine(m, st.args, pt, x.group) == Some(-2int)) by {
-        lemma_bound_at(st.args, pt, 0, -2);
-        reveal_with_fuel(sum_words, 1);
-    }
+    let (k, pt) = (e.invocation as int, row_pt(i, el));
+    let st = r.invocations[k];
+    lemma_target_at(d, r, e, f, (i, row), el);
+    assert(point_ok(invocation_exit(st), st.args, view_of(d, r, k, f), pt));
+    lemma_backed_at(cx, d, r, e, f, el, pt);
+}
+
+/// The target of fact `f` at element `el` of output `i` names element `el` of the emitted value:
+/// its group is that of batch tokens, and its index is the key of the step that `row_shown` names.
+proof fn lemma_target_at(d: Deployment, r: Run, e: Emission, f: OutputFact, at: (int, int), el: int)
+    requires
+        0 <= e.invocation < r.invocations.len(),
+        row_shown(d, r, e.invocation as int, f, at.0, e.value.step, at.1),
+        names_batch_token(target_of(d, r, e.invocation as int, f)) && target_of(
+            d,
+            r,
+            e.invocation as int,
+            f,
+        ).node == e.value.node,
+    ensures
+        ({
+            let st = r.invocations[e.invocation as int];
+            target_id(
+                invocation_exit(st),
+                st.args,
+                st.names,
+                target_of(d, r, e.invocation as int, f),
+                row_pt(at.0, el),
+            ) == Some((e.value, el))
+        }),
+{
+    let k = e.invocation as int;
+    let st = r.invocations[k];
+    let (m, x, pt) = (invocation_exit(st), target_of(d, r, k, f), row_pt(at.0, el));
+    let key = ItemKey { group: -2, index: at.1 };
+    lemma_shown_key(d, r, k, f, (at.0, e.value.step, at.1), el);
+    lemma_token_group(d, r, k, f, pt);
     lemma_target_of_key(m, st.args, st.names, x, pt, key);
-    assert(point_ok(m, st.args, v, pt));
+}
+
+/// Point `pt` is a witness of `element_backed`.
+proof fn lemma_backed_at(
+    cx: CodecEnv,
+    d: Deployment,
+    r: Run,
+    e: Emission,
+    f: OutputFact,
+    el: int,
+    pt: Point,
+)
+    requires
+        0 <= e.invocation < r.invocations.len(),
+        ({
+            let (st, v, x) = (
+                r.invocations[e.invocation as int],
+                view_of(d, r, e.invocation as int, f),
+                target_of(d, r, e.invocation as int, f),
+            );
+            &&& point_ok(invocation_exit(st), st.args, v, pt)
+            &&& target_id(invocation_exit(st), st.args, st.names, x, pt) == Some((e.value, el))
+            &&& view_scalar(cx, invocation_exit(st), st.args, v, pt) == Some(
+                Scalar::Finite(e.out[el]),
+            )
+        }),
+    ensures
+        element_backed(
+            cx,
+            r.invocations[e.invocation as int],
+            view_of(d, r, e.invocation as int, f),
+            target_of(d, r, e.invocation as int, f),
+            e,
+            el,
+        ),
+{
     reveal(element_backed);
+}
+
+/// What `row_shown` says of the record's names and of its index at element `el` of output `i`.
+proof fn lemma_shown_key(
+    d: Deployment,
+    r: Run,
+    k: int,
+    f: OutputFact,
+    shown: (int, StepId, int),
+    el: int,
+)
+    requires
+        row_shown(d, r, k, f, shown.0, shown.1, shown.2),
+    ensures
+        ({
+            let (st, key) = (r.invocations[k], ItemKey { group: -2, index: shown.2 });
+            &&& st.names.contains_key(key) && st.names[key] == shown.1
+            &&& eval_affine(
+                invocation_exit(st),
+                st.args,
+                row_pt(shown.0, el),
+                target_of(d, r, k, f).index,
+            ) == Some(shown.2)
+        }),
+{
+    reveal(row_shown);
+}
+
+/// The group of a batch-token target is -2 at every point.
+proof fn lemma_token_group(d: Deployment, r: Run, k: int, f: OutputFact, pt: Point)
+    requires
+        names_batch_token(target_of(d, r, k, f)),
+    ensures
+        eval_affine(
+            invocation_exit(r.invocations[k]),
+            r.invocations[k].args,
+            pt,
+            target_of(d, r, k, f).group,
+        ) == Some(-2int),
+{
+    lemma_bound_at(r.invocations[k].args, pt, 0, -2);
+    reveal_with_fuel(sum_words, 1);
 }
 
 } // verus!

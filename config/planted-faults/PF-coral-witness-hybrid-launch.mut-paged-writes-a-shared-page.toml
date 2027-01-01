@@ -1,0 +1,8 @@
+# Control: The paged store may bind a request whose page that gets a position it holds by a share, not by its Writing lease, so its launch would write a region that others read. Verus refuses lemma_paged_lend_ok: a region written must be lent by its Writing lease.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-writes-a-shared-page"]
+site = "tests/witness/hybrid-launch/src/paged.rs::lemma_paged_lend_ok"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-paged-writes-a-shared-page".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+fn = "PagedCacheStore::binds"
+replace = '==> self.keys@[q][j] is Writing'
+with = '==> true'

@@ -9,9 +9,9 @@
 use super::ahead::EndsAhead;
 #[cfg(verus_keep_ghost)]
 use super::ahead::{page_end_matches, EndAt};
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{holds_pages, shared};
+use coral_runtime_request_state::request_cells::{holds_pages, shared};
 #[cfg(verus_keep_ghost)]
 use super::prefix_cache::lemma_units_same;
 #[cfg(verus_keep_ghost)]
@@ -576,10 +576,10 @@ pub(super) fn queue_full_pages(
         }
         x.lend().queue_page_for_cache(at);
         proof {
-            lemma_units_same(before.stores().units(), -1);
+            lemma_units_same(before.units(), -1);
             x.lemma_lent(before);
             shared::lemma_same_cached(before.stores(), x.stores());
-            shared::lemma_claims_stay(before.stores().units(), x.stores().units());
+            shared::lemma_claims_stay(before.units(), x.units());
             x.lemma_same_backs(before);
             RequestSlotPages::lemma_sizes_twice(was, before, *x);
             x.lemma_keeps_by_log(before);
@@ -815,7 +815,7 @@ mod tests {
     //! Which pages wait when another record is in flight behind the one that is judged.
     use super::{queue_full_pages, WaitingPages};
     use coral_collections::ragged::Ragged;
-    use coral_runtime_table_checks::request_cells::RequestSlotPages;
+    use coral_runtime_request_state::request_cells::RequestSlotPages;
     use vstd::prelude::*;
 
     /// Request slot 0 with ten pages of four steps each, before any step is submitted.

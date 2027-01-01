@@ -36,12 +36,14 @@ use super::words_there::{lemma_tables_there, rows_read};
 use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::{
-    cell_facts::same_tables_at,
+    cell_facts::tables_in as moved_tables,
     page_words::{lemma_buffer_word, table_word},
-    record_cells::{cached_position_of_step, cells_match, slots_match, tokens_before},
-    record_open::{stands_before, UploadChain},
+    record_cells::{cached_position_of_step, cells_at, cells_say, lemma_step_slot, tokens_before},
+    record_open::stands_before,
 };
 use coral_runtime_table_checks::staged_facts::record_cells::{CellTables, BatchPages};
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::StagedCopy;
 use coral_runtime_table_checks::staged_facts::record_check::InvocationPlaces;
 #[cfg(verus_keep_ghost)]
 use coral_math::blocks::{closing_place, lemma_place_cell};
@@ -373,7 +375,7 @@ proof fn lemma_still_before(
 {
     reveal(tables_before);
     if there != t {
-        let c = choose|c: UploadChain| #[trigger] copied_before(d, q, t, there, u, c);
+        let c = choose|c: StagedCopy| #[trigger] copied_before(d, q, t, there, u, c);
         reveal(copied_before);
         assert(copied_before(d, q, t, there, w, c));
     }
@@ -382,7 +384,7 @@ proof fn lemma_still_before(
 /// The word of that slot in its table: the cell that the row's step has.
 proof fn lemma_slot_word(m: Mem, args: Args, by: (BatchPages, Batch), t: CellTables, at: (int, int))
     requires
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         0 <= at.0 < by.1.requests@.len(),
         by.1.requests@[at.0].old <= at.1 < by.1.requests@[at.0].old + by.1.requests@[at.0].count,
     ensures
@@ -396,10 +398,7 @@ proof fn lemma_slot_word(m: Mem, args: Args, by: (BatchPages, Batch), t: CellTab
 {
     let (bt, (s, x)) = (by.1, at);
     let i = x - bt.requests@[s].old;
-    assert(slots_match(m, args, by.0, bt, t, s, bt.requests@[s].count as int)) by {
-        reveal(cells_match);
-    }
-    reveal(slots_match);
+    lemma_step_slot(m, args, by.0, bt, t, (s, i));
     assert(bt.requests@[s].old + i == x);
     assert(cached_position_of_step(by.0, s, bt.requests@[s], t.cells as int, i) == by.0.page_at(
         s,
@@ -417,7 +416,7 @@ proof fn lemma_slot_there(
     at: (int, int),
 )
     requires
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         0 <= at.0 < by.1.requests@.len(),
         by.1.requests@[at.0].old <= at.1 < by.1.requests@[at.0].old + by.1.requests@[at.0].count,
     ensures
@@ -888,7 +887,7 @@ proof fn lemma_slot_starts(
     assert(there.cells == s.table_places.cells@[e].at.cells) by {
         reveal(tables_before);
         reveal(copied_before);
-        reveal(same_tables_at);
+        reveal(moved_tables);
     }
     lemma_slot_there(entry(st.units[u2]), st.args, (s.made.pages[e], bt), there, row);
 }
@@ -1355,6 +1354,119 @@ proof fn lemma_stored_parts(
     reveal(stored_at);
 }
 
+/// The port's view and the output's: one cell each, of one buffer and one type.
+proof fn lemma_known_cells(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    block: (SentBlock, Batch),
+    us: ((int, int), (int, int)),
+    pt: Point,
+    x: StepPlace,
+)
+    requires
+        write_known(dx, r, kn, block, us, pt, x),
+    ensures
+        ({
+            let (q, ((u, p), (u2, o))) = (r.invocations[kn.1].plan as int, us);
+            let (w, v) = (
+                unit_data(dx, q, u2).0.outputs@[o].view.den(),
+                unit_data(dx, q, u).0.inputs@[p].view.den(),
+            );
+            &&& v.cells.len() == 1 && w.write_units[0].buffer == v.cells[0].buffer
+                && w.write_units[0].dtype == v.cells[0].dtype
+        }),
+{
+    let (q, ((u, p), (u2, o))) = (r.invocations[kn.1].plan as int, us);
+    lemma_known_write(dx, r, kn, block, us, pt, x);
+    lemma_rows_numbers(
+        unit_data(dx, q, u2).0.outputs@[o].view.den(),
+        unit_data(dx, q, u).0.inputs@[p].view.den(),
+        block_of(unit_data(dx, q, u).1.inputs@[p].index.den()),
+    );
+}
+
+/// The output's cell where the writer ends and the port's where the reader starts have one
+/// address.
+proof fn lemma_same_addr(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    block: (SentBlock, Batch),
+    us: ((int, int), (int, int)),
+    pt: Point,
+    x: StepPlace,
+)
+    requires
+        write_known(dx, r, kn, block, us, pt, x),
+    ensures
+        ({
+            let (st, q, (u2, o)) = (r.invocations[kn.1], r.invocations[kn.1].plan as int, us.1);
+            let (w, v) = (
+                unit_data(dx, q, u2).0.outputs@[o].view.den(),
+                unit_data(dx, q, us.0.0).0.inputs@[us.0.1].view.den(),
+            );
+            let (m, m2) = (entry(st.units[us.0.0]), exit(st.units[u2]));
+            let p2 = packed_point(packed_positions(w), stored_at(dx, r, kn, block, us, pt, x));
+            &&& cell_addr(m, st.args, pt, v.cells[0]) is Some && cell_addr(
+                m2,
+                st.args,
+                p2,
+                w.write_units[0],
+            ) == cell_addr(m, st.args, pt, v.cells[0])
+        }),
+{
+    let ((u, p), (u2, o), st, q) = (
+        us.0,
+        us.1,
+        r.invocations[kn.1],
+        r.invocations[kn.1].plan as int,
+    );
+    let (w, v) = (
+        unit_data(dx, q, u2).0.outputs@[o].view.den(),
+        unit_data(dx, q, u).0.inputs@[p].view.den(),
+    );
+    let at = stored_at(dx, r, kn, block, us, pt, x);
+    lemma_known_cells(dx, r, kn, block, us, pt, x);
+    lemma_stored_point(dx, r, kn, block, us, pt, x);
+    lemma_loaded_point(dx, r, kn, block, us, pt, x);
+    lemma_one_offset(
+        (entry(st.units[u]), exit(st.units[u2])),
+        st.args,
+        (v, w),
+        (pt, packed_point(packed_positions(w), at)),
+        cell_place(read_place(v), at),
+    );
+}
+
+/// The point of the output that the writer stores: its six coordinates, its token's row and its
+/// element.
+proof fn lemma_point_parts(
+    dx: DeploymentData,
+    r: Run,
+    kn: (nat, int),
+    block: (SentBlock, Batch),
+    us: ((int, int), (int, int)),
+    pt: Point,
+    x: StepPlace,
+)
+    requires
+        write_known(dx, r, kn, block, us, pt, x),
+    ensures
+        ({
+            let (q, (u2, o)) = (r.invocations[kn.1].plan as int, us.1);
+            let w = unit_data(dx, q, u2).0.outputs@[o].view.den();
+            let p2 = packed_point(packed_positions(w), stored_at(dx, r, kn, block, us, pt, x));
+            &&& p2.len() == 6 && p2[0] == row_at(
+                block.1,
+                place_at(unit_data(dx, q, us.0.0).1, us.0.1, pt),
+                pt,
+            ) && p2[2] == pt[2]
+        }),
+{
+    lemma_stored_parts(dx, r, kn, block, us, pt, x);
+}
+
 /// The write's point and the read's have one address, the output's where the writer ends and the
 /// port's where the reader starts.
 proof fn lemma_one_address(
@@ -1391,30 +1503,13 @@ proof fn lemma_one_address(
             ) == cell_addr(m, st.args, pt, v.cells[0])
         }),
 {
-    let ((u, p), (u2, o), st, q) = (
-        us.0,
-        us.1,
-        r.invocations[kn.1],
-        r.invocations[kn.1].plan as int,
-    );
-    let (w, v) = (
-        unit_data(dx, q, u2).0.outputs@[o].view.den(),
-        unit_data(dx, q, u).0.inputs@[p].view.den(),
-    );
-    let at = stored_at(dx, r, kn, block, us, pt, x);
-    let p2 = packed_point(packed_positions(w), at);
-    lemma_known_write(dx, r, kn, block, us, pt, x);
-    lemma_rows_numbers(w, v, block_of(unit_data(dx, q, u).1.inputs@[p].index.den()));
+    let (q, (u2, o)) = (r.invocations[kn.1].plan as int, us.1);
+    let w = unit_data(dx, q, u2).0.outputs@[o].view.den();
+    let p2 = packed_point(packed_positions(w), stored_at(dx, r, kn, block, us, pt, x));
+    lemma_known_cells(dx, r, kn, block, us, pt, x);
     lemma_stored_point(dx, r, kn, block, us, pt, x);
-    lemma_loaded_point(dx, r, kn, block, us, pt, x);
-    lemma_one_offset(
-        (entry(st.units[u]), exit(st.units[u2])),
-        st.args,
-        (v, w),
-        (pt, p2),
-        cell_place(read_place(v), at),
-    );
-    lemma_stored_parts(dx, r, kn, block, us, pt, x);
+    lemma_point_parts(dx, r, kn, block, us, pt, x);
+    lemma_same_addr(dx, r, kn, block, us, pt, x);
     p2
 }
 

@@ -8,7 +8,7 @@ use super::super::{
     record_write_beside::{SplitListTable, SplitListRole},
 };
 #[cfg(verus_keep_ghost)]
-use super::word_at;
+use coral_plan_input_tables::column::{column_at, word_of};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -124,13 +124,8 @@ pub open spec fn beside_written(
     batch: Batch,
 ) -> bool {
     forall|k: int|
-        0 <= k < t.n ==> #[trigger] word_at(b, t.at as int, t.kind, k) == beside_word(
-            t.word,
-            t.keeps as int,
-            said,
-            batch,
-            k,
-        )
+        0 <= k < t.n ==> #[trigger] word_of(b, column_at(t.at, t.kind, t.n as int), k)
+            == beside_word(t.word, t.keeps as int, said, batch, k)
 }
 
 /// Every request before `front` is short, and the one at `front` is a piece, if there is one.

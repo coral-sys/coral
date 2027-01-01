@@ -695,7 +695,7 @@ proof fn lemma_values_run<
     let w2 = t.w2;
     let (new, p, d) = (t.new, t.new.path.view(), t.new.path.startup().served().d());
     assert(path_state(p, d) && w2.d == d && is_run_of_path(p, w2.d, w2.r)) by {
-        reveal(ExecutionState::state_holds);
+        new.lemma_path_state();
         reveal(ExecutionState::is_run);
     }
     lemma_path_of_run::<B, K>(p, w2.d, w2.r);

@@ -1,24 +1,15 @@
 //! **A record goes out** ([`Stores::launch`]): from now on it uses the pages that its batched
-//! requests name, in every store, and the units of each.
-#[cfg(verus_keep_ghost)]
-use super::added_states::*;
+//! requests name, in every store.
 use super::*;
 
 verus! {
 
 impl Stores {
     /// **Record `record` goes out.** `uses`: for each store the pages that its batched requests
-    /// name, each in the list of a request slot that has a holder. `rows`: where the model keeps
-    /// states, the request slot of each batched request and the step at its end. `words` gets the
-    /// units of each, for the block. None of these pages and units is given to anybody else before
-    /// the record is over.
-    pub fn launch(
-        &mut self,
-        record: u64,
-        rows: &[(usize, u64)],
-        words: &mut Vec<UnitWords>,
-        Ghost(uses): Ghost<Seq<Set<int>>>,
-    )
+    /// name, each in the list of a request slot that has a holder. `rows`: the request slot of each
+    /// batched request and the step at its end. None of these pages is given to anybody else before
+    /// the record is over. The units of the rows go by [`super::StateUnits::launch`].
+    pub fn launch(&mut self, record: u64, rows: &[(usize, u64)], Ghost(uses): Ghost<Seq<Set<int>>>)
         requires
             old(self).inv() && record > old(self).last_invocations().0 && uses.len() == old(
                 self,
@@ -31,15 +22,12 @@ impl Stores {
                         #[trigger] old(self).store(e).list(q),
                         p,
                     ),
-            old(self).units() is Some ==> rows@.len() > 0,
             forall|i: int|
                 0 <= i < rows@.len() ==> (#[trigger] rows@[i]).0 < old(
                     self,
                 ).request_slot_holders().len() && old(
                     self,
-                ).request_slot_holders()[rows@[i].0 as int] is Some && old(self).unjudged(
-                    rows@[i].0 as int,
-                ) == 0,
+                ).request_slot_holders()[rows@[i].0 as int] is Some,
             forall|i: int, j: int|
                 0 <= i < j < rows@.len() ==> (#[trigger] rows@[i]).0 != (#[trigger] rows@[j]).0,
         ensures
@@ -49,15 +37,6 @@ impl Stores {
             ) && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks(),
             final(self).count() == old(self).count() && final(self).next() == old(self).next(),
-            final(self).units() is Some == old(self).units() is Some,
-            old(self).units() is Some ==> units_went(
-                old(self).units()->0,
-                final(self).units()->0,
-                rows@,
-                rows@.len() as int,
-                final(words)@,
-                record,
-            ) && states_came(old(self).units()->0, final(self).units()->0, rows@, final(words)@),
             forall|e: int, x: int|
                 0 <= e < old(self).count() && 0 <= x < old(self).request_slot_holders().len()
                     ==> #[trigger] final(self).store(e).list(x) == old(self).store(e).list(x),
@@ -90,102 +69,16 @@ impl Stores {
             reveal(names);
             reveal(moves_on);
             reveal(pass_positions_stay);
-            reveal(units_went);
         }
         let ghost was = *self;
         proof {
             was.lemma_all_held(uses);
         }
         self.pages_go(record, Ghost(uses));
-        words.clear();
         let ghost mid = *self;
         self.note_batch_slots_of_pairs(rows);
-        if let Some(u) = &mut self.units {
-            let ghost first = *u;
-            let mut i: usize = 0;
-            proof {
-                first.lemma_itself(-1);
-                lemma_none_came(first, rows@, words@);
-                assert forall|x: int| 0 <= x < rows@.len() implies (#[trigger] rows@[x]).0
-                    < first.request_slots() && first.is_allocated(rows@[x].0 as int)
-                    && first.unjudged_step_count(rows@[x].0 as int) == 0 by {
-                    assert(was.units->0.is_allocated(rows@[x].0 as int) == (
-                    was.request_slot_holders@[rows@[x].0 as int] is Some));
-                    assert(was.unjudged(rows@[x].0 as int) == 0);
-                }
-                assert forall|x: int|
-                    0 <= x < first.request_slots() implies #[trigger] first.slot_unchanged(
-                    first,
-                    x,
-                ) by {
-                    reveal(RecurrentStatePool::same_unjudged_units);
-                }
-                first.lemma_unchanged_free_units();
-                assert(first.same_offers(first)) by {
-                    reveal(RecurrentStatePool::same_offers);
-                }
-            }
-            while i < rows.len()
-                invariant
-                    i <= rows@.len() && first.inv() && first.launched() < record && first.ended()
-                        < record,
-                    forall|x: int|
-                        0 <= x < rows@.len() ==> (#[trigger] rows@[x]).0 < first.request_slots()
-                            && first.is_allocated(rows@[x].0 as int) && first.unjudged_step_count(
-                            rows@[x].0 as int,
-                        ) == 0,
-                    forall|x: int, y: int|
-                        0 <= x < y < rows@.len() ==> (#[trigger] rows@[x]).0 != (
-                        #[trigger] rows@[y]).0,
-                    units_went(first, *u, rows@, i as int, words@, record) && states_came(
-                        first,
-                        *u,
-                        rows@,
-                        words@,
-                    ) && words@.len() == i,
-                decreases rows@.len() - i,
-            {
-                proof {
-                    reveal(holder_ids_distinct);
-                    reveal(names);
-                    reveal(moves_on);
-                    reveal(pass_positions_stay);
-                    reveal(units_went);
-                }
-                let (q, end) = rows[i];
-                let ghost before = *u;
-                let ghost had = words@;
-                proof {
-                    assert(before.slot_unchanged(first, q as int)) by {
-                        assert forall|x: int| 0 <= x < i implies (#[trigger] rows@[x]).0 != q by {
-                            assert(rows@[i as int].0 == q);
-                        }
-                    }
-                    first.lemma_launched();
-                    first.lemma_words(q as int);
-                    assert(first.last(q as int) <= first.launched());
-                }
-                let w = u.launch(q, end, record);
-                words.push(w);
-                proof {
-                    lemma_one_went(first, before, *u, rows@, i as int, words@, record);
-                    assert(words@.drop_last() =~= had);
-                    lemma_one_came(first, before, *u, rows@, words@);
-                }
-                i += 1;
-            }
-        }
         self.launched_invocation = record;
         proof {
-            if was.units is Some {
-                assert forall|x: int|
-                    0 <= x
-                        < was.request_slot_holders@.len() implies #[trigger] self.units->0.is_allocated(
-                x) == (was.request_slot_holders@[x] is Some) by {
-                    assert(was.units->0.is_allocated(x) == (was.request_slot_holders@[x] is Some));
-                    assert(self.units->0.is_allocated(x) == was.units->0.is_allocated(x));
-                }
-            }
             self.lemma_sent(was, mid, record, uses);
         }
     }
@@ -246,10 +139,9 @@ impl Stores {
             invariant
                 e <= n && n == was.stores@.len() && self.stores@.len() == n && was.inv() && record
                     > was.launched_invocation && uses.len() == n,
-                self.units == was.units && self.launched_invocation == was.launched_invocation
-                    && self.finished_invocation == was.finished_invocation
-                    && self.request_slot_holders == was.request_slot_holders && self.next
-                    == was.next && self.marks == was.marks,
+                self.launched_invocation == was.launched_invocation && self.finished_invocation
+                    == was.finished_invocation && self.request_slot_holders
+                    == was.request_slot_holders && self.next == was.next && self.marks == was.marks,
                 forall|x: int, p: int|
                     0 <= x < n && #[trigger] uses[x].contains(p) ==> held_page(
                         was.store(x).pool(),
@@ -321,18 +213,13 @@ impl Stores {
             )
     }
 
-    /// All is right after a record whose pages were told and whose batched requests have their
-    /// units.
+    /// All is right after a record whose pages were told.
     pub(super) proof fn lemma_sent(self, was: Stores, mid: Stores, record: u64, uses: Seq<Set<int>>)
         requires
             was.inv() && record > was.launched_invocation && uses.len() == was.count(),
             mid == (Stores { stores: mid.stores, ..was }) && mid.pages_went(was, record, uses),
-            self == (Stores {
-                units: self.units,
-                launched_invocation: record,
-                on_last: self.on_last,
-                ..mid
-            }) && self.units_right(self.request_slot_holders@) && self.last_invocation_slots_ok(),
+            self == (Stores { launched_invocation: record, on_last: self.on_last, ..mid })
+                && self.last_invocation_slots_ok(),
         ensures
             self.inv(),
             forall|e: int, x: int|

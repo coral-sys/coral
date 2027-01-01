@@ -482,8 +482,8 @@ impl Stores {
     #[verifier::opaque]
     pub open spec fn same_but_pass_positions(self, was: Stores) -> bool {
         &&& self.request_slot_holders() == was.request_slot_holders() && self.count() == was.count()
-            && self.last_invocations() == was.last_invocations() && self.units() == was.units()
-            && self.marks() == was.marks() && self.next() == was.next()
+            && self.last_invocations() == was.last_invocations() && self.marks() == was.marks()
+            && self.next() == was.next()
         &&& forall|row: int| #[trigger] self.slot_of(row) == was.slot_of(row)
         &&& forall|x: int|
             0 <= x < was.count() ==> (#[trigger] self.store(x)).same_but_pass_positions(
@@ -1238,11 +1238,11 @@ mod tests {
     /// A chat in slot `q` with `pages` pages of its own, whose record was launched with it as
     /// batched request 0.
     fn chat(s: &mut Stores, q: usize, pages: usize, record: u64) {
-        assert!(s.try_assign_request_slot(q));
+        s.assign_request_slot(q);
         for _ in 0..pages {
             assert!(s.grow(0, q));
         }
-        s.launch(record, &[(q, record)], &mut vec![], Ghost::assume_new());
+        s.launch(record, &[(q, record)], Ghost::assume_new());
     }
 
     fn went(s: &mut Stores, rows: (u32, u32, u32)) {
@@ -1253,7 +1253,7 @@ mod tests {
     /// what is before the next one, and what a later stage overwrote no longer counts.
     #[test]
     fn a_pass_reads_from_the_last_hole_on() {
-        let mut s = Stores::new(&[8], 2, 8, None);
+        let mut s = Stores::new(&[8], 2, 8);
         chat(&mut s, 0, 4, 1);
         assert_eq!(s.first_row(0, 0, 0, 4), 0);
         went(&mut s, (0, 6, 8));
@@ -1287,7 +1287,7 @@ mod tests {
     /// position of a later stage.
     #[test]
     fn a_later_stage_takes_rows_out_of_the_next_page() {
-        let mut s = Stores::new(&[8], 1, 8, None);
+        let mut s = Stores::new(&[8], 1, 8);
         chat(&mut s, 0, 3, 1);
         went(&mut s, (0, 6, 6));
         went(&mut s, (3, 4, 6));
@@ -1297,7 +1297,7 @@ mod tests {
     /// The next request that gets the same pages finds no position of the one before.
     #[test]
     fn a_page_that_is_given_out_has_no_row() {
-        let mut s = Stores::new(&[3], 2, 8, None);
+        let mut s = Stores::new(&[3], 2, 8);
         chat(&mut s, 0, 3, 1);
         went(&mut s, (0, 12, 12));
         assert_eq!(s.first_row(0, 0, 12, 4), 0);
@@ -1314,7 +1314,7 @@ mod tests {
     /// does.
     #[test]
     fn a_page_that_came_back_is_hidden() {
-        let mut s = Stores::new(&[4], 1, 8, None);
+        let mut s = Stores::new(&[4], 1, 8);
         chat(&mut s, 0, 4, 1);
         went(&mut s, (0, 12, 12));
         s.note_pages_restored(0, 0, 1, 2);
@@ -1327,7 +1327,7 @@ mod tests {
     /// sees them, though an earlier one had found the hole.
     #[test]
     fn a_hole_that_was_filled_hides_nothing() {
-        let mut s = Stores::new(&[8], 1, 8, None);
+        let mut s = Stores::new(&[8], 1, 8);
         chat(&mut s, 0, 3, 1);
         went(&mut s, (0, 4, 4));
         // The pass of positions 4 to 6 was left out.
@@ -1342,7 +1342,7 @@ mod tests {
     /// all; if it goes on after the block's positions, it begins with its own.
     #[test]
     fn who_joins_a_page_reads_no_row_of_a_later_stage() {
-        let mut s = Stores::new(&[8], 2, 8, None);
+        let mut s = Stores::new(&[8], 2, 8);
         chat(&mut s, 0, 3, 1);
         // Six positions of the text, and a block of five after them. The last record accepts them
         // as text, and no pass goes after it.
@@ -1358,8 +1358,9 @@ mod tests {
             assert!(s.offer(1));
         }
         s.release_whole_request_slot(0);
-        assert!(s.try_assign_request_slot(1) && pages.iter().all(|p| s.begin(0, 1, *p)));
-        s.launch(2, &[(1, 2)], &mut vec![], Ghost::assume_new());
+        s.assign_request_slot(1);
+        assert!(pages.iter().all(|p| s.begin(0, 1, *p)));
+        s.launch(2, &[(1, 2)], Ghost::assume_new());
         assert_eq!((s.first_row(0, 0, 6, 4), s.first_row(0, 0, 4, 4)), (0, 0));
         assert_eq!((s.first_row(0, 0, 7, 4), s.first_row(0, 0, 12, 4)), (7, 12));
         // Its own pass after them brings none of them back.

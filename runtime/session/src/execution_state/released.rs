@@ -217,7 +217,7 @@ proof fn lemma_inner<
         host_unit_values_match(s.trace(pins).inner, r) == host_values_named(s.session(), r),
 {
     assert(path_state(s.path.view(), s.path.startup().served().d())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(s.path.view(), s.path.startup().served().d());
     reveal(trace_from);
@@ -243,7 +243,7 @@ pub(super) proof fn lemma_projection<
 {
     let (p, d) = (s.path.view(), s.path.startup().served().d());
     assert(path_state(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     reveal(trace_from);
     reveal(run_of);
@@ -280,7 +280,7 @@ pub(super) proof fn lemma_trace_runs<
     let (x, l) = (s.trace(pins), s.path.view().lists.2);
     let d = x.opened.d;
     assert(path_state(s.path.view(), d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(s.path.view(), d);
     let bodies = lemma_host_values_exist(s.session(), d, t);
@@ -378,7 +378,8 @@ pub(super) proof fn lemma_asked<
 {
     reveal(trace_from);
     s.delivery.emitter().lemma_submitted(q);
-    reveal(ExecutionState::state_holds);
+    s.lemma_queue_right();
+    s.lemma_readouts_holds();
     reveal(queue_right);
     reveal(asked_opened_rule);
 }

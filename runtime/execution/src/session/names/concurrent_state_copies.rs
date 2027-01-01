@@ -62,8 +62,8 @@ use coral_theorems::execution::run::past_run::contract_reads;
 use coral_runtime_table_checks::staged_facts::{
     page_words::{buffer_word, table_word},
     record_states::{
-        part_word_in_memory, state_read_written, unit_at, units_there, state_read_at, words_there,
-        SpecUnitWords,
+        lemma_state_words, lemma_unit_words, room, starts_copy, store_words_at, units_say,
+        word_place, SpecUnitWords,
     },
 };
 #[cfg(verus_keep_ghost)]
@@ -77,11 +77,11 @@ use coral_spec::execution::memory::View;
 #[cfg(verus_keep_ghost)]
 use coral_math::index::lemma_digits;
 #[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::frame_names::BatchedRequest;
+#[cfg(verus_keep_ghost)]
 use vstd::arithmetic::{
     div_mod::lemma_fundamental_div_mod_converse,
-    mul::{
-        lemma_mul_basics, lemma_mul_inequality, lemma_mul_is_commutative, lemma_mul_nonnegative,
-    },
+    mul::{lemma_mul_basics, lemma_mul_is_commutative, lemma_mul_nonnegative},
 };
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
@@ -737,7 +737,7 @@ pub proof fn lemma_named_said(
     at: (int, int),
     b: StateBuffer,
     mem: (Mem, Args),
-    w: SpecUnitWords,
+    w: (SpecUnitWords, Seq<BatchedRequest>),
     write: bool,
     v: int,
 )
@@ -748,24 +748,38 @@ pub proof fn lemma_named_said(
                 upload_event_index(#[trigger] po.copies@[b.store as int][y]),
                 at.0,
                 at.1,
-            ) ==> words_there(mem.0, mem.1, po.copies@[b.store as int][y].at, w),
-        mem.1.ints[ParamId(po.recurrent_states@[b.store as int]->0.live as nat)] == w.reads.len(),
+            ) ==> units_say(
+                store_words_at(
+                    mem.0,
+                    mem.1,
+                    po.copies@[b.store as int][y].at,
+                    starts_copy(
+                        po.recurrent_states@[b.store as int]->0,
+                        po.copies@[b.store as int][y],
+                    ),
+                ),
+                w.0,
+                w.1,
+                room(po.copies@[b.store as int][y].at),
+            ),
+        mem.1.ints[ParamId(po.recurrent_states@[b.store as int]->0.live as nat)] == w.0.reads.len(),
     ensures
-        (exists|i: int| 0 <= i < w.writes.len() && #[trigger] w.writes[i] == v) || !write && exists|
-            s: int,
-        |
-            0 <= s < w.reads.len() && (#[trigger] w.reads[s]).from == v,
+        (exists|i: int| 0 <= i < w.0.writes.len() && #[trigger] w.0.writes[i] == v) || !write
+            && exists|s: int| 0 <= s < w.0.reads.len() && (#[trigger] w.0.reads[s]).from == v,
 {
     reveal(word_names);
+    let (w, batch) = w;
     let (y, u, s) = choose|y: int, u: UnitRead, s: int| #[trigger]
         names_by(po, at, b, mem, write, v, (y, u, s));
     reveal(names_by);
     reveal(by_copy);
     let c = po.copies@[b.store as int][y];
     let (m, args, t) = (mem.0, mem.1, c.at);
+    let tw = (t, starts_copy(po.recurrent_states@[b.store as int]->0, c));
     assert(stands_before(upload_event_index(c), at.0, at.1));
-    reveal(words_there);
-    assert(0 <= s < w.reads.len() <= t.requests);
+    assert(0 <= s < w.reads.len() <= t.requests) by {
+        reveal(units_say);
+    }
     let i0 = u.words.at + u.per * s;
     assert(word_at(m, args, u.words.buf, u.kind, i0) == buffer_word(
         m,
@@ -777,8 +791,7 @@ pub proof fn lemma_named_said(
     if !write && u.words == t.from && u.per == 1 {
         lemma_mul_basics(s);
         assert(i0 == t.from.at + s);
-        assert(state_read_written(m, args, t, state_read_at(w.reads, s), s));
-        reveal(state_read_written);
+        lemma_state_words(m, args, tw, w, batch, s);
         assert(table_word(m, args, t.from, t.kind, s) == Some(w.reads[s].from as int));
         assert(w.reads[s].from == v);
     } else {
@@ -786,26 +799,17 @@ pub proof fn lemma_named_said(
         let i = s * t.keeps + j;
         lemma_mul_nonnegative(s, t.keeps as int);
         lemma_digits(s as nat, w.reads.len(), j as nat, t.keeps as nat);
-        assert(0 <= i < w.writes.len());
-        assert(units_there(m, args, t, w.writes));
-        reveal(units_there);
+        lemma_unit_words(m, args, tw, w, batch, (s, j));
         assert(u.words.buf == t.to.buf && u.kind == t.kind);
         if t.cut is Some {
             lemma_mul_basics(s);
-            assert(part_word_in_memory(m, args, t, w.writes, s, j));
             assert(i0 == t.to.at + (s + j * t.requests));
-            assert(table_word(m, args, t.to, t.kind, s + j * t.requests) == Some(
-                unit_at(w.writes, i),
-            ));
+            assert(word_place(t, s, j) == s + j * t.requests);
         } else {
             lemma_mul_is_commutative(s, t.keeps as int);
             assert(i0 == t.to.at + i);
-            assert(w.writes.len() <= t.requests * t.keeps) by {
-                lemma_mul_inequality(w.reads.len() as int, t.requests as int, t.keeps as int);
-            }
-            assert(table_word(m, args, t.to, t.kind, i) == Some(unit_at(w.writes, i)));
+            assert(word_place(t, s, j) == i);
         }
-        assert(unit_at(w.writes, i) == v);
         assert(w.writes[i] == v);
     }
 }

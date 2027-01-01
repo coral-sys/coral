@@ -289,7 +289,7 @@ pub(in crate::execution_state) proof fn lemma_open_holds<
     let w = choose|w: Served| #[trigger] s.is_run(w);
     let (p, d) = (s.path.view(), s.path.startup().served().d());
     assert(path_state(p, d) && w.d == d && is_run_of_path(p, w.d, w.r)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
         reveal(ExecutionState::is_run);
     }
     lemma_path_of_run::<B, K>(p, w.d, w.r);

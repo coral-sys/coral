@@ -95,7 +95,10 @@ proof fn lemma_sent_from<
     assert(t.old.fault is None) by {
         reveal(sent_links);
     }
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_engine_right();
+    t.old.lemma_caught_up();
+    t.old.lemma_written_right();
     assert(t.old.handle.inv() && t.old.ran() == t.old.handle.steps().step_graph().steps.len()) by {
         reveal(engine_right);
         reveal(caught_up);

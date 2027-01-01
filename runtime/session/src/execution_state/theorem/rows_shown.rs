@@ -67,7 +67,7 @@ pub(super) proof fn lemma_rows_one_run<
         reveal(run_of);
     }
     assert(path_state(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(p, d);
     assert(key_forms_ok(d, h.opened.1.keys) && d == h.opened.1.raw.den() && plans_run(d, h.lists.2)

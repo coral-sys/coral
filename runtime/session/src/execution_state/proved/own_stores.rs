@@ -101,7 +101,10 @@ pub(in crate::execution_state) proof fn lemma_quiet_own<
         ),
 {
     lemma_quiet_goes_on(t);
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_own_right();
+    t.old.lemma_own_stores_match_records();
+    t.old.lemma_own_opened();
+    t.old.lemma_own_followed();
     reveal(quiet_beside);
     lemma_later_parts(t.old.path.view(), t.new.path.view());
     reveal(own_stores_match_records);
@@ -136,7 +139,10 @@ pub(super) proof fn lemma_words_sent<
             )
         }),
 {
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_own_opened();
+    t.old.lemma_path_state();
+    t.old.lemma_own_right();
+    t.old.lemma_numbers_right();
     reveal(sent_links);
     reveal(sent_ghosts);
     let (a, b) = (t.old.own, t.new.own);
@@ -245,7 +251,11 @@ pub(in crate::execution_state) proof fn lemma_submit_own<
         == s.linked.steps()) by {
         reveal(sent_links);
     }
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_own_right();
+    t.old.lemma_own_stores_match_records();
+    t.old.lemma_own_opened();
+    t.old.lemma_own_followed();
+    t.old.lemma_path_state();
     reveal(sent_notes);
     reveal(sent_ghosts);
 }
@@ -420,7 +430,7 @@ proof fn lemma_sent_told<
         b,
         s.tokens,
     ) && forall|i: int| 0 <= i < s.links.len() ==> h.available(#[trigger] s.links[i])) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_engine_right();
         reveal(engine_right);
         reveal(sent_links);
     }

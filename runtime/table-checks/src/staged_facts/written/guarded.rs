@@ -24,7 +24,7 @@ use super::super::{
 #[cfg(verus_keep_ghost)]
 use super::{
     laws::{by_value, names_param_of},
-    lemma_placed_word, word_at,
+    lemma_placed_word,
 };
 use coral_plan_ir::data::{kind_width, AffineData, AssertData, LinearData, VarData, WordData};
 use coral_plan_ir::terms::kind_eq;
@@ -33,6 +33,8 @@ use coral_plan_ir::{
     data::{affines_den, linears_den},
     ids::BufferIx,
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::column_at;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::paged_read::TableAt;
 #[cfg(verus_keep_ghost)]
@@ -484,7 +486,15 @@ proof fn lemma_spot_read(
         reveal(placed);
         assert(lies_in(upload_ends(u)[i], t, p.kind, p.room as int, p.from as int));
     }
-    lemma_placed_word(ma.0, ma.1, upload_ends(u), b, (t, p.kind, p.room as int), p.from as int, at);
+    lemma_placed_word(
+        ma.0,
+        ma.1,
+        upload_ends(u),
+        b,
+        t,
+        column_at(p.from, p.kind, p.room as int),
+        at,
+    );
     assert(eval_linear(ma.1, q, w.index.den()) == Some(w0 + at)) by {
         reveal(flat_reads);
     }

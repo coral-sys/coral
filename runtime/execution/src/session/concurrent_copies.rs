@@ -31,7 +31,8 @@
 )]
 #[cfg(verus_keep_ghost)]
 use {
-    crate::session::{rules::early_parts::lemma_logged_event, upload_checks::entry_stores},
+    crate::session::rules::early_parts::lemma_logged_event,
+    coral_runtime_staged_copies::log::entry_stores,
     coral_runtime_runner::runner::order::{
         host_live::lemma_path_hb, parts::lemma_gpu_part_logged, two_queues::off_step_stream,
     },
@@ -463,8 +464,8 @@ pub proof fn lemma_pages_waited_on_one_stream(d: Deployment, r: Run)
 
 /// **No copy stores into bytes that a step was sent**: a copy moves pages and states, and a step's
 /// uploads are its table, its block and its words. So what the log says of a GPU's tables
-/// (`upload_checks::log_left`) can be read from the steps' queue alone, and it does not matter when
-/// a copy runs.
+/// (`coral_runtime_staged_copies::log::log_left`) can be read from the steps' queue alone, and it
+/// does not matter when a copy runs.
 #[verifier::opaque]
 pub open spec fn copies_off_staged(d: Deployment, r: Run) -> bool {
     forall|dev: DeviceId, n: int, n2: int, x: Addr|

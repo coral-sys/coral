@@ -335,7 +335,7 @@ impl<
     {
         let w = old.lemma_a_run();
         old.lemma_none_held(w);
-        old.lemma_path_stands();
+        old.lemma_path_inv();
         self.lemma_refused(old, w);
     }
 
@@ -429,7 +429,7 @@ impl<
         proof {
             self.lemma_lent_none();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
             self.path.lemma_view_opened();
         }
@@ -474,7 +474,7 @@ impl<
         proof {
             self.lemma_lent_none();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
             self.path.lemma_view_opened();
         }
@@ -563,7 +563,7 @@ impl<
         proof {
             was.lemma_engine_inv();
             assert(path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                was.lemma_path_inv();
             }
             path.lemma_view_opened();
         }
@@ -645,16 +645,15 @@ impl<
                 made.0,
             ),
             old(self).own_stands(stores.0, plan, of.1.request_slots, made.0.den()),
-            (old(self).handle.pages().stores().units() matches Some(u)
-                ==> state_words_match_batch::<DriverListOf<L>>(
+            (old(self).handle.pages().units() matches Some(u) ==> state_words_match_batch::<
+                DriverListOf<L>,
+            >(stores.0, old(self).own.keeps(plan as int), made.0, u.units() as int)),
+            old(self).handle.pages().units() is None ==> own_units_apart::<DriverListOf<L>>(
                 stores.0,
                 old(self).own.keeps(plan as int),
                 made.0,
-                u.units() as int,
-            )),
-            old(self).handle.pages().stores().units() is None ==> own_units_apart::<
-                DriverListOf<L>,
-            >(stores.0, old(self).own.keeps(plan as int), made.0, old(self).own.drivers().units()),
+                old(self).own.drivers().units(),
+            ),
             stores.1.den() == <DriverListOf<L> as RequestStores>::words_of(stores.0),
         ensures
             *final(self) == (ExecutionState { path: final(self).path, ..*old(self) }),
@@ -670,7 +669,7 @@ impl<
         proof {
             self.lemma_lent_none();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
             self.path.lemma_view_opened();
         }
@@ -858,7 +857,7 @@ impl<
     {
         let ghost was = *self;
         proof {
-            self.lemma_path_stands();
+            self.lemma_path_inv();
             self.lemma_half_block_on_side(parts@, v.x, v.ends@, o);
         }
         let made = if o.plan == plan {

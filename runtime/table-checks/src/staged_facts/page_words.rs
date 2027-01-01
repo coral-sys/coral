@@ -43,6 +43,53 @@ pub open spec fn table_word(m: Mem, args: Args, t: TableAt, kind: WordKindData, 
     buffer_word(m, args, BufferIx(t.buf), kind, t.at + i)
 }
 
+/// **The first `n` words of a table in memory `m`**, as numbers, if every one of them is there. A
+/// table's meaning speaks of these values (for one written in a block, they are its
+/// `column::words_of`), so a memory that holds the same words holds the same meaning.
+#[verifier::opaque]
+pub open spec fn table_words(m: Mem, args: Args, t: TableAt, kind: WordKindData, n: nat) -> Option<
+    Seq<int>,
+> {
+    if forall|i: int| 0 <= i < n ==> #[trigger] table_word(m, args, t, kind, i) is Some {
+        Some(Seq::new(n, |i: int| table_word(m, args, t, kind, i)->Some_0))
+    } else {
+        None
+    }
+}
+
+/// Word `i` of a table whose words are `w` is `w[i]`.
+pub proof fn lemma_table_word(
+    m: Mem,
+    args: Args,
+    t: TableAt,
+    kind: WordKindData,
+    n: nat,
+    w: Seq<int>,
+    i: int,
+)
+    requires
+        table_words(m, args, t, kind, n) == Some(w),
+        0 <= i < w.len(),
+    ensures
+        w.len() == n,
+        table_word(m, args, t, kind, i) == Some(w[i]),
+{
+    reveal(table_words);
+}
+
+/// **A memory whose table words are `w`, one by one, has the table words `w`.**
+pub proof fn lemma_table_words(m: Mem, args: Args, t: TableAt, kind: WordKindData, w: Seq<int>)
+    requires
+        forall|i: int|
+            0 <= i < w.len() ==> #[trigger] table_word(m, args, t, kind, i) == Some(w[i]),
+    ensures
+        table_words(m, args, t, kind, w.len()) == Some(w),
+{
+    reveal(table_words);
+    assert(forall|i: int| 0 <= i < w.len() ==> #[trigger] table_word(m, args, t, kind, i) is Some);
+    assert(Seq::new(w.len(), |i: int| table_word(m, args, t, kind, i)->Some_0) =~= w);
+}
+
 /// A word whose index is `i` at a point is the buffer's word `i`.
 pub proof fn lemma_buffer_word(
     m: Mem,

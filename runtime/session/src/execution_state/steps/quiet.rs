@@ -336,7 +336,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_holds<
     let (new, w2) = (t.new, t.w2);
     let (p, d) = (new.path.view(), new.path.startup().served().d());
     assert(path_state(p, d) && w2.d == d && is_run_of_path(p, w2.d, w2.r)) by {
-        reveal(ExecutionState::state_holds);
+        new.lemma_path_state();
         reveal(ExecutionState::is_run);
     }
     assert(quiet_beside(t)) by {

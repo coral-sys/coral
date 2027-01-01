@@ -10,7 +10,7 @@ use coral_runtime_execution::session::control::writes::ResolvedBatchedRequests;
 use coral_collections::ragged::Ragged;
 use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 use coral_runtime_table_checks::staged_facts::record_cells::BatchPages;
 use coral_runtime_session_tables::lineage::StepHandle;
 use coral_runtime_session_tables::origins::InvocationCellUse;

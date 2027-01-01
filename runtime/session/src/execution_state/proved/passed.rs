@@ -51,9 +51,9 @@ use coral_runtime_table_checks::frame_names::frame_names;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_states::SpecUnitWords;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     states::{lemma_states_stay, state_cells},
-    states_seen::{lemma_stamps_twice, stamps_rise, units_of, units_since},
+    states_seen::{lemma_stamps_twice, stamps_rise, units_since},
     states_stamped::{
         lemma_restore_names_no_unit, lemma_untouched_names_no_unit, lemma_stamped_on,
         lemma_stamped_silent,
@@ -131,7 +131,10 @@ proof fn lemma_before_pass<
     assert(path_state(p0, d) && numbers_right(t.old.reads, p0, false) && written_right(
         t.old.written(),
     ) && caught_up(t.old.handle, t.old.ran(), p0.next) && t.old.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_path_state_and_numbers();
+        t.old.lemma_written_right();
+        t.old.lemma_caught_up();
+        t.old.lemma_engine_right();
         reveal(engine_right);
     }
     reveal(written_right);
@@ -284,7 +287,9 @@ proof fn lemma_stores_after_restore<
         t.old.reads.collected() as nat,
         false,
     ) && own_followed(t.old.own, t.old.recurrent_states, t.old.handle.states_name(), n)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_own_stores_match_records();
+        t.old.lemma_own_right();
+        t.old.lemma_own_followed();
     }
     assert(own_stores_match_records(t.new.own, k1, l1, telling(t.new.handle.steps()))) by {
         reveal(own_stores_match_records);
@@ -333,14 +338,14 @@ proof fn lemma_store_follows_restore<
         own_followed(t.new.own, t.new.recurrent_states, t.old.handle.states_name(), n),
 {
     let (x, y) = (t.old.handle.pages(), t.new.handle.pages());
-    lemma_units_now(t.old.own, t.old.recurrent_states, t.old.handle.states_name(), units_of(x), n);
+    lemma_units_now(t.old.own, t.old.recurrent_states, t.old.handle.states_name(), x.units(), n);
     lemma_came_chain(t.old.handle, t.new.handle, c, (t.old.kinds@.len() + 1) as u64);
-    if let Some(u) = units_of(y) {
+    if let Some(u) = y.units() {
         if c.recurrent_state is Some {
             assert(y.one_state_came(x, c.request_slot, c.last)) by {
                 reveal(copy_was_restored);
             }
-            assert(units_of(x) is Some) by {
+            assert(x.units() is Some) by {
                 reveal(RequestSlotPages::one_state_came);
             }
             lemma_state_restored(x, y, c.request_slot, c.last as u64, n);
@@ -348,12 +353,12 @@ proof fn lemma_store_follows_restore<
             assert(y.adds_no_state(x)) by {
                 reveal(copy_was_restored);
             }
-            let a = units_of(x)->0;
+            let a = x.units()->0;
             lemma_states_stay(a, u, n);
             t.old.own.lemma_follows(state_cells(a), state_cells(u));
         }
         // And no unit forgot a record: this one tells no kernel of any unit.
-        let (had, seen) = (t.old.recurrent_states.seen()->0, units_of(x)->0);
+        let (had, seen) = (t.old.recurrent_states.seen()->0, x.units()->0);
         reveal(units_since);
         assert(stamps_rise(seen, u) && u.units() == seen.units()) by {
             reveal(RequestSlotPages::one_state_came);
@@ -451,7 +456,9 @@ proof fn lemma_passed_written<
     lemma_passed(t, s);
     lemma_passed_goes_on(t, s);
     assert(written_right(x0) && feed_tables_checked(x0, g) && plans_right(x0.raw, x0.opened)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_written_right();
+        t.old.lemma_feed_tables_checked();
+        t.old.lemma_plans_right();
     }
     assert(x1.stopped == (s.r is Err) && !x0.stopped && (x1.kinds.len() > n ==> x1.kinds[n as int]
         == s.kind()) && forall|k: int| 0 <= k < n ==> #[trigger] x1.kinds[k] == x0.kinds[k]) by {
@@ -610,7 +617,10 @@ proof fn lemma_passed_owed<
     lemma_passed(t, s);
     assert(numbers_right(a, t.old.path.view(), false) && owed_right(a, k0, l0, opened)
         && places_named(a) && notes_ran(a, t.old.ran())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_numbers_right();
+        t.old.lemma_owed_right();
+        t.old.lemma_places_named();
+        t.old.lemma_notes_ran();
     }
     reveal(passed_out);
     lemma_next_record(a);
@@ -692,7 +702,17 @@ proof fn lemma_passed_engine<
             reveal(copy_was_restored);
         }
     }
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_engine_right();
+    t.old.lemma_session_number();
+    t.old.lemma_watermark_right();
+    t.old.lemma_caught_up();
+    t.old.lemma_queue_right();
+    t.old.lemma_stores_right();
+    t.old.lemma_places_right();
+    t.old.lemma_ends_right();
+    t.old.lemma_requests_admitted();
+    t.old.lemma_gave_right();
+    t.old.lemma_begun_right();
     reveal(engine_right);
     reveal(watermark_right);
     reveal(caught_up);
@@ -776,7 +796,8 @@ proof fn lemma_passed_stores<
         l0,
         opened,
     )) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_request_buffers_right();
+        t.old.lemma_kept_right();
     }
     if pass_listed(t) {
         assert(t.old.request_buffers.inv()) by {
@@ -786,7 +807,8 @@ proof fn lemma_passed_stores<
         assert(!opened[s.plan as int].spec_writes_kept_outputs()) by {
             reveal(pass_sent);
             assert(verified(p0.opened.1.raw.den(), t.old.path.startup().served().pe())) by {
-                reveal(ExecutionState::state_holds);
+                t.old.lemma_verified();
+                t.old.lemma_raw_is_deployment();
                 t.old.path.lemma_view_opened();
             }
             if s.copy is None {
@@ -823,7 +845,7 @@ proof fn lemma_passed_stores<
             t.old.handle.states_name(),
             t.old.handle.steps().step_graph().steps.len(),
         )) by {
-            reveal(ExecutionState::state_holds);
+            t.old.lemma_own_followed();
         }
         lemma_stamped_silent::<DriverListOf<L>>(
             t.old.own.recorded_actions(),
@@ -839,7 +861,8 @@ proof fn lemma_passed_stores<
     )) by {
         assert(own_stores_match_records(t.old.own, k0, l0, telling(t.old.handle.steps()))
             && own_right(t.old.own, p0.next as nat, t.old.reads.collected() as nat, false)) by {
-            reveal(ExecutionState::state_holds);
+            t.old.lemma_own_stores_match_records();
+            t.old.lemma_own_right();
         }
         reveal(own_stores_match_records);
         assert forall|j: int| 0 <= j < k1.len() implies said_as(
@@ -864,7 +887,8 @@ proof fn lemma_passed_stores<
             }
         }
     }
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_own_opened();
+    t.old.lemma_own_followed();
 }
 
 /// **Every clause that names no run holds after a pass.**
@@ -921,11 +945,11 @@ pub(in crate::execution_state) proof fn lemma_passed_state<
         t.new.delivery.emitter().next_id(),
     )) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_runs_right();
     }
     assert(kept_noted(t.new.later(), t.new.delivery.history())) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_kept_noted();
     }
     assert(delivered_matches_outputs(
         t.new.later(),
@@ -933,7 +957,7 @@ pub(in crate::execution_state) proof fn lemma_passed_state<
         t.new.path.startup().served().pe().codecs,
     )) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_delivered_matches_outputs();
     }
     assert(passes_right(
         t.new.passes@,
@@ -941,7 +965,7 @@ pub(in crate::execution_state) proof fn lemma_passed_state<
         t.new.path.startup().served().raw(),
     )) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_passes_right();
         lemma_passes_later(
             t.old.passes@,
             t.old.path.view().lists.2,
@@ -951,7 +975,7 @@ pub(in crate::execution_state) proof fn lemma_passed_state<
     }
     assert(pass_positions_by_passes(t.new.handle, t.new.kinds@)) by {
         reveal(passed_out);
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_pass_positions_by_passes();
         let (k0, k1) = (t.old.kinds@, t.new.kinds@);
         assert(k0 =~= k1.subrange(0, k0.len() as int));
         let record = if s.copy is None && s.r is Ok {
@@ -966,7 +990,7 @@ pub(in crate::execution_state) proof fn lemma_passed_state<
         lemma_rows_go_on((t.old.handle, t.new.handle), (k0, k1), record);
     }
     assert(tables_vouched(t.new.path.table(), t.new.handle.issuer())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_tables_vouched();
         reveal(tables_vouched);
         reveal(passed_out);
         reveal(pass_sent);
@@ -1076,7 +1100,7 @@ pub(in crate::execution_state) proof fn lemma_passed_holds<
     let u = SessionTransition { w2, ..t };
     let (new, p, d) = (t.new, t.new.path.view(), t.new.path.startup().served().d());
     assert(path_state(p, d) && w2.d == d && is_run_of_path(p, w2.d, w2.r)) by {
-        reveal(ExecutionState::state_holds);
+        t.new.lemma_path_state();
         reveal(ExecutionState::is_run);
     }
     lemma_path_of_run::<B, K>(p, w2.d, w2.r);

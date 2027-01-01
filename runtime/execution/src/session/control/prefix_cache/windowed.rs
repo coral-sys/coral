@@ -25,8 +25,6 @@ use crate::session::control::marks::{CachedPageId, PrefixMarks};
 #[cfg(verus_keep_ghost)]
 use super::super::marks::{as_mark, marks_subset, kept_less, kept_more};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::shared::claims_stay;
-#[cfg(verus_keep_ghost)]
 use coral_memory_pools::cached::{pool_right, CachedPages};
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::held::{lemma_holds, moves_on, pass_positions_stay, holder_unaffected};
@@ -36,7 +34,7 @@ use coral_memory_pools::pool::{cache_holder, PageOwner};
 use coral_memory_pools::request_slots::ways::{
     lemma_but_itself, lemma_but_twice, pools_right, cached_path_ok,
 };
-use coral_memory_pools::request_slots::{PageToOffer, Stores};
+use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::request_slots::stays_cached;
 use coral_runtime_session_tables::lineage::{Lineage, StepHandle};
@@ -144,7 +142,6 @@ impl<C: PrefixMarks> Windowed<C> {
     /// `right`, while removed marks of the tree may still have pages in the table.
     spec fn tied(&self, s: Stores, run: Loc) -> bool {
         &&& self.prefix_cache.right(s, run) && self.prefix_cache.records_evictions() && s.inv()
-            && s.units() is None
         &&& self.windowed_pages.inv() && self.windowed_pages.marks() >= s.store(0).pool().pages()
             && self.back > 0 && self.order.inv()
         &&& windowed_pools(self.windowed_pages, s, self.full_store_total()) && of_marks(
@@ -175,7 +172,7 @@ impl<C: PrefixMarks> Windowed<C> {
         requires
             order.inv(),
             prefix_cache.right(s, run) && prefix_cache.records_evictions()
-                && prefix_cache.untaken_evicted_marks().len() == 0 && s.inv() && s.units() is None,
+                && prefix_cache.untaken_evicted_marks().len() == 0 && s.inv(),
             windowed_pages.inv() && windowed_pages.marks() >= s.store(0).pool().pages() && back > 0
                 && (forall|n: int| #[trigger] windowed_pages.mark_pages(n) is None),
             windowed_pools(windowed_pages, s, prefix_cache.cache().stores_per_mark()),
@@ -225,10 +222,9 @@ impl<C: PrefixMarks> Windowed<C> {
         requires
             was.right(before, run) && self.windowed_pages == was.windowed_pages && self.back
                 == was.back && self.order == was.order,
-            self.prefix_cache.right(now, run) && now.inv() && now.units() is None
-                && now.unchanged_except(before, -1) && self.prefix_cache.evictions_recorded(
-                &was.prefix_cache,
-            ) && self.prefix_cache.cache().stores_per_mark()
+            self.prefix_cache.right(now, run) && now.inv() && now.unchanged_except(before, -1)
+                && self.prefix_cache.evictions_recorded(&was.prefix_cache)
+                && self.prefix_cache.cache().stores_per_mark()
                 == was.prefix_cache.cache().stores_per_mark(),
             forall|e: int|
                 was.full_store_total() <= e < before.count() ==> #[trigger] now.store(e)
@@ -269,7 +265,7 @@ impl<C: PrefixMarks> Windowed<C> {
         Ghost(run): Ghost<Loc>,
     ) -> (hit: PrefixHit<C::Place>)
         requires
-            old(self).right(*s, run) && upto <= text@.len() && s.units() is None,
+            old(self).right(*s, run) && upto <= text@.len(),
         ensures
             final(self).right(*s, run) && final(self).back() == old(self).back()
                 && final(self).windowed_pages() == old(self).windowed_pages()
@@ -298,10 +294,12 @@ impl<C: PrefixMarks> Windowed<C> {
         }
         let ghost me = *self;
         let windowed_pages = &self.windowed_pages;
+        // A model whose steps read a store through a window keeps no states.
+        let none = StateUnits::new(0, None);
         // Of equal ways, the one whose last pages are all in the table, up to the farthest such
         // mark.
         let mut hit = self.prefix_cache.look_with(
-            s,
+            (s, &none),
             text,
             upto,
             now,
@@ -399,15 +397,13 @@ impl<C: PrefixMarks> Windowed<C> {
         Ghost(text): Ghost<Seq<u8>>,
     ) -> (r: Result<(StepHandle, u64), ReuseRefused>)
         requires
-            old(self).right(*old(s), line.name()) && line.inv() && old(s).units() is None,
+            old(self).right(*old(s), line.name()) && line.inv(),
             old(self).prefix_cache().found(*hit, text) && hit.resumable_pages > 0,
             q < old(s).request_slot_holders().len() && old(
                 s,
             ).request_slot_holders()[q as int] is Some && old(
                 s,
-            ).request_slot_holders()[q as int]->0.first_open_pages.len() == old(s).count() && old(
-                s,
-            ).unjudged(q as int) == 0,
+            ).request_slot_holders()[q as int]->0.first_open_pages.len() == old(s).count(),
             forall|e: int|
                 0 <= e < old(s).count() ==> #[trigger] old(s).holds_exactly_closed_pages(
                     e,
@@ -424,12 +420,12 @@ impl<C: PrefixMarks> Windowed<C> {
                 && final(s).unchanged_except(*old(s), q as int) && final(s).marks() == old(
                 s,
             ).marks(),
-            final(s).inv() && final(s).units() == old(s).units(),
+            final(s).inv(),
             // The request still has the slot, whatever the result.
             final(s).request_slot_holders()[q as int] is Some
                 && final(s).request_slot_holders()[q as int]->0.holder_id == old(
                 s,
-            ).request_slot_holders()[q as int]->0.holder_id && final(s).unjudged(q as int) == 0
+            ).request_slot_holders()[q as int]->0.holder_id
                 && final(s).request_slot_holders()[q as int]->0.first_open_pages.len() == old(
                 s,
             ).count(),
@@ -505,7 +501,9 @@ impl<C: PrefixMarks> Windowed<C> {
             lemma_hit_pages_cached_and_distinct(c, *hit, text, 0);
             reveal(cached_path_ok);
         }
-        let r = match self.prefix_cache.begin(s, line, q, hit, false, Ghost(text)) {
+        // A model whose steps read a store through a window keeps no states.
+        let mut none = StateUnits::new(0, None);
+        let r = match self.prefix_cache.begin(s, &mut none, line, q, (hit, false), Ghost(text)) {
             Ok(r) => r,
             Err(e) => {
                 proof {
@@ -786,7 +784,7 @@ impl<C: PrefixMarks> Windowed<C> {
             self.right(s, run),
         ensures
             self.prefix_cache().right(s, run) && self.prefix_cache().untaken_evicted_marks().len()
-                == 0 && s.inv() && s.units() is None,
+                == 0 && s.inv(),
             self.windowed_pages().inv() && self.back() > 0 && self.windowed_pages().marks()
                 >= s.store(0).pool().pages(),
             windowed_pools(self.windowed_pages(), s, self.full_store_total()) && of_marks(
@@ -874,7 +872,7 @@ impl<C: PrefixMarks> Windowed<C> {
             self.right(was, run) && now.inv() && now.unchanged_except(was, q) && stays_cached(
                 was,
                 now,
-            ) && now.units() == was.units(),
+            ),
             0 <= q < was.request_slot_holders().len() ==> forall|e: int|
                 0 <= e < self.full_store_total() ==> (#[trigger] now.store(e)).first(q)
                     == was.store(e).first(q),
@@ -890,14 +888,13 @@ impl<C: PrefixMarks> Windowed<C> {
     /// cache's pages, as long as every request slot still has all its pages of the first stores.
     pub proof fn lemma_right_kept(&self, was: Stores, now: Stores, run: Loc)
         requires
-            self.right(was, run) && now.inv() && stays_cached(was, now) && claims_stay(
-                was.units(),
-                now.units(),
-            ) && no_front_released(now, self.full_store_total()),
+            self.right(was, run) && now.inv() && stays_cached(was, now) && no_front_released(
+                now,
+                self.full_store_total(),
+            ),
         ensures
             self.right(now, run),
     {
-        reveal(claims_stay);
         self.prefix_cache.lemma_some(was, run);
         lemma_windowed_stays(self.windowed_pages, was, now, self.full_store_total());
         self.prefix_cache.lemma_right_kept(was, now, run);
@@ -946,7 +943,7 @@ impl<C: PrefixMarks> Windowed<C> {
             final(s).unchanged_except(*old(s), -1) && final(s).request_slot_holders() == old(
                 s,
             ).request_slot_holders() && final(s).marks() == old(s).marks().drop_first(),
-            final(s).inv() && final(s).units() == old(s).units(),
+            final(s).inv(),
             final(self).prefix_cache().keeps_hits(&old(self).prefix_cache())
                 && final(self).full_store_total() == old(self).full_store_total()
                 && final(self).prefix_cache().cache().page_token_bytes() == old(
@@ -1045,7 +1042,9 @@ impl<C: PrefixMarks> Windowed<C> {
             None => 0,
         };
         let given = line.input_steps(&t).is_some();
-        match self.prefix_cache.offer(s, line, t, page, now) {
+        // A model whose steps read a store through a window keeps no states.
+        let mut none = StateUnits::new(0, None);
+        match self.prefix_cache.offer(s, &mut none, line, t, page, now) {
             Ok(()) => {
                 adopt_windowed_pages(
                     &mut self.windowed_pages,
@@ -1290,7 +1289,7 @@ mod tests {
     /// slots.
     fn empty(windowed_pages: u32, request_slots: usize) -> (Windowed<List>, Stores) {
         let all = 64;
-        let s = Stores::new(&[all, windowed_pages], request_slots, 16, None);
+        let s = Stores::new(&[all, windowed_pages], request_slots, 16);
         let t = WindowedPages::new(all as usize, 1).expect("one store behind a window");
         let order = WindowInTurn::new(all as usize, false).expect("so many marks");
         let prefix_cache = PrefixCacheCoordinator::new(
@@ -1452,7 +1451,7 @@ mod tests {
                 (OutCopies::InFlight, true),
                 (OutCopies::Full, false),
             ] {
-                let (mut line, mut s) = (run(), Stores::new(&[2, 1], 1, 8, None));
+                let (mut line, mut s) = (run(), Stores::new(&[2, 1], 1, 8));
                 let table = TieredMarks::new(List::default(), 16, 2, 1, 0).expect("so few marks");
                 let prefix_cache = PrefixCacheCoordinator::new(
                     table,
@@ -1474,9 +1473,10 @@ mod tests {
                     Ghost::assume_new(),
                 );
                 // One page of each store: record 1 wrote them, and their request is over.
-                assert!(s.try_assign_request_slot(0) && s.grow(0, 0) && s.grow(1, 0));
+                s.assign_request_slot(0);
+                assert!(s.grow(0, 0) && s.grow(1, 0));
                 let (n, p) = (s.pages_of(0, 0)[0], s.pages_of(1, 0)[0]);
-                s.launch(1, &[], &mut vec![], Ghost::assume_new());
+                s.launch(1, &[], Ghost::assume_new());
                 s.judged(0, Ghost::assume_new());
                 s.queue_page_for_cache(PageToOffer {
                     request_slot: 0,
@@ -1519,7 +1519,7 @@ mod tests {
     fn a_prompts_end_beside_its_answer(
         said: bool,
     ) -> (Windowed<TieredMarks<List>>, Stores, u32, Lineage) {
-        let (mut line, mut s) = (run(), Stores::new(&[2, 1], 1, 8, None));
+        let (mut line, mut s) = (run(), Stores::new(&[2, 1], 1, 8));
         let table = TieredMarks::new(List::default(), 16, 2, 4, 0)
             .expect("so few marks")
             .with_window(4);
@@ -1542,9 +1542,10 @@ mod tests {
             Ghost::assume_new(),
             Ghost::assume_new(),
         );
-        assert!(s.try_assign_request_slot(0) && s.grow(0, 0) && s.grow(1, 0));
+        s.assign_request_slot(0);
+        assert!(s.grow(0, 0) && s.grow(1, 0));
         let (n, p) = (s.pages_of(0, 0)[0], s.pages_of(1, 0)[0]);
-        s.launch(1, &[], &mut vec![], Ghost::assume_new());
+        s.launch(1, &[], Ghost::assume_new());
         s.judged(0, Ghost::assume_new());
         s.queue_page_for_cache(PageToOffer {
             request_slot: 0,

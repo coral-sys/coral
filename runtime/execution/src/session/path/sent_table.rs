@@ -1,7 +1,7 @@
 //! **Lends the engine's own copy of a block table** (`PathParts::sent_table`), for a pass. A record
 //! that updates no table finds on the GPUs what the last noted update left there. This module ties
-//! the copy to that note. That the GPUs hold the same is proved in `execution_state::needs_proof`
-//! (`lemma_table_passed`).
+//! the copy to that note. That the GPUs hold the same is proved in the session crate: the table's
+//! channel up to the pass's copy (`lemma_pass_channel`).
 use super::*;
 #[cfg(verus_keep_ghost)]
 use super::groups::table_kept;

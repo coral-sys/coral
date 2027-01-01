@@ -10,6 +10,7 @@ may_depend_on = [
   "std/decode",
   "runtime/execution",
   "runtime/runner",
+  "runtime/staged-copies",
   "graph/ir",
   "plan/ir",
   "plan/verifier",

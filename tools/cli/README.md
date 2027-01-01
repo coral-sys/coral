@@ -25,7 +25,9 @@ prints the controls, and `--automatic` runs verus-mutants' zero-config automatic
 
 `cost` measures one package's per-function Verus `rlimit` at several Z3 seeds (`--seeds`, default `0,1,2,3`) and
 prints the worst seed first. It touches the package's library root before each seeded run, because Cargo reuses the
-last result when only Verus arguments change, and it fails on a run that measured nothing.
+last result when only Verus arguments change, and it fails on a run that measured nothing. It also refuses to run when
+the workspace's `tools/cli/src` differs from the sources the binary was built from (a copy installed into a cargo home
+stays first for `cargo coral` after the tool changes); `cargo run -p cargo-coral -- coral cost ..` runs the checkout's own.
 
 ## tcb
 

@@ -728,7 +728,7 @@ proof fn lemma_unlisted<
 {
     let h = s.handle;
     assert(h.inv()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     h.lemma_pages();

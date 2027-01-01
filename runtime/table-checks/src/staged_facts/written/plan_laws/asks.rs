@@ -101,10 +101,10 @@ fn cell_asks(w: &CellsWritePlan, names: &ParamNames, params: usize, u: &BlockUpl
     let live = names.batched_requests < params as u64;
     let (mut steps, mut len): (Option<i64>, Option<i64>) = (None, None);
     if w.requests < u32::MAX {
-        steps = asked(u, Some(&request_law(&k, RequestLaw::Steps, false)), None);
+        steps = asked(u, Some(&starts_law(&k, StartLaw::Short, false)), None);
         len = asked(u, Some(&request_law(&k, RequestLaw::Longest, false)), None);
         if live {
-            if let Some(c) = asked(u, Some(&request_law(&k, RequestLaw::Steps, true)), None) {
+            if let Some(c) = asked(u, Some(&starts_law(&k, StartLaw::Short, true)), None) {
                 steps = less(steps, c);
             }
             if let Some(c) = asked(u, Some(&request_law(&k, RequestLaw::Longest, true)), None) {

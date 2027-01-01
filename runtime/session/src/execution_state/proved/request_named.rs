@@ -75,7 +75,7 @@ pub(in crate::execution_state) proof fn lemma_request_named<
     reveal(runs_none);
     lemma_batched_requests_lines(a.step_graph(), a.schema(), SubmittedAs::Copies(batch));
     assert(h.inv() && schema_links(a.schema()) == step_graph_links(lk) && leaf_ground(d, lk)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_and_leaf_ground();
         reveal(engine_right);
     }
     h.lemma_schema();

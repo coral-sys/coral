@@ -1,0 +1,14 @@
+# Control: an entry counts as sparing the region when no kernel of it may store there, so an upload that stages
+# bytes of the region passes. Verus refuses `lemma_rest`'s postcondition (an upload leaves a byte alone only if
+# it does not stage it).
+[planted_features.expect."PF-coral-runtime-staged-copies.mut-channel-upload-called-sparing"]
+site = "runtime/staged-copies/src/channel.rs::lemma_rest"
+[[planted_features.expect."PF-coral-runtime-staged-copies.mut-channel-upload-called-sparing".edit]]
+file = "runtime/staged-copies/src/channel.rs"
+fn = "lemma_rest"
+replace = '''
+leaves(d, r, r.logs[g.gpu][hi], #[trigger] addr_plus(g.at, k)),
+'''
+with = '''
+!crate::log::entry_stores(d, r, r.logs[g.gpu][hi]).contains(#[trigger] addr_plus(g.at, k)),
+'''

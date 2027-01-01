@@ -1,0 +1,15 @@
+# Control: an entry that sent a patch is left out of the channel. Verus refuses `lemma_send`'s postcondition (the
+# entry stages bytes of the region, so it neither leaves the region alone nor is one of the patches).
+[planted_features.expect."PF-coral-runtime-staged-copies.mut-channel-drops-patch"]
+site = "runtime/staged-copies/src/channel.rs::lemma_send"
+[[planted_features.expect."PF-coral-runtime-staged-copies.mut-channel-drops-patch".edit]]
+file = "runtime/staged-copies/src/channel.rs"
+fn = "lemma_send"
+replace = '''
+    ensures
+        channel(d, r, g, hi + 1, ps.push(p)),
+'''
+with = '''
+    ensures
+        channel(d, r, g, hi + 1, ps),
+'''

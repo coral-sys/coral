@@ -1,12 +1,13 @@
 //! **Which batch tokens take their input on the GPU, by the staged words.** A plan whose rule has a
 //! feed edge reads two words for each token: `has`, whether it takes in the output of the step
 //! before it, and `src`, the entry of the kept outputs (`last_picks`) that holds that output.
-//! `feed_matches` compares every token index of the plan's class with the step graph. The words of
-//! a live token say what its step's parent on the feed edge is, and those after the last live token
-//! say that nothing is read. So the port has exactly the member that the graph says, under its
-//! name, and the kernel reads only entries that the last sampling record wrote. Both words of a
-//! token that reads nothing are 0. No port reads `src` there, but since it is 0, every word of the
-//! table is fixed and none is left over from an older block. `kept_block::feed` writes the table.
+//! `feed_say` is said of the table's words as numbers, with no memory: a memory whose words of the
+//! two parts (`feed_at`) are those has the table. The words of a live token say what its step's
+//! parent on the feed edge is, and those after the last live token say that nothing is read. So the
+//! port has exactly the member that the graph says, under its name (`lemma_feed_port`), and the
+//! kernel reads only entries that the last sampling record wrote. Both words of a token that reads
+//! nothing are 0. No port reads `src` there, but since it is 0, every word of the table is fixed
+//! and none is left over from an older block. `kept_block::feed` writes the table.
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::value::WordKindData;
 use coral_plan_units::paged_read::TableAt;
@@ -15,12 +16,33 @@ use coral_spec::execution::memory::{Args, Mem};
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
-    super::page_words::table_word,
+    super::page_words::{lemma_table_word, table_word, table_words},
     super::record_exits::{lemma_picked_word, picked_index},
     super::record_picks::PicksAt,
     coral_spec::execution::kernel_contract::{member_count, Port},
     coral_spec::execution::memory::{eval_affine, Affine},
 };
+
+#[allow(
+    missing_docs,
+    reason = "verus! makes methods for the fields of the cases, without docs"
+)]
+mod feed_column {
+    use vstd::prelude::*;
+    verus! {
+
+/// Which of a token's two words a part of the table holds.
+#[derive(Clone, Copy)]
+pub enum FeedColumn {
+    /// Whether the GPU feeds the token.
+    Has,
+    /// The entry of the kept outputs that it takes in.
+    Src,
+}
+
+} // verus!
+}
+pub use feed_column::FeedColumn;
 
 verus! {
 
@@ -73,33 +95,14 @@ pub open spec fn entry_of(prev: Seq<usize>, i: int, p: usize) -> bool {
     own
 }
 
-/// The table's words for batch token `t` say what the step graph says of its step: `up` is that
-/// step's parent on the feed edge, and entry `i` of the kept outputs belongs to step `prev[i]`.
-#[verifier::opaque]
-pub open spec fn fed_token_says(
-    m: Mem,
-    args: Args,
-    f: FeedAt,
-    up: Option<usize>,
-    prev: Seq<usize>,
-    t: int,
-) -> bool {
-    match up {
-        None => table_word(m, args, f.has, WordKindData::I32, t) == Some(0int) && table_word(
-            m,
-            args,
-            f.src,
-            WordKindData::I32,
-            t,
-        ) == Some(0int),
-        Some(p) => table_word(m, args, f.has, WordKindData::I32, t) == Some(1int) && exists|i: int|
-            0 <= i < prev.len() && #[trigger] entry_of(prev, i, p) && table_word(
-                m,
-                args,
-                f.src,
-                WordKindData::I32,
-                t,
-            ) == Some(i),
+/// `v` is the word `w` of a token that takes in the output of step `up` on the GPU, or of one that
+/// takes in none.
+// verus-lint: allow(no-new-open-spec): a few words that every use unfolds
+pub open spec fn feed_token_is(v: int, up: Option<usize>, prev: Seq<usize>, w: FeedColumn) -> bool {
+    match (w, up) {
+        (_, None) => v == 0,
+        (FeedColumn::Has, Some(_)) => v == 1,
+        (FeedColumn::Src, Some(p)) => 0 <= v < prev.len() && entry_of(prev, v, p),
     }
 }
 
@@ -113,56 +116,47 @@ pub open spec fn feeding_step_of(ups: Seq<Option<usize>>, t: int) -> Option<usiz
     }
 }
 
-/// **The feed table says what the step graph says for every token index of the class**, in memory
-/// `m` under `args`.
+/// Part `w` of the feed table, whose words are `ws`: the word of each token index of the class says
+/// what the step graph says of its step. `up` is that step's parent on the feed edge, and entry `i`
+/// of the kept outputs belongs to step `prev[i]`.
 #[verifier::opaque]
-pub open spec fn feed_matches(
-    m: Mem,
-    args: Args,
-    f: FeedAt,
+pub open spec fn feed_words_are(
+    ws: Seq<int>,
+    ups: Seq<Option<usize>>,
+    prev: Seq<usize>,
+    w: FeedColumn,
+) -> bool {
+    forall|t: int|
+        0 <= t < ws.len() ==> #[trigger] feed_token_is(ws[t], feeding_step_of(ups, t), prev, w)
+}
+
+/// **The feed table whose words are `w` (`has`, then `src`) says what the step graph says for every
+/// token index of the class.**
+#[verifier::opaque]
+pub open spec fn feed_say(
+    w: (Seq<int>, Seq<int>),
     ups: Seq<Option<usize>>,
     prev: Seq<usize>,
 ) -> bool {
-    let tokens = f.tokens as int;
-    &&& ups.len() <= f.tokens
-    &&& forall|t: int|
-        0 <= t < tokens ==> #[trigger] fed_token_says(m, args, f, feeding_step_of(ups, t), prev, t)
+    &&& ups.len() <= w.0.len()
+    &&& feed_words_are(w.0, ups, prev, FeedColumn::Has) && feed_words_are(
+        w.1,
+        ups,
+        prev,
+        FeedColumn::Src,
+    )
 }
 
-/// What the two words for token index `t` may be: `has` is 0 or 1. Where it is 1, `src` is an entry
-/// that the last sampling record wrote; where it is 0, `src` is 0.
-pub proof fn lemma_feed_tokens(
-    m: Mem,
-    args: Args,
-    f: FeedAt,
-    ups: Seq<Option<usize>>,
-    prev: Seq<usize>,
-    t: int,
-)
-    requires
-        feed_matches(m, args, f, ups, prev),
-        0 <= t < f.tokens,
-    ensures
-        table_word(m, args, f.has, WordKindData::I32, t) == Some(
-            if feeding_step_of(ups, t) is Some {
-                1int
-            } else {
-                0
-            },
-        ),
-        feeding_step_of(ups, t) matches Some(p) ==> (table_word(
-            m,
-            args,
-            f.src,
-            WordKindData::I32,
-            t,
-        ) matches Some(i) && 0 <= i < prev.len() && prev[i] == p),
-        feeding_step_of(ups, t) is None ==> table_word(m, args, f.src, WordKindData::I32, t)
-            == Some(0int),
-{
-    reveal(feed_matches);
-    reveal(fed_token_says);
-    assert(fed_token_says(m, args, f, feeding_step_of(ups, t), prev, t));
+/// **The words of the feed table in memory `m`** under `args`, both parts, if all are there.
+// verus-lint: allow(no-new-open-spec): two reads, which every reader of the table unfolds
+pub open spec fn feed_at(m: Mem, args: Args, f: FeedAt) -> Option<(Seq<int>, Seq<int>)> {
+    match (
+        table_words(m, args, f.has, WordKindData::I32, f.tokens as nat),
+        table_words(m, args, f.src, WordKindData::I32, f.tokens as nat),
+    ) {
+        (Some(h), Some(s)) => Some((h, s)),
+        _ => None,
+    }
 }
 
 /// The term that reads one i32 word for each token: entry `pt[0]` of table `t`.
@@ -200,7 +194,7 @@ pub proof fn lemma_feed_port(
     t: int,
 )
     requires
-        feed_matches(m, args, f, given.ups, given.prev),
+        feed_at(m, args, f) matches Some(w) && feed_say(w, given.ups, given.prev),
         port.members == token_word_at(f.has) && port.pin.get() is None,
         index == token_word_at(f.src),
         0 <= t < f.tokens,
@@ -217,38 +211,19 @@ pub proof fn lemma_feed_port(
             index,
         ) matches Some(i) && 0 <= i < given.prev.len() && given.prev[i] == p),
 {
-    lemma_feed_tokens(m, args, f, given.ups, given.prev, t);
+    let w = feed_at(m, args, f)->Some_0;
+    let (kind, n) = (WordKindData::I32, f.tokens as nat);
+    assert(w.0.len() == n && w.1.len() == n) by {
+        reveal(table_words);
+    }
+    lemma_table_word(m, args, f.has, kind, n, w.0, t);
+    lemma_table_word(m, args, f.src, kind, n, w.1, t);
+    reveal(feed_say);
+    reveal(feed_words_are);
+    assert(feed_token_is(w.0[t], feeding_step_of(given.ups, t), given.prev, FeedColumn::Has));
+    assert(feed_token_is(w.1[t], feeding_step_of(given.ups, t), given.prev, FeedColumn::Src));
     lemma_token_word(m, args, f.has, t);
     lemma_token_word(m, args, f.src, t);
-}
-
-/// **The feed table where the kernel reads it**: if the tables `there` have the same words as `f`
-/// over the class, they say the same.
-pub proof fn lemma_feed_copied(m: Mem, args: Args, f: FeedAt, there: FeedAt, given: FeedGiven)
-    requires
-        feed_matches(m, args, f, given.ups, given.prev),
-        there.tokens == f.tokens,
-        forall|t: int|
-            0 <= t < f.tokens ==> #[trigger] table_word(m, args, there.has, WordKindData::I32, t)
-                == table_word(m, args, f.has, WordKindData::I32, t),
-        forall|t: int|
-            0 <= t < f.tokens ==> #[trigger] table_word(m, args, there.src, WordKindData::I32, t)
-                == table_word(m, args, f.src, WordKindData::I32, t),
-    ensures
-        feed_matches(m, args, there, given.ups, given.prev),
-{
-    reveal(feed_matches);
-    reveal(fed_token_says);
-    assert forall|t: int| 0 <= t < there.tokens implies #[trigger] fed_token_says(
-        m,
-        args,
-        there,
-        feeding_step_of(given.ups, t),
-        given.prev,
-        t,
-    ) by {
-        assert(fed_token_says(m, args, f, feeding_step_of(given.ups, t), given.prev, t));
-    }
 }
 
 } // verus!

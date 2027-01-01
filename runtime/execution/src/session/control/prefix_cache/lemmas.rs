@@ -104,24 +104,24 @@ pub(super) proof fn lemma_cached_parent_in_all_stores<C: PrefixMarks>(
 pub(super) proof fn lemma_insert_preserves_pool_agreement<C: PrefixMarks>(
     c: C,
     d: C,
-    s: Stores,
-    t: Stores,
+    s: (Stores, Option<RecurrentStatePool>),
+    t: (Stores, Option<RecurrentStatePool>),
     m: PageToOffer,
     w: Seq<u8>,
     x: PrefixMarkFacts,
 )
     requires
-        c.inv() && 0 < c.stores_per_mark() <= s.count() && d.stores_per_mark()
-            == c.stores_per_mark() && t.count() == s.count() && no_front_released(
-            s,
+        c.inv() && 0 < c.stores_per_mark() <= s.0.count() && d.stores_per_mark()
+            == c.stores_per_mark() && t.0.count() == s.0.count() && no_front_released(
+            s.0,
             c.stores_per_mark(),
-        ) && s.inv() && m.request_slot < s.request_slot_holders().len(),
-        pools_right(s, maps(c)) && (s.units() matches Some(u) ==> states_right(u, c.cached(0))),
+        ) && s.0.inv() && m.request_slot < s.0.request_slot_holders().len(),
+        pools_right(s.0, maps(c)) && (s.1 matches Some(u) ==> states_right(u, c.cached(0))),
         (m.page_index + 1) * c.page_token_bytes() == w.len(),
-        m.page_index > 0 ==> has_pages(c, s, m.request_slot as int, w, m.page_index - 1),
+        m.page_index > 0 ==> has_pages(c, s.0, m.request_slot as int, w, m.page_index - 1),
         x.pages == Seq::new(
             c.stores_per_mark() as nat,
-            |e: int| s.store(e).list(m.request_slot as int)[m.page_index as int] as int,
+            |e: int| s.0.store(e).list(m.request_slot as int)[m.page_index as int] as int,
         ) && x.fact.step is Some,
         x.recurrent_state ==> forall|p: int| #[trigger]
             c.cached(0).contains_key(p) ==> c.cached(0)[p].state_step != Some((x.fact.step->0).0),
@@ -131,23 +131,27 @@ pub(super) proof fn lemma_insert_preserves_pool_agreement<C: PrefixMarks>(
                 entry_of(parent_mark(d.marks_by_page(), x.pages[0]), x, e),
             ) && d.marks_by_page() == c.marks_by_page().insert(x.pages[0], x),
         x.before == (if m.page_index > 0 {
-            Some(s.store(0).list(m.request_slot as int)[m.page_index - 1] as int)
+            Some(s.0.store(0).list(m.request_slot as int)[m.page_index - 1] as int)
         } else {
             None
         }),
-        forall|e: int| 0 <= e < c.stores_per_mark() ==> #[trigger] s.may_wait(m, e),
+        forall|e: int| 0 <= e < c.stores_per_mark() ==> #[trigger] s.0.may_wait(m, e),
         forall|e: int|
             0 <= e < c.stores_per_mark() ==> marked_page_shared(
-                s.store(e),
-                #[trigger] t.store(e),
+                s.0.store(e),
+                #[trigger] t.0.store(e),
                 m,
             ),
-        t.units() is Some == s.units() is Some,
-        (s.units(), t.units()) matches (Some(u), Some(v)) ==> (v == u && !x.recurrent_state)
-            || claimed_now(u, v, (x.fact.step->0).0) && x.recurrent_state,
+        t.1 is Some == s.1 is Some,
+        (s.1, t.1) matches (Some(u), Some(v)) ==> (v == u && !x.recurrent_state) || claimed_now(
+            u,
+            v,
+            (x.fact.step->0).0,
+        ) && x.recurrent_state,
     ensures
-        pools_right(t, maps(d)) && (t.units() matches Some(u) ==> states_right(u, d.cached(0))),
+        pools_right(t.0, maps(d)) && (t.1 matches Some(u) ==> states_right(u, d.cached(0))),
 {
+    let (s, su, t, tu) = (s.0, s.1, t.0, t.1);
     reveal(has_pages);
     reveal(pools_right);
     reveal(no_front_released);
@@ -186,7 +190,7 @@ pub(super) proof fn lemma_insert_preserves_pool_agreement<C: PrefixMarks>(
         }
         lemma_offered(a, b, c.cached(e), p, y);
     }
-    if let (Some(u), Some(v)) = (s.units(), t.units()) {
+    if let (Some(u), Some(v)) = (su, tu) {
         reveal(claimed_now);
         let (a, b, p, y) = (
             s.store(0).pool(),

@@ -1,8 +1,0 @@
-# Control: a request slot gets a page that is not entered for its list's number, so the number says less than the list has (expected refusal: request_cells.rs::grow).
-[planted_features.expect."PF-coral-runtime-table-checks.mut-list-grown-quietly"]
-site = "runtime/table-checks/src/request_cells.rs::RequestSlotPages::grow"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-list-grown-quietly".edit]]
-file = "runtime/table-checks/src/request_cells.rs"
-fn = "RequestSlotPages::grow"
-replace = 'self.numbers.record_growth(e, q, Ghost(was.stores), Ghost(self.stores));'
-with = 'let _none = 0;'

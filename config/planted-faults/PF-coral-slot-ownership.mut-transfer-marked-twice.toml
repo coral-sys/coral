@@ -1,0 +1,8 @@
+# Control: A transfer already marked complete is marked again, maybe with the other outcome. Verus refuses mark_transfer_complete.
+[planted_features.expect."PF-coral-slot-ownership.mut-transfer-marked-twice"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::mark_transfer_complete"
+[[planted_features.expect."PF-coral-slot-ownership.mut-transfer-marked-twice".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::mark_transfer_complete"
+replace = 'old(self).transfers()[id] == TransferState::Open,'
+with = 'true,'

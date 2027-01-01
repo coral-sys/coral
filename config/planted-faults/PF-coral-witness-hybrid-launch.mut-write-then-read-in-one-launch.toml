@@ -1,0 +1,21 @@
+# Control: Within one launch, a record writes region g and a later record reads it. Verus refuses control_write_then_read: lend needs every lease last written before this launch.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-write-then-read-in-one-launch"]
+site = "tests/witness/hybrid-launch/src/paged.rs::control_write_then_read"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-write-then-read-in-one-launch".edit]]
+file = "tests/witness/hybrid-launch/src/paged.rs"
+after = "lemma_touched_apart"
+with = '''
+/// `mut-write-then-read-in-one-launch`: one record of a launch writes region `g` and a later record
+/// of the same launch reads it.
+proof fn control_write_then_read(tracked owner: &mut StepOwnership, tracked ticket: &LaunchTicket, tracked held: &mut SlotLeases<CellSteps>, g: SlotRegion, v: CellSteps)
+    requires
+        old(owner).inv() && old(held).owner() == old(owner).id(),
+        ticket.owner() == old(owner).id() && ticket.launch() == old(owner).launched(),
+        old(owner).completed() < old(owner).launched(),
+        old(held)@.contains_key(LeaseKey::Writing(g)),
+        leases_written_before(old(held)@, old(owner).launched()),
+{
+    owner.lend(ticket, held, set![LeaseKey::Writing(g)], map![g => v]);
+    owner.lend(ticket, held, set![LeaseKey::Writing(g)], Map::<SlotRegion, CellSteps>::empty());
+}
+'''

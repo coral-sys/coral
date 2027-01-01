@@ -262,7 +262,7 @@ pub(in crate::execution_state) proof fn lemma_value_found<
 {
     let w = s.lemma_a_run();
     assert(s.delivery.links() == s.links()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(ExecutionState::run_holds);
         reveal(delivery_right);
         reveal(engine_right);

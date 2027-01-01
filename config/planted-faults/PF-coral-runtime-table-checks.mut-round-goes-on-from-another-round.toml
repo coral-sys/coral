@@ -1,8 +1,0 @@
-# Control: a round goes on from a round that is not the last one of its request slot, so it would read the answer of another one; check_can_launch must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-round-goes-on-from-another-round"]
-site = "runtime/table-checks/src/request_cells.rs::RequestSlotPages::check_can_launch"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-round-goes-on-from-another-round".edit]]
-file = "runtime/table-checks/src/request_cells.rs"
-fn = "check_can_launch"
-replace = '(Some(a), Some(b)) => a == b'
-with = '(Some(a), Some(b)) => true'

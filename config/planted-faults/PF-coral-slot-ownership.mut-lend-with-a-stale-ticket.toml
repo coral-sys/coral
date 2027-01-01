@@ -1,0 +1,8 @@
+# Control: Leases are lent under the ticket of a launch that is no longer the newest. Verus refuses lend.
+[planted_features.expect."PF-coral-slot-ownership.mut-lend-with-a-stale-ticket"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::lend"
+[[planted_features.expect."PF-coral-slot-ownership.mut-lend-with-a-stale-ticket".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::lend"
+replace = 'ticket.owner() == old(self).id() && ticket.launch() == old(self).launched(),'
+with = 'ticket.owner() == old(self).id() && ticket.launch() <= old(self).launched(),'

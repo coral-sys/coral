@@ -185,7 +185,8 @@ pub(in crate::execution_state) proof fn lemma_decided_alike<
     lemma_accepted_lines::<L, R>(v, o.step_rule());
     assert(seal_physical(w.d) && raw.den() == w.d && w.sem.policy == pe.policy && w.sem.codecs
         == pe.codecs) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_verified();
+        s.lemma_raw_is_deployment();
         reveal(ExecutionState::is_run);
     }
     lemma_alike_lines(s, w, k, ck);

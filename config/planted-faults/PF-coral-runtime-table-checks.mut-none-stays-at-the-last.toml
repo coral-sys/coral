@@ -1,8 +1,0 @@
-# Control: a request slot whose whole last batched request is taken back is said to stand behind that batched request's last step still, so the next batched request would go on from cells that are empty; `position_after_counted_steps` must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-none-stays-at-the-last"]
-site = "runtime/table-checks/src/request_cells/proposed_steps.rs::position_after_counted_steps"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-none-stays-at-the-last".edit]]
-file = "runtime/table-checks/src/request_cells/proposed_steps.rs"
-fn = "position_after_counted_steps"
-replace = 'Some((kept, r.before))'
-with = 'Some((kept, r.last))'

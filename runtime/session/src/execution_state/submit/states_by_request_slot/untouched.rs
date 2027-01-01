@@ -4,13 +4,12 @@
 //! stores follow what they followed, and the launch moves no unit ([`lemma_none_units_followed`]).
 use super::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    request_cells::{
-        states::units_stand,
-        states_seen::lemma_stamps_twice,
-        states_stamped::{lemma_stamped_on, lemma_untouched_names_no_unit},
-    },
-    store_driver::keeps_none,
+use coral_runtime_table_checks::store_driver::keeps_none;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    states::units_stand,
+    states_seen::lemma_stamps_twice,
+    states_stamped::{lemma_stamped_on, lemma_untouched_names_no_unit},
 };
 
 verus! {
@@ -99,7 +98,7 @@ impl<
                 *batch,
                 self.own.drivers().units(),
             ),
-            r matches Ok(k) ==> (self.handle.pages().stores().units() matches Some(u)
+            r matches Ok(k) ==> (self.handle.pages().units() matches Some(u)
                 ==> state_words_match_batch::<DriverListOf<L>>(
                 k,
                 self.own.keeps(plan as int),
@@ -114,7 +113,7 @@ impl<
     {
         proof {
             self.lemma_engine_inv();
-            self.lemma_followed();
+            self.lemma_own_followed();
         }
         if self.own.states_a_request(plan).is_some() {
             return Err(self.stores_refuse());
@@ -127,7 +126,7 @@ impl<
                     k,
                     self.own.keeps(plan as int),
                     *batch,
-                    self.handle.pages().stores().units()->0.units() as int,
+                    self.handle.pages().units()->0.units() as int,
                 )) by {
                     reveal(keeps_none);
                     reveal(state_words_match_batch);

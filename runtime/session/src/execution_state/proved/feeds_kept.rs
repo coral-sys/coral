@@ -215,7 +215,8 @@ pub(in crate::execution_state) proof fn lemma_quiet_feeds<
     lemma_quiet_goes_on(t);
     assert(feed_tables_checked(x0, g) && x0.lists.0.len() == x0.kinds.len() && x0.lists.2.len()
         == x0.kinds.len()) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_feed_tables_checked();
+        t.old.lemma_written_right();
         reveal(written_right);
     }
     reveal(feed_tables_checked);

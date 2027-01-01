@@ -1,0 +1,8 @@
+# Control: a page that came into one store counts in every other; ends_then must not verify.
+[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-counts-for-all-stores"]
+site = "runtime/request-state/src/request_cells/moved.rs::RequestSlotPages::ends_then"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-copy-back-counts-for-all-stores".edit]]
+file = "runtime/request-state/src/request_cells/moved.rs"
+fn = "ends_then"
+replace = 'let to = if !pages.row(e).is_empty() {'
+with = 'let to = if true {'

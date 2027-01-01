@@ -229,7 +229,8 @@ fn a_changed_feed_is_refused() {
 }
 
 /// The plan verifier accepts a copy that does not say that its words are the source's. Verified
-/// startup does not: it finds the feed's words by that.
+/// startup does not: every upload's copied words are read once, when the uploads are opened, and
+/// this upload states none.
 #[test]
 fn a_startup_that_does_not_find_the_feeds_words_is_refused() {
     let mut d = deployment();
@@ -250,9 +251,9 @@ fn a_startup_that_does_not_find_the_feeds_words_is_refused() {
     assert!(
         matches!(
             why,
-            Some(VerifiedStartupError::Plans(OpenRefusal::Places {
+            Some(VerifiedStartupError::Plans(OpenRefusal::Uploads {
                 plan: 1,
-                why: PlanPlacesFault::FeedPlace
+                why: PlanPlacesFault::UploadApart
             }))
         ),
         "{why:?}"

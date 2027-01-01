@@ -34,6 +34,7 @@ pub mod functions;
 pub mod host;
 pub mod meanings;
 pub mod mutants_costs;
+pub mod own_build;
 pub mod pin;
 pub mod renamed;
 pub mod tcb;

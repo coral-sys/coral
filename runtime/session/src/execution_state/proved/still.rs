@@ -56,7 +56,7 @@ proof fn lemma_still_quiet<
     let (old, steps) = (t.old, t.old.handle.steps().step_graph().steps);
     reveal(still);
     assert(old.handle.inv() && old.policy.inv(old.handle.name())) by {
-        reveal(ExecutionState::state_holds);
+        old.lemma_engine_right();
         reveal(engine_right);
     }
     lemma_reqs_same(old.handle);

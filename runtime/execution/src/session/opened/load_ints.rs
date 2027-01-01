@@ -15,9 +15,8 @@
 //!
 //! The path provides the other half: a host buffer of the load plan that has no weight's bytes gets
 //! zeros.
-use coral_runtime_table_checks::staged_facts::record_open::{
-    find_const_len, check_fill_states, check_slot_whole,
-};
+use coral_runtime_table_checks::staged_facts::record_open::{check_fill_states, check_slot_whole};
+use coral_plan_verifier::const_len::find_const_len;
 use coral_runtime_table_checks::staged_facts::whole_write::{check_reads_whole, check_writes_whole};
 use coral_runtime_table_checks::staged_facts::{facts_decided, FactScratch, StagedTable};
 use coral_runtime_runner::loader::entry::ArrayLayout;
@@ -28,7 +27,8 @@ use coral_plan_verifier::only_upload::check_one_writer;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
-    coral_runtime_table_checks::staged_facts::record_open::{const_len, fill_states, slot_whole},
+    coral_runtime_table_checks::staged_facts::record_open::{fill_states, slot_whole},
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_table_checks::staged_facts::whole_write::{reads_whole, writes_whole},
     coral_plan_ir::bounds::input_bounds_ok,
     coral_plan_ir::place::tiles_apart,

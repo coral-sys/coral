@@ -683,7 +683,7 @@ impl<
         ensures
             self.reads.collected() + c < self.path.view().lists.2.len(),
     {
-        reveal(ExecutionState::state_holds);
+        self.lemma_owed_right();
         reveal(owed_right);
         let k = self.reads.collected() + c;
         assert(self.reads.flights()[c as int].steps_through as nat == steps_ran(
@@ -750,7 +750,7 @@ impl<
 
         reveal(ExecutionState::collection_in_progress);
         reveal(ExecutionState::going_on);
-        reveal(ExecutionState::state_holds);
+        was.lemma_own_right();
     }
 
     /// **Each output that came back was read as the plan says** (`output_read`): out of `read`,

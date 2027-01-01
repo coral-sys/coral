@@ -121,7 +121,7 @@ pub(super) proof fn lemma_grew_same<
 {
     let p = s.path.view();
     assert(path_state(p, s.path.startup().served().d())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(p, s.path.startup().served().d());
     lemma_later_same(p);

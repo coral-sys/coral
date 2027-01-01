@@ -1,0 +1,8 @@
+# Control: A launch is lent a lease of a host place, which a host place's Free lease (since 0) does not wait for: the place could be given out again while the launch still uses it. Verus refuses lend, at the record's rule that a launch uses device regions alone.
+[planted_features.expect."PF-coral-slot-ownership.mut-launch-lends-a-host-region"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::lend"
+[[planted_features.expect."PF-coral-slot-ownership.mut-launch-lends-a-host-region".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::lend"
+replace = 'forall|k: LeaseKey| #[trigger] keys.contains(k) ==> old(held)@[k].region().on_device(),'
+with = 'true,'

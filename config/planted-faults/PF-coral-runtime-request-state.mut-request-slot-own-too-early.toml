@@ -1,0 +1,8 @@
+# Control: a request slot says that its pages are its own from the page before its open one on (expected refusal: request_cells.rs::find_writable_from).
+[planted_features.expect."PF-coral-runtime-request-state.mut-request-slot-own-too-early"]
+site = "runtime/request-state/src/request_cells.rs::find_writable_from"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-request-slot-own-too-early".edit]]
+file = "runtime/request-state/src/request_cells.rs"
+fn = "find_writable_from"
+replace = 'self.ran[q].good / size - left'
+with = '(self.ran[q].good / size - left).saturating_sub(1)'

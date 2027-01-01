@@ -66,7 +66,7 @@ pub(in crate::session::control::prefix_cache) open spec fn request_slot_is_new(
 ) -> bool {
     &&& 0 <= q < x.stores().request_slot_holders().len()
         && x.stores().request_slot_holders()[q] is Some && x.chain(q).len() == 0
-        && x.stores().unjudged(q) == 0 && !x.copy_in_flight(q)
+        && x.state_units().unjudged(q) == 0 && !x.copy_in_flight(q)
     &&& forall|e: int|
         0 <= e < x.stores().count() ==> #[trigger] x.stores().holds_exactly_closed_pages(
             e,

@@ -32,7 +32,7 @@ use coral_runtime_execution::session::{
     sources::has_new,
 };
 use coral_runtime_execution::session::control::{prefix_cache::transfers::RestoreContents, OpList};
-use coral_runtime_table_checks::request_cells::RequestSlotPages;
+use coral_runtime_request_state::request_cells::RequestSlotPages;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::lineage::{input_edge, lemma_chain_low, lemma_chain_take};
 use coral_spec::model::graph::StepId;

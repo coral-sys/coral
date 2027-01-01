@@ -61,7 +61,7 @@ use {
     },
     coral_runtime_table_checks::staged_facts::record_check::InboxPart,
     coral_runtime_table_checks::staged_facts::record_group::StepTableUpdate,
-    coral_runtime_table_checks::staged_facts::record_open::const_len,
+    coral_plan_verifier::const_len::const_len,
     coral_runtime_table_checks::staged_facts::record_writer::PlanBlockWriter,
     coral_runtime_table_checks::staged_facts::carried::table_facts::updates_keep,
     coral_runtime_table_checks::staged_facts::table_open,

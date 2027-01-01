@@ -18,20 +18,22 @@ use super::many_laws::{count_term, start_word, unit_word};
 #[cfg(verus_keep_ghost)]
 use super::super::{
     record_cells::{lemma_no_more_tokens, tokens_before},
-    record_states::{unit_at, state_read_at, SpecUnitWords},
+    record_states::{starts_say, unit_at, state_read_at, SpecUnitWords},
 };
 #[cfg(verus_keep_ghost)]
 use super::{
     beside::{beside_word, beside_written, front, lemma_front, short_request},
     guarded::*,
     laws::{names_param_of, law_holds, line_fits, line_true, sum_value, words_value},
-    list_laws::{lemma_points, place_point, starts_are},
+    list_laws::{lemma_points, lemma_starts_word, place_point, starts_words},
     many::{many_given, many_known, request_asked},
     many_laws::{
-        counts, lemma_counts, lemma_many_live, lemma_words_of_request, start_spot, unit_spot,
+        counts, lemma_count_words, lemma_counts, lemma_many_live, lemma_words_of_request,
+        start_spot, unit_spot,
     },
-    word_at,
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, word_of};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 #[cfg(verus_keep_ghost)]
@@ -504,48 +506,16 @@ proof fn lemma_guards_say(
         assert(many_known(p.k, b, params, said, batch)) by {
             reveal(beside_known);
         }
-        lemma_words_of_request(p.k, b, params, said, batch, x, 0);
-        match d {
-            BesideLawScope::Short => lemma_counts(
-                p.k,
-                b,
-                params,
-                said,
-                batch,
-                (gs[0], (0, true, keeps, 0)),
-                q,
-            ),
-            BesideLawScope::Piece => lemma_counts(
-                p.k,
-                b,
-                params,
-                said,
-                batch,
-                (gs[0], (0, false, keeps, 1)),
-                q,
-            ),
-            BesideLawScope::Last => lemma_counts(
-                p.k,
-                b,
-                params,
-                said,
-                batch,
-                (gs[0], (0, false, keeps - 1, 1)),
-                q,
-            ),
-            BesideLawScope::Rows => {
-                reveal(reach_fits);
-                reveal_with_fuel(spots_value, 3);
-                lemma_mul_basics(x);
-                lemma_mul_basics(y);
-                lemma_mul_unary_negation(1, y);
-                lemma_mul_basics(word_at(b, p.k.starts.at as int, p.k.starts.kind, x));
-                lemma_mul_basics(word_at(b, p.k.starts.at as int, p.k.starts.kind, x + 1));
-                lemma_mul_basics(word_at(b, p.k.of.w.has_at as int, p.k.of.w.has_kind, x));
-                assert(gs[0].words@.len() == 2 && gs[1].words@.len() == 2 && gs[2].words@.len()
-                    == 1);
-            },
-            BesideLawScope::Behind => {},
+        if d is Rows {
+            lemma_rows_guards(p, b, params, said, batch, gs, q);
+        } else {
+            lemma_words_of_request(p.k, b, params, said, batch, x, 0);
+            let (short, times, less) = match d {
+                BesideLawScope::Short => (true, keeps, 0i64),
+                BesideLawScope::Piece => (false, keeps, 1i64),
+                _ => (false, keeps - 1, 1i64),
+            };
+            lemma_counts(p.k, b, params, said, batch, (gs[0], (0, short, times, less)), q);
         }
         if guards_true(b, params, l, x, y) {
             reveal(guards_true);
@@ -561,6 +531,55 @@ proof fn lemma_guards_say(
             }
         }
     }
+}
+
+/// The three guards of the rows at `(x, y)`: the request's steps less 1 less `y`, the other way
+/// round, and the word that says it has a state before it, less 1.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+proof fn lemma_rows_guards(
+    p: BesidePlan,
+    b: Seq<u8>,
+    params: Seq<i64>,
+    said: SpecUnitWords,
+    batch: Batch,
+    gs: Seq<WordSum>,
+    q: (int, int),
+)
+    requires
+        many_known(p.k, b, params, said, batch) && p.k.starts.requests < u32::MAX,
+        gs.len() == 3 && steps_are(p, true, gs[0]) && steps_are(p, false, gs[1])
+            && is_has_word_less_one(p, gs[2]),
+        0 <= q.0 < batch.requests@.len(),
+    ensures
+        forall|i: int| 0 <= i < 3 ==> reach_fits(params, #[trigger] gs[i], q.0, q.1),
+        said.reads.len() == batch.requests@.len(),
+        reach_value(b, params, gs[0], q.0, q.1) == batch.requests@[q.0].count - 1 - q.1,
+        reach_value(b, params, gs[1], q.0, q.1) == q.1 + 1 - batch.requests@[q.0].count,
+        reach_value(b, params, gs[2], q.0, q.1) == (if said.reads[q.0].has {
+            1int
+        } else {
+            0int
+        }) - 1,
+{
+    let (x, y) = q;
+    lemma_count_words(p.k, b, params, said, batch, x);
+    reveal(reach_fits);
+    reveal_with_fuel(spots_value, 3);
+    let (here, end) = (
+        spot_word(b, params, start_spot(p.k, 0), x, y),
+        spot_word(b, params, start_spot(p.k, 1), x, y),
+    );
+    lemma_mul_basics(x);
+    lemma_mul_basics(y);
+    lemma_mul_unary_negation(1, y);
+    lemma_mul_basics(here);
+    lemma_mul_basics(end);
+    lemma_mul_unary_negation(1, here);
+    lemma_mul_unary_negation(1, end);
+    lemma_mul_basics(
+        word_of(b, column_at(p.k.of.w.has_at, p.k.of.w.has_kind, p.k.of.w.requests as int), x),
+    );
+    assert(gs[0].words@.len() == 2 && gs[1].words@.len() == 2 && gs[2].words@.len() == 1);
 }
 
 /// The points of such a law are the points at which the list says `s`.
@@ -771,7 +790,8 @@ proof fn lemma_beside_parts(
         beside_known(p, b, params, said, batch),
     ensures
         many_known(p.k, b, params, said, batch) && many_given(p.k, params, said, batch)
-            && starts_are(b, p.k.starts, batch) && params.len() == p.k.of.params,
+            && starts_say(starts_words(b, p.k.starts), batch.den(), p.k.starts.requests as int)
+            && params.len() == p.k.of.params,
         p.steps < params.len() ==> params[p.steps as int] == tokens_before(
             batch,
             batch.requests@.len() as int,
@@ -849,8 +869,9 @@ proof fn lemma_within_under(
     reveal_with_fuel(spots_value, 3);
     lemma_mul_basics(spot_word(b, params, own_spot(p, split_word_index(p, 0, 1, 0, 0)), i, y));
     lemma_mul_basics(p.k.of.w.requests as int);
-    assert(word_at(b, p.k.starts.at as int, p.k.starts.kind, i) == tokens_before(batch, i)) by {
-        reveal(starts_are);
+    assert(word_of(b, column_at(p.k.starts.at, p.k.starts.kind, p.k.starts.requests + 1), i)
+        == tokens_before(batch, i)) by {
+        lemma_starts_word(b, p.k.starts, batch);
     }
     lemma_mul_basics(tokens_before(batch, i));
     assert(l.line.words@.len() == 2);
@@ -1000,7 +1021,7 @@ proof fn lemma_alone_law(p: BesidePlan, x: Alone, l: IndexedLaw)
         } else {
             0
         };
-        assert(word_at(b, p.t.at as int, p.t.kind, i) == beside_word(
+        assert(word_of(b, column_at(p.t.at, p.t.kind, p.t.n as int), i) == beside_word(
             p.t.word,
             keeps,
             said,
@@ -1010,7 +1031,7 @@ proof fn lemma_alone_law(p: BesidePlan, x: Alone, l: IndexedLaw)
             reveal(beside_known);
             reveal(beside_written);
         }
-        let word = word_at(b, p.t.at as int, p.t.kind, i);
+        let word = word_of(b, column_at(p.t.at, p.t.kind, p.t.n as int), i);
         assert(if x is End {
             word >= tokens_before(batch, n)
         } else {

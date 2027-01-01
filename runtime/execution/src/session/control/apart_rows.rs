@@ -1,7 +1,7 @@
 //! **Records whose batched requests are in their request slots**
 //! (`EngineHandle::record_batched_requests_in_slots`): the steps of the batched requests are
 //! linked, and the pages of the request slots get the new steps. The pages say what is in their
-//! cells (`coral_runtime_table_checks::request_cells`), and their proof gives that the record read
+//! cells (`coral_runtime_request_state::request_cells`), and their proof gives that the record read
 //! what the records before it had left.
 use super::owned_sizes;
 use super::rows::{chain_stores, round_named, ChainStore, InvocationPart, BatchedRequestNumbers};
@@ -18,9 +18,9 @@ use super::writes::ResolvedBatchedRequests;
 use super::writes::{in_turn, links_of, ready, steps_before_request};
 use super::*;
 use coral_collections::ragged::Ragged;
-use coral_runtime_table_checks::request_cells::{RequestSlotPages, UnitWords};
+use coral_runtime_request_state::request_cells::{RequestSlotPages, UnitWords};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     numbered, holds_pages,
     states::{states_came, units_went},
     RequestSlotSteps,
@@ -605,7 +605,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             room.2 matches Some((n, _, _)) ==> n > 0,
         ensures
             h matches Some(h) ==> h.pages().stores().request_slot_holders().len() == room.0 && (
-            h.pages().stores().units() is Some == room.2 is Some),
+            h.pages().units() is Some == room.2 is Some),
             h matches Some(h) ==> h.name().number == number.value(),
             h matches Some(h) ==> h.inv() && h.steps().schema() == schema && h.rule() == rule
                 && h.finished_record_count() == 0 && !h.broken() && units_fit(
@@ -660,7 +660,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         let steps = Lineage::open(schema, number.get());
         let seen = super::seen::SeenHere::new(Ghost(steps), Ghost(pages));
         let full = super::full::WaitingPages::new(Ghost(pages));
-        let recurrent_states = StatesOwnerHalf::new(Ghost(pages.stores().units()));
+        let recurrent_states = StatesOwnerHalf::new(Ghost(pages.units()));
         let h = EngineHandle {
             steps,
             seen,
@@ -684,6 +684,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             }
             pages.lemma_parts();
             pages.stores().lemma_records();
+            pages.lemma_units_ready();
         }
         Some(h)
     }
@@ -866,7 +867,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     ))
             }),
         ensures
-            now.pages_stand() && now.recurrent_states.since(units_of(now.pages)),
+            now.pages_stand() && now.recurrent_states.since(now.pages.units()),
     {
         reveal(RequestSlotPages::same_pages);
         reveal(pages_right);
@@ -1418,10 +1419,8 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             ),
             // The units: each batched request left its last state in the unit that its request slot
             // named.
-            (old(self).pages().stores().units(), final(self).pages().stores().units()) matches (
-                Some(a),
-                Some(b),
-            ) ==> units_went(
+            (old(self).pages().units(), final(self).pages().units()) matches (Some(a), Some(b))
+                ==> units_went(
                 a,
                 b,
                 x.request_slots.slots_and_last_steps@,
@@ -1429,12 +1428,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 final(words)@,
                 k,
             ) && states_came(a, b, x.request_slots.slots_and_last_steps@, final(words)@),
-            final(self).pages().stores().units() is Some == old(
-                self,
-            ).pages().stores().units() is Some,
-            final(there).name() == old(there).name() && final(there).seen() == units_of(
-                final(self).pages(),
-            ),
+            final(self).pages().units() is Some == old(self).pages().units() is Some,
+            final(there).name() == old(there).name() && final(there).seen()
+                == final(self).pages().units(),
     {
         let (xs, on, counts) = (
             x.requests.as_slice(),
@@ -1449,7 +1445,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         self.pages.launch(k, on, counts, words, Ghost(rs));
 
         // The session's store of recurrent states sees what the units hold after the record.
-        self.recurrent_states.publish_units(there, Ghost(units_of(self.pages)));
+        self.recurrent_states.publish_units(there, Ghost(self.pages.units()));
         let o = self.link_batched_requests_in_slots(
             requests,
             xs,
@@ -1561,7 +1557,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 recurrent_states: old(self).recurrent_states,
                 ..was
             }),
-            old(self).recurrent_states.since(units_of(old(self).pages)) && old(
+            old(self).recurrent_states.since(old(self).pages.units()) && old(
                 self,
             ).recurrent_states.name() == was.recurrent_states.name(),
             old(self).pages.inv() && old(self).pages.launched_from(
@@ -1676,16 +1672,13 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     o@[i].last(),
                     x.requests@[i].steps,
                 ),
-            final(self).pages().stores().units() is Some == old(
-                self,
-            ).pages().stores().units() is Some,
+            final(self).pages().units() is Some == old(self).pages().units() is Some,
             // The session's half: its store sees the new states.
-            final(there).name() == old(there).name() && final(there).seen() == units_of(
-                final(self).pages(),
-            ),
-            old(self).pages().stores().units() is Some ==> units_moved(
-                old(self).pages().stores().units()->0,
-                final(self).pages().stores().units()->0,
+            final(there).name() == old(there).name() && final(there).seen()
+                == final(self).pages().units(),
+            old(self).pages().units() is Some ==> units_moved(
+                old(self).pages().units()->0,
+                final(self).pages().units()->0,
                 x.request_slots,
                 k,
             ),
@@ -1948,7 +1941,7 @@ fn pages_for(
             0 <= d < chains@.len() && (#[trigger] chains@[d]).store.0 < stores@.len() ==> x.back(
                 chains@[d].store.0 as int,
             ) is Some == chains@[d].window is Some,
-        no_state_in(x.stores().units()) && (x.stores().units() is Some == room.2 is Some),
+        no_state_in(x.units()) && (x.units() is Some == room.2 is Some),
         x.follows_rounds() == apart,
 {
     let mut pages: Vec<u32> = Vec::with_capacity(stores.len());

@@ -1,8 +1,0 @@
-# Control: a request slot lets go of pages that a later step still reads through the store's window; pass_in must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-pass-early"]
-site = "runtime/table-checks/src/request_cells/fronts.rs::RequestSlotPages::pass_in"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-pass-early".edit]]
-file = "runtime/table-checks/src/request_cells/fronts.rs"
-fn = "RequestSlotPages::pass_in"
-replace = 'let n = (good - back as usize) / size;'
-with = 'let n = good / size;'

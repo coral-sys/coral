@@ -11,12 +11,12 @@ use crate::session::control::marks::{CachedPageId, PagePut, PrefixMarks};
 use super::{none_filled, none_read, RestoringSlot, HostCache, FilledBy, GoesBack, NextRestore, PAGE};
 use crate::session::control::find::tests::{opened, opened_with_window};
 use crate::session::control::SessionNumber;
-use coral_runtime_table_checks::request_cells::host_transfers::{
+use coral_runtime_request_state::request_cells::host_transfers::{
     CopyNumbers, TransferProgress, RestoreRequest,
 };
 use coral_memory_pools::host_cache::HostCachePools;
 use coral_collections::ragged::Ragged;
-use coral_memory_pools::request_slots::{PageToOffer, Stores};
+use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
 use coral_spec::serving::request::ReqId;
 use vstd::prelude::Ghost;
 
@@ -355,7 +355,7 @@ fn the_places_for_states_are_counted_with_every_request_slot_taken() {
     assert_eq!(f.device_limits, (6, 4, 0));
     assert!(h.claim_request_slot(0));
     assert_eq!(
-        h.pages.stores_now().state_places(false),
+        h.pages.units_now().state_places(false),
         6,
         "as many when it has a request slot"
     );
@@ -405,8 +405,9 @@ fn one_step(line: &mut Lineage, of: u64, w: u32) -> (ClaimedStep, u64) {
 /// One page is wanted on a GPU that has one, which an idle token sequence without a copy has. `f`:
 /// the host cache. Returns whether the token sequence is still there.
 fn stays_with(f: &HostCache) -> bool {
-    let (mut line, mut s) = (run(), Stores::new(&[1], 1, 8, None));
-    assert!(s.try_assign_request_slot(0) && s.grow(0, 0));
+    let (mut line, mut s) = (run(), Stores::new(&[1], 1, 8));
+    s.assign_request_slot(0);
+    assert!(s.grow(0, 0));
     s.judged(0, Ghost::assume_new());
     s.queue_page_for_cache(PageToOffer {
         request_slot: 0,
@@ -434,7 +435,14 @@ fn stays_with(f: &HostCache) -> bool {
         (prefix_cache.cache.counts(), s.lacks(PAGE, 1, 1)),
         ((1, 1), 1)
     );
-    prefix_cache.makes_room(&mut s, 1, None, 0, f.offload_status(), Ghost::assume_new());
+    prefix_cache.makes_room(
+        &mut s,
+        &mut StateUnits::new(1, None),
+        1,
+        (None, 0),
+        f.offload_status(),
+        Ghost::assume_new(),
+    );
     let there = prefix_cache.cache.counts() == (1, 1);
     assert_eq!(s.lacks(PAGE, 1, 1), usize::from(there));
     there
@@ -591,10 +599,11 @@ fn what_a_restore_brought_is_the_caches_unless_its_mark_went() {
         places.finish_copies(1);
         if went {
             // Another token sequence needs the only place in the host's memory.
-            let mut none = Stores::new(&[4], 1, 4, None);
+            let mut none = Stores::new(&[4], 1, 4);
             assert!(prefix_cache.make_host_room(
                 &mut places,
                 &mut none,
+                &mut StateUnits::new(1, None),
                 PAGE,
                 1,
                 Ghost::assume_new()
@@ -723,10 +732,16 @@ fn a_text_whose_chat_stands_in_line_is_not_given_away() {
         let MarksKept::Whole(prefix_cache) = &mut a.cache_of().prefix_cache else {
             panic!("the model has one store")
         };
-        let mut none = Stores::new(&[4], 1, 4, None);
+        let mut none = Stores::new(&[4], 1, 4);
         places.launch_copy(9);
-        let _behind_that_copy =
-            prefix_cache.make_host_room(&mut places, &mut none, PAGE, 1, Ghost::assume_new());
+        let _behind_that_copy = prefix_cache.make_host_room(
+            &mut places,
+            &mut none,
+            &mut StateUnits::new(1, None),
+            PAGE,
+            1,
+            Ghost::assume_new(),
+        );
         assert_eq!(
             [0, 1].map(|i: usize| prefix_cache.cache.is_next_after(marks[i], None)),
             [looked, !looked],

@@ -16,6 +16,7 @@ may_depend_on = [
   "runtime/execution",
   "runtime/runner",
   "runtime/session",
+  "runtime/staged-copies",
   "runtime/table-checks",
   "runtime/plugin",
   "std/decode",

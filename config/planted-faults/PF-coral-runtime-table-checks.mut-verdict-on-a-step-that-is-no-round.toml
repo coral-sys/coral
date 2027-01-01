@@ -1,8 +1,0 @@
-# Control: any single step behind a judged one is judged as a round, so a prompt's step would be given back; judge_round must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-verdict-on-a-step-that-is-no-round"]
-site = "runtime/table-checks/src/request_cells/last_round.rs::RequestSlotPages::judge_round"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-verdict-on-a-step-that-is-no-round".edit]]
-file = "runtime/table-checks/src/request_cells/last_round.rs"
-fn = "judge_round"
-replace = 'Some(n) => n == r.last'
-with = 'Some(_) => true'

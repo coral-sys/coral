@@ -19,11 +19,11 @@ use super::{
     groups_held::groups_held,
     items::{items_ok, lemma_batch_token_items, lemma_var, olds_counted},
     pieces::{
-        lemma_piece_names_step, lemma_pieces_held, of_piece, piece_at, piece_form, piece_words,
-        pieces_held, pieces_there, PieceTables,
+        lemma_piece_names_step, lemma_piece_starts, lemma_pieces_held, of_piece, piece_at,
+        piece_form, piece_words, pieces_held, pieces_there, PieceTables,
     },
     pins::{
-        from_start, lemma_piece_pin, lemma_word_at_pinned_request, pin_form, to_end,
+        from_start, lemma_batch_token_pin, lemma_word_at_pinned_request, pin_form, to_end,
         word_at_pinned_request,
     },
     plan_takes::{items_fit, ports_fit, ports_named},
@@ -38,11 +38,12 @@ use coral_runtime_table_checks::{
     batch::{BatchEntry, OutputSteps},
     frame_names::kind::InvocationKind,
     staged_facts::{
-        page_words::table_word,
+        page_words::{lemma_table_words, table_word, table_words},
         record_cells::CellTables,
         record_states::{
-            cuts_there, starts_there, state_read_written, unit_at, units_there, state_read_at,
-            words_there, RequestStateRead, StoreTableSet, SpecUnitWords,
+            cuts_say, reads_say, room, starts_say, state_read_at, store_words_at, unit_at,
+            units_say, units_listed, writes_say, RequestStateRead, StoreTableSet, SpecUnitWords,
+            UnitTableWords,
         },
     },
     store_driver::has_words_match_batch,
@@ -308,93 +309,143 @@ spec fn block_at(args: Args) -> bool {
     })
 }
 
-/// The first three words are the batch's starts.
-proof fn lemma_example_starts(args: Args, g: StepSchema, bt: Batch)
-    requires
-        block_at(args),
-        two_rows(bt) && carries_chain(g),
-    ensures
-        starts_there(
-            block_there(),
-            args,
-            Some((tables().cell_tables.starts, tables().cell_tables.kind)),
-            2,
-            bt.den(),
-        ),
-{
-    hide(table_word);
-    lemma_example_chains(g, bt);
-    lemma_block_word(args, 0, 0);
-    lemma_block_word(args, 0, 1);
-    lemma_block_word(args, 0, 2);
-    reveal(starts_there);
+/// The words of the store's tables and of the starts in the block, as numbers.
+spec fn example_words() -> UnitTableWords {
+    UnitTableWords {
+        from: seq![0int, 0int],
+        cell: None,
+        has: seq![1int, 0int],
+        to: seq![0int, 1int],
+        cut: None,
+        starts: Some(seq![0int, 3int, 6int]),
+    }
 }
 
-/// Row `b` of the tables that say what is read has the words that the store gave.
-proof fn lemma_example_row(args: Args, b: int)
+/// The two words of the table at word `at` of the block.
+proof fn lemma_example_pair(args: Args, at: i64, w: Seq<int>)
     requires
         block_at(args),
-        0 <= b < 2,
+        0 <= at <= 7 && w.len() == 2 && w[0] == block()[at as int] as int && w[1] == block()[at
+            + 1] as int,
     ensures
-        state_read_written(
+        table_words(block_there(), args, table(at), WordKindData::I32, 2) == Some(w),
+{
+    hide(table_word);
+    lemma_block_word(args, at, 0);
+    lemma_block_word(args, at, 1);
+    assert forall|i: int| 0 <= i < w.len() implies #[trigger] table_word(
+        block_there(),
+        args,
+        table(at),
+        WordKindData::I32,
+        i,
+    ) == Some(w[i]) by {
+        assert(i == 0 || i == 1);
+    }
+    lemma_table_words(block_there(), args, table(at), WordKindData::I32, w);
+}
+
+/// The block has the words `example_words` at the store's tables and the starts.
+proof fn lemma_example_words_at(args: Args)
+    requires
+        block_at(args),
+    ensures
+        store_words_at(
             block_there(),
             args,
             tables().recurrent_state,
-            state_read_at(tables().words.reads, b),
-            b,
-        ),
+            Some((tables().cell_tables.starts, tables().cell_tables.kind)),
+        ) == Some(example_words()),
 {
     hide(table_word);
-    lemma_block_word(args, 3, b);
-    lemma_block_word(args, 7, b);
-    reveal(state_read_written);
-    assert(b == 0 || b == 1);
-}
-
-/// The table of the units that are written has the units that the store gave.
-proof fn lemma_example_units(args: Args)
-    requires
-        block_at(args),
-    ensures
-        units_there(block_there(), args, tables().recurrent_state, tables().words.writes),
-{
-    hide(table_word);
-    let (t, w) = (tables().recurrent_state, tables().words.writes);
+    let (t, x) = (tables().recurrent_state, example_words());
     assert(t.requests * t.keeps == 2) by {
         vstd::arithmetic::mul::lemma_mul_basics(t.requests as int);
     }
-    assert forall|i: int| 0 <= i < t.requests * t.keeps implies #[trigger] table_word(
+    lemma_example_pair(args, 3, x.from);
+    lemma_example_pair(args, 5, x.to);
+    lemma_example_pair(args, 7, x.has);
+    let s = x.starts->0;
+    lemma_block_word(args, 0, 0);
+    lemma_block_word(args, 0, 1);
+    lemma_block_word(args, 0, 2);
+    assert forall|i: int| 0 <= i < s.len() implies #[trigger] table_word(
         block_there(),
         args,
-        t.to,
-        t.kind,
+        table(0),
+        WordKindData::I32,
         i,
-    ) == Some(unit_at(w, i)) by {
-        lemma_block_word(args, 5, i);
-        assert(i == 0 || i == 1);
+    ) == Some(s[i]) by {
+        assert(i == 0 || i == 1 || i == 2);
     }
-    reveal(units_there);
+    lemma_table_words(block_there(), args, table(0), WordKindData::I32, s);
+    reveal(store_words_at);
 }
 
-/// The store's words are in the block, and `has` says which request has an older step.
+/// The store's words and the batch's starts are in the block, and `has` says which request has an
+/// older step.
 proof fn lemma_example_state(args: Args, g: StepSchema, bt: Batch)
     requires
         block_at(args),
         two_rows(bt) && carries_chain(g),
     ensures
-        words_there(block_there(), args, tables().recurrent_state, tables().words)
-            && has_words_match_batch(tables().words.reads, bt.den()),
+        units_say(
+            store_words_at(
+                block_there(),
+                args,
+                tables().recurrent_state,
+                Some((tables().cell_tables.starts, tables().cell_tables.kind)),
+            ),
+            tables().words,
+            bt.den(),
+            room(tables().recurrent_state),
+        ) && has_words_match_batch(tables().words.reads, bt.den()),
 {
-    let (f, b) = (tables(), bt.den());
+    let (f, b, x) = (tables(), bt.den(), example_words());
     bt.lemma_batch();
     lemma_example_chains(g, bt);
-    assert(words_there(block_there(), args, f.recurrent_state, f.words)) by {
-        lemma_example_row(args, 0);
-        lemma_example_row(args, 1);
-        lemma_example_units(args);
-        reveal(cuts_there);
-        reveal(words_there);
+    lemma_example_words_at(args);
+    vstd::arithmetic::mul::lemma_mul_basics(2);
+    assert(reads_say(x, f.words.reads, 2)) by {
+        reveal(reads_say);
+        assert forall|r: int| 0 <= r < 2 implies {
+            let y = #[trigger] state_read_at(f.words.reads, r);
+            &&& x.from[r] == y.0 && x.has[r] == y.2
+            &&& match x.cell {
+                Some(c) => c[r] == y.1,
+                None => y.1 == 0,
+            }
+        } by {
+            assert(r == 0 || r == 1);
+        }
     }
+    assert(writes_say(x, f.words.writes, (2, 1))) by {
+        reveal(writes_say);
+        reveal(units_listed);
+        assert forall|i: int| 0 <= i < 2 * 1 implies #[trigger] x.to[i] == unit_at(
+            f.words.writes,
+            i,
+        ) by {
+            assert(i == 0 || i == 1);
+        }
+    }
+    assert(cuts_say(x.cut, f.words.cuts, 2)) by {
+        reveal(cuts_say);
+    }
+    assert(starts_say(x.starts->0, b, 2)) by {
+        reveal(starts_say);
+        assert forall|r: int| 0 <= r <= 2 implies #[trigger] (x.starts->0)[r] == first_token_index(
+            b,
+            if r < b.len() {
+                r
+            } else {
+                b.len() as int
+            },
+        ) by {
+            assert(r == 0 || r == 1 || r == 2);
+        }
+    }
+    reveal(units_say);
     assert(b[0].chain.len() == 5 && b[0].count == 3 && b[1].chain.len() == 3 && b[1].count == 3);
     reveal(has_words_match_batch);
 }
@@ -407,7 +458,6 @@ proof fn lemma_example_words(args: Args, g: StepSchema, bt: Batch)
     ensures
         piece_words(block_there(), args, tables(), bt.den()),
 {
-    lemma_example_starts(args, g, bt);
     lemma_example_state(args, g, bt);
     reveal(piece_words);
 }
@@ -895,16 +945,8 @@ proof fn lemma_row_count(x: NamedUnit, n: KeyParts, g: StepSchema, bt: Batch, s:
             assert(s == 1 && b[1].count == bt.requests@[1].count);
         }
     }
-    assert(starts_there(
-        x.memory,
-        x.args,
-        Some((f.cell_tables.starts, f.cell_tables.kind)),
-        f.cell_tables.requests,
-        b,
-    )) by {
-        reveal(piece_words);
-    }
-    lemma_piece_pin(x.memory, x.args, bt, f.cell_tables, own_row(), (s, i));
+    lemma_piece_starts(x.memory, x.args, f, bt);
+    lemma_batch_token_pin(x.memory, x.args, bt, f.cell_tables, own_row(), (s, i));
     lemma_block_word(x.args, 7, s);
     lemma_word_at_pinned_request(
         x.memory,

@@ -136,8 +136,8 @@ fn every_serving_plan_opens_with_its_inboxes_and_cells() -> Result<(), String> {
 }
 
 /// A control: the fill's pair from the inbox stated over one word fewer in one direction no longer
-/// says the two buffers are equal, so the cache's tables have no chain to an inbox and the plan is
-/// refused at open.
+/// says the two buffers are equal, so the fill does not state the slot's words to be the inbox's
+/// and the plan is refused at open.
 #[test]
 fn a_fill_pair_of_another_length_is_refused() -> Result<(), String> {
     let (ix, d) = serving(1)?;
@@ -170,7 +170,7 @@ fn a_fill_pair_of_another_length_is_refused() -> Result<(), String> {
     assert!(done, "the fill states a pair from the inbox");
     assert_eq!(
         open_places(&d2, q, &mut 0).map(|_| ()),
-        Err(PlanPlacesFault::NoChain)
+        Err(PlanPlacesFault::Fill)
     );
     Ok(())
 }
@@ -231,11 +231,11 @@ fn with_a_store(
         let by = said
             .chain(d, q, BufferIx(x.buf), &mut 0)
             .map_err(|e| format!("plan {q}: {e:?}"))?
-            .by;
+            .upload;
         let word = |x: usize| u32::try_from(x).map_err(|e| e.to_string());
         copies.push(StoreCopy {
             at: at(x),
-            upload: (word(by.0)?, word(by.1)?),
+            upload: (word(by)?, 0),
         });
     }
     let live = places.requests_param.ok_or("a rows parameter")?;
@@ -613,7 +613,7 @@ fn a_fill_whose_pairs_leave_the_last_word_is_refused() -> Result<(), String> {
     assert_eq!(cut, 2, "the fill states one pair, both ways");
     assert_eq!(
         open_places(&d2, q, &mut 0).map(|_| ()),
-        Err(PlanPlacesFault::Length)
+        Err(PlanPlacesFault::Fill)
     );
     Ok(())
 }

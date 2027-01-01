@@ -93,7 +93,7 @@ proof fn lemma_first_place<
         s.path.startup().served().d(),
         l,
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_and_leaf_ground();
         reveal(engine_right);
     }
     h.lemma_steps();
@@ -156,7 +156,8 @@ proof fn lemma_one_run_more<
     let z = s.stitched(w);
     assert(h.inv() && h.rule() == rule && leaf_ground(s.path.startup().served().d(), l)
         && requests_admitted(e, h, a)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_and_leaf_ground();
+        s.lemma_requests_admitted();
         reveal(engine_right);
     }
     assert(runs_right(
@@ -166,7 +167,7 @@ proof fn lemma_one_run_more<
         e.submitted(),
         e.next_id(),
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_runs_right();
     }
     assert(s.delivery.inv(&h.outputs(), &h.rule(), h.steps().schema(), z) && requests_right(
         h.steps(),
@@ -177,7 +178,7 @@ proof fn lemma_one_run_more<
         reveal(delivery_right);
     }
     assert(kept_noted(a, s.history())) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_kept_noted();
     }
     lemma_runs_placed::<P, L, R, F, B, K, W>(s, w);
     assert(links_ok(s.path.startup().served().d().reference_graph, l)) by {
@@ -338,7 +339,7 @@ pub(super) proof fn lemma_preempt_run<
         lemma_preempt_delivered::<P, L, R, F, B, K, W>(t, a);
     }
     assert(path_state(p, d) && w2.d == d && is_run_of_path(p, w2.d, w2.r)) by {
-        reveal(ExecutionState::state_holds);
+        new.lemma_path_state();
         reveal(ExecutionState::is_run);
     }
     lemma_path_of_run::<B, K>(p, w2.d, w2.r);

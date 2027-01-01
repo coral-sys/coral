@@ -6,10 +6,10 @@
 //! For finished records the session has these words already (`tables_hold`, `block_everywhere`,
 //! `slots_checked`), but that proof rests on a run in which no two calls race. A proof that a copy
 //! concurrent with a step does not race cannot use it, because it would assume what it shows. So
-//! nothing here asks that a record ended. The words are read off the GPU's log: what the log had
-//! left before the record's own copies (`tables_logged`, noted when the record is handed in), the
-//! bytes of that copy (`lemma_chain_staged`), and that no later entry of the record writes either
-//! (`lemma_own_leaves`). What the log left is in the op's past (`log_there::lemma_left_on_past`),
+//! nothing here asks that a record ended. Each region arrives by a channel along the GPU's log: the
+//! block table by the one noted when the record is handed in (`tables_logged`), the block's part by
+//! the record's own copy (`chain::lemma_part_channel`). No later entry of the record writes either
+//! (`lemma_own_rests`), and the channel lands in the op's past (`log_there::lemma_on_past`),
 //! whatever ran at the same time.
 //!
 //! **It holds of a record that was handed in half**, since its ops may run too. The notes of the
@@ -24,15 +24,18 @@
 )]
 mod sent;
 mod chain;
+pub(in crate::execution_state) mod spared;
 
 use super::*;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::staged_copy::{staged_copy, StagedCopy};
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::names::{lemma_load_kind, lemma_one_record};
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::records::{lemma_logged_listed, lemma_logs_later};
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::records_upload_staged::{
-    checked_for, checked_of, lemma_checked_for, lemma_planned_args, table_there,
+    checked_for, checked_of, lemma_checked_for, lemma_planned_args, lemma_table_left, table_there,
 };
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::serving_paged::lemma_pages_at;
@@ -48,13 +51,12 @@ use crate::execution_state::steps::open::OpenedWith;
 use crate::execution_state::steps::{open::opened, run::alike};
 #[cfg(verus_keep_ghost)]
 use crate::execution_state::proved::records_upload::{
-    lemma_block_somewhere, lemma_cells_in_copy, lemma_upload_off_host, store_checked, tables_at,
-    words_of,
+    lemma_bytes_words, lemma_cells_in_copy, lemma_upload_off_host, store_checked, words_of,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::concurrent_copies::pre_and_apart;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::inbox_given::{inbox_given, part_taken};
+use coral_runtime_execution::session::control::inbox_given::inbox_given;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::names::words::copied_before;
 #[cfg(verus_keep_ghost)]
@@ -66,41 +68,39 @@ use coral_runtime_execution::session::sources::pages_at;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::step_pages::{slot_table, slots_here};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::{lemma_left_staged, lemma_left_stays, log_stays};
+use coral_runtime_staged_copies::channel::{
+    channel, content, lemma_grows, lemma_rests, Patch, StagedRegion,
+};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_checks::last_stager::lemma_left_leaves;
+use coral_runtime_staged_copies::log::log_stays;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::upload_fit::log_there::log_readable;
+use coral_runtime_staged_copies::log::last_stager::{leaves, lemma_left_leaves};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::upload_fit::log_there::{lemma_on_past, log_readable};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::byte_in;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::block_table::pages_there;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::cell_facts::{same_place, same_tables_at};
+use coral_runtime_table_checks::staged_facts::cell_facts::tables_in;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::device_table::buffer_holds_words;
+use coral_runtime_table_checks::staged_facts::device_table::{buffer_holds_words, holds_words};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::page_words::buffer_word;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::cells_match;
+use coral_runtime_table_checks::staged_facts::record_cells::{cells_at, cells_say, CellWords};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_check::{
-    block_checked, block_in, part_in_memory, stores_match,
-};
+use coral_runtime_table_checks::staged_facts::record_check::{block_checked, part_in_memory};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_open::{
-    chain_ok, part_of, part_opened, places_opened, stands_before,
+    part_copy, part_of, part_opened, places_opened, stands_before,
 };
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_uploads::upload_ends;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_of::{facts_on_table, rows_apart};
 use coral_runtime_table_checks::staged_facts::{
     apart_kv::KvIds,
-    record_cells::{CellTables, WindowAt},
+    record_cells::CellTables,
     record_check::{InboxPart, InvocationCheckInputs},
-    record_open::UploadChain,
-    record_uploads::BlockUpload,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::{events_in_order, run_of_record};
@@ -126,16 +126,15 @@ use coral_spec::execution::run::past_run::past_mem;
 use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
-use chain::{
-    lemma_args_are, lemma_byte_to_reader, lemma_chain_device, lemma_chain_logged,
-    lemma_chain_staged,
-};
+pub(in crate::execution_state) use chain::{lemma_part_arrives, lemma_part_channel};
+#[cfg(verus_keep_ghost)]
+use chain::{lemma_args_are, lemma_chain_device, lemma_chain_item, lemma_chain_logged};
 
 #[cfg(verus_keep_ghost)]
 use sent::{
     lemma_kept_before, lemma_old_copy, lemma_places_right, lemma_same_record, lemma_slot_on_past,
-    lemma_submitted_plans, lemma_table_on_past, lemma_table_sent, lemma_token_noted,
-    lemma_updates_run_none, lemma_written_lens,
+    lemma_submitted_plans, lemma_table_sent, lemma_token_noted, lemma_updates_run_none,
+    lemma_written_lens,
 };
 
 verus! {
@@ -235,43 +234,52 @@ proof fn lemma_own_leaves<B: Backend, K: HostKernel<B>>(
     }
 }
 
-/// The entries `n.0` to `n.1 - 1`, if all are the record's, keep the byte in what the log left.
-proof fn lemma_kept_between<B: Backend, K: HostKernel<B>>(
+/// **The entries `n.0` to `n.1`, if all are record `k`'s, add nothing to a channel to a region of
+/// buffer `of.0`**, if of all events of the record's plan only `of.1` writes that buffer, and
+/// `of.1` is in none of these entries. Entry `n.1` leaves the region too. `ch`: the region and the
+/// channel's patches.
+proof fn lemma_own_rests<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
     d: Deployment,
     r: Run,
-    at: (DeviceId, (int, int)),
+    ch: (StagedRegion, Seq<Patch>),
     k: int,
     of: (BufferId, (int, int)),
-    x: Addr,
+    n: (int, int),
 )
     requires
         path_read(p, d, r) && copies_ask_none(p, d),
-        r.logs.contains_key(at.0) && 0 <= at.1.0 <= at.1.1 <= r.logs[at.0].len() && !is_host(
+        r.logs.contains_key(ch.0.gpu) && 0 <= n.0 <= n.1 < r.logs[ch.0.gpu].len() && !is_host(
             d.devices,
-            at.0,
+            ch.0.gpu,
         ),
         0 < k < p.lists.0.len() && !is_update(p, r, k),
-        forall|m: int| at.1.0 <= m < at.1.1 ==> #[trigger] entry_of_record(r, (at.0, m), k, of.1),
+        forall|m: int| n.0 <= m <= n.1 ==> #[trigger] entry_of_record(r, (ch.0.gpu, m), k, of.1),
         only_upload_writes(d, r.invocations[k].plan, of.1.0, of.1.1, of.0),
-        buffer_bytes(
-            r.invocations[k].args,
-            d.plans[r.invocations[k].plan as int].frame,
-            of.0,
-        ).contains(x),
-        log_left(d, r, at.0, at.1.0).bytes.contains_key(x),
+        buffer_bytes(r.invocations[k].args, d.plans[r.invocations[k].plan as int].frame, of.0)
+            == byte_range(ch.0.at, ch.0.len),
+        channel(d, r, ch.0, n.0, ch.1),
     ensures
-        log_left(d, r, at.0, at.1.1).bytes.contains_key(x) && log_left(d, r, at.0, at.1.1).bytes[x]
-            == log_left(d, r, at.0, at.1.0).bytes[x],
-    decreases at.1.1 - at.1.0,
+        channel(d, r, ch.0, n.1, ch.1),
+        forall|t: int|
+            0 <= t < ch.0.len ==> leaves(
+                d,
+                r,
+                r.logs[ch.0.gpu][n.1],
+                #[trigger] addr_plus(ch.0.at, t),
+            ),
 {
-    let (g, n) = at;
-    if n.0 < n.1 {
-        lemma_kept_between(p, d, r, (g, (n.0, n.1 - 1)), k, of, x);
-        assert(entry_of_record(r, (g, n.1 - 1), k, of.1));
-        lemma_own_leaves(p, d, r, (g, n.1 - 1), k, of, x);
-        lemma_left_leaves(d, r, g, n.1 - 1, x);
+    let (g, ps) = ch;
+    assert forall|m: int, t: int| n.0 <= m <= n.1 && 0 <= t < g.len implies leaves(
+        d,
+        r,
+        #[trigger] r.logs[g.gpu][m],
+        #[trigger] addr_plus(g.at, t),
+    ) by {
+        assert(entry_of_record(r, (g.gpu, m), k, of.1));
+        lemma_own_leaves(p, d, r, (g.gpu, m), k, of, addr_plus(g.at, t));
     }
+    lemma_rests(d, r, g, n.0, n.1, ps);
 }
 
 // ---------------------------------------------------------------- 2. The copy that stands before a
@@ -581,42 +589,6 @@ proof fn lemma_between_is_own<B: Backend, K: HostKernel<B>>(
     }
 }
 
-// ---------------------------------------------------------------- 3. What that copy staged
-/// The copy of a chain of the plan: its item, its entry, and the part of the block that the chain's
-/// inbox was given.
-ghost struct LoggedChainCopy {
-    /// The record.
-    k: int,
-    /// The item of its copy.
-    i: int,
-    /// The number of its entry.
-    n: int,
-    /// The chain that the copy belongs to.
-    c: UploadChain,
-    /// The part of the block that the chain's inbox has.
-    part: InboxPart,
-}
-
-/// `a` is the copy of a chain of its record's plan, on GPU `g`, and is in that GPU's log.
-spec fn chain_there<B: Backend, K: HostKernel<B>>(
-    p: PathView<B, K>,
-    r: Run,
-    g: DeviceId,
-    a: LoggedChainCopy,
-) -> bool {
-    let (x, q) = (p.lists.0[a.k], r.invocations[a.k].plan as int);
-    &&& 0 <= a.k < p.lists.0.len() && 0 <= a.i < x.placed.len() && a.i < x.ws.len()
-        && x.ws[a.i].unit == a.c.by.0 && x.ws[a.i].local == a.c.by.1
-    &&& owner_id(p.sides, x.ws[a.i].owner) == g && x.placed[a.i] == (x.ws[a.i].owner, a.n as nat)
-        && from_host(x.ws[a.i].work)
-    &&& r.logs.contains_key(g) && 0 <= a.n < r.logs[g].len() && entry_has(
-        r.logs[g][a.n],
-        EventRef { step: a.k as nat, unit: a.c.by.0 as nat, local: a.c.by.1 as nat },
-    )
-    &&& chain_ok(p.opened.1.raw, q, a.c) && part_opened(p.opened.1.raw, q, a.part) && a.part.buffer
-        == a.c.inbox
-}
-
 // ---------------------------------------------------------------- 4. What a reader finds
 /// **An op that reads a table**: op `i`, seen from op `n`. Up to `n` each op met its facts and no
 /// two race. `m` is its entry in the log of GPU `g`.
@@ -661,17 +633,20 @@ pub(in crate::execution_state) open spec fn chain_before<B: Backend, K: HostKern
     p: PathView<B, K>,
     r: Run,
     u: Reader,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
     let (o, raw) = (r.trace.ops[u.i], p.opened.1.raw);
     let st = r.invocations[o.step as int];
-    chain_ok(raw, st.plan as int, c) && stands_before(c.by, o.unit as int, o.local as int)
-        && st.args.base[BufferId(c.dev.0 as nat)].device == u.g
+    part_copy(raw, st.plan as int, c) && stands_before(
+        (c.upload, 0usize),
+        o.unit as int,
+        o.local as int,
+    ) && st.args.base[BufferId(c.dst.0 as nat)].device == u.g
 }
 
 /// The occurrence of the chain's copy, in the reader's record.
-spec fn copy_ref(r: Run, u: Reader, c: UploadChain) -> EventRef {
-    EventRef { step: r.trace.ops[u.i].step, unit: c.by.0 as nat, local: c.by.1 as nat }
+spec fn copy_ref(r: Run, u: Reader, c: StagedCopy) -> EventRef {
+    EventRef { step: r.trace.ops[u.i].step, unit: c.upload as nat, local: 0 }
 }
 
 /// The unit that a chain names has one event, and it is an upload.
@@ -729,64 +704,32 @@ proof fn lemma_upload_is_one(raw: DeploymentData, d: Deployment, r: Run, by: Eve
     assert(peer_is_host(d, ev.launches[0]));
 }
 
-/// **The GPU's copy of the block is there where the reader starts.**
-pub(in crate::execution_state) proof fn lemma_block_on_past<B: Backend, K: HostKernel<B>>(
-    p: PathView<B, K>,
-    d: Deployment,
-    r: Run,
-    u: Reader,
-    c: UploadChain,
+/// **A memory whose first bytes of buffer `dst` are `part` of `block` holds that part there**: the
+/// typed read of what a part's channel left.
+pub(in crate::execution_state) proof fn lemma_part_read(
+    m: Mem,
+    args: Args,
+    dst: BufferIx,
     part: InboxPart,
     block: Seq<u8>,
 )
     requires
-        reads_log(p, d, r, u) && chain_before(p, r, u, c),
-        part_opened(p.opened.1.raw, r.invocations[r.trace.ops[u.i].step as int].plan as int, part)
-            && part.buffer == c.inbox,
-        part_taken(
-            p.lists.0[r.trace.ops[u.i].step as int].frame,
-            p.lists.0[r.trace.ops[u.i].step as int].ws,
-            part,
-            block,
+        args.base.contains_key(BufferId(dst.0 as nat)) && part.start <= part.end <= block.len(),
+        read_bytes(m, args.base[BufferId(dst.0 as nat)], (part.end - part.start) as nat) == Some(
+            block.subrange(part.start as int, part.end as int),
         ),
     ensures
-        part_in_memory(
-            past_mem(d, r, u.i),
-            r.invocations[r.trace.ops[u.i].step as int].args,
-            InboxPart { buffer: c.dev, ..part },
-            block,
-        ),
+        part_in_memory(m, args, InboxPart { buffer: dst, ..part }, block),
 {
-    let a = lemma_chain_logged(p, d, r, u, c, part);
-    let (raw, st, m) = (p.opened.1.raw, r.invocations[a.k], past_mem(d, r, u.i));
-    let (q, dev) = (st.plan as int, BufferId(c.dev.0 as nat));
-    lemma_chain_staged(p, d, r, u.g, a, block);
-    let (base, ent) = (st.args.base[dev], r.logs[u.g][a.n]);
-    assert(only_upload_writes(d, q as nat, c.by.0 as int, c.by.1 as int, dev) && buffer_bytes(
-        st.args,
-        d.plans[q].frame,
-        dev,
-    ) == byte_range(base, c.len as nat)) by {
-        lemma_args_are(p, d, r, a.k);
-        reveal(DeploymentData::den);
-        reveal(chain_ok);
-        lemma_const_bytes(raw, q as nat, st.args, c.dev.0, c.len as int);
-    }
+    let a = args.base[BufferId(dst.0 as nat)];
     reveal(part_in_memory);
     assert forall|t: int| part.start <= t < part.end implies byte_in(
         m,
-        addr_plus(base, t - part.start),
+        addr_plus(a, t - part.start),
         #[trigger] block[t],
     ) by {
-        let x = addr_plus(base, t - part.start);
-        assert(byte_in(
-            ent->Op_staged->Some_0,
-            addr_plus(base, t - part.start),
-            block[part.start + (t - part.start)],
-        ));
-        assert(byte_range(base, c.len as nat).contains(x));
-        lemma_left_staged(d, r, u.g, a.n, x);
-        lemma_byte_to_reader(p, d, r, u, a.n + 1, (dev, (c.by.0 as int, c.by.1 as int)), x);
+        assert(m.bytes.contains_key(addr_plus(a, t - part.start)));
+        assert(block.subrange(part.start as int, part.end as int)[t - part.start] == block[t]);
     }
 }
 
@@ -802,9 +745,10 @@ pub(in crate::execution_state) open spec fn entry_is_host_copy(
         && r.logs[at.0][at.1]->Op_staged is Some && r.logs[at.0][at.1]->Op_at.step == k
 }
 
-/// **What record `k` was checked for, and that before any copy of the record the log had left each
-/// block table that it reads as the record was checked with it.** This is fixed when the record is
-/// handed in: a later entry does not change it. It also holds of a record that was handed in half.
+/// **What record `k` was checked for, and that each block table that it reads arrived by the
+/// channel, up to each copy of the record, with the words that the record was checked with**
+/// (`table_there`). This is fixed when the record is handed in: a later entry does not change it.
+/// It also holds of a record that was handed in half.
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn tables_logged<B: Backend, K: HostKernel<B>>(
     p: PathView<B, K>,
@@ -842,7 +786,7 @@ pub(in crate::execution_state) open spec fn tables_of(x: Checked, e: int) -> Jud
 
 // ---------------------------------------------------------------- 6. The row tables
 /// The part of the block that has a store's batch tables.
-proof fn lemma_cells_part(x: Checked, args: Args, e: int, c: UploadChain) -> (part: InboxPart)
+proof fn lemma_cells_part(x: Checked, args: Args, e: int, c: StagedCopy) -> (part: InboxPart)
     requires
         checked_for(x, args) && places_opened(x.raw, x.plan, x.uploads_and_places.1) && 0 <= e
             < x.uploads_and_places.1.cells@.len(),
@@ -872,7 +816,7 @@ proof fn lemma_part_noted<B: Backend, K: HostKernel<B>>(
     r: Run,
     k: int,
     of: (Checked, int),
-    c: UploadChain,
+    c: StagedCopy,
 ) -> (part: InboxPart)
     requires
         tables_logged(p, d, r, k, of.0) && 0 <= of.1 < of.0.uploads_and_places.1.cells@.len()
@@ -885,52 +829,16 @@ proof fn lemma_part_noted<B: Backend, K: HostKernel<B>>(
             of.0.plan,
             part,
         ),
-        part_taken(p.lists.0[k].frame, p.lists.0[k].ws, part, of.0.block_and_made.0),
+        inbox_given(
+            p.lists.0[k].frame,
+            p.lists.0[k].ws,
+            of.0.uploads_and_places.1.parts@,
+            of.0.block_and_made.0,
+        ),
 {
     let (x, e) = of;
     reveal(tables_logged);
-    let part = lemma_cells_part(x, r.invocations[k].args, e, c);
-    reveal(inbox_given);
-    let i = x.uploads_and_places.1.parts@.index_of(part);
-    assert(x.uploads_and_places.1.parts@[i] == part);
-    part
-}
-
-/// The tables at a chain's GPU buffer are the inbox's tables, moved to that buffer.
-proof fn lemma_same_there(t: CellTables, there: CellTables, dev: BufferIx, len: int)
-    requires
-        same_tables_at(t, there, len),
-        there.starts.buf == dev.0 && there.lens.buf == dev.0 && there.slots.buf == dev.0 && (
-        there.window matches Some(w) ==> w.first.buf == dev.0),
-    ensures
-        there == tables_at(t, dev),
-{
-    reveal(same_tables_at);
-    reveal(same_place);
-    let at = tables_at(t, dev);
-    assert(there.starts == at.starts && there.lens == at.lens && there.slots == at.slots);
-    match (t.window, there.window) {
-        (Some(a), Some(b)) => {
-            assert(b == WindowAt { first: TableAt { buf: dev.0, at: a.first.at }, ..a });
-        },
-        _ => {},
-    }
-    assert(there.window == at.window);
-}
-
-/// A copy of one part whose two ends are both the GPU's buffer. The lemmas of the check ask that a
-/// memory after a copy has the part at both ends, and a memory that has it only on the GPU meets
-/// that for this copy.
-pub(in crate::execution_state) open spec fn at_dev(c: UploadChain, part: InboxPart) -> BlockUpload {
-    BlockUpload {
-        unit: 0,
-        contract: 0,
-        part,
-        slot: c.dev,
-        dev: c.dev,
-        from: arbitrary(),
-        like: None,
-    }
+    lemma_cells_part(x, r.invocations[k].args, e, c)
 }
 
 /// **The GPU's copy of a store's batch tables matches the batch where the reader starts.** `of`:
@@ -942,32 +850,28 @@ pub(in crate::execution_state) proof fn lemma_cells_on_past<B: Backend, K: HostK
     r: Run,
     u: Reader,
     of: (Checked, int),
-    by: (CellTables, UploadChain),
+    by: (CellTables, StagedCopy),
 )
     requires
         reads_log(p, d, r, u) && chain_before(p, r, u, by.1),
         tables_logged(p, d, r, r.trace.ops[u.i].step as int, of.0) && 0 <= of.1
             < of.0.uploads_and_places.1.cells@.len(),
-        same_tables_at(of.0.uploads_and_places.1.cells@[of.1].at, by.0, by.1.len as int),
         ({
             let t = of.0.uploads_and_places.1.cells@[of.1].at;
             &&& t.starts.buf == by.1.inbox.0 && t.lens.buf == by.1.inbox.0 && t.slots.buf
                 == by.1.inbox.0 && (t.window matches Some(w) ==> w.first.buf == by.1.inbox.0)
-            &&& by.0.starts.buf == by.1.dev.0 && by.0.lens.buf == by.1.dev.0 && by.0.slots.buf
-                == by.1.dev.0 && (by.0.window matches Some(w) ==> w.first.buf == by.1.dev.0)
+            &&& by.0 == tables_in(t, by.1.dst.0)
         }),
     ensures
-        cells_match(
-            past_mem(d, r, u.i),
-            r.invocations[r.trace.ops[u.i].step as int].args,
+        cells_say(
+            cells_at(past_mem(d, r, u.i), r.invocations[r.trace.ops[u.i].step as int].args, by.0),
             tables_of(of.0, of.1).pages,
             tables_of(of.0, of.1).batch,
             by.0,
         ),
-        exists|m2: Mem, a2: Args|
-            cells_match(
-                m2,
-                a2,
+        exists|w: Option<CellWords>|
+            cells_say(
+                w,
                 tables_of(of.0, of.1).pages,
                 tables_of(of.0, of.1).batch,
                 tables_of(of.0, of.1).cells,
@@ -983,66 +887,21 @@ pub(in crate::execution_state) proof fn lemma_cells_on_past<B: Backend, K: HostK
         x.uploads_and_places.1.cells@[e].at,
     );
     let part = lemma_part_noted(p, d, r, k, of, c);
-    lemma_block_on_past(p, d, r, u, c, part, block);
-    let up = at_dev(c, part);
-    assert(block_in(m, st.args, upload_ends(up), block)) by {
-        reveal(block_in);
-        assert(upload_ends(up)[0] == InboxPart { buffer: c.dev, ..part } && upload_ends(up)[1]
-            == InboxPart { buffer: c.dev, ..part });
-    }
+    let ps = lemma_part_channel(p, d, r, u, c, (x.uploads_and_places.1.parts@, part, block));
+    let g = StagedRegion {
+        gpu: u.g,
+        at: st.args.base[BufferId(c.dst.0 as nat)],
+        len: c.len as nat,
+    };
+    lemma_on_past(d, r, (u.ran, u.side), (u.i, u.n), (u.g, u.m), g, ps);
+    lemma_part_read(m, st.args, c.dst, part, block);
     assert(block_checked(block, made) && made.parts == x.uploads_and_places.1.parts@ && made.cells
         == x.uploads_and_places.1.cells@) by {
         reveal(checked_for);
     }
-    lemma_cells_in_copy(m, st.args, up, block, made, e);
-    lemma_same_there(t, there, c.dev, c.len as int);
-    let w = lemma_cells_somewhere(m, st.args, up, block, made, e);
-    assert(cells_match(
-        w.0,
-        w.1,
-        tables_of(x, e).pages,
-        tables_of(x, e).batch,
-        tables_of(x, e).cells,
-    ));
-}
-
-/// Some memory has the block at its inboxes, so there is a memory in which the tables match as the
-/// check read them.
-proof fn lemma_cells_somewhere(
-    m: Mem,
-    args: Args,
-    u: BlockUpload,
-    block: Seq<u8>,
-    made: InvocationCheckInputs,
-    e: int,
-) -> (w: (Mem, Args))
-    requires
-        block_checked(block, made) && 0 <= e < made.cells.len() && made.parts.contains(u.part)
-            && block_in(m, args, upload_ends(u), block),
-    ensures
-        cells_match(
-            w.0,
-            w.1,
-            judged_at(made, e).pages,
-            judged_at(made, e).batch,
-            judged_at(made, e).cells,
-        ),
-{
-    let a = args.base[BufferId(u.dev.0 as nat)];
-    let (m2, a2) = (
-        crate::execution_state::proved::records_upload::beside(m, a, made.parts, block),
-        crate::execution_state::proved::records_upload::beside_args(
-            args,
-            a,
-            BufferId(u.part.buffer.0 as nat),
-        ),
-    );
-    reveal(block_checked);
-    lemma_block_somewhere(m, args, u, made.parts, block);
-    assert(cells_match(m2, a2, made.pages[e], made.batch->0, made.cells[e].at)) by {
-        reveal(stores_match);
-    }
-    (m2, a2)
+    lemma_cells_in_copy(m, st.args, (block, made), e, part, c.dst);
+    let w = cells_at(m, st.args, there);
+    assert(cells_say(w, tables_of(x, e).pages, tables_of(x, e).batch, tables_of(x, e).cells));
 }
 
 /// **The block table has the pages of the record's batched requests where the reader starts.** `c`:
@@ -1055,17 +914,16 @@ pub(in crate::execution_state) proof fn lemma_pages_on_past<B: Backend, K: HostK
     r: Run,
     u: Reader,
     of: (Checked, int),
-    c: UploadChain,
+    c: StagedCopy,
     by: (PageKey, int),
 )
     requires
         reads_log(p, d, r, u) && chain_before(p, r, u, c),
         tables_logged(p, d, r, r.trace.ops[u.i].step as int, of.0) && 0 <= of.1
             < of.0.uploads_and_places.1.cells@.len(),
-        exists|m2: Mem, a2: Args|
-            cells_match(
-                m2,
-                a2,
+        exists|w: Option<CellWords>|
+            cells_say(
+                w,
                 tables_of(of.0, of.1).pages,
                 tables_of(of.0, of.1).batch,
                 tables_of(of.0, of.1).cells,
@@ -1092,10 +950,28 @@ pub(in crate::execution_state) proof fn lemma_pages_on_past<B: Backend, K: HostK
     let k = r.trace.ops[u.i].step as int;
     let (st, m, b) = (r.invocations[k], past_mem(d, r, u.i), BufferIx(key.table));
     let (words, id) = (words_of(x.parts, e), BufferId(key.table as nat));
-    lemma_table_on_past(p, d, r, u, of, c, b);
-    assert(checked_for(x, st.args)) by {
+    // The table arrived by the channel noted at the copy of the chain, and the record's later
+    // entries leave it.
+    let w = lemma_chain_logged(p, d, r, u, c);
+    let _cp = lemma_chain_item(p, d, r, u.g, (k, w), c);
+    assert(checked_for(x, st.args) && table_there(d, r, (u.g, w.1), k, b, words)) by {
         reveal(tables_logged);
+        assert(entry_is_host_copy(r, (u.g, w.1), k));
     }
+    let g = StagedRegion { gpu: u.g, at: st.args.base[id], len: (4 * words.len()) as nat };
+    reveal(table_there);
+    let ps = choose|ps: Seq<Patch>| #[trigger]
+        channel(d, r, g, w.1, ps) && (content(ps, g.len) matches Some(bs) && holds_words(
+            bs,
+            0,
+            words.len() as int,
+            words,
+        ));
+    lemma_never_is_only(d, st.plan, id);
+    lemma_reader_item(p, d, r, (u.g, u.m), op_ref(r.trace.ops[u.i]));
+    lemma_own_rests(p, d, r, (g, ps), k, (id, (-1, -1)), (w.1, u.m));
+    lemma_on_past(d, r, (u.ran, u.side), (u.i, u.n), (u.g, u.m), g, ps);
+    lemma_bytes_words(m, st.args, b, content(ps, g.len)->0, words);
     assert(pages_there(words, x.tables[e].width, x.block_and_made.1.pages[e].units)
         && x.block_and_made.1.cells == x.uploads_and_places.1.cells@) by {
         reveal(checked_for);
@@ -1121,9 +997,9 @@ pub(in crate::execution_state) open spec fn chains_on<B: Backend, K: HostKernel<
     u: Reader,
 ) -> bool {
     let st = r.invocations[r.trace.ops[u.i].step as int];
-    forall|c: UploadChain| #[trigger]
-        chain_ok(p.opened.1.raw, st.plan as int, c) ==> st.args.base[BufferId(
-            c.dev.0 as nat,
+    forall|c: StagedCopy| #[trigger]
+        part_copy(p.opened.1.raw, st.plan as int, c) ==> st.args.base[BufferId(
+            c.dst.0 as nat,
         )].device == u.g
 }
 
@@ -1150,11 +1026,11 @@ pub(in crate::execution_state) proof fn lemma_chains_on<B: Backend, K: HostKerne
     assert(d.plans.len() == raw.plans@.len()) by {
         reveal(DeploymentData::den);
     }
-    assert forall|c: UploadChain| #[trigger] chain_ok(raw, q, c) implies st.args.base[BufferId(
-        c.dev.0 as nat,
+    assert forall|c: StagedCopy| #[trigger] part_copy(raw, q, c) implies st.args.base[BufferId(
+        c.dst.0 as nat,
     )].device == u.g by {
         lemma_chain_device(raw, d, q, st.args, c);
-        assert(!is_host(d.devices, st.args.base[BufferId(c.dev.0 as nat)].device));
+        assert(!is_host(d.devices, st.args.base[BufferId(c.dst.0 as nat)].device));
     }
 }
 
@@ -1166,7 +1042,7 @@ pub(in crate::execution_state) proof fn lemma_read_tables<B: Backend, K: HostKer
     r: Run,
     u: Reader,
     of: (Checked, int),
-    by: (CellTables, UploadChain),
+    by: (CellTables, StagedCopy),
 )
     requires
         reads_log(p, d, r, u) && chains_on(p, r, u),
@@ -1183,17 +1059,15 @@ pub(in crate::execution_state) proof fn lemma_read_tables<B: Backend, K: HostKer
     ensures
         chain_before(p, r, u, by.1) && of.0.uploads_and_places.1.cells@[of.1].at.slots.buf
             == by.1.inbox.0,
-        cells_match(
-            past_mem(d, r, u.i),
-            r.invocations[r.trace.ops[u.i].step as int].args,
+        cells_say(
+            cells_at(past_mem(d, r, u.i), r.invocations[r.trace.ops[u.i].step as int].args, by.0),
             tables_of(of.0, of.1).pages,
             tables_of(of.0, of.1).batch,
             by.0,
         ),
-        exists|m2: Mem, a2: Args|
-            cells_match(
-                m2,
-                a2,
+        exists|w: Option<CellWords>|
+            cells_say(
+                w,
                 tables_of(of.0, of.1).pages,
                 tables_of(of.0, of.1).batch,
                 tables_of(of.0, of.1).cells,
@@ -1268,7 +1142,7 @@ pub(in crate::execution_state) proof fn lemma_slots_on_past<B: Backend, K: HostK
 }
 
 /// **The token record of a submission is noted**: what it was checked for, and that the log had
-/// left the words of each table before its copies.
+/// sent each table by the channel up to its copies.
 pub(in crate::execution_state) proof fn lemma_submitted_logged<
     'a,
     't,
@@ -1320,8 +1194,7 @@ pub(in crate::execution_state) proof fn lemma_submitted_logged<
 }
 
 /// **What was noted of a record stays**, whatever the session hands in after it: the log's
-/// beginning is the same, and what the log had left before the record's copies depends only on that
-/// beginning.
+/// beginning is the same, and a channel up to the record's copies reads only that beginning.
 pub(in crate::execution_state) proof fn lemma_logged_stays<B: Backend, K: HostKernel<B>>(
     p: (PathView<B, K>, PathView<B, K>),
     d: Deployment,
@@ -1372,9 +1245,38 @@ pub(in crate::execution_state) proof fn lemma_logged_stays<B: Backend, K: HostKe
                 lemma_same_record(p0, p1, r0, r1, e2.step as int);
             }
         }
-        lemma_left_stays(d, r0, r1, at.0, at.1);
-        reveal(table_there);
+        lemma_table_grows(d, (r0, r1), at, k, b, words_of(x.parts, e));
     }
+}
+
+/// **A table that arrived by a channel up to entry `at` did so in a later run whose log starts the
+/// same** (`lemma_grows`), if record `k` has the same plan and arguments there.
+proof fn lemma_table_grows(
+    d: Deployment,
+    r: (Run, Run),
+    at: (DeviceId, int),
+    k: int,
+    b: BufferIx,
+    words: Seq<u32>,
+)
+    requires
+        table_there(d, r.0, at, k, b, words) && log_stays(r.0, r.1, at.0, at.1),
+        r.1.invocations[k].plan == r.0.invocations[k].plan && r.1.invocations[k].args
+            == r.0.invocations[k].args,
+    ensures
+        table_there(d, r.1, at, k, b, words),
+{
+    let (st, id) = (r.0.invocations[k], BufferId(b.0 as nat));
+    let g = StagedRegion { gpu: at.0, at: st.args.base[id], len: (4 * words.len()) as nat };
+    reveal(table_there);
+    let ps = choose|ps: Seq<Patch>| #[trigger]
+        channel(d, r.0, g, at.1, ps) && (content(ps, g.len) matches Some(bs) && holds_words(
+            bs,
+            0,
+            words.len() as int,
+            words,
+        ));
+    lemma_grows(d, r.0, r.1, g, at.1, ps);
 }
 
 // ---------------------------------------------------------------- 10. For every record on the list
@@ -1531,7 +1433,7 @@ pub(in crate::execution_state) proof fn lemma_turn_kept<
         reveal(ExecutionState::run_holds);
     }
     assert(written_right(t.old.written())) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_written_right();
     }
     lemma_written_lens(t.old.written());
     lemma_tables_kept(
@@ -1644,8 +1546,7 @@ proof fn lemma_logged_alike<B: Backend, K: HostKernel<B>>(
                 lemma_same_record(p, p, r0, r1, e2.step as int);
             }
         }
-        lemma_left_stays(d, r0, r1, at.0, at.1);
-        reveal(table_there);
+        lemma_table_grows(d, (r0, r1), at, k, b, words_of(x.parts, e));
     }
 }
 
@@ -1684,7 +1585,7 @@ proof fn lemma_other_word_refused<B: Backend, K: HostKernel<B>>(
         assert(table_there(d, r, at, k, eb.1, words_of(x.parts, eb.0))) by {
             reveal(tables_logged);
         }
-        reveal(table_there);
+        lemma_table_left(d, r, at, k, eb.1, words_of(x.parts, eb.0));
         reveal(buffer_holds_words);
     }
 }

@@ -1,0 +1,8 @@
+# Control: A store says that a copy the edge marked failed filled its host place. Verus refuses failed_copy_gives_its_place_back: a failed copy gives the Free lease back.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-failed-copy-claims-success"]
+site = "tests/witness/hybrid-launch/src/transfers.rs::failed_copy_gives_its_place_back"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-failed-copy-claims-success".edit]]
+file = "tests/witness/hybrid-launch/src/transfers.rs"
+fn = "failed_copy_gives_its_place_back"
+replace = 'final(host)@.contains_key(LeaseKey::Free(h)),'
+with = 'final(host)@.contains_key(LeaseKey::Writing(h)),'

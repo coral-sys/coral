@@ -547,7 +547,9 @@ impl<
             self.delivery.emitter(),
             false,
         )) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_engine_right();
+            self.lemma_caught_up();
+            self.lemma_begun_right();
             reveal(engine_right);
             reveal(caught_up);
         }

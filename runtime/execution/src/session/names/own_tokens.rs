@@ -21,7 +21,9 @@ use super::words::{blocks_read, counts_own_alike, own_pin, port_moved, same_pin}
 #[cfg(verus_keep_ghost)]
 use super::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::{cells_match, BatchPages, CellTables};
+use coral_runtime_table_checks::staged_facts::record_cells::{
+    cells_at, cells_say, BatchPages, CellTables,
+};
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::data::{AssertData, BindingData, ContractData, DeploymentData, PinData};
 #[cfg(verus_keep_ghost)]
@@ -235,7 +237,12 @@ pub(super) proof fn lemma_said_blocks(
         unit_as_step(dx, st.plan as int, on.0, on.2, on.3),
         0 <= on.1 < on.2.0.inputs@.len(),
         blocks_read(dx.plans@[st.plan as int].frame, on.2.0, on.2.1, on.1, read.0, read.1),
-        by.1.wf() && cells_match(entry(st.units[on.0]), st.args, by.0, by.1, read.0),
+        by.1.wf() && cells_say(
+            cells_at(entry(st.units[on.0]), st.args, read.0),
+            by.0,
+            by.1,
+            read.0,
+        ),
         on.2.0.inputs@[on.1].den().pin.get() matches Some(p) && pin_form(p, read.0) && pin_count(
             st.args,
             p,

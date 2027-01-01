@@ -10,8 +10,9 @@
 //! (`device_table`). In a row of that table, the words past the request's pages may be old. No read
 //! follows them, because the lengths checked here end inside the pages.
 //!
-//! The check speaks of one place where the tables lie. `cell_facts` carries its answer to a copy,
-//! so a record whose devices all take their tables from one block is checked once.
+//! What the tables say (`cells_say`) is a statement about their words as numbers, with no memory:
+//! a copy whose words (`cells_at`) are equal says the same, so a record whose devices all take
+//! their tables from one block is checked once.
 use super::eval::staged_word;
 use super::StagedTable;
 use crate::batch::Batch;
@@ -25,8 +26,11 @@ use vstd::resource::Loc;
 use vstd::resource::map::GhostPersistentSubmap;
 #[cfg(verus_keep_ghost)]
 use {
+    super::cell_facts::lemma_request_of_token,
+    super::written::cells::lemma_starts_rise,
     super::eval::staged_in,
-    super::page_words::table_word,
+    super::page_words::{lemma_table_words, table_word, table_words},
+    super::record_states::starts_say,
     crate::batch::BatchEntry,
     crate::frame_names::first_token_index,
     coral_plan_dataflow::kept_covers::RowGuard,
@@ -677,64 +681,251 @@ pub open spec fn request_fits(u: BatchPages, s: int, r: BatchEntry, t: CellTable
     &&& t.window matches Some(x) ==> r.old + r.count <= x.most
 }
 
-/// The word for the first page that batched request `s` lists is the session's. Where the plan has
-/// no such word, the request lists all its pages.
+/// The word for the first page that batched request `s` lists, as the check reads it, is the
+/// session's. Where the plan has no such word, the request lists all its pages.
 #[verifier::opaque]
-pub open spec fn first_matches(m: Mem, args: Args, u: BatchPages, t: CellTables, s: int) -> bool {
+spec fn first_matches(m: Mem, args: Args, u: BatchPages, t: CellTables, s: int) -> bool {
     match t.window {
         Some(w) => table_word(m, args, w.first, t.kind, s) == Some(u.first_of(s)),
         None => u.first_of(s) == 0,
     }
 }
 
-/// **The three tables are the session's**, in memory `m` under `args`: each start, each length
-/// after the record (0 past the last batched request), the first page that each batched request
-/// lists, the cell of every batch token, and -1 for every token past the last one.
+/// The words of the three tables of one store, and of the first pages where old pages may leave,
+/// as numbers. What they say (`cells_say`) speaks of these values alone, so a memory whose words
+/// are equal says the same.
+pub ghost struct CellWords {
+    /// The starts, `requests + 1` words.
+    pub starts: Seq<int>,
+    /// The lengths, `requests` words.
+    pub lens: Seq<int>,
+    /// The slot mapping, `tokens` words.
+    pub slots: Seq<int>,
+    /// The first page of each batched request, `requests` words, where the tables have a window.
+    pub first: Option<Seq<int>>,
+}
+
+/// **The words of the tables `t` in memory `m`**, if all of them are there.
 #[verifier::opaque]
-pub open spec fn cells_match(
+pub open spec fn cells_at(m: Mem, args: Args, t: CellTables) -> Option<CellWords> {
+    let first = match t.window {
+        Some(x) => table_words(m, args, x.first, t.kind, t.requests as nat),
+        None => Some(Seq::empty()),
+    };
+    match (
+        table_words(m, args, t.starts, t.kind, (t.requests + 1) as nat),
+        table_words(m, args, t.lens, t.kind, t.requests as nat),
+        table_words(m, args, t.slots, t.slot_kind, t.tokens as nat),
+        first,
+    ) {
+        (Some(starts), Some(lens), Some(slots), Some(f)) => Some(
+            CellWords {
+                starts,
+                lens,
+                slots,
+                first: if t.window is Some {
+                    Some(f)
+                } else {
+                    None
+                },
+            },
+        ),
+        _ => None,
+    }
+}
+
+/// Word by word, `cells_at` holds the tables' words in `m`.
+pub proof fn lemma_cells_at(m: Mem, args: Args, t: CellTables)
+    ensures
+        cells_at(m, args, t) matches Some(w) ==> {
+            &&& w.starts.len() == t.requests + 1 && w.lens.len() == t.requests && w.slots.len()
+                == t.tokens && (w.first is Some <==> t.window is Some)
+            &&& forall|s: int|
+                0 <= s <= t.requests ==> #[trigger] table_word(m, args, t.starts, t.kind, s)
+                    == Some(w.starts[s])
+            &&& forall|s: int|
+                0 <= s < t.requests ==> #[trigger] table_word(m, args, t.lens, t.kind, s) == Some(
+                    w.lens[s],
+                )
+            &&& forall|k: int|
+                0 <= k < t.tokens ==> #[trigger] table_word(m, args, t.slots, t.slot_kind, k)
+                    == Some(w.slots[k])
+            &&& t.window matches Some(x) ==> forall|s: int|
+                0 <= s < t.requests ==> #[trigger] table_word(m, args, x.first, t.kind, s) == Some(
+                    w.first->0[s],
+                )
+        },
+{
+    reveal(cells_at);
+    reveal(table_words);
+}
+
+/// **What the words of the three tables say**, of tables with room for `room.0` batched requests
+/// and `room.1` batch tokens, with `room.2` cells a page: the starts (`starts_say`), each length
+/// after the record (0 past the last batched request), the first page that each batched request
+/// lists, the cell of every batch token, and -1 for every token past the last one. The writer says
+/// it of the words it writes (`cells_of`), the check of the words it read (`cells_say`).
+#[verifier::opaque]
+pub open spec fn words_say(
+    w: CellWords,
+    u: BatchPages,
+    batch: Batch,
+    room: (int, int, int),
+) -> bool {
+    &&& starts_say(w.starts, batch.den(), room.0)
+    &&& lens_say(w.lens, batch, room.0)
+    &&& w.first matches Some(f) ==> forall|s: int|
+        0 <= s < room.0 ==> #[trigger] u.first_of(s) == f[s]
+    &&& slot_words_say(w.slots, u, batch, room.2, room.1)
+}
+
+/// **What a table of lengths holds**, for `n` batched requests of room: word `s` is the length of
+/// batched request `s` after the record, and 0 past the last one.
+#[verifier::opaque]
+pub open spec fn lens_say(lens: Seq<int>, batch: Batch, n: int) -> bool {
+    forall|s: int|
+        0 <= s < n ==> #[trigger] lens[s] == if s < batch.requests@.len() {
+            batch.requests@[s].old + batch.requests@[s].count
+        } else {
+            0
+        }
+}
+
+/// **What a table of older lengths holds**, for `n` batched requests of room: word `s` is the
+/// length of batched request `s` before the record, and 0 past the last one.
+#[verifier::opaque]
+pub open spec fn lens_before_say(lens: Seq<int>, batch: Batch, n: int) -> bool {
+    forall|s: int|
+        0 <= s < n ==> #[trigger] lens[s] == if s < batch.requests@.len() {
+            batch.requests@[s].old as int
+        } else {
+            0
+        }
+}
+
+/// **What a table of cells holds**, for `n` batch tokens of room and pages of `cells` cells: the
+/// cell of every new token of each batched request (`slots_say`), and -1 past the last token.
+#[verifier::opaque]
+pub open spec fn slot_words_say(
+    slots: Seq<int>,
+    u: BatchPages,
+    batch: Batch,
+    cells: int,
+    n: int,
+) -> bool {
+    let r = batch.requests@.len() as int;
+    &&& forall|s: int|
+        0 <= s < r ==> slots_say(
+            slots,
+            u,
+            batch,
+            cells,
+            s,
+            (#[trigger] batch.requests@[s]).count as int,
+        )
+    &&& forall|k: int| tokens_before(batch, r) <= k < n ==> #[trigger] slots[k] == -1
+}
+
+/// The room of the tables `t`: batched requests, batch tokens, cells a page.
+// verus-lint: allow(no-new-open-spec): three fields, which every reader of `cells_say` unfolds
+pub open spec fn room_of(t: CellTables) -> (int, int, int) {
+    (t.requests as int, t.tokens as int, t.cells as int)
+}
+
+/// **What the words of the three tables of `t` say, of a batch that fits them**: the batch fits
+/// (`request_fits`; with no table of first pages, each batched request lists all its pages), and
+/// the words say what `words_say` asks. Any memory with the same words (`cells_at`) has it.
+#[verifier::opaque]
+pub open spec fn cells_say(
+    w: Option<CellWords>,
+    u: BatchPages,
+    batch: Batch,
+    t: CellTables,
+) -> bool {
+    let n = batch.requests@.len() as int;
+    w matches Some(w) && {
+        &&& n <= t.requests <= u.units@.len() && t.cells > 0 && tokens_before(batch, n) <= t.tokens
+        &&& forall|s: int| 0 <= s < n ==> request_fits(u, s, #[trigger] batch.requests@[s], t)
+        &&& w.first is None ==> forall|s: int| 0 <= s < t.requests ==> #[trigger] u.first_of(s) == 0
+        &&& words_say(w, u, batch, room_of(t))
+    }
+}
+
+/// The first `n` new tokens of batched request `s` write their own cells, by the slot words.
+#[verifier::opaque]
+pub open spec fn slots_say(
+    slots: Seq<int>,
+    u: BatchPages,
+    batch: Batch,
+    cells: int,
+    s: int,
+    n: int,
+) -> bool {
+    forall|i: int|
+        0 <= i < n ==> slots[tokens_before(batch, s) + i] == #[trigger] cached_position_of_step(
+            u,
+            s,
+            batch.requests@[s],
+            cells,
+            i,
+        )
+}
+
+/// **The slot word of new token `i` of batched request `s` in memory `m` is its cell**, where the
+/// tables' words say what `cells_say` asks.
+pub proof fn lemma_step_slot(
     m: Mem,
     args: Args,
     u: BatchPages,
     batch: Batch,
     t: CellTables,
-) -> bool {
-    &&& batch.requests@.len() <= t.requests <= u.units@.len() && t.cells > 0 && tokens_before(
+    at: (int, int),
+)
+    requires
+        cells_say(cells_at(m, args, t), u, batch, t),
+        0 <= at.0 < batch.requests@.len(),
+        0 <= at.1 < batch.requests@[at.0].count,
+    ensures
+        table_word(m, args, t.slots, t.slot_kind, tokens_before(batch, at.0) + at.1) == Some(
+            cached_position_of_step(u, at.0, batch.requests@[at.0], t.cells as int, at.1),
+        ),
+{
+    let (s, i) = at;
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    reveal(slots_say);
+    lemma_cells_at(m, args, t);
+    lemma_steps_inside(batch, s, i);
+    assert(slots_say(
+        cells_at(m, args, t)->Some_0.slots,
+        u,
         batch,
-        batch.requests@.len() as int,
-    ) <= t.tokens
-    &&& forall|s: int|
-        0 <= s < batch.requests@.len() ==> request_fits(u, s, #[trigger] batch.requests@[s], t)
-    &&& forall|s: int|
-        0 <= s <= t.requests ==> #[trigger] table_word(m, args, t.starts, t.kind, s) == Some(
-            tokens_before(batch, s),
-        )
-    &&& forall|s: int|
-        0 <= s < t.requests ==> #[trigger] table_word(m, args, t.lens, t.kind, s) == Some(
-            if s < batch.requests@.len() {
-                batch.requests@[s].old + batch.requests@[s].count
-            } else {
-                0
-            },
-        )
-    &&& forall|s: int| 0 <= s < t.requests ==> #[trigger] first_matches(m, args, u, t, s)
-    &&& forall|s: int|
-        0 <= s < batch.requests@.len() ==> slots_match(
-            m,
-            args,
-            u,
-            batch,
-            t,
-            s,
-            (#[trigger] batch.requests@[s]).count as int,
-        )
-    &&& forall|k: int|
-        tokens_before(batch, batch.requests@.len() as int) <= k < t.tokens
-            ==> #[trigger] table_word(m, args, t.slots, t.slot_kind, k) == Some(-1int)
+        t.cells as int,
+        s,
+        batch.requests@[s].count as int,
+    ));
+    assert(cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i)
+        == cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i));
 }
 
-/// The first `n` new tokens of batched request `s` write their own cells.
+/// Step `i` of batched request `s` has a token index below the number of all batch tokens.
+pub(super) proof fn lemma_steps_inside(batch: Batch, s: int, i: int)
+    requires
+        0 <= s < batch.requests@.len(),
+        0 <= i < batch.requests@[s].count,
+    ensures
+        0 <= tokens_before(batch, s) + i < tokens_before(batch, batch.requests@.len() as int),
+{
+    lemma_next_tokens(batch, s);
+    lemma_starts_rise(batch, 0, s);
+    lemma_starts_rise(batch, s + 1, batch.requests@.len() as int);
+}
+
+/// The first `n` new tokens of batched request `s` write their own cells, as the check reads them.
 #[verifier::opaque]
-pub open spec fn slots_match(
+spec fn slots_match(
     m: Mem,
     args: Args,
     u: BatchPages,
@@ -813,7 +1004,7 @@ pub fn check_cells(batch: &Batch, pages: &BatchPages, t: &CellTables, tables: &[
     Result<(), (CellCause, u32)>)
     ensures
         r is Ok ==> forall|m: Mem, args: Args| #[trigger]
-            staged_in(m, args, tables@) ==> cells_match(m, args, *pages, *batch, *t),
+            staged_in(m, args, tables@) ==> cells_say(cells_at(m, args, *t), *pages, *batch, *t),
 {
     if batch.requests.len() > t.requests as usize || t.requests as usize > pages.units.lists()
         || t.cells == 0 {
@@ -860,8 +1051,12 @@ pub fn check_cells(batch: &Batch, pages: &BatchPages, t: &CellTables, tables: &[
     c.idle_from(before)?;
     proof {
         lemma_no_more_tokens(*batch, s as int);
-        assert forall|m: Mem, args: Args| #[trigger]
-            staged_in(m, args, tables@) implies cells_match(m, args, *pages, *batch, *t) by {
+        assert forall|m: Mem, args: Args| #[trigger] staged_in(m, args, tables@) implies cells_say(
+            cells_at(m, args, *t),
+            *pages,
+            *batch,
+            *t,
+        ) by {
             lemma_all_match(m, args, *pages, *batch, *t);
         }
     }
@@ -966,13 +1161,12 @@ impl Check<'_> {
         Ok(next)
     }
 
-    /// Checks that batched request `s` fits its pages, and that its tokens, from batch token
-    /// `first` on, write their own cells.
-    fn slots(&self, s: u32, first: u32) -> (o: Result<(), CellCause>)
+    /// Checks that batched request `s`, whose new tokens start at batch token `first`, fits its
+    /// pages and the batch's tokens.
+    fn fits(&self, s: u32, first: u32) -> (o: Result<(), CellCause>)
         requires
             self.wf(),
             s < self.batch.requests@.len(),
-            first == tokens_before(*self.batch, s as int),
             first <= self.t.tokens,
         ensures
             o is Ok ==> {
@@ -980,16 +1174,6 @@ impl Check<'_> {
                 &&& request_fits(*self.pages, s as int, r, *self.t)
                 &&& r.old + r.count <= i64::MAX
                 &&& first + r.count <= self.t.tokens
-                &&& forall|m: Mem, args: Args| #[trigger]
-                    staged_in(m, args, self.tables@) ==> slots_match(
-                        m,
-                        args,
-                        *self.pages,
-                        *self.batch,
-                        *self.t,
-                        s as int,
-                        r.count as int,
-                    )
             },
     {
         let r = &self.batch.requests[s as usize];
@@ -1031,6 +1215,44 @@ impl Check<'_> {
         }
         proof {
             reveal(request_fits);
+        }
+        Ok(())
+    }
+
+    /// Checks that batched request `s` fits its pages, and that its tokens, from batch token
+    /// `first` on, write their own cells.
+    fn slots(&self, s: u32, first: u32) -> (o: Result<(), CellCause>)
+        requires
+            self.wf(),
+            s < self.batch.requests@.len(),
+            first == tokens_before(*self.batch, s as int),
+            first <= self.t.tokens,
+        ensures
+            o is Ok ==> {
+                let r = self.batch.requests@[s as int];
+                &&& request_fits(*self.pages, s as int, r, *self.t)
+                &&& r.old + r.count <= i64::MAX
+                &&& first + r.count <= self.t.tokens
+                &&& forall|m: Mem, args: Args| #[trigger]
+                    staged_in(m, args, self.tables@) ==> slots_match(
+                        m,
+                        args,
+                        *self.pages,
+                        *self.batch,
+                        *self.t,
+                        s as int,
+                        r.count as int,
+                    )
+            },
+    {
+        // Whether it fits its pages is a query of its own (`fits`): its products and the loop's
+        // facts in one query cost up to 0.72M rlimit.
+        match self.fits(s, first) {
+            Ok(()) => {},
+            Err(e) => return Err(e),
+        }
+        let r = &self.batch.requests[s as usize];
+        proof {
             reveal(slots_match);
         }
         let mut i: u32 = 0;
@@ -1163,8 +1385,46 @@ impl Check<'_> {
     }
 }
 
+/// The starts that tables with room for `t.requests` batched requests hold for `batch`.
+spec fn starts_for(batch: Batch, t: CellTables) -> Seq<int> {
+    Seq::new((t.requests + 1) as nat, |s: int| tokens_before(batch, s))
+}
+
+/// The lengths after the record that tables with room for `t.requests` batched requests hold for
+/// `batch`: 0 past the last batched request.
+spec fn lens_for(batch: Batch, t: CellTables) -> Seq<int> {
+    Seq::new(
+        t.requests as nat,
+        |s: int|
+            if s < batch.requests@.len() {
+                batch.requests@[s].old + batch.requests@[s].count
+            } else {
+                0
+            },
+    )
+}
+
+/// The first page of each list, for tables with room for `t.requests` batched requests.
+spec fn firsts_for(u: BatchPages, t: CellTables) -> Seq<int> {
+    Seq::new(t.requests as nat, |s: int| u.first_of(s))
+}
+
+/// The words that the tables hold for `batch` and `u`, with the slot words `slots`.
+spec fn words_for(u: BatchPages, batch: Batch, t: CellTables, slots: Seq<int>) -> CellWords {
+    CellWords {
+        starts: starts_for(batch, t),
+        lens: lens_for(batch, t),
+        slots,
+        first: if t.window is Some {
+            Some(firsts_for(u, t))
+        } else {
+            None
+        },
+    }
+}
+
 /// The words of each batched request, the last start and the tokens that write no cell together
-/// give `cells_match`.
+/// are all there, and say what `cells_say` asks.
 proof fn lemma_all_match(m: Mem, args: Args, u: BatchPages, batch: Batch, t: CellTables)
     requires
         batch.requests@.len() <= t.requests <= u.units@.len(),
@@ -1176,65 +1436,240 @@ proof fn lemma_all_match(m: Mem, args: Args, u: BatchPages, batch: Batch, t: Cel
         ),
         idle(m, args, t, tokens_before(batch, batch.requests@.len() as int), t.tokens as int),
     ensures
-        cells_match(m, args, u, batch, t),
+        cells_say(cells_at(m, args, t), u, batch, t),
 {
-    reveal(cells_match);
-    reveal(idle);
+    lemma_count_words(m, args, u, batch, t);
+    lemma_first_words(m, args, u, batch, t);
+    lemma_requests_fit(m, args, u, batch, t);
+    lemma_slot_words(m, args, u, batch, t);
+    let slots = table_words(m, args, t.slots, t.slot_kind, t.tokens as nat)->Some_0;
+    lemma_batch_words_say(u, batch, t, slots);
+    lemma_cells_are(m, args, u, batch, t, slots);
+    reveal(cells_say);
+}
+
+/// The starts and the lengths are there, and are the batch's.
+proof fn lemma_count_words(m: Mem, args: Args, u: BatchPages, batch: Batch, t: CellTables)
+    requires
+        batch_words_match(m, args, u, batch, t, t.requests as int),
+        table_word(m, args, t.starts, t.kind, t.requests as int) == Some(
+            tokens_before(batch, t.requests as int),
+        ),
+    ensures
+        table_words(m, args, t.starts, t.kind, (t.requests + 1) as nat) == Some(
+            starts_for(batch, t),
+        ),
+        table_words(m, args, t.lens, t.kind, t.requests as nat) == Some(lens_for(batch, t)),
+{
     reveal(batch_words_match);
-    assert forall|k: int|
-        tokens_before(batch, batch.requests@.len() as int) <= k
-            < t.tokens implies #[trigger] table_word(m, args, t.slots, t.slot_kind, k) == Some(
-        -1int,
-    ) by {
-        reveal(no_cell);
-        assert(no_cell(m, args, t, k));
-    }
-    assert forall|s: int| 0 <= s < batch.requests@.len() implies request_fits(
-        u,
-        s,
-        #[trigger] batch.requests@[s],
-        t,
-    ) && slots_match(m, args, u, batch, t, s, batch.requests@[s].count as int) by {
-        reveal(request_words_match);
-        assert(request_words_match(m, args, u, batch, t, s));
-    }
-    assert forall|s: int| 0 <= s <= t.requests implies #[trigger] table_word(
+    reveal(request_words_match);
+    let (starts, lens) = (starts_for(batch, t), lens_for(batch, t));
+    assert forall|s: int| 0 <= s < starts.len() implies #[trigger] table_word(
         m,
         args,
         t.starts,
         t.kind,
         s,
-    ) == Some(tokens_before(batch, s)) by {
-        reveal(request_words_match);
+    ) == Some(starts[s]) by {
         if s < t.requests {
             assert(request_words_match(m, args, u, batch, t, s));
         }
     }
-    assert forall|s: int| 0 <= s < t.requests implies #[trigger] table_word(
+    assert forall|s: int| 0 <= s < lens.len() implies #[trigger] table_word(
         m,
         args,
         t.lens,
         t.kind,
         s,
-    ) == Some(
-        if s < batch.requests@.len() {
-            batch.requests@[s].old + batch.requests@[s].count
-        } else {
-            0
-        },
-    ) by {
-        reveal(request_words_match);
+    ) == Some(lens[s]) by {
         assert(request_words_match(m, args, u, batch, t, s));
     }
-    assert forall|s: int| 0 <= s < t.requests implies #[trigger] first_matches(
+    lemma_table_words(m, args, t.starts, t.kind, starts);
+    lemma_table_words(m, args, t.lens, t.kind, lens);
+}
+
+/// Where the tables have first pages, those words are there and are the lists' first pages; where
+/// not, each list begins at page 0.
+proof fn lemma_first_words(m: Mem, args: Args, u: BatchPages, batch: Batch, t: CellTables)
+    requires
+        batch_words_match(m, args, u, batch, t, t.requests as int),
+    ensures
+        t.window matches Some(x) ==> table_words(m, args, x.first, t.kind, t.requests as nat)
+            == Some(firsts_for(u, t)),
+        t.window is None ==> forall|s: int| 0 <= s < t.requests ==> #[trigger] u.first_of(s) == 0,
+{
+    reveal(batch_words_match);
+    reveal(request_words_match);
+    reveal(first_matches);
+    let firsts = firsts_for(u, t);
+    if let Some(x) = t.window {
+        assert forall|s: int| 0 <= s < firsts.len() implies #[trigger] table_word(
+            m,
+            args,
+            x.first,
+            t.kind,
+            s,
+        ) == Some(firsts[s]) by {
+            assert(request_words_match(m, args, u, batch, t, s));
+        }
+        lemma_table_words(m, args, x.first, t.kind, firsts);
+    } else {
+        assert forall|s: int| 0 <= s < t.requests implies #[trigger] u.first_of(s) == 0 by {
+            assert(request_words_match(m, args, u, batch, t, s));
+        }
+    }
+}
+
+/// Each batched request fits its pages.
+proof fn lemma_requests_fit(m: Mem, args: Args, u: BatchPages, batch: Batch, t: CellTables)
+    requires
+        batch.requests@.len() <= t.requests,
+        batch_words_match(m, args, u, batch, t, t.requests as int),
+    ensures
+        forall|s: int|
+            0 <= s < batch.requests@.len() ==> request_fits(u, s, #[trigger] batch.requests@[s], t),
+{
+    reveal(batch_words_match);
+    reveal(request_words_match);
+    assert forall|s: int| 0 <= s < batch.requests@.len() implies #[trigger] request_fits(
+        u,
+        s,
+        batch.requests@[s],
+        t,
+    ) by {
+        assert(request_words_match(m, args, u, batch, t, s));
+    }
+}
+
+/// The batch's starts, lengths and first pages, with slot words that say what `words_say` asks of
+/// them, say what it asks. No memory is read.
+proof fn lemma_batch_words_say(u: BatchPages, batch: Batch, t: CellTables, slots: Seq<int>)
+    requires
+        forall|s: int|
+            0 <= s < batch.requests@.len() ==> slots_say(
+                slots,
+                u,
+                batch,
+                t.cells as int,
+                s,
+                (#[trigger] batch.requests@[s]).count as int,
+            ),
+        forall|k: int|
+            tokens_before(batch, batch.requests@.len() as int) <= k < t.tokens
+                ==> #[trigger] slots[k] == -1,
+    ensures
+        words_say(words_for(u, batch, t, slots), u, batch, room_of(t)),
+{
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    reveal(starts_say);
+    batch.lemma_batch();
+}
+
+/// The tables' words in `m` are the batch's, where each table's words are.
+proof fn lemma_cells_are(
+    m: Mem,
+    args: Args,
+    u: BatchPages,
+    batch: Batch,
+    t: CellTables,
+    slots: Seq<int>,
+)
+    requires
+        table_words(m, args, t.starts, t.kind, (t.requests + 1) as nat) == Some(
+            starts_for(batch, t),
+        ),
+        table_words(m, args, t.lens, t.kind, t.requests as nat) == Some(lens_for(batch, t)),
+        table_words(m, args, t.slots, t.slot_kind, t.tokens as nat) == Some(slots),
+        t.window matches Some(x) ==> table_words(m, args, x.first, t.kind, t.requests as nat)
+            == Some(firsts_for(u, t)),
+    ensures
+        cells_at(m, args, t) == Some(words_for(u, batch, t, slots)),
+{
+    reveal(cells_at);
+}
+
+/// The slot words of the batched requests and the tokens that write no cell are all there, and
+/// say what `cells_say` asks of them.
+proof fn lemma_slot_words(m: Mem, args: Args, u: BatchPages, batch: Batch, t: CellTables)
+    requires
+        tokens_before(batch, batch.requests@.len() as int) <= t.tokens,
+        batch.requests@.len() <= t.requests,
+        batch_words_match(m, args, u, batch, t, t.requests as int),
+        idle(m, args, t, tokens_before(batch, batch.requests@.len() as int), t.tokens as int),
+    ensures
+        table_words(m, args, t.slots, t.slot_kind, t.tokens as nat) matches Some(w) && (forall|
+            s: int,
+        |
+            0 <= s < batch.requests@.len() ==> slots_say(
+                w,
+                u,
+                batch,
+                t.cells as int,
+                s,
+                (#[trigger] batch.requests@[s]).count as int,
+            )) && forall|k: int|
+            tokens_before(batch, batch.requests@.len() as int) <= k < t.tokens ==> #[trigger] w[k]
+                == -1,
+{
+    reveal(idle);
+    reveal(no_cell);
+    reveal(batch_words_match);
+    reveal(request_words_match);
+    reveal(slots_match);
+    let n = batch.requests@.len() as int;
+    assert forall|k: int| 0 <= k < t.tokens implies #[trigger] table_word(
         m,
         args,
+        t.slots,
+        t.slot_kind,
+        k,
+    ) is Some by {
+        if k < tokens_before(batch, n) {
+            let s = lemma_request_of_token(batch, n, k);
+            let i = k - tokens_before(batch, s);
+            assert(request_words_match(m, args, u, batch, t, s));
+            assert(table_word(m, args, t.slots, t.slot_kind, tokens_before(batch, s) + i) == Some(
+                cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i),
+            ));
+        } else {
+            assert(no_cell(m, args, t, k));
+        }
+    }
+    reveal(table_words);
+    let w = Seq::new(
+        t.tokens as nat,
+        |k: int| table_word(m, args, t.slots, t.slot_kind, k)->Some_0,
+    );
+    assert(table_words(m, args, t.slots, t.slot_kind, t.tokens as nat) == Some(w));
+    reveal(slots_say);
+    assert forall|s: int| 0 <= s < n implies slots_say(
+        w,
         u,
-        t,
+        batch,
+        t.cells as int,
         s,
+        (#[trigger] batch.requests@[s]).count as int,
     ) by {
-        reveal(request_words_match);
         assert(request_words_match(m, args, u, batch, t, s));
+        assert forall|i: int| 0 <= i < batch.requests@[s].count implies w[tokens_before(batch, s)
+            + i] == #[trigger] cached_position_of_step(
+            u,
+            s,
+            batch.requests@[s],
+            t.cells as int,
+            i,
+        ) by {
+            lemma_steps_inside(batch, s, i);
+            assert(table_word(m, args, t.slots, t.slot_kind, tokens_before(batch, s) + i) == Some(
+                cached_position_of_step(u, s, batch.requests@[s], t.cells as int, i),
+            ));
+        }
+    }
+    assert forall|k: int| tokens_before(batch, n) <= k < t.tokens implies #[trigger] w[k] == -1 by {
+        assert(no_cell(m, args, t, k));
+        lemma_starts_rise(batch, 0, n);
     }
 }
 

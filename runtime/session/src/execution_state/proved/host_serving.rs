@@ -891,7 +891,9 @@ proof fn lemma_ctx<
         reveal(ExecutionState::is_run);
     }
     assert(plan_checked(p, d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_readout_facts();
+        s.lemma_copies_ok();
+        s.lemma_raw_is_deployment();
     }
     assert(serving_ctx(h, p, d, r)) by {
         reveal(serving_ctx);

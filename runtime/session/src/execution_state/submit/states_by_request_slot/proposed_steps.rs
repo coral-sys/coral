@@ -22,7 +22,7 @@ use coral_runtime_execution::session::control::{
     writes::{in_turn, steps_before_request},
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     states::{
         ends_between, lemma_pieces_leave_one, lemma_steps_came, lemma_steps_go, step_states_came,
         steps_are, multi_state_writes_asked, request_steps_asked, steps_said, MultiStateWrites,
@@ -111,14 +111,13 @@ proof fn lemma_steps_ask(
     keeps: int,
 )
     requires
-        p.inv() && p.stores().units() is Some && states_of_older_steps(p, bounds.0)
+        p.inv() && p.units() is Some && states_of_older_steps(p, bounds.0)
             && batch_in_request_slots(p, xs, on, b) && steps_may_go(p, xs, on, s),
         keeps > 1 && s.max_states_per_request == keeps && bounds.0 <= bounds.1 <= u64::MAX,
         forall|i: int|
             0 <= i < on.len() ==> (#[trigger] on[i]).0 < p.stores().request_slot_holders().len()
-                && p.stores().request_slot_holders()[on[i].0 as int] is Some && p.stores().unjudged(
-                on[i].0 as int,
-            ) == 0 && !p.moved(on[i].0 as int),
+                && p.stores().request_slot_holders()[on[i].0 as int] is Some
+                && p.state_units().unjudged(on[i].0 as int) == 0 && !p.moved(on[i].0 as int),
         forall|i: int|
             0 <= i < xs.len() ==> bounds.0 <= (#[trigger] xs[i]).steps.first
                 && xs[i].steps_before_state is None,
@@ -127,18 +126,18 @@ proof fn lemma_steps_ask(
                 ==> #[trigger] s.steps_with_state@[i][j] < bounds.1,
     ensures
         multi_state_writes_asked(
-            p.stores().units()->0,
-            batched_requests_with_steps(p.stores().units()->0, s, keeps),
+            p.units()->0,
+            batched_requests_with_steps(p.units()->0, s, keeps),
             b,
             bounds.0,
             bounds.1,
         ),
 {
     reveal(steps_listed);
-    let u = p.stores().units()->0;
+    let u = p.units()->0;
     let g = batched_requests_with_steps(u, s, keeps);
     p.lemma_parts();
-    p.stores().lemma_records();
+    p.lemma_units_ready();
     reveal(multi_state_writes_asked);
     reveal(steps_may_go);
     reveal(batch_in_request_slots);
@@ -303,15 +302,15 @@ proof fn lemma_rows_there(
     keeps: int,
 )
     requires
-        steps_may_go(p, xs, on, s) && p.stores().units() is Some && s.max_states_per_request
-            == keeps && keeps > 0,
+        steps_may_go(p, xs, on, s) && p.units() is Some && s.max_states_per_request == keeps
+            && keeps > 0,
         forall|i: int|
             0 <= i < on.len() ==> (#[trigger] on[i]).0 < p.stores().request_slot_holders().len()
                 && p.stores().request_slot_holders()[on[i].0 as int] is Some,
     ensures
         s.steps_with_state@.len() == s.request_slots@.len() && s.is_prompt_piece@.len()
             == s.request_slots@.len() && steps_of(s.steps_with_state, s.request_slots@.len() as int)
-            <= p.stores().units()->0.free_unit_count(),
+            <= p.units()->0.free_unit_count(),
         forall|i: int|
             0 <= i < s.request_slots@.len() ==> (#[trigger] s.request_slots@[i])
                 < p.stores().request_slot_holders().len()
@@ -409,8 +408,10 @@ pub(super) fn batched_requests_of_steps<S: RequestStores, O: OpList, R: StepRule
             x.request_slots.slots_and_last_steps@,
             of.2,
         ),
-        p.stores().units() is Some && own.follows(state_cells(p.stores().units()->0))
-            && states_of_older_steps(*p, of.0.steps().step_graph().steps.len()),
+        p.units() is Some && own.follows(state_cells(p.units()->0)) && states_of_older_steps(
+            *p,
+            of.0.steps().step_graph().steps.len(),
+        ),
     ensures
         r matches Some(k) ==> own.drivers().takes(k) && batch_named::<S>(
             k,
@@ -421,7 +422,7 @@ pub(super) fn batched_requests_of_steps<S: RequestStores, O: OpList, R: StepRule
         r matches Some(k) ==> from_steps(
             *own,
             k,
-            p.stores().units()->0,
+            p.units()->0,
             *s,
             of.2,
             of.0.steps().step_graph().steps.len(),
@@ -432,7 +433,7 @@ pub(super) fn batched_requests_of_steps<S: RequestStores, O: OpList, R: StepRule
         return None;
     }
     let ghost (u, on, n) = (
-        p.stores().units()->0,
+        p.units()->0,
         x.request_slots.slots_and_last_steps@,
         h.steps().step_graph().steps.len(),
     );

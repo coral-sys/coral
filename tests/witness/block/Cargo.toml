@@ -18,6 +18,7 @@ coral-decode-rules = { path = "../../../std/decode/rules", version = "0.1.0" }
 coral-runtime-execution = { path = "../../../runtime/execution", version = "0.1.0" }
 coral-runtime-table-checks = { path = "../../../runtime/table-checks", version = "0.1.0" }
 coral-runtime-runner = { path = "../../../runtime/runner", version = "0.1.0" }
+coral-runtime-staged-copies = { path = "../../../runtime/staged-copies", version = "0.1.0" }
 coral-format-tensor = { path = "../../../std/formats/tensor", version = "0.1.0" }
 coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
 coral-runtime-session = { path = "../../../runtime/session", version = "0.1.0" }

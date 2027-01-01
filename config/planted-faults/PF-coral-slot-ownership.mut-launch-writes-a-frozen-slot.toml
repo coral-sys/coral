@@ -1,0 +1,8 @@
+# Control: A launch writes a region whose Writing lease it was not lent (a shared one). Verus refuses lend.
+[planted_features.expect."PF-coral-slot-ownership.mut-launch-writes-a-frozen-slot"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::lend"
+[[planted_features.expect."PF-coral-slot-ownership.mut-launch-writes-a-frozen-slot".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::lend"
+replace = 'written.contains_key(g) ==> keys.contains(LeaseKey::Writing(g)) && old('
+with = 'written.contains_key(g) ==> true && old('

@@ -24,7 +24,7 @@ use super::super::writes::{by_request_slot::at_each_request_slot, lemma_in_turn_
 use crate::session::readouts::collect::feed_matches_request;
 use crate::session::readouts::collect::ReadyFeed;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{
+use coral_runtime_request_state::request_cells::{
     left::{lemma_whole_batched_requests, states_after_leaving, all_steps_count},
     states::{states_came, units_went, RecurrentStatePool},
 };
@@ -231,7 +231,7 @@ pub open spec fn intermediate_states_fit(
     &&& forall|i: int| 0 <= i < on.len() ==> #[trigger] intermediate_state_listed(xs, on, w, i)
     &&& forall|k: int|
         0 <= k < w.entries@.len() ==> #[trigger] intermediate_state_has_request(xs, w, k)
-    &&& x.stores().units() matches Some(u) && w.entries@.len()
+    &&& x.units() matches Some(u) && w.entries@.len()
         <= u.free_unit_count()
     // No request begins after a step of another one where the states follow rounds.
     &&& !x.follows_rounds()
@@ -454,8 +454,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     counts,
                 ),
                 xs@.len() == on@.len() == first.len() == requests@.len() && i <= on@.len(),
-                x.stores().units() matches Some(u) && room <= u.free_unit_count() && ways@.len()
-                    <= room,
+                x.units() matches Some(u) && room <= u.free_unit_count() && ways@.len() <= room,
                 forall|k: int| 0 <= k < xs@.len() ==> (#[trigger] xs@[k]).same_but_way(first[k]),
                 ways_till(
                     xs@,
@@ -740,19 +739,16 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                 k as nat,
                 old(self).pages().stores().last_invocations().1,
             ),
-            final(self).pages().stores().units() is Some && old(
-                self,
-            ).pages().stores().units() is Some,
+            final(self).pages().units() is Some && old(self).pages().units() is Some,
             intermediate_states_stored(
-                old(self).pages().stores().units()->0,
-                final(self).pages().stores().units()->0,
+                old(self).pages().units()->0,
+                final(self).pages().units()->0,
                 x.request_slots.slots_and_last_steps@,
                 w.entries@,
                 k,
             ),
-            final(there).name() == old(there).name() && final(there).seen() == units_of(
-                final(self).pages(),
-            ),
+            final(there).name() == old(there).name() && final(there).seen()
+                == final(self).pages().units(),
     {
         let (xs, on, counts) = (
             x.requests.as_slice(),
@@ -769,9 +765,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         p.launch(k, on, counts, words, Ghost(rs));
         let ghost mid = *p;
         proof {
-            let (a, b) = (was.pages.stores().units()->0, mid.stores().units()->0);
+            let (a, b) = (was.pages.units()->0, mid.units()->0);
             assert(b.free_unit_count() == a.free_unit_count()) by {
-                reveal(coral_runtime_table_checks::request_cells::states::units_went);
+                reveal(coral_runtime_request_state::request_cells::states::units_went);
                 b.lemma_same_stock(a);
             }
             assert(mid.stores().last_invocations() == (
@@ -787,15 +783,15 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             assert forall|j: int| 0 <= j < w.entries@.len() implies (#[trigger] w.entries@[j]).0
                 < mid.stores().request_slot_holders().len()
                 && mid.stores().request_slot_holders()[w.entries@[j].0 as int] is Some
-                && all_steps_count(mid.stores().units()->0, w.entries@[j]) by {
+                && all_steps_count(mid.units()->0, w.entries@[j]) by {
                 assert(intermediate_state_has_request(xs@, *w, j));
                 let i = w.request_of_entry@[j];
                 assert(intermediate_state_listed(xs@, on@, *w, i));
                 assert(rs[i].request_slot == on@[i].0);
                 was.pages.lemma_running_request_has_request_slot(rs, i);
                 lemma_whole_batched_requests(
-                    was.pages.stores().units()->0,
-                    mid.stores().units()->0,
+                    was.pages.units()->0,
+                    mid.units()->0,
                     on@,
                     words@,
                     k,
@@ -808,14 +804,14 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         proof {
             p.lemma_went_beside(mid, was.pages, rs, k);
             p.lemma_left_twice(mid, was.pages);
-            let u = (was.pages.stores().units()->0, mid.stores().units()->0, p.stores().units()->0);
+            let u = (was.pages.units()->0, mid.units()->0, p.units()->0);
             assert(intermediate_states_stored(u.0, u.2, on@, w.entries@, k)) by {
                 reveal(intermediate_states_stored);
                 assert(intermediate_states_stored_via(u.0, u.1, u.2, on@, w.entries@, words@, k));
             }
         }
         // The session's store of recurrent states sees what the units hold after the record.
-        self.recurrent_states.publish_units(there, Ghost(units_of(self.pages)));
+        self.recurrent_states.publish_units(there, Ghost(self.pages.units()));
         let o = self.link_batched_requests_in_slots(
             requests,
             xs,

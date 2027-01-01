@@ -144,7 +144,7 @@ pub(super) proof fn lemma_rows_ground<
         d,
         o.links,
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_and_leaf_ground();
         reveal(engine_right);
     }
     h.lemma_schema();
@@ -152,7 +152,7 @@ pub(super) proof fn lemma_rows_ground<
     lemma_schema_linked(h.steps().schema(), d, o.links);
     assert(r.step_graph.steps.is_prefix_of(h.steps().step_graph().steps)) by {
         reveal(ExecutionState::is_run);
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         assert(r.step_graph.steps =~= h.steps().step_graph().steps.subrange(
             0,

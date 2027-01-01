@@ -1,0 +1,28 @@
+# Control: A store call that is handed a launch ticket lends with it, appending a launch record between commits. Verus refuses lend_with_ticket: a store call appends only records of launch 0.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-mutation-lends-with-a-ticket"]
+site = "tests/witness/hybrid-launch/src/mutations.rs::PagedCacheStore::lend_with_ticket"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-mutation-lends-with-a-ticket".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+after = "take_free_page"
+with = '''
+    /// `mut-mutation-lends-with-a-ticket`: a store call that is handed a launch ticket lends with it.
+    pub fn lend_with_ticket(
+        &mut self,
+        Tracked(ticket): Tracked<coral_slot_ownership::LaunchTicket>,
+        Tracked(owner): Tracked<&mut StepOwnership>,
+    )
+        requires
+            old(owner).inv() && old(self).inv(*old(owner)),
+            ticket.owner() == old(owner).id() && ticket.launch() == old(owner).launched(),
+            old(owner).completed() < old(owner).launched(),
+        ensures
+            call_kept(old(self).store_place(), *old(owner), *final(owner)),
+            final(self).inv(*final(owner)),
+    {
+        proof {
+            let was = self.leases@@;
+            owner.lend(&ticket, self.leases.borrow_mut(), Set::<LeaseKey>::empty(), Map::<SlotRegion, CellSteps>::empty());
+            assert(self.leases@@ =~= was);
+        }
+    }
+'''

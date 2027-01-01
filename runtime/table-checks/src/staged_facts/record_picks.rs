@@ -1,25 +1,23 @@
-//! **Which batch tokens give an output, by the staged words.** A plan that samples some of its
-//! batch tokens reads their token indices from a table: the entries of a batched request are the
-//! batch tokens of its steps that give an output (`emit_first`, `emit_count`), and they follow
-//! those of the batched requests before (`picks_match`). So the `k`-th output is of the step that
-//! the entry names (`lemma_pick_output`), and no two outputs are of one step
-//! (`lemma_picks_differ`): the plan's part of the core's `invocation_names_ok` takes both from
-//! here. `kept_block::picks` writes the table.
+//! **Which batch tokens give an output, by the words of the pick table.** A plan that samples some
+//! of its batch tokens reads their token indices from a table: the entries of a batched request are
+//! the batch tokens of its steps that give an output (`emit_first`, `emit_count`), and they follow
+//! those of the batched requests before (`picks_match`). That is said of the table's words as
+//! numbers, with no memory: a memory whose table words (`page_words::table_words`) are those has
+//! the table. So the `k`-th output is of the step that the entry names (`lemma_pick_output`), and
+//! no two outputs are of one step (`lemma_picks_differ`): the plan's part of the core's
+//! `invocation_names_ok` takes both from here. `kept_block::picks` writes the table.
 //!
-//! Nothing is said of the entries past the last one: the record's parameters say how many are in
-//! use, and the count comes from the same batch (`output_count_before`).
+//! The entries past the last one are 0 (`picks_rest`), so every entry of the table, in use or not,
+//! is a batch token of the record: the startup laws of the table (`written::pick_laws`) read that.
+//! The record's parameters say how many are in use, and the count comes from the same batch
+//! (`output_count_before`).
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 use coral_spec::model::value::WordKindData;
 use coral_plan_units::paged_read::TableAt;
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{Args, Mem};
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
-use {
-    super::page_words::table_word, crate::frame_names::first_token_index,
-    coral_spec::model::graph::StepId,
-};
+use {crate::frame_names::first_token_index, coral_spec::model::graph::StepId};
 
 verus! {
 
@@ -68,23 +66,30 @@ pub open spec fn output_step(b: Batch, s: int, j: int) -> StepId {
 /// The table's entry for output `j` of batched request `s` is the token index of that output's
 /// step.
 // verus-lint: allow(no-new-open-spec): one equation, the term that the opaque `picks_of_request` is matched on
-pub open spec fn pick_entry(m: Mem, args: Args, b: Batch, t: PicksAt, s: int, j: int) -> bool {
-    table_word(m, args, t.at, t.kind, output_count_before(b, s) + j) == Some(output_token(b, s, j))
+pub open spec fn pick_entry(w: Seq<int>, b: Batch, s: int, j: int) -> bool {
+    w[output_count_before(b, s) + j] == output_token(b, s, j)
 }
 
 /// The table's entries for batched request `s` are the token indices of the steps that give its
 /// outputs.
 #[verifier::opaque]
-pub open spec fn picks_of_request(m: Mem, args: Args, b: Batch, t: PicksAt, s: int) -> bool {
-    forall|j: int|
-        0 <= j < b.requests@[s].emit_count() ==> #[trigger] pick_entry(m, args, b, t, s, j)
+pub open spec fn picks_of_request(w: Seq<int>, b: Batch, s: int) -> bool {
+    forall|j: int| 0 <= j < b.requests@[s].emit_count() ==> #[trigger] pick_entry(w, b, s, j)
 }
 
-/// **The table's entries in use are the batch's outputs**, in memory `m` under `args`.
+/// The entries of the table from `from` on are 0.
 #[verifier::opaque]
-pub open spec fn picks_match(m: Mem, args: Args, b: Batch, t: PicksAt) -> bool {
-    &&& output_count_before(b, b.requests@.len() as int) <= t.entries
-    &&& forall|s: int| 0 <= s < b.requests@.len() ==> #[trigger] picks_of_request(m, args, b, t, s)
+pub open spec fn picks_rest(w: Seq<int>, from: int) -> bool {
+    forall|k: int| 0 <= from <= k < w.len() ==> #[trigger] w[k] == 0
+}
+
+/// **The entries in use of a pick table whose words are `w` are the batch's outputs**, and those
+/// after them are 0.
+#[verifier::opaque]
+pub open spec fn picks_match(w: Seq<int>, b: Batch) -> bool {
+    &&& output_count_before(b, b.requests@.len() as int) <= w.len()
+    &&& forall|s: int| 0 <= s < b.requests@.len() ==> #[trigger] picks_of_request(w, b, s)
+    &&& picks_rest(w, output_count_before(b, b.requests@.len() as int))
 }
 
 /// More batched requests give no fewer outputs.
@@ -189,16 +194,16 @@ pub proof fn lemma_output_runs(b: Batch, s: int, j: int)
 /// **What entry `k` of the table is**: the token index of output `at.1` of batched request `at.0`.
 /// With `lemma_batch_token_names_step` at that request's step `emit_first + at.1`, output `k` is of
 /// that step.
-pub proof fn lemma_pick_output(m: Mem, args: Args, b: Batch, t: PicksAt, k: int) -> (at: (int, int))
+pub proof fn lemma_pick_output(w: Seq<int>, b: Batch, k: int) -> (at: (int, int))
     requires
         b.wf(),
-        picks_match(m, args, b, t),
+        picks_match(w, b),
         0 <= k < output_count_before(b, b.requests@.len() as int),
     ensures
         gives(b, at.0, at.1),
         b.requests@[at.0].emit_first() + at.1 < b.requests@[at.0].count,
         output_count_before(b, at.0) + at.1 == k,
-        table_word(m, args, t.at, t.kind, k) == Some(output_token(b, at.0, at.1)),
+        k < w.len() && w[k] == output_token(b, at.0, at.1),
 {
     let at = lemma_nth_output(b, k, b.requests@.len() as int);
     reveal(picks_match);
@@ -206,22 +211,22 @@ pub proof fn lemma_pick_output(m: Mem, args: Args, b: Batch, t: PicksAt, k: int)
     reveal(Batch::wf);
     reveal(crate::batch::BatchEntry::wf);
     assert(b.requests@[at.0].wf());
-    assert(picks_of_request(m, args, b, t, at.0));
-    assert(pick_entry(m, args, b, t, at.0, at.1));
+    assert(picks_of_request(w, b, at.0));
+    assert(pick_entry(w, b, at.0, at.1));
     at
 }
 
 /// **No two entries in use are equal**, so in a unit whose items are picked by the table no two
 /// items name the same step.
-pub proof fn lemma_picks_differ(m: Mem, args: Args, b: Batch, t: PicksAt, k1: int, k2: int)
+pub proof fn lemma_picks_differ(w: Seq<int>, b: Batch, k1: int, k2: int)
     requires
         b.wf(),
-        picks_match(m, args, b, t),
+        picks_match(w, b),
         0 <= k1 < k2 < output_count_before(b, b.requests@.len() as int),
     ensures
-        table_word(m, args, t.at, t.kind, k1) != table_word(m, args, t.at, t.kind, k2),
+        w[k1] != w[k2],
 {
-    let (a1, a2) = (lemma_pick_output(m, args, b, t, k1), lemma_pick_output(m, args, b, t, k2));
+    let (a1, a2) = (lemma_pick_output(w, b, k1), lemma_pick_output(w, b, k2));
     b.lemma_start_bounds(a1.0);
     b.lemma_start_bounds(a2.0);
     if a2.0 < a1.0 {

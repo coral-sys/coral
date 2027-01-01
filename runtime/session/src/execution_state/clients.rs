@@ -424,7 +424,8 @@ impl<
         let how = self.end_now(why);
         self.stop(SessionFault::GivenUp);
         proof {
-            reveal(ExecutionState::state_holds);
+            start.lemma_engine_right();
+            start.lemma_path_state();
             reveal(engine_right);
             self.lemma_stopped(start);
         }
@@ -523,7 +524,7 @@ impl<
             lemma_later_devices(self.path.view(), s.path.view());
         }
         proof {
-            reveal(ExecutionState::state_holds);
+            s.lemma_path_inv();
         }
         let ghost devs_held = s.path.view().sides.devices();
         // The clients are gone, so nobody asks for what is still in flight.

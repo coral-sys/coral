@@ -228,8 +228,8 @@ pub open spec fn says_none(l: PairList) -> bool {
 }
 
 /// What a kind says of a kept value: its store's cells, the pairs that a record reads and those
-/// that it leaves, and where a plan stores. A function of the plans (`kept_cells_kind::page_kind`):
-/// the plan's side and the session's speak of one.
+/// that it leaves, where a plan stores, and the units that a plan's kernels may read. A function of
+/// the plans (`kept_cells_kind::page_kind`): the plan's side and the session's speak of one.
 pub ghost struct KeptKind {
     /// The cells.
     pub cells: PagedCacheLayout,
@@ -243,8 +243,52 @@ pub ghost struct KeptKind {
     pub leaves: spec_fn(int) -> PairList,
     /// Where a plan's events store, by plan.
     pub stores: spec_fn(int) -> CellList,
+    /// The units that a plan's kernels may read, by plan, read off the words of a memory: those
+    /// that the words of its tables name (a unit kind, `kept_unit_kind::named_units`), or those
+    /// that hold a cell of its lists (a page kind, whose reads stay on its listed pages:
+    /// `listed_units`).
+    pub named: spec_fn(int) -> CellList,
 }
 
+/// **The units that hold a cell of `reads` or of `stores`**, `pr` cells a unit, read off one
+/// memory: what a kind names whose kernels read only units of cells on its lists.
+#[verifier::opaque]
+pub open spec fn listed_units(pr: int, reads: PairList, stores: CellList) -> CellList {
+    |m: Mem, args: Args|
+        ISet::new(
+            |u: int|
+                (exists|q: (int, ItemKey)| #[trigger] reads(m, args).contains(q) && q.0 / pr == u)
+                    || (exists|v: int| #[trigger] stores(m, args).contains(v) && v / pr == u),
+        )
+}
+
+// ---------------------------------------------------------------- A store of a session
+/// One store of a session as the plans see it: which one it is, how many units it has, and what the
+/// plans say of the value kept there. Its cell number `v` lies in unit
+/// `v / rows_per_page`, at cell `v % rows_per_page` of it.
+pub ghost struct PlanStore {
+    /// The store.
+    pub store: int,
+    /// How many units it has.
+    pub units: int,
+    /// Its cells in the plans' buffer, and the lists of pairs.
+    pub kind: KeptKind,
+}
+
+/// `v` is the number of one of the store's cells.
+// verus-lint: allow(no-new-open-spec): two bounds
+pub open spec fn is_number(w: PlanStore, v: int) -> bool {
+    0 <= v < w.kind.cells.rows_per_page * w.units
+}
+
+/// Every pair of the list is about a cell of the store, by a key that has a name.
+#[verifier::opaque]
+pub open spec fn in_store(w: PlanStore, names: Names, l: ISet<(int, ItemKey)>) -> bool {
+    forall|q: (int, ItemKey)| #[trigger]
+        l.contains(q) ==> is_number(w, q.0) && names.contains_key(q.1)
+}
+
+// ---------------------------------------------------------------- Each plan keeps it
 /// Exit fact `y.0` of plan `p` is about the value, and speaks of pair `v` at the point `y.1`.
 #[verifier::opaque]
 pub open spec fn tells(

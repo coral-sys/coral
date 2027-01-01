@@ -1,8 +1,0 @@
-# Control: of the batch tokens of the last step only their number is compared and where each begins, so 3 and 1 told as 1 and 3 pass; ran_batched_requests must not verify.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-last-rows-sum-alone"]
-site = "runtime/table-checks/src/request_cells/last_rows.rs::RequestSlotPages::ran_batched_requests"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-last-rows-sum-alone".edit]]
-file = "runtime/table-checks/src/request_cells/last_rows.rs"
-fn = "ran_batched_requests"
-replace = 'r.old as u64 != old as u64 || r.old as u64 + r.count as u64 != end as u64'
-with = 'r.old as u64 != old as u64'

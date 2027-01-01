@@ -35,7 +35,53 @@ use super::serving_paged::{
     paged_run, pages_checked, paging_base, paging_right, tables_hold,
 };
 #[cfg(verus_keep_ghost)]
-use super::table_held::{fills_copy, lemma_table_held, units_find};
+use super::records_upload::{
+    copies_ask_none, is_update, lemma_bytes_words, lemma_noted_channel, lemma_table_gpu_logged,
+    noted_ground, table_read as noted_table_read,
+};
+#[cfg(verus_keep_ghost)]
+use super::records_upload::past::{path_read, spared::lemma_own_spare};
+#[cfg(verus_keep_ghost)]
+use super::{
+    ops_met::lemma_ops_met, records_upload_staged::lemma_copies_ask_none,
+    serving_names::lemma_session_ground, slots::lemma_plan_facts,
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::host_meets::planned::logs_there::at_point::lemma_record_unit_region;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::{content, StagedRegion};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::record_pos::lemma_record_pos;
+#[cfg(verus_keep_ghost)]
+use coral_theorems::execution::run::unfinished_run::lemma_unfinished;
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::kept_stated::kept_stated;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_plugin::plugin::step_rule::rule_checked;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::kernel_contract::entry;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::{channel, Patch};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::last_stager::leaves;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::record_pos::record_pos;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_execution::session::concurrent_copies::copies_off_staged;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::device_table::holds_words;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::run::host_static::copy_peers_host;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::run::unfinished_run::invocations_ok_through;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::run::{entry_has, EventRef};
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::memory::addr_plus;
+#[cfg(verus_keep_ghost)]
+use coral_spec::execution::plan_verifier::events_touch_own_devices;
+#[cfg(verus_keep_ghost)]
+use coral_plan_devices::host_static::entry_words_off_host;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::path::groups::lemma_state_table;
 use coral_runtime_plugin::plugin::checkpoint::served::Checkpoint;
@@ -82,7 +128,7 @@ use coral_runtime_execution::session::others_join::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::path::calls::given::{
-    lemma_pool_listed, lemma_table_width, lemma_updates_kept,
+    lemma_notes_kept, lemma_pool_listed, lemma_table_width,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::path::groups::{lemma_path, lemma_state};
@@ -125,11 +171,7 @@ use coral_runtime_table_checks::staged_facts::device_table::buffer_holds_words;
 use coral_runtime_table_checks::staged_facts::leaves::LeafCheckInputs;
 use coral_runtime_table_checks::staged_facts::record_check::InvocationCheckInputs;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::carried::table_facts::{
-    copy_keeps, lemma_copy_keeps, run_filled,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{fill_states, places_opened};
+use coral_runtime_table_checks::staged_facts::record_open::places_opened;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::table_open::{rows_of, table_opened};
 #[cfg(verus_keep_ghost)]
@@ -249,7 +291,11 @@ pub(super) proof fn lemma_ground<
     assert(w.d == d) by {
         reveal(ExecutionState::is_run);
     }
-    reveal(ExecutionState::state_holds);
+    s.lemma_path_state_and_numbers();
+    s.lemma_written_right();
+    s.lemma_plans_right();
+    s.lemma_raw_is_deployment();
+    s.lemma_request_buffers_right();
     reveal(ExecutionState::run_holds);
     lemma_state(p, d);
     lemma_path(p, d, w.r);
@@ -625,35 +671,8 @@ proof fn lemma_buffer_parts_opened<B: Backend, K: HostKernel<B>>(p: PathView<B, 
 }
 
 // ---------------------------------------------------------------- The two lines
-/// The fill of each copy of an update of block table `e` states that it copies, as verified startup
-/// checked it of the table's update plans (`updates_keep`).
-proof fn lemma_fills<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, d: Deployment, e: int)
-    requires
-        path_state(p, d),
-        0 <= e < p.tables.len(),
-    ensures
-        fills_copy(p.opened.1.raw, p.update@[e], rows_of(p.update@[e], Some(p.tables[e].shape))),
-{
-    let (raw, us) = (p.opened.1.raw, p.update@[e]);
-    lemma_updates_kept(p, d, e);
-    assert forall|x: int, c: int|
-        0 <= x < us.len() && 0 <= c < us[x].copies@.len() implies fill_states(
-        raw,
-        us[x].plan as int,
-        (#[trigger] us[x].copies@[c]).fill as int,
-        us[x].copies@[c].slot,
-        us[x].copies@[c].inbox,
-        p.tables[e].shape.1 * us[x].rows,
-    ) by {
-        lemma_copy_keeps(raw, us, p.tables[e].shape, p.tables[e].page_count, x, c);
-        reveal(copy_keeps);
-        reveal(run_filled);
-    }
-    reveal(fills_copy);
-}
-
-/// **Block table `e` of every token record** (`tables_hold`): as `lemma_table_held` has it, for
-/// each buffer by which a plan finds a page.
+/// **Block table `e` of every token record** (`tables_hold`), for each buffer by which a plan finds
+/// a page (`lemma_table_at`).
 proof fn lemma_tables_hold<
     'a,
     P: PageReusePolicy,
@@ -682,7 +701,6 @@ proof fn lemma_tables_hold<
     lemma_ground(s, w, k, ck);
     lemma_path(p, w.d, r);
     lemma_state(p, w.d);
-    lemma_fills(p, w.d, e);
     lemma_state_table(p, w.d, e);
     assert(table_read(x.raw, t)) by {
         reveal(table_opened);
@@ -698,11 +716,263 @@ proof fn lemma_tables_hold<
         let st = r.invocations[notes.1[i] as int];
         &&& buffer_holds_words(invocation_entry(st), st.args, b, notes.0[i].update.after)
         &&& buffer_holds_words(invocation_exit(st), st.args, b, notes.0[i].update.after)
-        &&& units_find(st, b, notes.0[i].update.after)
+        &&& forall|u: int|
+            0 <= u < st.units.len() ==> buffer_holds_words(
+                entry(#[trigger] st.units[u]),
+                st.args,
+                b,
+                notes.0[i].update.after,
+            )
     } by {
-        lemma_table_held(s, w, k, ck, (e, b), notes.1[i] as int, i);
+        lemma_table_at(s, w, k, ck, (e, b), i);
     }
     reveal(tables_hold);
+}
+
+/// **What the walk over the noted updates of table `tb.0` up to token record `n`, note `i`'s, rests
+/// on** (`noted_ground`), from the session: every update record up to `n` is a run of a noted
+/// update (`updates_noted`), and the next noted update begins after `n`.
+proof fn lemma_noted_ground<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(
+    s: ExecutionState<'a, P, L, R, F, B, K, W>,
+    w: Served,
+    k: nat,
+    ck: Checkpoint<F>,
+    tb: (int, BufferIx),
+    i: int,
+)
+    requires
+        serving_at(s, w, k, ck),
+        0 <= tb.0 < s.path.view().tables.len(),
+        0 <= i < s.path.view().tables[tb.0].notes.0.len() && i
+            < s.path.view().tables[tb.0].notes.1.len() && s.path.view().tables[tb.0].notes.1[i] <= k
+            && s.kinds@[s.path.view().tables[tb.0].notes.1[i] as int] is Tokens,
+        is_table(
+            rows_of(s.path.view().update@[tb.0], Some(s.path.view().tables[tb.0].shape)),
+            tb.1,
+        ),
+        buffer_read_by_entry(s.path.view().opened.1.raw, tb.1),
+    ensures
+        noted_ground(
+            tb.0,
+            s.path.view(),
+            w.d,
+            w.r,
+            (s.path.view().tables[tb.0].notes.1[i] as int, i + 1),
+            tb.1,
+        ),
+        path_read(s.path.view(), w.d, w.r) && copies_ask_none(s.path.view(), w.d),
+{
+    let (p, d, r, x) = (s.path.view(), w.d, w.r, s.written());
+    let ((e, b), raw) = (tb, p.opened.1.raw);
+    let notes = p.tables[e].notes;
+    let n = notes.1[i] as int;
+    lemma_ground(s, w, k, ck);
+    lemma_session_ground(s, w, k, ck);
+    lemma_path(p, d, r);
+    lemma_state(p, d);
+    lemma_notes_kept(p, d, e);
+    lemma_records_are(p.lists.2, r);
+    lemma_plan_facts(s, w);
+    assert(s.state_holds() && s.is_run(w) && s.run_holds(w));
+    s.lemma_path_state_and_numbers();
+    s.lemma_raw_is_deployment();
+    s.lemma_verified();
+    s.lemma_readout_facts();
+    s.lemma_copies_ok();
+    reveal(ExecutionState::is_run);
+    s.path.lemma_view_opened();
+    assert(events_touch_own_devices(d)) by {
+        reveal(startup_facts);
+        reveal(rule_checked);
+    }
+    assert(kept_stated(raw) && entry_words_off_host(d)) by {
+        reveal(startup_facts);
+        reveal(plans_accepted);
+    }
+    assert(noted_table_read(raw, b)) by {
+        reveal(noted_table_read);
+    }
+    assert(path_read(p, d, r));
+    lemma_copies_ask_none(p, d);
+    assert(i + 1 < notes.2.len() ==> n < notes.2[i + 1]) by {
+        if i + 1 < notes.2.len() {
+            assert(notes.0[i + 1].update.sent.len() >= 0);
+        }
+    }
+    assert(0 < n) by {
+        assert(notes.0[i].update.sent.len() >= 0);
+    }
+    // The record runs no update plan, and each record of an update plan before it is a run of a
+    // noted update.
+    assert(record_kind(s.kinds@[n])
+        == p.opened.0.spec_plans()[r.invocations[n].plan as int].spec_plan_invocation_kind()) by {
+        reveal(names_right);
+        lemma_kinds_lines(s.session(), k);
+    }
+    assert forall|q: int| 0 < q <= n && #[trigger] is_update(p, r, q) implies exists|
+        t1: int,
+        i1: int,
+    |
+        0 <= t1 < p.tables.len() && #[trigger] run_of_note(
+            p.tables[t1].notes,
+            i1,
+            q,
+            p.tables[t1].notes.1[i1] as int,
+        ) by {
+        assert(record_kind(s.kinds@[q])
+            == p.opened.0.spec_plans()[r.invocations[q].plan as int].spec_plan_invocation_kind())
+            by {
+            reveal(names_right);
+            lemma_kinds_lines(s.session(), k);
+        }
+        assert(q < n && x.kinds[q] is Update && x.kinds[n] is Tokens);
+        assert(run_of_some(x.tables, q, n)) by {
+            reveal(written_right);
+            reveal(updates_noted);
+        }
+        reveal(run_of_some);
+        let (t1, i1) = choose|t1: int, i1: int|
+            0 <= t1 < x.tables.len() && #[trigger] run_of_note(x.tables[t1].notes, i1, q, n);
+        assert(run_of_note(p.tables[t1].notes, i1, q, p.tables[t1].notes.1[i1] as int));
+    }
+}
+
+/// **Block table `tb.0` on buffer `tb.1`'s GPU has the words of note `i` at each point of the
+/// note's token record**: where it starts, where each of its units does, and where it ends. The
+/// table's channel up to where the record stands on that GPU leaves them (`lemma_noted_channel`),
+/// and no entry of the record writes the table (`lemma_own_spare`).
+proof fn lemma_table_at<
+    'a,
+    P: PageReusePolicy,
+    L: SessionLibrary,
+    R: StepRule<L::Ops>,
+    F: CheckpointFormat,
+    B: Backend,
+    K: HostKernel<B>,
+    W,
+>(
+    s: ExecutionState<'a, P, L, R, F, B, K, W>,
+    w: Served,
+    k: nat,
+    ck: Checkpoint<F>,
+    tb: (int, BufferIx),
+    i: int,
+)
+    requires
+        serving_at(s, w, k, ck),
+        0 <= tb.0 < s.path.view().tables.len(),
+        0 <= i < s.path.view().tables[tb.0].notes.0.len() && i
+            < s.path.view().tables[tb.0].notes.1.len() && s.path.view().tables[tb.0].notes.1[i] <= k
+            && s.kinds@[s.path.view().tables[tb.0].notes.1[i] as int] is Tokens,
+        is_table(
+            rows_of(s.path.view().update@[tb.0], Some(s.path.view().tables[tb.0].shape)),
+            tb.1,
+        ),
+        buffer_read_by_entry(s.path.view().opened.1.raw, tb.1),
+    ensures
+        ({
+            let st = w.r.invocations[s.path.view().tables[tb.0].notes.1[i] as int];
+            let words = s.path.view().tables[tb.0].notes.0[i].update.after;
+            &&& buffer_holds_words(invocation_entry(st), st.args, tb.1, words)
+            &&& buffer_holds_words(invocation_exit(st), st.args, tb.1, words)
+            &&& forall|u: int|
+                0 <= u < st.units.len() ==> buffer_holds_words(
+                    entry(#[trigger] st.units[u]),
+                    st.args,
+                    tb.1,
+                    words,
+                )
+        }),
+{
+    let (p, d, r) = (s.path.view(), w.d, w.r);
+    let (e, b) = tb;
+    let n = p.tables[e].notes.1[i] as int;
+    let (st, id, words) = (
+        r.invocations[n],
+        BufferId(b.0 as nat),
+        p.tables[e].notes.0[i].update.after,
+    );
+    let km = (n, i + 1);
+    lemma_noted_ground(s, w, k, ck, tb, i);
+    lemma_table_gpu_logged(e, p, d, r, km, b);
+    let g = st.args.base[id].device;
+    lemma_unfinished(d, r, k);
+    lemma_ops_met(s, w, k, ck);
+    let pos = lemma_record_pos(d, r, g, n as nat);
+    let ps = lemma_noted_channel(e, p, d, r, km, b, (g, pos));
+    let reg = StagedRegion { gpu: g, at: st.args.base[id], len: (4 * words.len()) as nat };
+    lemma_own_spare(p, d, r, n, b, reg);
+    lemma_table_landed(d, r, k, (n, b), reg, (pos, ps), words);
+}
+
+/// **The words that a channel delivered to buffer `nb.1`'s region, up to where record `nb.0`
+/// stands, are in the buffer at each of the record's points**, when no entry of the record writes
+/// the region. `ch`: the place and the channel's patches.
+proof fn lemma_table_landed(
+    d: Deployment,
+    r: Run,
+    k: nat,
+    nb: (int, BufferIx),
+    reg: StagedRegion,
+    ch: (int, Seq<Patch>),
+    words: Seq<u32>,
+)
+    requires
+        unfinished_physical(d, r, k) && copy_peers_host(d) && copies_off_staged(d, r),
+        0 <= nb.0 <= k,
+        r.invocations[nb.0].args.base.contains_key(BufferId(nb.1.0 as nat)) && reg.at
+            == r.invocations[nb.0].args.base[BufferId(nb.1.0 as nat)] && reg.len == 4 * words.len(),
+        record_pos(r, reg.gpu, ch.0, nb.0 as nat) && channel(d, r, reg, ch.0, ch.1),
+        content(ch.1, reg.len) matches Some(bs) && holds_words(bs, 0, words.len() as int, words),
+        forall|t: int, f: EventRef, j: int|
+            0 <= t < r.logs[reg.gpu].len() && #[trigger] entry_has(r.logs[reg.gpu][t], f) && f.step
+                == nb.0 && 0 <= j < reg.len ==> leaves(
+                d,
+                r,
+                r.logs[reg.gpu][t],
+                #[trigger] addr_plus(reg.at, j),
+            ),
+    ensures
+        ({
+            let st = r.invocations[nb.0];
+            &&& buffer_holds_words(invocation_entry(st), st.args, nb.1, words)
+            &&& buffer_holds_words(invocation_exit(st), st.args, nb.1, words)
+            &&& forall|u: int|
+                0 <= u < st.units.len() ==> buffer_holds_words(
+                    entry(#[trigger] st.units[u]),
+                    st.args,
+                    nb.1,
+                    words,
+                )
+        }),
+{
+    let ((n, b), (pos, ps)) = (nb, ch);
+    let st = r.invocations[n];
+    let bs = content(ps, reg.len)->Some_0;
+    assert(st.units.len() >= 1) by {
+        lemma_unfinished(d, r, k);
+        reveal(invocations_ok_through);
+    }
+    assert forall|u: int| 0 <= u < st.units.len() implies buffer_holds_words(
+        entry(#[trigger] st.units[u]),
+        st.args,
+        b,
+        words,
+    ) by {
+        lemma_record_unit_region(d, r, k, reg, pos, ps, (n as nat, u));
+        lemma_bytes_words(entry(st.units[u]), st.args, b, bs, words);
+    }
+    lemma_record_unit_region(d, r, k, reg, pos, ps, (n as nat, 0));
+    lemma_bytes_words(invocation_exit(st), st.args, b, bs, words);
 }
 
 /// What the paged facts' parts read of the session, for the store of block table `e`.
@@ -768,9 +1038,7 @@ pub(super) proof fn lemma_cache_store<
     let g = paging_of(s, w, k, e);
     assert(g.pools[i].1 == g.x.chain[e].1) by {
         lemma_pool_units(p, w.d);
-        assert(stores_right(h, p.stores, p.opened.0.spec_plans())) by {
-            reveal(ExecutionState::state_holds);
-        }
+        s.lemma_stores_right();
         reveal(stores_right);
         reveal(coral_runtime_execution::session::control::units_fit);
         assert(chain_at(h.chain_stores(), table_of(p.stores, i), p.stores.1[i]));
@@ -876,13 +1144,13 @@ pub(super) proof fn lemma_paging<
         assert(block_stands(x, r, n, m.0, m.1));
     }
     assert(all_sourced(padded(x.taken, k + 1 as int, no_cells()))) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         s.handle.lemma_sourced(k + 1 as int, no_cells());
     }
     assert(r.step_graph.steps.is_prefix_of(x.step_graph.steps)) by {
         reveal(ExecutionState::is_run);
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
         assert(r.step_graph.steps =~= x.step_graph.steps.subrange(
             0,

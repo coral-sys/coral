@@ -44,7 +44,8 @@ use {
     coral_runtime_table_checks::staged_facts::cell_facts::{lemma_slot_is_new, no_new_step},
     coral_runtime_table_checks::staged_facts::page_words::{buffer_word, table_word},
     coral_runtime_table_checks::staged_facts::record_cells::{
-        cached_position_of_step, cells_match, first_matches, request_fits,
+        cached_position_of_step, cells_at, cells_say, lens_say, slot_words_say, words_say,
+        lemma_cells_at, request_fits,
     },
     coral_math::blocks::{closing_place, lemma_place_page},
     coral_math::index::lemma_quotient_between,
@@ -185,7 +186,12 @@ proof fn lemma_read_placed(
     requires
         event_reads_listed(f, e.reads, w) && params_in(mem.1, f.params@),
         views_cells(mem.0, mem.1, e.reads, w.pool).contains(x),
-        pages_at(mem.0, mem.1, by.0, by.1, j) && cells_match(mem.0, mem.1, j.pages, j.batch, by.2),
+        pages_at(mem.0, mem.1, by.0, by.1, j) && cells_say(
+            cells_at(mem.0, mem.1, by.2),
+            j.pages,
+            j.batch,
+            by.2,
+        ),
         read_by(w, by.0, by.2) && by.2.cells == j.cells.cells,
     ensures
         placed(j.pages, j.batch, j.cells.cells as int, false).contains(u) && page_bytes(
@@ -205,7 +211,11 @@ proof fn lemma_read_placed(
         t.kind,
         s,
     ));
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
+    lemma_cells_at(mem.0, mem.1, by.2);
     assert(table_word(m, args, t.lens, t.kind, s) == Some(
         if s < j.batch.requests@.len() {
             j.batch.requests@[s].old + j.batch.requests@[s].count
@@ -216,10 +226,7 @@ proof fn lemma_read_placed(
     lemma_mul_nonnegative(c, q);
     assert(s < j.batch.requests@.len());
     let n = j.batch.requests@[s].old + j.batch.requests@[s].count;
-    assert(first_listed_page(j, s) == 0) by {
-        assert(first_matches(m, args, j.pages, t, s));
-        reveal(first_matches);
-    }
+    assert(first_listed_page(j, s) == 0);
     let len = j.pages.units@[s].len() as int;
     assert(n <= c * len) by {
         assert(request_fits(j.pages, s, j.batch.requests@[s], t));
@@ -263,7 +270,7 @@ pub open spec fn slot_table(
     &&& mem.1.ints.contains_key(ParamId(ids.token_count_param.0 as nat)) && mem.1.ints[ParamId(
         ids.token_count_param.0 as nat,
     )] <= t.tokens
-    &&& cells_match(mem.0, mem.1, by.0, by.1, t)
+    &&& cells_say(cells_at(mem.0, mem.1, t), by.0, by.1, t)
 }
 
 /// **Each slot table by which the event stores is the checked one.** `cache_kept::slots_checked`
@@ -286,12 +293,20 @@ pub open spec fn slots_here(
 /// The cell of a step that the record runs is in a page of the record's new steps.
 proof fn lemma_new_cell_placed(mem: (Mem, Args), t: CellTables, by: (BatchPages, Batch), v: int)
     requires
-        cells_match(mem.0, mem.1, by.0, by.1, t) && !no_new_step(by.0, by.1, t.cells as int, v),
+        cells_say(cells_at(mem.0, mem.1, t), by.0, by.1, t) && !no_new_step(
+            by.0,
+            by.1,
+            t.cells as int,
+            v,
+        ),
     ensures
         placed(by.0, by.1, t.cells as int, true).contains(v / t.cells as int),
 {
     reveal(no_new_step);
-    reveal(cells_match);
+    reveal(cells_say);
+    reveal(words_say);
+    reveal(lens_say);
+    reveal(slot_words_say);
     let ((u, b), c) = (by, t.cells as int);
     let (s, i) = choose|s: int, i: int|
         0 <= s < b.requests@.len() && 0 <= i < b.requests@[s].count
@@ -386,7 +401,12 @@ pub proof fn lemma_reads_placed(
     requires
         event_reads_listed(f, e.reads, w) && params_in(mem.1, f.params@),
         w.hi - w.lo <= w.page && cached_positions_within(w, on.0),
-        pages_at(mem.0, mem.1, by.0, by.1, j) && cells_match(mem.0, mem.1, j.pages, j.batch, by.2),
+        pages_at(mem.0, mem.1, by.0, by.1, j) && cells_say(
+            cells_at(mem.0, mem.1, by.2),
+            j.pages,
+            j.batch,
+            by.2,
+        ),
         read_by(w, by.0, by.2) && by.2.cells == j.cells.cells,
     ensures
         reads_placed(mem, e, w.pool, on.0, on.1, j),

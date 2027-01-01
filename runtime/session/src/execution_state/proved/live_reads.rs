@@ -19,7 +19,7 @@
 //! The parts, none of them proved twice: the place and its page (`own_pages`), the record's batched
 //! requests and the cells' writers (`live_read`, over `sources::paged_ready`), the port's cell
 //! against the store's (`store_cells`, asked by the plan verifier), and the words of the page table
-//! where a unit starts (`table_held`). A page that a record uses is free only when the record is
+//! where a unit starts (`tables_hold`). A page that a record uses is free only when the record is
 //! over (`PagePool::lemma_not_free`).
 #![cfg_attr(
     not(verus_keep_ghost),
@@ -81,7 +81,9 @@ use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::exit_lens::first_page_table_matches;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::{cells_match, first_matches};
+use coral_runtime_table_checks::staged_facts::record_cells::{
+    cells_at, cells_say, lens_say, words_say, lemma_cells_at, request_fits,
+};
 use coral_runtime_table_checks::staged_facts::record_cells::CellTables;
 use coral_plan_ir::data::{AssertData, BindingData, ContractData, DeploymentData, FrameData};
 #[cfg(verus_keep_ghost)]
@@ -771,7 +773,9 @@ proof fn lemma_port_counts(
     lemma_in_frame(dx, st.plan, st.args);
     lemma_requests_counted(st.args, f, o.ks.0.events@[0].int_pre@, dx.plans@[q].frame.params@);
     assert(bt.requests@.len() <= o.there.requests) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
     }
     lemma_batch_read(entry(st.units[u]), st.args, f, (s.made.pages[o.e], bt), o.there);
     match o.by {
@@ -816,7 +820,8 @@ proof fn lemma_all_listed<U>(g: Paging<U>, n: int, a: MemAssert, on: (PageKey, P
     lemma_first_is(a, t.1, t.2, on.1, false);
     assert(t.2 is None && j.cells.window is None);
     assert(pages_at(invocation_entry(st), st.args, on.0, on.2, j));
-    assert(cells_match(invocation_entry(st), st.args, j.pages, j.batch, j.cells)) by {
+    assert(cells_say(cells_at(invocation_entry(st), st.args, j.cells), j.pages, j.batch, j.cells))
+        by {
         reveal(judged);
     }
     reveal(pages_at);
@@ -826,9 +831,12 @@ proof fn lemma_all_listed<U>(g: Paging<U>, n: int, a: MemAssert, on: (PageKey, P
         s,
     ) == 0 && j.batch.requests@[s].old + j.batch.requests@[s].count <= j.cells.cells
         * j.pages.units@[s].len() by {
-        reveal(cells_match);
-        assert(first_matches(invocation_entry(st), st.args, j.pages, j.cells, s));
-        reveal(first_matches);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(request_fits);
+        lemma_cells_at(invocation_entry(st), st.args, j.cells);
+        assert(request_fits(j.pages, s, j.batch.requests@[s], j.cells));
     }
 }
 

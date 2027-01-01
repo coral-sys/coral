@@ -21,8 +21,7 @@ use super::{
         counts, names_param_of, law_holds, line_fits, line_true, line_value, once_holds,
         place_fits, place_word, sum_value, words_value,
     },
-    states::{read_written, reads_written, units_written},
-    word_at,
+    states::{lemma_reads_at, lemma_writes_at, rows_said},
     word_laws::{keeps, lemma_plain_line, lemma_word_law, line_is, side_fits, word_keeps},
 };
 #[cfg(verus_keep_ghost)]
@@ -80,12 +79,7 @@ pub open spec fn units_known(
     said: SpecUnitWords,
     n: int,
 ) -> bool {
-    reads_written(b, k.w, said.reads) && units_written(b, k.w, said.writes) && units_given(
-        k,
-        params,
-        said,
-        n,
-    )
+    rows_said(b, k.w, said) && units_given(k, params, said, n)
 }
 
 /// Each of the `n` batched requests reads a unit of the store, not the empty one. Each of the
@@ -119,12 +113,7 @@ pub open spec fn state_words_known(
     said: SpecUnitWords,
     n: int,
 ) -> bool {
-    reads_written(b, k.w, said.reads) && units_written(b, k.w, said.writes) && bounds_given(
-        k,
-        params,
-        said,
-        n,
-    )
+    rows_said(b, k.w, said) && bounds_given(k, params, said, n)
 }
 
 /// Where each batched request keeps one unit, what the owner gives puts the units in their bounds.
@@ -306,12 +295,9 @@ proof fn lemma_unit_word(
     lemma_mul_nonnegative(words_per_request(k, t), n);
     assert(sum_value(p.at, params, d) == r);
     if t is To {
-        reveal(units_written);
-        assert(word_at(b, k.w.to_at as int, k.w.kind, r) == unit_at(said.writes, r));
+        lemma_writes_at(b, k.w, said, r);
     } else {
-        reveal(reads_written);
-        assert(read_written(b, k.w, state_read_at(said.reads, r), r));
-        reveal(read_written);
+        lemma_reads_at(b, k.w, said, r);
     }
 }
 
@@ -399,6 +385,18 @@ proof fn lemma_bound(
     } else if r < n {
         assert(1 <= said.reads[r].from <= k.most && (k.had ==> said.reads[r].has));
     }
+}
+
+/// What the owner gave, from what a record wrote for the store: one fact, so that a law's proof
+/// does not open the rest.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+proof fn lemma_known_bounds(k: StatePlan, b: Seq<u8>, params: Seq<i64>, said: SpecUnitWords, n: int)
+    requires
+        state_words_known(k, b, params, said, n),
+    ensures
+        bounds_given(k, params, said, n),
+{
+    reveal(state_words_known);
 }
 
 /// How many places the scope has in the table, where `n` batched requests are live.
@@ -506,9 +504,7 @@ fn unit_law(k: &StatePlan, t: UnitWord, of: StateLawScope, up: bool, at: i64) ->
         }
         assert forall|b: Seq<u8>, params: Seq<i64>, said: SpecUnitWords, n: int| #[trigger]
             state_words_known(*k, b, params, said, n) implies law_holds(b, params, l) by {
-            assert(bounds_given(*k, params, said, n)) by {
-                reveal(state_words_known);
-            }
+            lemma_known_bounds(*k, b, params, said, n);
             assert(params.len() == k.params && params[k.live as int] == n && 0 <= n <= k.w.requests)
                 by {
                 reveal(bounds_given);
@@ -854,9 +850,7 @@ pub fn still_law(k: &StatePlan, over: bool) -> (l: IndexedLaw)
         reveal(state_law_of);
         assert forall|b: Seq<u8>, params: Seq<i64>, said: SpecUnitWords, n: int| #[trigger]
             state_words_known(*k, b, params, said, n) implies law_holds(b, params, l) by {
-            assert(bounds_given(*k, params, said, n)) by {
-                reveal(state_words_known);
-            }
+            lemma_known_bounds(*k, b, params, said, n);
             reveal(bounds_given);
             reveal(law_holds);
             assert(sum_value(l.count, params, 0) == n);

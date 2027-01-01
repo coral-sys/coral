@@ -4,7 +4,7 @@
 //! where the runner fills it.
 use crate::sources_placed::sources;
 use crate::staged_alone::{deployments, events};
-use coral_runtime_table_checks::staged_facts::record_open::find_const_len;
+use coral_plan_verifier::const_len::find_const_len;
 use coral_runtime_runner::runner::plan_events::{Doing, PlanEvents, PlanOwner};
 use coral_plan_ir::data::DeploymentData;
 use std::collections::BTreeMap;

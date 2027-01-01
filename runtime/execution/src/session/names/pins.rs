@@ -1,5 +1,5 @@
 //! The words of `words_held`, at one memory. If the row tables have the batch's words
-//! (`cells_match`), a pinned port of a unit whose items are the batch tokens has the item's own
+//! (`cells_say`), a pinned port of a unit whose items are the batch tokens has the item's own
 //! batched request as its pin, and as many members as the request's chain has steps up to that
 //! batch token (`lemma_pin_of_batch_token`).
 //!
@@ -16,21 +16,25 @@
 //! blocks that are closed up to the batch token (`lemma_pin_blocks`).
 //!
 //! The pin needs only the starts (`starts_hold`). So a port that has the step before its request's
-//! piece, and counts no positions, is pinned by the same guards (`lemma_piece_pin`). Its other two
-//! terms are one word for each request (`word_at_pinned_request`).
+//! piece, and counts no positions, is pinned by the same guards (`lemma_batch_token_pin`). Its
+//! other two terms are one word for each request (`word_at_pinned_request`).
 #![cfg_attr(not(verus_keep_ghost), allow(unused_imports, dead_code))]
 #[cfg(verus_keep_ghost)]
 use super::*;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::batch::BatchEntry;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::page_words::{lemma_buffer_word, table_word};
+use coral_runtime_table_checks::staged_facts::page_words::{
+    lemma_buffer_word, lemma_table_word, table_word, table_words,
+};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::{cells_match, tokens_before, CellTables};
+use coral_runtime_table_checks::staged_facts::record_states::starts_say;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::record_cells::{
+    cells_at, cells_say, lens_say, words_say, lemma_cells_at, tokens_before, CellTables,
+};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_picks::lemma_starts_between;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_states::starts_there;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::rows_param::param_term;
 #[cfg(verus_keep_ghost)]
@@ -320,13 +324,14 @@ pub proof fn lemma_param_range(args: Args, p: Pin, x: nat, n: int)
     assert(1 * n == n);
 }
 
-/// The starts are the batch's, for every row of the tables and one more.
+/// The starts in memory are the batch's (`starts_say`), for every row of the tables and one more.
 #[verifier::opaque]
 pub(super) open spec fn starts_hold(m: Mem, args: Args, bt: Batch, t: CellTables) -> bool {
-    forall|s: int|
-        0 <= s <= t.requests ==> #[trigger] table_word(m, args, t.starts, t.kind, s) == Some(
-            tokens_before(bt, s),
-        )
+    table_words(m, args, t.starts, t.kind, (t.requests + 1) as nat) matches Some(w) && starts_say(
+        w,
+        bt.den(),
+        t.requests as int,
+    )
 }
 
 /// The two guards' values at item `i` and pinned request `q`, a row of the tables.
@@ -349,6 +354,11 @@ proof fn lemma_guards(m: Mem, args: Args, bt: Batch, t: CellTables, i: int, q: i
         q + 1,
     ) == Some(b)) by {
         reveal(starts_hold);
+        reveal(starts_say);
+        bt.lemma_batch();
+        let w = table_words(m, args, t.starts, t.kind, (t.requests + 1) as nat)->Some_0;
+        lemma_table_word(m, args, t.starts, t.kind, (t.requests + 1) as nat, w, q);
+        lemma_table_word(m, args, t.starts, t.kind, (t.requests + 1) as nat, w, q + 1);
     }
     lemma_start_guard(m, args, t, i, q, a);
     lemma_end_guard(m, args, t, i, q, b);
@@ -365,7 +375,7 @@ proof fn lemma_steps_to_item(
     own: int,
 )
     requires
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         0 <= q < by.1.requests@.len(),
     ensures
         eval_affine(m, args, pin_point(i, 0, q), steps_to_item(t, own)) == Some(
@@ -380,7 +390,12 @@ proof fn lemma_steps_to_item(
         t.kind,
         q + 1,
     ) == Some(b)) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(starts_say);
+        by.1.lemma_batch();
+        lemma_cells_at(m, args, t);
     }
     lemma_count_term(m, args, t, i, q, own, (n, b));
 }
@@ -568,7 +583,7 @@ pub(super) proof fn lemma_batch_pin(
 )
     requires
         by.1.wf(),
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         pin_form(p, t) && by.1.requests@.len() <= pin_count(args, p) <= t.requests,
         0 <= at.0 < by.1.requests@.len(),
         0 <= at.1 < by.1.requests@[at.0].count,
@@ -576,31 +591,13 @@ pub(super) proof fn lemma_batch_pin(
         pinned_at(m, args, p, first_token_index(by.1.den(), at.0) + at.1) == Some(at.0),
 {
     assert(starts_hold(m, args, by.1, t)) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(cells_at);
         reveal(starts_hold);
     }
     lemma_batch_token_pin(m, args, by.1, t, p, at);
-}
-
-/// **The pin of batch token `i` of batched request `s` is `s`**, if the starts that its guards read
-/// are the batch's. Nothing is asked of the lengths and the slots.
-pub proof fn lemma_piece_pin(m: Mem, args: Args, bt: Batch, t: CellTables, p: Pin, at: (int, int))
-    requires
-        bt.wf(),
-        starts_there(m, args, Some((t.starts, t.kind)), t.requests, bt.den()),
-        pin_form(p, t) && bt.requests@.len() <= pin_count(args, p) <= t.requests,
-        0 <= at.0 < bt.den().len(),
-        0 <= at.1 < bt.den()[at.0].count,
-    ensures
-        pinned_at(m, args, p, first_token_index(bt.den(), at.0) + at.1) == Some(at.0),
-        table_word(m, args, t.starts, t.kind, at.0) == Some(first_token_index(bt.den(), at.0)),
-{
-    bt.lemma_batch();
-    reveal(starts_there);
-    assert(starts_hold(m, args, bt, t)) by {
-        reveal(starts_hold);
-    }
-    lemma_batch_token_pin(m, args, bt, t, p, at);
 }
 
 /// The value of a table's word at the pinned request `q`, for use in a member's term and as a
@@ -623,6 +620,7 @@ pub proof fn lemma_word_at_pinned_request(
             2,
         ),
 {
+    hide(eval_affine);
     let a = word_at_pinned_request(t, kind);
     assert(eval_linear(args, pin_point(i, 0, q), a.linear) == Some(0int)) by {
         reveal_with_fuel(sum_terms, 1);
@@ -650,7 +648,7 @@ pub proof fn lemma_pin_of_batch_token(
 )
     requires
         by.1.wf(),
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         port.pin.get() matches Some(p) && pin_form(p, t) && by.1.requests@.len() <= pin_count(
             args,
             p,
@@ -673,43 +671,111 @@ pub proof fn lemma_pin_of_batch_token(
             ) ==> member_count(m, args, port, item) == by.1.requests@[at.0].old + at.1 + 1 - y)
         }),
 {
-    // Hidden: 704,383 with it, 866,266 without (dearest of four seeds).
+    // Hidden here and in the two counts: each costs more with eval_affine open.
+    hide(eval_affine);
+    hide(pin_hit);
+    lemma_batch_pin(m, args, by, t, port.pin.get()->Some_0, at);
+    if from_token_word(x) {
+        let item = first_token_index(by.1.den(), at.0) + at.1;
+        if let Some(y) = word_value(m, args, seq![item], x.words[0].1) {
+            lemma_count_from_word(m, args, by, t, port, at, (x, y));
+        }
+    } else {
+        lemma_count_to_item(m, args, by, t, port, x, at);
+    }
+}
+
+/// `lemma_pin_of_batch_token`'s count, for a port that counts the steps up to the item.
+proof fn lemma_count_to_item(
+    m: Mem,
+    args: Args,
+    by: (BatchPages, Batch),
+    t: CellTables,
+    port: Port,
+    x: Affine,
+    at: (int, int),
+)
+    requires
+        by.1.wf(),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
+        port.pin.get() matches Some(p) && pinned_at(
+            m,
+            args,
+            p,
+            first_token_index(by.1.den(), at.0) + at.1,
+        ) == Some(at.0),
+        members_form(port.members, x, t) && !from_token_word(x),
+        0 <= at.0 < by.1.requests@.len(),
+        0 <= at.1 < by.1.requests@[at.0].count,
+    ensures
+        member_count(m, args, port, first_token_index(by.1.den(), at.0) + at.1)
+            == by.1.requests@[at.0].old + at.1 + if before_own(port.members) {
+            0int
+        } else {
+            1
+        },
+{
     hide(eval_affine);
     hide(pin_hit);
     let (bt, (s, i)) = (by.1, at);
-    let p = port.pin.get()->Some_0;
-    let n = bt.requests@.len() as int;
     let item = first_token_index(bt.den(), s) + i;
     bt.lemma_batch();
     bt.lemma_start_bounds(s);
     assert(tokens_before(bt, s + 1) == first_token_index(bt.den(), s) + bt.requests@[s].count);
-    assert(starts_hold(m, args, bt, t)) by {
-        reveal(cells_match);
-        reveal(starts_hold);
-    }
-    lemma_batch_token_pin(m, args, bt, t, p, at);
-    let own = if from_token_word(x) {
-        1
-    } else {
-        port.members.linear.constant
-    };
+    let own = port.members.linear.constant;
     lemma_steps_to_item(m, args, by, t, item, s, own);
     lemma_pinned_terms(t, own);
-    if from_token_word(x) {
-        lemma_request_word_pinned(m, args, x, (item, 0, s));
-        if let Some(y) = word_value(m, args, seq![item], x.words[0].1) {
-            lemma_steps_from(
-                m,
-                args,
-                t,
-                x.words[0].1,
-                pin_point(item, 0, s),
-                bt.requests@[s].old + i + 1,
-                y,
-            );
-            lemma_pinned_from(t, x.words[0].1);
-        }
-    }
+}
+
+/// `lemma_pin_of_batch_token`'s count, for a port whose name index `xy.0` counts from a word
+/// `xy.1` of the batch token.
+proof fn lemma_count_from_word(
+    m: Mem,
+    args: Args,
+    by: (BatchPages, Batch),
+    t: CellTables,
+    port: Port,
+    at: (int, int),
+    xy: (Affine, int),
+)
+    requires
+        by.1.wf(),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
+        port.pin.get() matches Some(p) && pinned_at(
+            m,
+            args,
+            p,
+            first_token_index(by.1.den(), at.0) + at.1,
+        ) == Some(at.0),
+        members_form(port.members, xy.0, t) && from_token_word(xy.0),
+        0 <= at.0 < by.1.requests@.len(),
+        0 <= at.1 < by.1.requests@[at.0].count,
+        word_value(m, args, seq![first_token_index(by.1.den(), at.0) + at.1], xy.0.words[0].1)
+            == Some(xy.1),
+    ensures
+        member_count(m, args, port, first_token_index(by.1.den(), at.0) + at.1)
+            == by.1.requests@[at.0].old + at.1 + 1 - xy.1,
+{
+    hide(eval_affine);
+    hide(pin_hit);
+    let (bt, (s, i), (x, y)) = (by.1, at, xy);
+    let item = first_token_index(bt.den(), s) + i;
+    bt.lemma_batch();
+    bt.lemma_start_bounds(s);
+    assert(tokens_before(bt, s + 1) == first_token_index(bt.den(), s) + bt.requests@[s].count);
+    lemma_steps_to_item(m, args, by, t, item, s, 1);
+    lemma_pinned_terms(t, 1);
+    lemma_request_word_pinned(m, args, x, (item, 0, s));
+    lemma_steps_from(
+        m,
+        args,
+        t,
+        x.words[0].1,
+        pin_point(item, 0, s),
+        bt.requests@[s].old + i + 1,
+        y,
+    );
+    lemma_pinned_from(t, x.words[0].1);
 }
 
 /// The read `f` counts its members by the closed blocks of its requests, over the lengths and the
@@ -752,7 +818,7 @@ pub proof fn lemma_pin_blocks(
 )
     requires
         by.1.wf(),
-        cells_match(m, args, by.0, by.1, t),
+        cells_say(cells_at(m, args, t), by.0, by.1, t),
         on.0.pin.get() matches Some(p) && pin_form(p, t) && by.1.requests@.len() <= pin_count(
             args,
             p,
@@ -776,11 +842,7 @@ pub proof fn lemma_pin_blocks(
     let item = first_token_index(bt.den(), s) + i;
     bt.lemma_batch();
     bt.lemma_start_bounds(s);
-    assert(starts_hold(m, args, bt, t)) by {
-        reveal(cells_match);
-        reveal(starts_hold);
-    }
-    lemma_batch_token_pin(m, args, bt, t, p, at);
+    lemma_batch_pin(m, args, by, t, p, at);
     lemma_port_parts(f, port, items);
     lemma_pinned(f.pin());
     assert(0 <= item) by {
@@ -793,7 +855,12 @@ pub proof fn lemma_pin_blocks(
     assert(table_word(m, args, t.lens, t.kind, s) == Some(
         bt.requests@[s].old + bt.requests@[s].count,
     ) && table_word(m, args, t.starts, t.kind, s + 1) == Some(tokens_before(bt, s + 1))) by {
-        reveal(cells_match);
+        reveal(cells_say);
+        reveal(words_say);
+        reveal(lens_say);
+        reveal(starts_say);
+        bt.lemma_batch();
+        lemma_cells_at(m, args, t);
     }
     assert(tokens_before(bt, s + 1) == first_token_index(bt.den(), s) + bt.requests@[s].count);
     assert(f.own(m, args, item, s) == bt.requests@[s].old + i + 1);

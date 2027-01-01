@@ -444,7 +444,8 @@ pub(in crate::execution_state) proof fn lemma_quiet_written<
 {
     let (x0, x1) = (t.old.written(), t.new.written());
     assert(written_right(x0) && plans_right(x0.raw, x0.opened)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_written_right();
+        t.old.lemma_plans_right();
     }
     reveal(quiet_beside);
     lemma_later_parts(t.old.path.view(), t.new.path.view());
@@ -483,7 +484,10 @@ pub(super) proof fn lemma_before_sent<
         }),
 {
     let (p0, p1, d) = (t.old.path.view(), t.new.path.view(), t.old.path.startup().served().d());
-    reveal(ExecutionState::state_holds);
+    t.old.lemma_path_state_and_numbers();
+    t.old.lemma_written_right();
+    t.old.lemma_plans_right();
+    t.old.lemma_caught_up();
     reveal(sent_links);
     reveal(sent_path);
     reveal(numbers_right);

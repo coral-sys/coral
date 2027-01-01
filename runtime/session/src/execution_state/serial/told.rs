@@ -672,7 +672,8 @@ proof fn lemma_read_ground<
         reveal(ExecutionState::run_holds);
     }
     assert(path_state(p, d) && copies_ok(p.opened.1.raw) && p.sides.live()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state_and_numbers();
+        s.lemma_copies_ok();
         reveal(numbers_right);
     }
     assert(readout_facts(p.opened.1.raw) && events_touch_own_devices(d) && p.opened.1.raw.den()

@@ -9,13 +9,10 @@ use super::state_laws::StatePlan;
 #[cfg(verus_keep_ghost)]
 use super::super::{
     record_cells::tokens_before,
-    record_states::{unit_at, SpecUnitWords},
+    record_states::{starts_say, unit_at, SpecUnitWords},
 };
 #[cfg(verus_keep_ghost)]
-use super::{
-    list_laws::starts_are,
-    states::{cuts_written, reads_written, units_written},
-};
+use super::{list_laws::starts_words, states::rows_said};
 #[cfg(verus_keep_ghost)]
 use crate::batch::Batch;
 use coral_spec::model::value::WordKindData;
@@ -150,8 +147,8 @@ pub open spec fn way_known(
     said: SpecUnitWords,
     batch: Batch,
 ) -> bool {
-    &&& reads_written(b, k.of.w, said.reads) && units_written(b, k.of.w, said.writes)
-        && cuts_written(b, k.of.w, said.cuts) && starts_are(b, k.starts, batch)
+    &&& rows_said(b, k.of.w, said)
+    &&& starts_say(starts_words(b, k.starts), batch.den(), k.starts.requests as int)
     &&& way_given(k, params, said, batch)
 }
 

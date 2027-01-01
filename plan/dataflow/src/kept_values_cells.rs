@@ -34,6 +34,8 @@ use crate::recurrent_state_copies::{
 #[cfg(verus_keep_ghost)]
 use crate::kept_unit::*;
 #[cfg(verus_keep_ghost)]
+use crate::kept_unit_kind::named_units;
+#[cfg(verus_keep_ghost)]
 use crate::kept_values::*;
 #[cfg(verus_keep_ghost)]
 use crate::kept_whole::off_host;
@@ -104,6 +106,7 @@ pub open spec fn value_kind(f: UnitFact, device_unit: spec_fn(int) -> Option<u64
                 Some(k) => device_unit_cells(f.c, k),
                 None => |m: Mem, args: Args| ISet::new(|v: int| true),
             },
+        named: |p: int| named_units(f),
     }
 }
 

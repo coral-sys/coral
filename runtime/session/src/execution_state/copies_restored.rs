@@ -65,16 +65,15 @@ use coral_runtime_execution::session::path::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
-    request_cells::{
-        states::state_cells,
-        states_seen::{units_of, units_since},
-        RequestSlotPages,
-    },
     state_records::says_state,
     store_driver::{
         restored_state_at, restores_one_state, RestoredStateAt, held_back, records_longer, unit_of,
     },
     unit_restore::{unit_key, unit_named},
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::{
+    states::state_cells, states_seen::units_since, RequestSlotPages,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::runner::record::listed::owners::lemma_listed_number;
@@ -267,7 +266,7 @@ impl<
     {
         proof {
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
         }
         if self.path.copy_submissions_in_flight() >= self.path.copies_most()
@@ -353,7 +352,8 @@ impl<
         proof {
             assert(self.path.view().opened.0.spec_plans().len()
                 == self.copying.over().raw.plans@.len()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_plans_right();
+                self.lemma_copying_right();
                 reveal(plans_right);
             }
             reveal(ExecutionState::is_restore_plan_for);
@@ -437,7 +437,7 @@ impl<
             super::grown::lemma_grew_same(*self);
             self.lemma_engine_inv();
             assert(self.path.inv()) by {
-                reveal(ExecutionState::state_holds);
+                self.lemma_path_inv();
             }
         }
         if self.path.copy_submissions_in_flight() >= self.path.copies_most()
@@ -494,7 +494,7 @@ impl<
     /// the request slots. Nothing is asked if a page comes.
     spec fn own_can(&self, to: Option<usize>) -> bool {
         to matches Some(g) ==> self.own.accepts_restore_into(g) && g
-            < self.own.drivers().units().len() && (units_of(self.handle.pages()) matches Some(u)
+            < self.own.drivers().units().len() && (self.handle.pages().units() matches Some(u)
             ==> u.units() <= self.own.drivers().units()[g as int])
     }
 
@@ -509,9 +509,10 @@ impl<
             self.lemma_engine_inv();
             self.handle.lemma_pages();
             self.handle.pages().lemma_parts();
-            reveal(ExecutionState::state_holds);
+            self.handle.pages().lemma_units_ready();
+            self.lemma_own_right();
         }
-        self.own.can_restore(g, self.handle.pages_ref().stores_now().all_units())
+        self.own.can_restore(g, self.handle.pages_ref().units_now().all_units())
     }
 
     /// **Reserves a place for what was asked, in the request slot that waits for it.** The pools
@@ -550,7 +551,7 @@ impl<
         proof {
             old.lemma_marks_begin();
             old.lemma_records_below(k);
-            self.lemma_followed();
+            self.lemma_own_followed();
             self.lemma_at_hand();
             assert(self.policy.host_cache matches Some(f) && f.first_waiting_restore() == Some(
                 ask.next,
@@ -746,7 +747,10 @@ impl<
         assert(path_state(p, d) && numbers_right(self.reads, p, false) && written_right(
             self.written(),
         ) && own_right(self.own, p.next as nat, self.reads.collected() as nat, false)) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_path_state();
+            self.lemma_numbers_right();
+            self.lemma_written_right();
+            self.lemma_own_right();
         }
         lemma_state(p, d);
         lemma_listed_number(p.host, p.sides, p.lists, d);
@@ -765,7 +769,10 @@ impl<
                 == self.kinds@.len(),
     {
         self.lemma_said_len();
-        reveal(ExecutionState::state_holds);
+        self.lemma_path_inv();
+        self.lemma_readouts_holds();
+        self.lemma_numbers_right();
+        self.lemma_watermark_right();
         reveal(numbers_right);
         reveal(watermark_right);
     }
@@ -780,7 +787,7 @@ impl<
         self.lemma_said_len();
         self.lemma_engine_inv();
         self.handle.lemma_pages();
-        reveal(ExecutionState::state_holds);
+        self.lemma_caught_up();
         reveal(caught_up);
     }
 
@@ -889,8 +896,8 @@ impl<
                 == c.moves[0].device_place && as_asked_kind(to is Some, c),
             copy_was_restored(by.was.handle, old(self).handle, c, (record + 1) as u64) && old(
                 self,
-            ).recurrent_states.seen() == units_of(old(self).handle.pages()),
-            units_since(by.was.recurrent_states.seen(), units_of(by.was.handle.pages())),
+            ).recurrent_states.seen() == old(self).handle.pages().units(),
+            units_since(by.was.recurrent_states.seen(), by.was.handle.pages().units()),
             restores_one(by.was.copying.over(), by.was.copying.plans(), by.plan, by.of) && (
             by.of is None) == (to is Some) && restore_record_matches_moves(by.plan, by.copy, c),
             to is Some == c.recurrent_state is Some && step == c.last && by.was.own_can(to),
@@ -916,18 +923,18 @@ impl<
         }
         match to {
             Some(g) => {
-                let ghost held = held_but(units_of(was.handle.pages())->0, unit as int);
+                let ghost held = held_but(was.handle.pages().units()->0, unit as int);
                 proof {
-                    was.lemma_followed();
+                    was.lemma_own_followed();
                     lemma_unit_came(was, self.handle, c, record, unit, step);
-                    self.own.lemma_follows(state_cells(units_of(was.handle.pages())->0), held);
+                    self.own.lemma_follows(state_cells(was.handle.pages().units()->0), held);
                 }
                 let actions = self.own.restore_actions(g, unit, step, Ghost(held));
                 self.own.submit(&actions, record);
                 proof {
                     self.own.lemma_follows(
                         held_back(held, unit as int, step),
-                        state_cells(units_of(self.handle.pages())->0),
+                        state_cells(self.handle.pages().units()->0),
                     );
                     assert(self.own.recorded_actions().last() == Some(actions));
                     assert(restores_one_state::<DriverListOf<L>>(
@@ -1056,7 +1063,7 @@ impl<
         old.lemma_engine_inv();
         self.path.lemma_inv_state();
         assert(path_state(old.path.view(), d)) by {
-            reveal(ExecutionState::state_holds);
+            old.lemma_path_state();
         }
         lemma_copy_listed(
             (old.path.view(), self.path.view()),
@@ -1199,7 +1206,7 @@ proof fn lemma_unit_came<
             was.handle.states_name(),
             was.handle.steps().step_graph().steps.len(),
         ),
-        units_since(was.recurrent_states.seen(), units_of(was.handle.pages())) && copy_was_restored(
+        units_since(was.recurrent_states.seen(), was.handle.pages().units()) && copy_was_restored(
             was.handle,
             now,
             c,
@@ -1209,7 +1216,7 @@ proof fn lemma_unit_came<
             == c.last,
     ensures
         ({
-            let (a, b) = (units_of(was.handle.pages()), units_of(now.pages()));
+            let (a, b) = (was.handle.pages().units(), now.pages().units());
             let held = held_but(a->0, unit as int);
             &&& a is Some && b is Some && 0 < unit < a->0.units() && was.own.follows(
                 state_cells(a->0),
@@ -1221,15 +1228,15 @@ proof fn lemma_unit_came<
         }),
 {
     let (x, y, n) = (was.handle.pages(), now.pages(), was.handle.steps().step_graph().steps.len());
-    lemma_units_now(was.own, was.recurrent_states, was.handle.states_name(), units_of(x), n);
+    lemma_units_now(was.own, was.recurrent_states, was.handle.states_name(), x.units(), n);
     lemma_move_of_state(was.handle, now, c, (record + 1) as u64);
     assert(c.moves.last() == c.moves[0]);
     assert(y.one_state_came(x, c.request_slot, c.last) && c.moves.last().device_place == (
-    x.stores().units()->0).next_unit_words(c.request_slot).write_unit as u32) by {
+    x.units()->0).next_unit_words(c.request_slot).write_unit as u32) by {
         reveal(copy_was_restored);
     }
     lemma_came_chain(was.handle, now, c, (record + 1) as u64);
-    assert(units_of(x) is Some) by {
+    assert(x.units() is Some) by {
         reveal(RequestSlotPages::one_state_came);
     }
     lemma_state_restored(x, y, c.request_slot, step, n);

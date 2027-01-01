@@ -1,0 +1,8 @@
+# Control: A page is taken from the free list before the last launch that used it completed. Verus refuses take_free_page: acquire needs the Free lease's since to have completed.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-page-reused-before-last-use-completed"]
+site = "tests/witness/hybrid-launch/src/mutations.rs::PagedCacheStore::take_free_page"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-page-reused-before-last-use-completed".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+fn = "take_free_page_ok"
+replace = '&&& s.leases@@[k].since() <= owner.completed()'
+with = '&&& true'

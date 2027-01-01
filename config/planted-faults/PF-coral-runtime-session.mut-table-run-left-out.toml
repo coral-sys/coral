@@ -1,0 +1,9 @@
+# Control: a changed word of the block table may be in no run, as when one run of two is left out
+# (lemma_last_run must not verify: a word's last run is then not the one that has its value).
+[planted_features.expect."PF-coral-runtime-session.mut-table-run-left-out"]
+site = "runtime/session/src/execution_state/proved/records_upload.rs::lemma_last_run"
+[[planted_features.expect."PF-coral-runtime-session.mut-table-run-left-out".edit]]
+file = "runtime/table-checks/src/staged_facts/device_table.rs"
+fn = "update_of"
+replace = '==> u.held && u.after[i] == u.before[i]'
+with = '==> u.held'

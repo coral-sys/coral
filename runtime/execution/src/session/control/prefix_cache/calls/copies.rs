@@ -196,10 +196,16 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         let x = &mut self.pages;
         let ghost before = *x;
-        let lent = x.lend();
+        proof {
+            before.lemma_units_ready();
+            lemma_units_same(before.units(), -1);
+            coral_memory_pools::request_slots::lemma_same_slots_itself(before.units());
+        }
+        let (lent, units) = x.lend_both();
         let p = match &mut f.prefix_cache {
             MarksKept::Whole(s) => s.next_piece(
                 lent,
+                units,
                 places,
                 most,
                 |_p: u32| -> (b: bool) { false },
@@ -208,7 +214,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             MarksKept::Windowed(w) => w.next_piece(lent, places, most, Ghost(run)),
         };
         proof {
-            x.lemma_lent(before);
+            x.lemma_lent_both(before);
             self.lemma_cache_moved(was);
             lemma_cache_less(was, *self, prefix_cache, f.prefix_cache);
         }
@@ -256,13 +262,25 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
         }
         let x = &mut self.pages;
         let ghost before = *x;
-        let lent = x.lend();
+        proof {
+            before.lemma_units_ready();
+            lemma_units_same(before.units(), -1);
+            coral_memory_pools::request_slots::lemma_same_slots_itself(before.units());
+        }
+        let (lent, units) = x.lend_both();
         proof {
             f.prefix_cache.lemma_right(*lent, run);
         }
         let had = f.prefix_cache.short_of_all(lent);
         match &mut f.prefix_cache {
-            MarksKept::Whole(s) => s.makes_room(lent, want.0, own, now, copies, Ghost(run)),
+            MarksKept::Whole(s) => s.makes_room(
+                lent,
+                units,
+                want.0,
+                (own, now),
+                copies,
+                Ghost(run),
+            ),
             MarksKept::Windowed(w) => w.makes_room(lent, want, own, now, copies, Ghost(run)),
         }
         proof {
@@ -279,7 +297,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             },
         };
         proof {
-            x.lemma_lent(before);
+            x.lemma_lent_both(before);
             self.lemma_cache_moved(was);
             lemma_cache_less(was, *self, prefix_cache, f.prefix_cache);
         }

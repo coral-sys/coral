@@ -1254,7 +1254,10 @@ pub(in crate::execution_state) proof fn lemma_plan_facts<
     ensures
         plan_facts(s.path.view(), w.d),
 {
-    reveal(ExecutionState::state_holds);
+    s.lemma_raw_is_deployment();
+    s.lemma_readout_facts();
+    s.lemma_copies_ok();
+    s.lemma_verified();
     reveal(ExecutionState::is_run);
     s.path.lemma_view_opened();
 }

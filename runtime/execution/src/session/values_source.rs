@@ -36,8 +36,9 @@ use {
     coral_runtime_table_checks::{
         cell_join::*,
         staged_facts::{
-            page_words::{lemma_buffer_word, table_word},
-            record_aux_inputs::{has_value_word, of_kind, says, unit_says, TokenAuxiliaryInput},
+            kept_block::aux_inputs::AuxiliaryInputColumn,
+            page_words::{lemma_buffer_word, lemma_table_word, table_word, table_words},
+            record_aux_inputs::{column_says, of_kind, TokenAuxiliaryInput},
         },
         stores::{entry_fact, entry_there},
     },
@@ -56,7 +57,7 @@ use {
     },
     coral_plan_dataflow::{
         restored_unit::{device_unit_cells, device_unit_is},
-        kept_cells::{about, stores_listed},
+        kept_cells::{about, in_store, is_number, stores_listed, PlanStore},
         page_copies::int_at,
         kept_state::row_word,
         kept_state_room::units_fit,
@@ -112,9 +113,10 @@ pub open spec fn rows_say(
     &&& reads_value_tables(dx, st.plan as int, tables)
     &&& tables matches Some(t) ==> {
         &&& of_kind(tokens, t.kind)
-        &&& forall|i: int|
-            0 <= i < t.rows ==> #[trigger] says(e, st.args, t.has, tokens, has_value_word(), i)
-                && says(e, st.args, t.unit, tokens, unit_says(), i)
+        &&& table_words(e, st.args, t.has, WordKindData::I32, t.rows as nat) matches Some(h)
+            && column_says(h, t.rows as int, tokens, AuxiliaryInputColumn::Has)
+        &&& table_words(e, st.args, t.unit, WordKindData::I32, t.rows as nat) matches Some(u)
+            && column_says(u, t.rows as int, tokens, AuxiliaryInputColumn::Unit)
         &&& forall|i: int|
             0 <= i < tokens.len() ==> ((#[trigger] tokens[i]).unit matches Some(u)
                 ==> kinds[m] is Tokens && kinds[m]->Tokens_0.held@.contains_key(
@@ -681,9 +683,13 @@ proof fn lemma_words_said(
 {
     let st = r.invocations[m];
     let e = invocation_entry(st);
+    let t = tables->0;
     reveal(rows_say);
-    assert(says(e, st.args, (tables->0).has, tokens, has_value_word(), i));
-    assert(says(e, st.args, (tables->0).unit, tokens, unit_says(), i));
+    let h = table_words(e, st.args, t.has, WordKindData::I32, t.rows as nat)->0;
+    let u = table_words(e, st.args, t.unit, WordKindData::I32, t.rows as nat)->0;
+    reveal(column_says);
+    lemma_table_word(e, st.args, t.has, WordKindData::I32, t.rows as nat, h, i);
+    lemma_table_word(e, st.args, t.unit, WordKindData::I32, t.rows as nat, u, i);
 }
 
 /// The key of the unit that a row reads names the step whose value the unit holds.

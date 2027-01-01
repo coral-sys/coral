@@ -1,0 +1,8 @@
+# Control: The recurrent store's record keeps the old value of the state's cell that the launch's events store into. Verus refuses commit_step.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-recurrent-keeps-a-spoiled-cell"]
+site = "tests/witness/hybrid-launch/src/recurrent.rs::RecurrentStore::commit_step"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-recurrent-keeps-a-spoiled-cell".edit]]
+file = "tests/witness/hybrid-launch/src/recurrent.rs"
+fn = "RecurrentStore::commit_step"
+replace = 'let ghost written = was.batch_written(b, at@);'
+with = 'let ghost written = was.batch_written(b, at@).insert(was.state(b[0].slot as int), was.state_lease(b[0].slot as int).value());'

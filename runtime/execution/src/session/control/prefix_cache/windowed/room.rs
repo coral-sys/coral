@@ -10,7 +10,7 @@ use super::super::has_page;
 use super::super::super::marks::{kept_less, kept_more, marks_subset};
 #[cfg(verus_keep_ghost)]
 use super::super::windowed_pools::only_windowed_stores;
-use coral_memory_pools::request_slots::{PageToOffer, Stores};
+use coral_memory_pools::request_slots::{PageToOffer, StateUnits, Stores};
 use crate::session::control::marks::order::WindowedPageOrder;
 use crate::session::control::marks::{CachedPageId, PrefixMarks};
 use super::Windowed;
@@ -32,10 +32,8 @@ impl<C: PrefixMarks> Windowed<C> {
                 && final(self).prefix_cache().cache().page_token_bytes() == old(
                 self,
             ).prefix_cache().cache().page_token_bytes(),
-            final(s).inv() && final(s).units() == old(s).units() && final(s).unchanged_except(
-                *old(s),
-                -1,
-            ) && final(s).request_slot_holders() == old(s).request_slot_holders()
+            final(s).inv() && final(s).unchanged_except(*old(s), -1)
+                && final(s).request_slot_holders() == old(s).request_slot_holders()
                 && final(s).marks() == old(s).marks(),
             marks_subset(
                 final(self).prefix_cache().cache().marks_by_page(),
@@ -64,7 +62,9 @@ impl<C: PrefixMarks> Windowed<C> {
             reveal(only_windowed_stores);
         }
         let ghost (me, first) = (*self, *s);
-        let ok = self.prefix_cache.make_room(s, want, Ghost(run));
+        // A model whose steps read a store through a window keeps no states.
+        let mut none = StateUnits::new(0, None);
+        let ok = self.prefix_cache.make_room(s, &mut none, want, Ghost(run));
         proof {
             self.lemma_left(&me, first, *s, run);
         }
@@ -236,10 +236,8 @@ impl<C: PrefixMarks> Windowed<C> {
                 && final(self).prefix_cache().cache().page_token_bytes() == old(
                 self,
             ).prefix_cache().cache().page_token_bytes(),
-            final(s).inv() && final(s).units() == old(s).units() && final(s).unchanged_except(
-                *old(s),
-                -1,
-            ) && final(s).request_slot_holders() == old(s).request_slot_holders()
+            final(s).inv() && final(s).unchanged_except(*old(s), -1)
+                && final(s).request_slot_holders() == old(s).request_slot_holders()
                 && final(s).marks() == old(s).marks(),
             marks_subset(
                 final(self).prefix_cache().cache().marks_by_page(),
@@ -287,10 +285,8 @@ impl<C: PrefixMarks> Windowed<C> {
                 && final(self).prefix_cache().cache().page_token_bytes() == old(
                 self,
             ).prefix_cache().cache().page_token_bytes(),
-            final(s).inv() && final(s).units() == old(s).units() && final(s).unchanged_except(
-                *old(s),
-                -1,
-            ) && final(s).request_slot_holders() == old(s).request_slot_holders()
+            final(s).inv() && final(s).unchanged_except(*old(s), -1)
+                && final(s).request_slot_holders() == old(s).request_slot_holders()
                 && final(s).marks() == old(s).marks(),
             marks_subset(
                 final(self).prefix_cache().cache().marks_by_page(),
@@ -332,7 +328,7 @@ impl<C: PrefixMarks> Windowed<C> {
                     me.windowed_pages,
                 ),
                 at.request_slot < first.request_slot_holders().len() && k <= at.page_index
-                    < first.store(0).list(at.request_slot as int).len() && first.units() is None,
+                    < first.store(0).list(at.request_slot as int).len(),
             decreases k,
         {
             proof {
@@ -347,7 +343,9 @@ impl<C: PrefixMarks> Windowed<C> {
             }
             let n = way[k];
             let ghost (mid, before) = (*self, *s);
-            let went = self.prefix_cache.evict_unshared_duplicate(s, n, Ghost(run));
+            // A model whose steps read a store through a window keeps no states.
+            let mut none = StateUnits::new(0, None);
+            let went = self.prefix_cache.evict_unshared_duplicate(s, &mut none, n, Ghost(run));
             proof {
                 self.lemma_left(&mid, before, *s, run);
                 self.prefix_cache.lemma_hits_kept(&mid.prefix_cache, &me.prefix_cache);

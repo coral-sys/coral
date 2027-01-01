@@ -1,11 +1,13 @@
 //! **Records whose rows have steps that may not count** ([`Stores::note_proposed_launch`]): the
 //! state after each step of a row goes into a unit of its own, and the state before stays until the
-//! verdict says how many count ([`Stores::accept_steps_state`]). A request slot may be left at any
-//! point, and all its units go with it ([`Stores::release_whole_request_slot`]).
+//! verdict says how many count ([`StateUnits::accept_steps_state`]). A request slot may be left at
+//! any point, and all its units go with it ([`Stores::release_whole_request_slot`]).
 #[cfg(verus_keep_ghost)]
 use super::added_states::*;
 use super::*;
+#[cfg(verus_keep_ghost)]
 use crate::units::StateReadUnit;
+#[cfg(verus_keep_ghost)]
 use coral_collections::ragged::Ragged;
 
 verus! {
@@ -144,7 +146,7 @@ pub open spec fn steps_went(
 }
 
 /// One row more.
-proof fn lemma_one_waits(
+pub(super) proof fn lemma_one_waits(
     was: RecurrentStatePool,
     before: RecurrentStatePool,
     now: RecurrentStatePool,
@@ -370,144 +372,13 @@ pub open spec fn judged_now(
 }
 
 impl Stores {
-    /// How many units are free. A caller asks this before a record whose batched requests have
-    /// steps that may not count, for all of those steps together.
-    pub fn free_units(&self) -> (n: usize)
-        ensures
-            n == (match self.units() {
-                Some(u) => u.free_unit_count(),
-                None => 0,
-            }),
-    {
-        match &self.units {
-            Some(u) => u.free_units(),
-            None => 0,
-        }
-    }
-
-    /// How many units can be had now for a recurrent state that is to stay, or, for `for_request`,
-    /// for a new request (`RecurrentStatePool::can_have`). 0 where the model keeps none. Asked
-    /// before a record goes out, it says how many states can stay after it: a record takes none of
-    /// these but what its draft tokens want beyond the units that are set apart.
-    pub fn state_places(&self, for_request: bool) -> (n: usize)
-        ensures
-            n == (match self.units() {
-                Some(u) => u.can_have(for_request),
-                None => 0,
-            }),
-    {
-        match &self.units {
-            Some(u) => u.available_units_now(for_request),
-            None => 0,
-        }
-    }
-
-    /// The unit in which the recurrent state after step `step` stays
-    /// ([`RecurrentStatePool::unit_of`]). `None`: it does not, or the model keeps none.
-    pub fn state_unit(&self, step: u64) -> (u: Option<usize>)
-        ensures
-            u is Some == (self.units() matches Some(x) && x.offers(step as nat)),
-    {
-        match &self.units {
-            Some(u) => u.unit_of(step),
-            None => None,
-        }
-    }
-
-    /// The recurrent state after step `step` stays in unit `unit`, by one look
-    /// ([`RecurrentStatePool::state_is_in_unit`]).
-    pub fn state_is_in_state_unit(&self, step: u64, unit: usize) -> (b: bool) {
-        match &self.units {
-            Some(u) => u.state_is_in_unit(step, unit),
-            None => false,
-        }
-    }
-
-    /// The same, and its unit would be free at once ([`RecurrentStatePool::rests_at`]).
-    pub fn state_rests_at(&self, step: u64, unit: usize) -> (b: bool) {
-        match &self.units {
-            Some(u) => u.rests_at(step, unit),
-            None => false,
-        }
-    }
-
-    /// How many steps a row may have of which not every one counts. 0 where the model keeps no
-    /// states.
-    pub fn most_steps(&self) -> (n: usize)
-        ensures
-            n == (match self.units() {
-                Some(u) => u.most(),
-                None => 0,
-            }),
-    {
-        match &self.units {
-            Some(u) => u.most_steps(),
-            None => 0,
-        }
-    }
-
-    /// The words of the next record of request slot `q`, before it goes ([`Stores::launch`]). Only
-    /// where the model keeps states.
-    pub fn read_next_unit_words(&self, q: usize) -> (w: UnitWords)
-        requires
-            self.inv() && self.units() is Some && q < self.request_slot_holders().len()
-                && self.request_slot_holders()[q as int] is Some,
-        ensures
-            w == self.units()->0.next_unit_words(q as int) && w.has_prior_state == (
-            self.units()->0.prior_step(q as int) is Some),
-    {
-        proof {
-            assert(self.units->0.is_allocated(q as int) == (
-            self.request_slot_holders@[q as int] is Some));
-        }
-        match &self.units {
-            Some(u) => u.read_next_unit_words(q),
-            None => UnitWords { read_unit: 0, has_prior_state: false, write_unit: 0 },
-        }
-    }
-
-    /// The unit that step `k` of the next record's rows gets, counted over all of them in their
-    /// order ([`Stores::note_proposed_launch`]).
-    pub fn next_unit(&self, k: usize) -> (u: usize)
-        requires
-            self.units() matches Some(u) && k < u.free_unit_count(),
-        ensures
-            u == self.units()->0.stock(k as int),
-    {
-        match &self.units {
-            Some(u) => u.next_unit(k),
-            None => 0,
-        }
-    }
-
-    /// The units of the steps of request slot `q` that are not judged, in their order. None where
-    /// the model keeps no states.
-    pub fn unjudged_step_units(&self, q: usize) -> (units: &[usize])
-        requires
-            self.inv() && q < self.request_slot_holders().len(),
-        ensures
-            units@.len() == self.unjudged(q as int) && forall|j: int|
-                0 <= j < units@.len() ==> #[trigger] units@[j] == self.units()->0.unjudged_unit(
-                    q as int,
-                    j,
-                ),
-    {
-        match &self.units {
-            Some(u) => u.unjudged_units_of(q),
-            None => &[],
-        }
-    }
-
     /// **Record `record` goes out, and of its rows not every step may count.** `uses` as for
-    /// [`Stores::launch`]. `rows`: the request slot of each row; `ends`: its steps; `reads` gets
-    /// what each row reads. What its steps write says [`Stores::unjudged_step_units`]. Where the
-    /// model keeps no states only the pages are told.
+    /// [`Stores::launch`]. `rows`: the request slot of each row. The units of its steps go by
+    /// [`super::StateUnits::note_proposed_launch`].
     pub fn note_proposed_launch(
         &mut self,
         record: u64,
         rows: &[usize],
-        ends: &Ragged<u64>,
-        reads: &mut Vec<StateReadUnit>,
         Ghost(uses): Ghost<Seq<Set<int>>>,
     )
         requires
@@ -527,19 +398,9 @@ impl Stores {
                     self,
                 ).request_slot_holders().len() && old(
                     self,
-                ).request_slot_holders()[rows@[i] as int] is Some && old(self).unjudged(
-                    rows@[i] as int,
-                ) == 0,
+                ).request_slot_holders()[rows@[i] as int] is Some,
             forall|i: int, j: int|
                 0 <= i < j < rows@.len() ==> #[trigger] rows@[i] != #[trigger] rows@[j],
-            old(self).units() matches Some(u) ==> {
-                &&& rows@.len() > 0 && ends@.len() == rows@.len() && step_count_of_first(
-                    *ends,
-                    rows@.len() as int,
-                ) <= u.free_unit_count()
-                &&& forall|i: int|
-                    0 <= i < ends@.len() ==> 1 <= (#[trigger] ends@[i]).len() <= u.most()
-            },
         ensures
             final(self).inv() && final(self).last_invocations() == (
                 record as nat,
@@ -547,21 +408,6 @@ impl Stores {
             ) && final(self).request_slot_holders() == old(self).request_slot_holders()
                 && final(self).marks() == old(self).marks(),
             final(self).count() == old(self).count() && final(self).next() == old(self).next(),
-            final(self).units() is Some == old(self).units() is Some,
-            old(self).units() is Some ==> final(reads)@.len() == rows@.len() && steps_went(
-                old(self).units()->0,
-                final(self).units()->0,
-                rows@,
-                *ends,
-                final(reads)@,
-                record,
-            ),
-            old(self).units() is Some ==> step_states_came(
-                old(self).units()->0,
-                final(self).units()->0,
-                rows@,
-                rows@.len() as int,
-            ),
             forall|e: int, x: int|
                 0 <= e < old(self).count() && 0 <= x < old(self).request_slot_holders().len()
                     ==> #[trigger] final(self).store(e).list(x) == old(self).store(e).list(x),
@@ -594,136 +440,17 @@ impl Stores {
             was.lemma_all_held(uses);
         }
         self.pages_go(record, Ghost(uses));
-        reads.clear();
         let ghost mid = *self;
         self.rows_of(rows);
-        if let Some(u) = &mut self.units {
-            let ghost first = *u;
-            let mut i: usize = 0;
-            proof {
-                lemma_none_went(first, rows@, *ends, reads@, record);
-                was.lemma_batched_requests_have_units(rows@);
-                reveal(step_states_came);
-            }
-            while i < rows.len()
-                invariant
-                    i <= rows@.len() && first.inv() && first.launched() < record && ends@.len()
-                        == rows@.len() && step_count_of_first(*ends, rows@.len() as int)
-                        <= first.free_unit_count(),
-                    forall|x: int|
-                        0 <= x < rows@.len() ==> #[trigger] rows@[x] < first.request_slots()
-                            && first.is_allocated(rows@[x] as int) && first.unjudged_step_count(
-                            rows@[x] as int,
-                        ) == 0,
-                    forall|x: int, y: int|
-                        0 <= x < y < rows@.len() ==> #[trigger] rows@[x] != #[trigger] rows@[y],
-                    forall|x: int|
-                        0 <= x < ends@.len() ==> 1 <= (#[trigger] ends@[x]).len() <= first.most(),
-                    step_states_came(first, *u, rows@, i as int),
-                    reads@.len() == i && steps_went(first, *u, rows@, *ends, reads@, record)
-                        && u.free_unit_count() + step_count_of_first(*ends, i as int)
-                        == first.free_unit_count(),
-                decreases rows@.len() - i,
-            {
-                let ghost before = *u;
-                let ghost had = reads@;
-                proof {
-                    lemma_steps_in(*ends, i + 1, rows@.len() as int);
-                    lemma_may_go(first, before, rows@, *ends, had, record);
-                }
-                let w = u.launch_proposed_steps(rows[i], ends.row(i), record);
-                reads.push(w);
-                proof {
-                    assert(reads@.drop_last() =~= had);
-                    lemma_one_waits(first, before, *u, rows@, *ends, reads@, record);
-                    lemma_one_step_came(first, before, *u, rows@, i as int);
-                }
-                i += 1;
-            }
-        }
         self.launched_invocation = record;
         proof {
-            if was.units is Some {
-                reveal(steps_went);
-                lemma_same_who(was.units->0, self.units->0, was.request_slot_holders@);
-            }
             self.lemma_sent(was, mid, record, uses);
-        }
-    }
-
-    /// The request slots of the batched requests, as the units have them.
-    proof fn lemma_batched_requests_have_units(self, rows: Seq<usize>)
-        requires
-            self.inv() && self.units is Some,
-            forall|i: int|
-                0 <= i < rows.len() ==> #[trigger] rows[i] < self.request_slot_holders().len()
-                    && self.request_slot_holders()[rows[i] as int] is Some && self.unjudged(
-                    rows[i] as int,
-                ) == 0,
-        ensures
-            forall|x: int|
-                0 <= x < rows.len() ==> #[trigger] rows[x] < self.units->0.request_slots()
-                    && self.units->0.is_allocated(rows[x] as int)
-                    && self.units->0.unjudged_step_count(rows[x] as int) == 0,
-    {
-        assert forall|x: int| 0 <= x < rows.len() implies #[trigger] rows[x]
-            < self.units->0.request_slots() && self.units->0.is_allocated(rows[x] as int)
-            && self.units->0.unjudged_step_count(rows[x] as int) == 0 by {
-            assert(self.units->0.is_allocated(rows[x] as int) == (
-            self.request_slot_holders@[rows[x] as int] is Some));
-            assert(self.unjudged(rows[x] as int) == 0);
-        }
-    }
-
-    /// **The first `m` steps of the row of request slot `q` count, and no more**: it goes on from
-    /// the state after the last of them. Those of the other steps go, each when its last record is
-    /// over.
-    pub fn accept_steps_state(&mut self, q: usize, m: usize)
-        requires
-            old(self).inv() && q < old(self).request_slot_holders().len() && old(
-                self,
-            ).request_slot_holders()[q as int] is Some,
-            old(self).units() is Some ==> 1 <= m <= old(self).unjudged(q as int),
-        ensures
-            final(self).inv() && final(self).unchanged_except(*old(self), -1)
-                && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).next() == old(
-                self,
-            ).next(),
-            forall|e: int|
-                0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
-                    e,
-                ),
-            units_stand(old(self).units(), final(self).units(), q as int) && same_states(
-                old(self).units(),
-                final(self).units(),
-            ) && final(self).unjudged(q as int) == 0,
-            (old(self).units(), final(self).units()) matches (Some(a), Some(b)) ==> judged_now(
-                a,
-                b,
-                q as int,
-                m as int,
-            ),
-    {
-        let ghost was = *self;
-        proof {
-            if self.units is Some {
-                assert(self.units->0.is_allocated(q as int) == (
-                self.request_slot_holders@[q as int] is Some));
-            }
-        }
-        if let Some(u) = &mut self.units {
-            u.judged(q, m);
-        }
-        proof {
-            reveal(judged_now);
-            self.lemma_units_moved(was, q as int);
         }
     }
 }
 
 /// No row went yet.
-proof fn lemma_none_went(
+pub(super) proof fn lemma_none_went(
     u: RecurrentStatePool,
     rows: Seq<usize>,
     ends: Ragged<u64>,
@@ -744,7 +471,7 @@ proof fn lemma_none_went(
 
 /// The next row may go: its request slot is as it was before the record, and what it reads was
 /// written by an earlier one.
-proof fn lemma_may_go(
+pub(super) proof fn lemma_may_go(
     was: RecurrentStatePool,
     before: RecurrentStatePool,
     rows: Seq<usize>,
@@ -790,50 +517,25 @@ proof fn lemma_may_go(
     assert(was.last(q) <= was.launched());
 }
 
-/// A request slot with a holder still has a unit, and no other has.
-proof fn lemma_same_who(
-    a: RecurrentStatePool,
-    b: RecurrentStatePool,
-    request_slot_holders: Seq<Option<RequestSlotHolder>>,
-)
-    requires
-        a.request_slots() == request_slot_holders.len() && forall|x: int|
-            0 <= x < request_slot_holders.len() ==> #[trigger] a.is_allocated(x) == (
-            request_slot_holders[x] is Some),
-        forall|x: int|
-            0 <= x < a.request_slots() ==> #[trigger] b.is_allocated(x) == a.is_allocated(x),
-    ensures
-        forall|x: int|
-            0 <= x < request_slot_holders.len() ==> #[trigger] b.is_allocated(x) == (
-            request_slot_holders[x] is Some),
-{
-    assert forall|x: int| 0 <= x < request_slot_holders.len() implies #[trigger] b.is_allocated(x)
-        == (request_slot_holders[x] is Some) by {
-        assert(b.is_allocated(x) == a.is_allocated(x));
-        assert(a.is_allocated(x) == (request_slot_holders[x] is Some));
-    }
-}
-
 } // verus!
 #[cfg(test)]
 mod tests {
-    //! What a server with proposed tokens does with the stores, turn by turn: the units that a row
+    //! What a server with proposed tokens does with the units, turn by turn: the units that a row
     //! reads and writes, and how many are free.
-    use super::Stores;
+    use super::super::StateUnits;
     use coral_collections::ragged::Ragged;
-    use vstd::prelude::Ghost;
 
     /// Two chats with proposed tokens, one proposed token of the first is rejected, the second one
     /// leaves before its verdict, and a third one begins behind the state that the first one left.
     #[test]
     fn a_turn_with_proposed_tokens_takes_and_gives_back_the_units() {
-        let mut s = Stores::new(&[8], 3, 4, Some((16, 3, 5)));
+        let mut s = StateUnits::new(3, Some((16, 3, 5)));
         assert_eq!((s.free_units(), s.most_steps()), (15, 3));
-        assert!(s.try_assign_request_slot(0) && s.try_assign_request_slot(1));
+        assert!(s.allocate(0, false) && s.allocate(1, false));
         let (mut words, mut reads) = (vec![], vec![]);
         // Their prompts, one state a row.
-        s.launch(1, &[(0, 10), (1, 20)], &mut words, Ghost::assume_new());
-        s.finish_invocation_in_stores(1);
+        s.launch(1, &[(0, 10), (1, 20)], &mut words);
+        s.finish(1);
         let own = [words[0].write_unit, words[1].write_unit];
         assert!(s.offer_slot_state(0, 10).is_some());
         s.claim_state(10);
@@ -846,7 +548,6 @@ mod tests {
             &[0, 1],
             &Ragged::from_rows(&[&[11, 12, 13], &[21, 22]]),
             &mut reads,
-            Ghost::assume_new(),
         );
         assert_eq!(
             (ahead.0, &ahead.1[..3], &ahead.1[3..]),
@@ -873,21 +574,15 @@ mod tests {
             (3, 2, 7)
         );
         let second = s.unjudged_step_units(0)[1];
-        s.finish_invocation_in_stores(2);
+        s.finish(2);
         s.accept_steps_state(0, 2);
-        s.release_whole_request_slot(1);
+        s.release(1);
         // What stays: the first request slot's unit and the state for others.
         assert_eq!((s.unjudged_step_units(0).len(), s.free_units()), (0, 13));
-        s.launch(3, &[(0, 14)], &mut words, Ghost::assume_new());
+        s.launch(3, &[(0, 14)], &mut words);
         assert_eq!((words[0].read_unit, words[0].write_unit), (second, second));
-        assert!(s.try_assign_request_slot(1) && s.begin_state(1, 10));
-        s.note_proposed_launch(
-            4,
-            &[1],
-            &Ragged::from_rows(&[&[31]]),
-            &mut reads,
-            Ghost::assume_new(),
-        );
+        assert!(s.allocate(1, false) && s.begin_state(1, 10));
+        s.note_proposed_launch(4, &[1], &Ragged::from_rows(&[&[31]]), &mut reads);
         assert_eq!((reads.len(), reads[0].unit), (1, own[0]));
     }
 }

@@ -1,137 +1,211 @@
-//! **What the writer wrote for one store is what the store said** (`state_written`), read from the
-//! block's bytes: which unit each batched request reads and whether that unit holds a state, the
-//! units that the batched requests write, and where the steps of each of them start. From it
-//! `lemma_states_written` gives `each_store_in_tables`.
+//! **The words that the writer wrote for one store**, read from the block's bytes
+//! (`store_words_of`): which unit each batched request reads and whether that unit holds a state,
+//! the units that the batched requests write, where they leave a state on the way and where their
+//! steps start. What they say is `units_say`, the one statement of the store's tables; a memory
+//! that holds the block has the same words at the tables' places
+//! (`placed_words::lemma_units_placed`).
 #[cfg(verus_keep_ghost)]
 use super::super::{
-    record_check::{block_in, parts_inside, InboxPart},
     record_states::{
-        cuts_there, part_word_in_memory, starts_there, state_read_written, store_there,
-        each_store_in_tables, unit_at, units_there, state_read_at, intermediate_states_match_table,
-        words_there, RequestStateRead, SpecUnitWords, StoreTables,
+        cuts_say, intermediate_states_match_table, part_says, reads_say, state_read_at, unit_at,
+        units_say, units_listed, writes_say, SpecUnitWords, UnitTableWords,
     },
-    record_write_states::{has_state_plan_for, state_for, states_for, StateWritePlan},
+    record_write_states::StateWritePlan,
 };
 #[cfg(verus_keep_ghost)]
-use super::{lemma_placed_word, word_at};
+use crate::frame_names::BatchedRequest;
 #[cfg(verus_keep_ghost)]
-use crate::frame_names::{first_token_index, BatchedRequest};
+use coral_plan_input_tables::column::{column_at, lemma_words_of, word_of, words_of};
 #[cfg(verus_keep_ghost)]
 use coral_math::index::lemma_table_entry;
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::memory::{Args, Mem};
+use coral_spec::model::value::WordKindData;
 use vstd::prelude::*;
 
 verus! {
 
-/// The tables tell batched request `r` the words `x`: the unit that it reads, the cell in that unit
-/// (0 if the plan has no cells), and whether there is anything to read.
+/// **The words of the tables that `w` writes in the block `b`.**
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
 #[verifier::opaque]
-pub open spec fn read_written(b: Seq<u8>, w: StateWritePlan, x: (int, int, int), r: int) -> bool {
-    &&& word_at(b, w.from_at as int, w.kind, r) == x.0
-    &&& x.1 == match w.cell_at {
-        Some(at) => word_at(b, at as int, w.kind, r),
-        None => 0,
-    }
-    &&& word_at(b, w.has_at as int, w.has_kind, r) == x.2
-}
-
-/// Each place of the tables says what its batched request reads. A place after the live batched
-/// requests says that there is nothing to read.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn reads_written(
-    b: Seq<u8>,
-    w: StateWritePlan,
-    reads: Seq<RequestStateRead>,
-) -> bool {
-    forall|r: int| 0 <= r < w.requests ==> #[trigger] read_written(b, w, state_read_at(reads, r), r)
-}
-
-/// The table of written units has the store's words, and 0 after the last of them.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn units_written(b: Seq<u8>, w: StateWritePlan, writes: Seq<usize>) -> bool {
-    if w.cut_at is Some {
-        forall|r: int, j: int|
-            0 <= r < w.requests && 0 <= j < w.keeps ==> #[trigger] part_written(b, w, writes, r, j)
-    } else {
-        forall|i: int|
-            0 <= i < w.requests * w.keeps ==> #[trigger] word_at(b, w.to_at as int, w.kind, i)
-                == unit_at(writes, i)
+pub open spec fn store_words_of(b: Seq<u8>, w: StateWritePlan) -> UnitTableWords {
+    let n = w.requests as int;
+    UnitTableWords {
+        from: words_of(b, column_at(w.from_at, w.kind, n)),
+        cell: match w.cell_at {
+            Some(at) => Some(words_of(b, column_at(at, w.kind, n))),
+            None => None,
+        },
+        has: words_of(b, column_at(w.has_at, w.has_kind, n)),
+        to: words_of(b, column_at(w.to_at, w.kind, n * w.keeps)),
+        cut: match w.cut_at {
+            Some(s) => Some(words_of(b, column_at(s.0, s.1, n + 1))),
+            None => None,
+        },
+        starts: match w.starts_at {
+            Some(s) => Some(words_of(b, column_at(s.0, s.1, n + 1))),
+            None => None,
+        },
     }
 }
 
-/// Word `j` of batched request `r`, in a table of two parts.
-// verus-lint: allow(bytes, no-new-open-spec): the block's bytes, which a writer fills; one word, by a name to find it with
-pub open spec fn part_written(
-    b: Seq<u8>,
-    w: StateWritePlan,
-    writes: Seq<usize>,
-    r: int,
-    j: int,
-) -> bool {
-    word_at(b, w.to_at as int, w.kind, r + j * w.requests) == unit_at(writes, r * w.keeps + j)
+/// The room of the tables that `w` writes: rows, and units that each row writes.
+// verus-lint: allow(no-new-open-spec): two fields, which the writer's laws unfold
+pub open spec fn units_room(w: StateWritePlan) -> (int, int) {
+    (w.requests as int, w.keeps as int)
 }
 
-/// The table of cuts has the store's words: for each batched request the token index before which
-/// it leaves a mid-prompt state. It has one word more than the class has batched requests.
+/// **The block's words say what the store gave each row to read and to write**, and where the rows
+/// leave a state on the way (the parts of `units_say` that ask nothing of the batch), for all of
+/// the words of the class.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn cuts_written(b: Seq<u8>, w: StateWritePlan, cuts: Seq<usize>) -> bool {
-    w.cut_at matches Some(s) ==> cuts.len() == w.requests + 1 && forall|r: int|
-        0 <= r <= w.requests ==> #[trigger] word_at(b, s.0 as int, s.1, r) == cuts[r]
+pub closed spec fn rows_said(b: Seq<u8>, w: StateWritePlan, said: SpecUnitWords) -> bool {
+    let x = store_words_of(b, w);
+    &&& reads_say(x, said.reads, w.requests as int) && writes_say(x, said.writes, units_room(w))
+        && cuts_say(x.cut, said.cuts, w.requests as int)
+    &&& x.to.len() == w.requests * w.keeps && (x.cut matches Some(c) ==> c.len() == w.requests + 1)
 }
 
-/// The table of starts says where the steps of each batched request start. It has one word more
-/// than the class has batched requests, and each word after the live ones is the number of all
-/// steps.
+/// A block whose words say what `units_say` asks has `rows_said`.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-#[verifier::opaque]
-pub open spec fn starts_written(b: Seq<u8>, w: StateWritePlan, batch: Seq<BatchedRequest>) -> bool {
-    w.starts_at matches Some(s) ==> forall|r: int|
-        0 <= r <= w.requests ==> #[trigger] word_at(b, s.0 as int, s.1, r) == first_token_index(
-            batch,
-            if r < batch.len() {
-                r
-            } else {
-                batch.len() as int
-            },
-        )
-}
-
-/// **The words of one store are written**, in all of its tables.
-// verus-lint: allow(bytes, no-new-open-spec): four opaque parts, named
-pub open spec fn state_written(
+pub(in crate::staged_facts) proof fn lemma_rows_said(
     b: Seq<u8>,
     w: StateWritePlan,
     said: SpecUnitWords,
     batch: Seq<BatchedRequest>,
-) -> bool {
-    reads_written(b, w, said.reads) && units_written(b, w, said.writes) && cuts_written(
-        b,
-        w,
-        said.cuts,
-    ) && starts_written(b, w, batch)
+)
+    requires
+        units_say(Some(store_words_of(b, w)), said, batch, units_room(w)),
+    ensures
+        rows_said(b, w, said),
+{
+    reveal(store_words_of);
+    reveal(units_say);
 }
 
-/// **The store said something of each batched request, and the class has room for all of them.**
-/// The owner of the units shows it. If the plan has no table of starts, every batched request runs
-/// one step.
+/// What row `r` is told that it reads, in the block's bytes.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(in crate::staged_facts) proof fn lemma_reads_at(
+    b: Seq<u8>,
+    w: StateWritePlan,
+    said: SpecUnitWords,
+    r: int,
+)
+    requires
+        rows_said(b, w, said),
+        0 <= r < w.requests,
+    ensures
+        word_of(b, column_at(w.from_at, w.kind, w.requests as int), r) == state_read_at(
+            said.reads,
+            r,
+        ).0,
+        word_of(b, column_at(w.has_at, w.has_kind, w.requests as int), r) == state_read_at(
+            said.reads,
+            r,
+        ).2,
+        match w.cell_at {
+            Some(at) => word_of(b, column_at(at, w.kind, w.requests as int), r) == state_read_at(
+                said.reads,
+                r,
+            ).1,
+            None => state_read_at(said.reads, r).1 == 0,
+        },
+{
+    reveal(store_words_of);
+    reveal(reads_say);
+    let n = w.requests as int;
+    lemma_words_of(b, column_at(w.from_at, w.kind, n));
+    lemma_words_of(b, column_at(w.has_at, w.has_kind, n));
+    if let Some(at) = w.cell_at {
+        lemma_words_of(b, column_at(at, w.kind, n));
+    }
+    assert(state_read_at(said.reads, r) == state_read_at(said.reads, r));
+}
+
+/// Word `i` of the units that are written, in the block's bytes, in a table of one part.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(in crate::staged_facts) proof fn lemma_writes_at(
+    b: Seq<u8>,
+    w: StateWritePlan,
+    said: SpecUnitWords,
+    i: int,
+)
+    requires
+        rows_said(b, w, said) && w.cut_at is None,
+        0 <= i < w.requests * w.keeps,
+    ensures
+        word_of(b, column_at(w.to_at, w.kind, w.requests * w.keeps), i) == unit_at(said.writes, i),
+{
+    reveal(store_words_of);
+    reveal(writes_say);
+    reveal(units_listed);
+    lemma_words_of(b, column_at(w.to_at, w.kind, w.requests * w.keeps));
+    assert(store_words_of(b, w).to[i] == unit_at(said.writes, i));
+}
+
+/// Word `j` of row `r` of the units that are written, in the block's bytes, in a table of two
+/// parts.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(in crate::staged_facts) proof fn lemma_part_at(
+    b: Seq<u8>,
+    w: StateWritePlan,
+    said: SpecUnitWords,
+    r: int,
+    j: int,
+)
+    requires
+        rows_said(b, w, said) && w.cut_at is Some,
+        0 <= r < w.requests && 0 <= j < w.keeps,
+    ensures
+        word_of(b, column_at(w.to_at, w.kind, w.requests * w.keeps), r + j * w.requests) == unit_at(
+            said.writes,
+            r * w.keeps + j,
+        ),
+{
+    reveal(store_words_of);
+    reveal(writes_say);
+    reveal(units_listed);
+    let n = w.requests as int;
+    lemma_words_of(b, column_at(w.to_at, w.kind, n * w.keeps));
+    assert(part_says(store_words_of(b, w), said.writes, units_room(w), r, j));
+    lemma_table_entry(n, j, r, w.keeps as int);
+    vstd::arithmetic::mul::lemma_mul_is_commutative(n, j);
+    vstd::arithmetic::mul::lemma_mul_is_commutative(n, w.keeps as int);
+}
+
+/// Word `r` of the table of cuts, in the block's bytes.
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(in crate::staged_facts) proof fn lemma_cut_at(
+    b: Seq<u8>,
+    w: StateWritePlan,
+    said: SpecUnitWords,
+    r: int,
+)
+    requires
+        rows_said(b, w, said) && w.cut_at is Some,
+        0 <= r <= w.requests,
+    ensures
+        said.cuts.len() == w.requests + 1,
+        word_of(b, column_at((w.cut_at->0).0, (w.cut_at->0).1, w.requests + 1), r) == said.cuts[r],
+{
+    reveal(store_words_of);
+    reveal(cuts_say);
+    lemma_words_of(b, column_at((w.cut_at->0).0, (w.cut_at->0).1, w.requests + 1));
+    assert((store_words_of(b, w).cut->0)[r] == said.cuts[r] as int);
+}
+
+/// **The store said something of each batched request, and the class has room for all of them**,
+/// and each leaves a state on the way exactly if the plan has the table for it. The owner of the
+/// units shows it.
 #[verifier::opaque]
 pub open spec fn state_fits(
     w: StateWritePlan,
     said: SpecUnitWords,
     batch: Seq<BatchedRequest>,
 ) -> bool {
-    &&& said.reads.len() == batch.len() <= w.requests && said.writes.len() == said.reads.len()
-        * w.keeps && intermediate_states_match_table(w.cut_at is Some, batch)
-    &&& w.starts_at is None ==> forall|r: int|
-        0 <= r < batch.len() ==> (#[trigger] batch[r]).count == 1
+    said.reads.len() == batch.len() && intermediate_states_match_table(w.cut_at is Some, batch)
 }
 
-/// The words of store `w.store` fit the plan and are written.
+/// The words of store `w.store` fit the batch, and the block's words say them (`units_say`).
 // verus-lint: allow(bytes, no-new-open-spec): two parts at a store's own words, the term that `states_written` is matched on
 pub open spec fn own_state_written(
     b: Seq<u8>,
@@ -139,11 +213,11 @@ pub open spec fn own_state_written(
     words: Seq<SpecUnitWords>,
     batch: Seq<BatchedRequest>,
 ) -> bool {
-    w.store < words.len() && state_fits(w, words[w.store as int], batch) && state_written(
-        b,
-        w,
+    w.store < words.len() && state_fits(w, words[w.store as int], batch) && units_say(
+        Some(store_words_of(b, w)),
         words[w.store as int],
         batch,
+        units_room(w),
     )
 }
 
@@ -157,211 +231,6 @@ pub open spec fn states_written(
     batch: Seq<BatchedRequest>,
 ) -> bool {
     forall|i: int| 0 <= i < ws.len() ==> #[trigger] own_state_written(b, ws[i], words, batch)
-}
-
-/// The words that the batched requests read and write are in every memory that holds the block.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_words_written(
-    ma: (Mem, Args),
-    parts: Seq<InboxPart>,
-    b: Seq<u8>,
-    w: StateWritePlan,
-    t: StoreTables,
-    said: SpecUnitWords,
-)
-    requires
-        block_in(ma.0, ma.1, parts, b) && parts_inside(parts, b.len() as int),
-        state_for(w, t, parts),
-        said.reads.len() <= w.requests && said.writes.len() == said.reads.len() * w.keeps,
-        reads_written(b, w, said.reads) && units_written(b, w, said.writes) && cuts_written(
-            b,
-            w,
-            said.cuts,
-        ),
-    ensures
-        words_there(ma.0, ma.1, t.inbox, said),
-{
-    reveal(state_for);
-    reveal(words_there);
-    let (x, n) = (t.inbox, t.inbox.requests as int);
-    assert forall|r: int| 0 <= r < x.requests implies #[trigger] state_read_written(
-        ma.0,
-        ma.1,
-        x,
-        state_read_at(said.reads, r),
-        r,
-    ) by {
-        reveal(reads_written);
-        assert(read_written(b, w, state_read_at(said.reads, r), r));
-        reveal(read_written);
-        reveal(state_read_written);
-        lemma_placed_word(ma.0, ma.1, parts, b, (x.from, x.kind, n), w.from_at as int, r);
-        lemma_placed_word(ma.0, ma.1, parts, b, (x.has, x.has_kind, n), w.has_at as int, r);
-        if let Some(c) = x.cell {
-            lemma_placed_word(ma.0, ma.1, parts, b, (c, x.kind, n), w.cell_at.unwrap() as int, r);
-        }
-    }
-    assert(units_there(ma.0, ma.1, x, said.writes)) by {
-        reveal(units_written);
-        reveal(units_there);
-        if x.cut is Some {
-            assert forall|r: int, j: int|
-                0 <= r < x.requests && 0 <= j < x.keeps implies #[trigger] part_word_in_memory(
-                ma.0,
-                ma.1,
-                x,
-                said.writes,
-                r,
-                j,
-            ) by {
-                assert(part_written(b, w, said.writes, r, j));
-                lemma_table_entry(n, j, r, x.keeps as int);
-                vstd::arithmetic::mul::lemma_mul_is_commutative(n, j);
-                lemma_placed_word(
-                    ma.0,
-                    ma.1,
-                    parts,
-                    b,
-                    (x.to, x.kind, n * x.keeps),
-                    w.to_at as int,
-                    r + j * n,
-                );
-            }
-        } else {
-            assert forall|i: int|
-                0 <= i < x.requests
-                    * x.keeps implies #[trigger] super::super::page_words::table_word(
-                ma.0,
-                ma.1,
-                x.to,
-                x.kind,
-                i,
-            ) == Some(unit_at(said.writes, i)) by {
-                lemma_placed_word(
-                    ma.0,
-                    ma.1,
-                    parts,
-                    b,
-                    (x.to, x.kind, n * x.keeps),
-                    w.to_at as int,
-                    i,
-                );
-                assert(word_at(b, w.to_at as int, w.kind, i) == unit_at(said.writes, i));
-            }
-        }
-    }
-    assert(cuts_there(ma.0, ma.1, x, said.cuts)) by {
-        reveal(cuts_written);
-        reveal(cuts_there);
-        if let Some(s) = x.cut {
-            let at = (w.cut_at->0).0 as int;
-            assert forall|r: int|
-                0 <= r <= x.requests implies #[trigger] super::super::page_words::table_word(
-                ma.0,
-                ma.1,
-                s.0,
-                s.1,
-                r,
-            ) == Some(said.cuts[r] as int) by {
-                lemma_placed_word(ma.0, ma.1, parts, b, (s.0, s.1, n + 1), at, r);
-                assert(word_at(b, at, s.1, r) == said.cuts[r]);
-            }
-        }
-    }
-}
-
-/// Where the steps of the batched requests start is in every memory that holds the block.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_starts_written(
-    ma: (Mem, Args),
-    parts: Seq<InboxPart>,
-    b: Seq<u8>,
-    w: StateWritePlan,
-    t: StoreTables,
-    batch: Seq<BatchedRequest>,
-)
-    requires
-        block_in(ma.0, ma.1, parts, b) && parts_inside(parts, b.len() as int),
-        state_for(w, t, parts),
-        batch.len() <= w.requests,
-        w.starts_at is None ==> forall|r: int|
-            0 <= r < batch.len() ==> (#[trigger] batch[r]).count == 1,
-        starts_written(b, w, batch),
-    ensures
-        starts_there(ma.0, ma.1, t.starts, t.inbox.requests, batch),
-{
-    reveal(state_for);
-    reveal(starts_there);
-    reveal(starts_written);
-    if let Some(s) = t.starts {
-        let (at, requests) = (w.starts_at.unwrap().0 as int, t.inbox.requests as int);
-        assert forall|r: int|
-            0 <= r <= t.inbox.requests implies #[trigger] super::super::page_words::table_word(
-            ma.0,
-            ma.1,
-            s.0,
-            s.1,
-            r,
-        ) == Some(
-            first_token_index(
-                batch,
-                if r < batch.len() {
-                    r
-                } else {
-                    batch.len() as int
-                },
-            ),
-        ) by {
-            lemma_placed_word(ma.0, ma.1, parts, b, (s.0, s.1, requests + 1), at, r);
-            assert(word_at(b, at, s.1, r) == first_token_index(
-                batch,
-                if r < batch.len() {
-                    r
-                } else {
-                    batch.len() as int
-                },
-            ));
-        }
-    }
-}
-
-/// **If the words of all stores are written in a block, every memory that holds the block has them,
-/// store by store.** `at`: the tables of each store in the plan.
-// verus-lint: allow(bytes): the block's bytes, which a writer fills
-pub(in crate::staged_facts) proof fn lemma_states_written(
-    ma: (Mem, Args),
-    parts: Seq<InboxPart>,
-    b: Seq<u8>,
-    ws: Seq<StateWritePlan>,
-    at: Seq<Option<StoreTables>>,
-    given: (Seq<SpecUnitWords>, Seq<BatchedRequest>),
-)
-    requires
-        block_in(ma.0, ma.1, parts, b) && parts_inside(parts, b.len() as int),
-        states_for(ws, at, parts, at.len() as int),
-        states_written(b, ws, given.0, given.1),
-    ensures
-        each_store_in_tables(ma.0, ma.1, at, given.0, given.1),
-{
-    reveal(each_store_in_tables);
-    let (words, batch) = given;
-    assert forall|g: int| 0 <= g < at.len() && #[trigger] at[g] is Some implies g < words.len()
-        && store_there(ma.0, ma.1, at[g]->Some_0, words[g], batch) by {
-        reveal(states_for);
-        reveal(has_state_plan_for);
-        reveal(states_written);
-        assert(has_state_plan_for(ws, g));
-        let i = choose|i: int| 0 <= i < ws.len() && (#[trigger] ws[i]).store == g;
-        let (w, t) = (ws[i], at[g]->Some_0);
-        assert(own_state_written(b, w, words, batch));
-        assert(state_for(w, t, parts));
-        assert(w.requests == t.inbox.requests && w.cut_at is Some == t.inbox.cut is Some) by {
-            reveal(state_for);
-        }
-        reveal(state_fits);
-        lemma_words_written(ma, parts, b, w, t, words[g]);
-        lemma_starts_written(ma, parts, b, w, t, batch);
-    }
 }
 
 } // verus!

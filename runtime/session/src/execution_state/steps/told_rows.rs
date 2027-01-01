@@ -167,7 +167,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn touches_n
     O: OpList,
     R: StepRule<O>,
 >(h: EngineHandle<O, R>, at: BatchedRequestSlots) -> bool {
-    at.without_state || !carries_chain(h.steps().schema()) && h.pages().stores().units() is None
+    at.without_state || !carries_chain(h.steps().schema()) && h.pages().units() is None
 }
 
 /// Entry `i` of the batch as the stores are told of it, where the rule goes on from rounds.

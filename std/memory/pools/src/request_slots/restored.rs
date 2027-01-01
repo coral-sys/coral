@@ -1,6 +1,6 @@
 //! **What a copy brings into a request slot's places belongs to the request slot like anything
-//! else** ([`Stores::restore_state`]). Its pages may become the prefix cache's again too: in one
-//! store ([`Stores::share_restored_page_in`]), or in all of them or none
+//! else** ([`StateUnits::restore_state`]). Its pages may become the prefix cache's again too: in
+//! one store ([`Stores::share_restored_page_in`]), or in all of them or none
 //! ([`Stores::share_restored_page`]).
 use super::*;
 
@@ -24,9 +24,9 @@ impl Stores {
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
+                && final(self).marks() == old(self).marks() && final(self).next() == old(
                 self,
-            ).units() && final(self).next() == old(self).next(),
+            ).next(),
             !ok ==> *final(self) == *old(self),
             ok ==> old(self).slot_alone_holds_marked(
                 PageToOffer { request_slot: q, page_index: k },
@@ -42,7 +42,7 @@ impl Stores {
                 ).store(x),
     {
         proof {
-            self.lemma_itself_but();
+            self.lemma_itself_but(-1);
         }
         if self.waits_in_line(q, k) || !self.has_alone(e, q, k) {
             return false;
@@ -65,9 +65,9 @@ impl Stores {
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
+                && final(self).marks() == old(self).marks() && final(self).next() == old(
                 self,
-            ).units() && final(self).next() == old(self).next(),
+            ).next(),
             !ok ==> *final(self) == *old(self),
             ok ==> forall|e: int|
                 0 <= e < old(self).count() ==> marked_page_shared(
@@ -79,7 +79,7 @@ impl Stores {
         let ghost was = *self;
         let ghost m = PageToOffer { request_slot: q, page_index: k };
         proof {
-            was.lemma_itself_but();
+            was.lemma_itself_but(-1);
         }
         if self.waits_in_line(q, k) {
             return false;
@@ -111,8 +111,8 @@ impl Stores {
                     0 <= x < n ==> k - (#[trigger] was.store(x)).first(q as int)
                         < was.request_slot_holders()[q as int]->0.first_open_pages[x],
                 self.unchanged_except(was, -1) && self.request_slot_holders()
-                    == was.request_slot_holders() && self.marks() == was.marks() && self.units()
-                    == was.units() && self.next() == was.next() && self.count() == was.count(),
+                    == was.request_slot_holders() && self.marks() == was.marks() && self.next()
+                    == was.next() && self.count() == was.count(),
                 !was.marks().contains(m),
                 forall|x: int| 0 <= x < n ==> #[trigger] was.slot_alone_holds_marked(m, x),
                 forall|x: int|
@@ -240,9 +240,9 @@ impl Stores {
         ensures
             final(self).inv() && final(self).unchanged_except(*old(self), -1)
                 && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).units() == old(
+                && final(self).marks() == old(self).marks() && final(self).next() == old(
                 self,
-            ).units() && final(self).next() == old(self).next(),
+            ).next(),
             marked_page_shared(
                 old(self).store(e as int),
                 final(self).store(e as int),
@@ -288,9 +288,9 @@ impl Stores {
     }
 
     /// Nothing moved.
-    proof fn lemma_itself_but(self)
+    pub proof fn lemma_itself_but(self, q: int)
         ensures
-            self.unchanged_except(self, -1),
+            self.unchanged_except(self, q),
     {
         reveal(Stores::slots_unchanged_except);
         reveal(Stores::pass_positions_stay);
@@ -391,93 +391,6 @@ impl Stores {
             assert(a != b);
             assert(set![a].contains(a) && !set![b].contains(a));
         }
-    }
-
-    /// The recurrent state after the older step `end` comes into request slot `q`'s own unit, by a
-    /// copy ([`RecurrentStatePool::restore_state`]). Returns the unit. `None`: the model keeps no
-    /// recurrent states.
-    #[allow(clippy::manual_map, reason = "Verus reads a plain match; Option::map takes a closure it does not specify")]
-    pub fn restore_state(&mut self, q: usize, end: u64) -> (u: Option<usize>)
-        requires
-            old(self).inv() && q < old(self).request_slot_holders().len() && old(
-                self,
-            ).request_slot_holders()[q as int] is Some && old(self).unjudged(q as int) == 0,
-            old(self).units() matches Some(u) ==> u.prior_step(q as int) is None
-                || u.next_unit_words(q as int).read_unit != u.next_unit_words(q as int).write_unit,
-        ensures
-            final(self).inv() && final(self).unchanged_except(*old(self), -1)
-                && final(self).request_slot_holders() == old(self).request_slot_holders()
-                && final(self).marks() == old(self).marks() && final(self).next() == old(
-                self,
-            ).next(),
-            forall|e: int|
-                0 <= e < old(self).count() ==> #[trigger] final(self).store(e) == old(self).store(
-                    e,
-                ),
-            u is Some == old(self).units() is Some && final(self).units() is Some == old(
-                self,
-            ).units() is Some && final(self).unjudged(q as int) == 0,
-            u is None ==> *final(self) == *old(self),
-            (old(self).units(), final(self).units(), u) matches (Some(a), Some(b), Some(u))
-                ==> state_restored_into_unit(a, b, q as int, end as nat, u as int),
-    {
-        let ghost was = *self;
-        proof {
-            if self.units is Some {
-                assert(self.units->0.is_allocated(q as int) == (
-                self.request_slot_holders@[q as int] is Some));
-            }
-        }
-        let u = match &mut self.units {
-            Some(u) => Some(u.restore_state(q, end)),
-            None => None,
-        };
-        proof {
-            if was.units is Some {
-                self.lemma_state_stands(was, q as int, u->0 as int);
-            } else {
-                was.lemma_itself_but();
-            }
-        }
-        u
-    }
-
-    /// Afterwards only the request slot's unit is another.
-    proof fn lemma_state_stands(self, was: Stores, q: int, u: int)
-        requires
-            was.inv() && was.units is Some && self.units is Some && self == (Stores {
-                units: self.units,
-                ..was
-            }) && 0 <= q < was.request_slot_holders@.len() && was.request_slot_holders@[q] is Some,
-            ({
-                let (a, b) = (was.units->0, self.units->0);
-                b.inv() && b.unchanged_except(a, q) && b.launched() == a.launched() && b.ended()
-                    == a.ended() && b.is_allocated(q)
-            }),
-        ensures
-            self.inv() && self.unchanged_except(was, -1),
-    {
-        reveal(Stores::slots_unchanged_except);
-        reveal(Stores::pass_positions_stay);
-        reveal(moves_on);
-        reveal(pass_positions_stay);
-        reveal(RecurrentStatePool::unchanged_except);
-        let (a, b) = (was.units->0, self.units->0);
-        assert forall|x: int| 0 <= x < self.stores@.len() implies #[trigger] self.store_right(
-            self.request_slot_holders@,
-            x,
-        ) by {
-            assert(was.store_right(was.request_slot_holders@, x));
-        }
-        assert forall|x: int|
-            0 <= x < was.request_slot_holders@.len() implies #[trigger] b.is_allocated(x) == (
-        was.request_slot_holders@[x] is Some) by {
-            if x != q {
-                assert(b.slot_unchanged(a, x));
-                assert(a.is_allocated(x) == (was.request_slot_holders@[x] is Some));
-            }
-        }
-        self.lemma_marks_stay(was);
     }
 }
 

@@ -1,0 +1,33 @@
+[package]
+name = "coral-slot-ownership"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["verus", "verification", "ownership", "formal-methods"]
+categories = ["development-tools"]
+description = "Coral slot ownership: leases that carry the value of a region of memory, one step clock, and the log of what each launch read and left."
+
+[lib]
+name = "coral_slot_ownership"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

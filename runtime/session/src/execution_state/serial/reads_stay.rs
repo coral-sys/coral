@@ -355,7 +355,7 @@ pub(super) proof fn lemma_none_read<
     lemma_holds_run(&h.sides, &h.steps, c.d, c.r);
     assert(hosts_ran(h.sides, h.lists.0, h.lists.1)) by {
         assert(path_state(s.path.view(), s.path.startup().served().d())) by {
-            reveal(ExecutionState::state_holds);
+            s.lemma_path_state();
         }
         lemma_state(s.path.view(), s.path.startup().served().d());
     }

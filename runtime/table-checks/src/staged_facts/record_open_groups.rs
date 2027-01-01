@@ -3,7 +3,7 @@
 //! that of a read of the whole request. A port that one word of the token names by a request and
 //! another by a position names its query by the plan's `req` and `pos`. `record_open_aux_inputs`
 //! finds these tables and refuses a port that reads others; what they hold is
-//! `record_aux_inputs::aux_inputs_match`.
+//! `record_aux_inputs::aux_say`.
 #![cfg_attr(
     not(verus_keep_ghost),
     allow(

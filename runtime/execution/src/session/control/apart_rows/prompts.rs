@@ -9,7 +9,7 @@ use super::super::for_session::{undelivered_output_at, batched_request_feeds};
 use crate::session::readouts::collect::feed_matches_request;
 use crate::session::readouts::collect::ReadyFeed;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::states::units_stand;
+use coral_runtime_request_state::request_cells::states::units_stand;
 
 verus! {
 
@@ -117,14 +117,9 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
                     o@[i].last(),
                     x.requests@[i].steps,
                 ),
-            units_stand(
-                old(self).pages().stores().units(),
-                final(self).pages().stores().units(),
-                -1,
-            ),
-            final(there).name() == old(there).name() && final(there).seen() == units_of(
-                final(self).pages(),
-            ),
+            units_stand(old(self).pages().units(), final(self).pages().units(), -1),
+            final(there).name() == old(there).name() && final(there).seen()
+                == final(self).pages().units(),
     {
         let (xs, on, counts) = (
             x.requests.as_slice(),
@@ -137,7 +132,7 @@ impl<O: OpList, R: StepRule<O>> EngineHandle<O, R> {
             self.lemma_going(requests@, xs@, on@, counts@);
         }
         self.pages.launch_without_states(k, on, counts, Ghost(rs));
-        self.recurrent_states.publish_units(there, Ghost(units_of(self.pages)));
+        self.recurrent_states.publish_units(there, Ghost(self.pages.units()));
         let o = self.link_batched_requests_in_slots(
             requests,
             xs,

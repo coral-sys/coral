@@ -100,7 +100,7 @@ use super::states_by_request_slot::{
     states_linked, stores_went,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::copy_conflicts::requests_conflict_free;
+use coral_runtime_request_state::request_cells::copy_conflicts::requests_conflict_free;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session_tables::origins::CellContents;
 
@@ -800,7 +800,7 @@ impl<
             was.lemma_running();
         }
         proof {
-            was.lemma_followed();
+            was.lemma_own_followed();
         }
         self.handle.states_agree(&self.recurrent_states);
         proof {
@@ -880,7 +880,7 @@ impl<
         proof {
             // The stores have an entry for each record that the path took so far.
             assert(was.own.right() && was.own.recorded_actions().len() == was.path.view().next) by {
-                reveal(ExecutionState::state_holds);
+                was.lemma_own_right();
             }
             if own is Some {
                 was.lemma_own_right_lines(
@@ -946,7 +946,7 @@ impl<
                 DriverListOf<L>,
             >(was.handle.pages(), x),
     {
-        was.lemma_followed();
+        was.lemma_own_followed();
         was.lemma_engine_inv();
         if let Some(own) = own {
             was.lemma_own_right_lines(

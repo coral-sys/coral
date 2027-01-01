@@ -3,7 +3,7 @@
 # the checkpoint reader, the check of the files a device opens, the tensors that cross the request seam,
 # the engine's lineage, which compares a request's rows as bytes and never decodes them, and the block table's updates, which
 # the engine itself writes as bytes, and what is known byte for byte of a record's inbox block,
-# and the proof that this block stays in memory as it was sent. Core, ops, laws, decode, models, frontends and the serving blocks otherwise speak of the
+# and the proof that this block stays in memory as it was sent, and the channel of patches that delivers a GPU region's bytes. Core, ops, laws, decode, models, frontends and the serving blocks otherwise speak of the
 # values those define. A new home is a change of this rule, in review; it comes with the code it is for, since an entry
 # that keeps out no finding is itself one. One function that must repeat another crate's signature keeps
 # `// verus-lint: allow(bytes): <reason>` on the line above it.
@@ -71,6 +71,8 @@ exclude = [
   "runtime/table-checks/src/staged_facts/record_check.rs",
   # The runner's record: what a host unit left in its slot and an upload staged from it, compared byte for byte.
   "runtime/runner/src/runner/record.rs",
+  # The channel: the bytes that uploads staged in a region of a GPU, patch by patch, and what they left there.
+  "runtime/staged-copies/src/channel.rs",
   "runtime/plugin/src/plugin/checkpoint.rs",
   "runtime/plugin/src/plugin/tensor.rs",
   "std/formats/**",

@@ -1,8 +1,0 @@
-# Control: the cache takes the window for a page shorter than it is, and a request begins without a page that it reads.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-cacheable-window-short"]
-site = "runtime/table-checks/src/request_cells/shared.rs::RequestSlotPages::reusable_prefix_shape"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-cacheable-window-short".edit]]
-file = "runtime/table-checks/src/request_cells/shared.rs"
-fn = "reusable_prefix_shape"
-replace = 'back = need + 1;'
-with = 'back = need;'

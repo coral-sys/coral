@@ -329,7 +329,7 @@ pub(in crate::execution_state) proof fn lemma_value_written<
         lemma_value_given(t, s);
     }
     assert(written_right(x0)) by {
-        reveal(ExecutionState::state_holds);
+        t.old.lemma_written_right();
     }
     assert(x1.stopped == (s.r is Err) && !x0.stopped && x1.taken == x0.taken && x0.taken.len() <= n
         && (x1.kinds.len() > n ==> x1.kinds[n as int] is Values) && forall|k: int|

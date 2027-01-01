@@ -1,0 +1,9 @@
+# Control: the stores say of a unit that a record names that this record used it only where a state is there. So a copy could get the unit of a request without a state while the record runs.
+# Verus refuses lemma_told_stamped.
+[planted_features.expect."PF-coral-runtime-request-state.mut-named-unit-without-a-state-not-stamped"]
+site = "runtime/request-state/src/request_cells/states_stamped.rs::lemma_told_stamped"
+[[planted_features.expect."PF-coral-runtime-request-state.mut-named-unit-without-a-state-not-stamped".edit]]
+file = "runtime/request-state/src/request_cells/states_stamped.rs"
+fn = "words_stamped"
+replace = '0 <= b < w.reads.len() && 0 < (#[trigger] w.reads[b]).from < u.units() ==> k <='
+with = '0 <= b < w.reads.len() && w.reads[b].has && 0 < (#[trigger] w.reads[b]).from < u.units() ==> k <='

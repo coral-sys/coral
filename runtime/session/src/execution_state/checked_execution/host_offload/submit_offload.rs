@@ -31,13 +31,12 @@ use coral_runtime_execution::session::{
     path::open::copies_say::{lemma_offload_plan_takes_pages, lemma_offload_plan_tables},
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{
-    frame_names::BatchedRequest,
-    request_cells::states_seen::{units_of, units_since},
-};
+use coral_runtime_table_checks::frame_names::BatchedRequest;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::request_cells::states_seen::units_since;
 use coral_runtime_table_checks::batch::Batch;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::request_cells::{host_transfers::CopyHold, RequestSlotPages};
+use coral_runtime_request_state::request_cells::{host_transfers::CopyHold, RequestSlotPages};
 #[cfg(verus_keep_ghost)]
 use super::super::super::{
     copies_held::{held_for_offload, list_held, offload_in_flight},
@@ -213,7 +212,7 @@ impl<
         requires
             self.holds() && self.values_there(w, values, from) && units_since(
                 self.recurrent_states.seen(),
-                units_of(self.handle.pages()),
+                self.handle.pages().units(),
             ) && self.handle.steps().schema().values@.len() == 0,
             batch.wf() && batch.den() == seq![
                 BatchedRequest { chain: w.chain, first: 0, count: 0, way: None },
@@ -420,7 +419,7 @@ impl<
         let ghost old = *self;
         proof {
             old.lemma_marks_begin();
-            self.lemma_followed();
+            self.lemma_own_followed();
         }
         self.handle.states_agree(&self.recurrent_states);
         // A deployment whose requests read auxiliary values has no places in the host's memory

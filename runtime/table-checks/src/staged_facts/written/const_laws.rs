@@ -9,9 +9,10 @@ use super::word_laws::{least, line_of, most};
 #[cfg(verus_keep_ghost)]
 use super::{
     laws::{law_holds, line_fits, line_true, place_word, sum_value, words_value},
-    word_at,
     word_laws::{lemma_word_law, word_keeps},
 };
+#[cfg(verus_keep_ghost)]
+use coral_plan_input_tables::column::{column_at, step_of, word_of};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::word_width;
 #[cfg(verus_keep_ghost)]
@@ -32,7 +33,7 @@ verus! {
 /// Word `c` has its number.
 // verus-lint: allow(bytes, no-new-open-spec): the term that `consts_written` is matched on
 pub open spec fn const_written(b: Seq<u8>, c: ConstWriteSpec) -> bool {
-    word_at(b, c.at as int, c.kind, 0) == c.value
+    word_of(b, column_at(c.at, c.kind, 1), 0) == c.value
 }
 
 /// **Every such word of the plan has its number.** The writer gives it.
@@ -207,11 +208,13 @@ proof fn lemma_run_word(b: Seq<u8>, cs: Seq<ConstWriteSpec>, i: int, r: ConstRun
     requires
         consts_written(b, cs) && run_matches_words(cs, i, r) && 0 <= d < r.n,
     ensures
-        word_at(b, r.first.at as int, r.first.kind, r.step * d) == r.first.value + r.by * d,
+        word_of(b, column_at(r.first.at, r.first.kind, (r.n - 1) * r.step + 1), r.step * d)
+            == r.first.value + r.by * d,
 {
     reveal(consts_written);
     reveal(run_matches_words);
-    reveal(word_at);
+    reveal(word_of);
+    reveal(step_of);
     let c = cs[i + d];
     assert(run_word(r, c, d));
     assert(const_written(b, c));
@@ -289,7 +292,8 @@ proof fn lemma_number_true(
         l.words@[0].1.from == r.first.at && l.words@[0].1.kind == r.first.kind && l.words@[0].1.at
             == (IndexSum { c: 0, d: r.step as i64, by: None }),
         l.words@[0].1.room == (r.n - 1) * r.step + 1,
-        word_at(b, r.first.at as int, r.first.kind, r.step * ud.1) == r.first.value + r.by * ud.1,
+        word_of(b, column_at(r.first.at, r.first.kind, (r.n - 1) * r.step + 1), r.step * ud.1)
+            == r.first.value + r.by * ud.1,
     ensures
         line_true(b, params, l, ud.1),
 {

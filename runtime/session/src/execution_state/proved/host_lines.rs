@@ -303,7 +303,7 @@ proof fn lemma_host_static<
     lemma_listed_number(p.host, p.sides, p.lists, d);
     s.path.lemma_view_opened();
     assert(k < r.invocations.len()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_numbers_right();
         reveal(numbers_right);
     }
     assert(plans_accepted(h.opened.1.raw, pe)) by {

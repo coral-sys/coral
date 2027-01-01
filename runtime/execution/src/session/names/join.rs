@@ -60,7 +60,7 @@ use coral_runtime_session_tables::lineage::{
 #[cfg(verus_keep_ghost)]
 use crate::session::opened_plans::kinds_opened;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::page_words::table_word;
+use coral_runtime_table_checks::staged_facts::page_words::{lemma_table_word, table_word, table_words};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::record_params::param_is;
 #[cfg(verus_keep_ghost)]
@@ -390,7 +390,8 @@ pub open spec fn picks_named(n: KeyParts, x: NamedUnit, kind: SubmittedAs) -> bo
 pub(crate) proof fn lemma_picks_named(n: KeyParts, x: NamedUnit, bt: Batch, t: PicksAt)
     requires
         bt.wf(),
-        picks_match(x.memory, x.args, bt, t),
+        table_words(x.memory, x.args, t.at, t.kind, t.entries as nat) matches Some(ws)
+            && picks_match(ws, bt),
         forall|i: int|
             0 <= i < output_count_before(bt, bt.requests@.len() as int) ==> #[trigger] eval_affine(
                 x.memory,
@@ -409,7 +410,9 @@ pub(crate) proof fn lemma_picks_named(n: KeyParts, x: NamedUnit, bt: Batch, t: P
         bt,
         i,
     ) by {
-        let o = lemma_pick_output(x.memory, x.args, bt, t, i);
+        let ws = table_words(x.memory, x.args, t.at, t.kind, t.entries as nat)->Some_0;
+        let o = lemma_pick_output(ws, bt, i);
+        lemma_table_word(x.memory, x.args, t.at, t.kind, t.entries as nat, ws, i);
         assert(eval_affine(x.memory, x.args, seq![i], x.binding.item_index) == table_word(
             x.memory,
             x.args,

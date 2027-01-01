@@ -43,11 +43,15 @@ use coral_runtime_table_checks::{
     batch::Batch,
     frame_names::{lemma_position_names_step, first_token_index},
     staged_facts::{
+        cell_facts::lemma_parts_inside,
         record_aux_inputs::{
-            aux_inputs_match, aux_inputs_opened, aux_inputs_said, has_value_word, of_kind, says,
-            value_tables_of, unit_says, AuxiliaryInputTables, TokenAuxiliaryInput,
+            aux_inputs_opened, aux_say, value_tables_of, AuxiliaryInputTables, TokenAuxiliaryInput,
         },
-        record_check::{block_checked, block_in, InvocationCheckInputs},
+        record_check::{
+            block_aux_say, block_checked, block_in, parts_cover, parts_inside, InboxPart,
+            InvocationCheckInputs,
+        },
+        written::placed_words::{aux_in, lemma_placed_table},
         record_open::places_opened,
         record_params::rows_counted,
     },
@@ -55,6 +59,8 @@ use coral_runtime_table_checks::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::data::{AssertData, DeploymentData, PlanData};
+#[cfg(verus_keep_ghost)]
+use coral_spec::model::value::WordKindData;
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::inside::lemma_frame_params;
 #[cfg(verus_keep_ghost)]
@@ -242,30 +248,28 @@ proof fn lemma_block_rows(
     m: int,
     f: Option<AuxiliaryInputTables>,
     tokens: Seq<TokenAuxiliaryInput>,
+    bp: (Seq<u8>, Seq<InboxPart>),
 )
     requires
         reads_value_tables(dx, r.invocations[m].plan as int, value_tables_of(f)),
-        aux_inputs_said(invocation_entry(r.invocations[m]), r.invocations[m].args, f, tokens),
+        block_aux_say(bp.0, bp.1, f, tokens),
+        block_in(invocation_entry(r.invocations[m]), r.invocations[m].args, bp.1, bp.0)
+            && parts_inside(bp.1, bp.0.len() as int),
         units_read(kinds[m], tokens),
         units_named_there(kinds[m], r.invocations[m].names),
     ensures
         rows_say(dx, r, kinds, m, value_tables_of(f), tokens),
 {
-    let st = r.invocations[m];
+    let (st, (block, parts)) = (r.invocations[m], bp);
     let e = invocation_entry(st);
-    if let Some(t) = value_tables_of(f) {
-        assert(of_kind(tokens, t.kind)) by {
-            reveal(aux_inputs_match);
-        }
-        assert forall|i: int| 0 <= i < t.rows implies #[trigger] says(
-            e,
-            st.args,
-            t.has,
-            tokens,
-            has_value_word(),
-            i,
-        ) && says(e, st.args, t.unit, tokens, unit_says(), i) by {
-            reveal(aux_inputs_match);
+    reveal(block_aux_say);
+    if let Some(x) = f {
+        reveal(aux_in);
+        reveal(aux_say);
+        if let Some(v) = x.values {
+            let n = x.tokens as nat;
+            lemma_placed_table(e, st.args, parts, block, v.has, WordKindData::I32, n);
+            lemma_placed_table(e, st.args, parts, block, v.unit, WordKindData::I32, n);
         }
     }
     // A batch token that names a unit is of a token record, for no other kind of record finds one.
@@ -319,10 +323,15 @@ proof fn lemma_block_says<
     assert(block_in(invocation_entry(st), st.args, made.parts, block)) by {
         lemma_entry_block(s, w, k, ck, m, made.parts, block);
     }
-    assert(aux_inputs_said(invocation_entry(st), st.args, at.aux_inputs, made.token_aux_inputs))
-        by {
+    // The block's words of the tables of auxiliary inputs, which the check judged, are where the
+    // record starts.
+    assert(block_aux_say(block, made.parts, at.aux_inputs, made.token_aux_inputs) && parts_cover(
+        made.parts,
+        block.len() as int,
+    )) by {
         reveal(block_checked);
     }
+    lemma_parts_inside(made.parts, block.len() as int);
     assert(units_named_there(s.kinds@[m], st.names)) by {
         reveal(units_named_there);
         if let SubmittedAs::Tokens(b) = s.kinds@[m] {
@@ -344,7 +353,7 @@ proof fn lemma_block_says<
             }
         }
     }
-    lemma_block_rows(dx, r, s.kinds@, m, at.aux_inputs, made.token_aux_inputs);
+    lemma_block_rows(dx, r, s.kinds@, m, at.aux_inputs, made.token_aux_inputs, (block, made.parts));
     (tables, made.token_aux_inputs)
 }
 
@@ -441,7 +450,8 @@ proof fn lemma_named_values<
         coral_runtime_execution::session::names::values_before::values_named(s.kinds@),
 {
     assert(s.state_holds());
-    reveal(ExecutionState::state_holds);
+    s.lemma_engine_right();
+    s.lemma_values_right();
     reveal(engine_right);
     reveal(values_right);
 }

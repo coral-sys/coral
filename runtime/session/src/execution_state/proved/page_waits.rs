@@ -207,7 +207,7 @@ proof fn lemma_sharers_wait<
         p.finished_at_submission,
         true,
     )) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_holds_now();
     }
     lemma_seen_before_shared(z, p.finished_at_submission, args, own_bytes(z, args));
     lemma_cross_stream_one_is_copy(s, w, args, own_bytes(z, args));

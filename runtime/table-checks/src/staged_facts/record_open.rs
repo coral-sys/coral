@@ -29,41 +29,38 @@ use coral_plan_devices::copy::check_is_host;
 
 use coral_plan_devices::copy::host::pair_of;
 
-use coral_plan_ir::data::{AssertData, ContractData, DeploymentData, FrameData};
+use coral_plan_ir::data::{kind_width, AssertData, ContractData, DeploymentData};
 use coral_plan_dataflow::kept_covers::paged_x;
 use coral_spec::model::value::WordKindData;
 use coral_plan_ir::ids::BufferIx;
 
 use coral_plan_units::paged_read::TableAt;
 use vstd::prelude::*;
-use super::copy_chains::CopyChains;
+use super::copy_chains::{open_staged_copy, CopyChains, CopyFault};
 use coral_plan_analysis::event_tiles::EventTiles;
-use coral_plan_verifier::only_upload::{find_one_writer, find_only_upload};
+use coral_plan_verifier::only_upload::find_one_writer;
+use coral_plan_verifier::staged_copy::StagedCopy;
+use coral_plan_verifier::const_len::find_const_len;
 use coral_plan_ir::plugin::links::is_client_leaf_exec;
 #[cfg(verus_keep_ghost)]
 use {
     coral_plan_ir::bounds::input_bounds_ok,
-    coral_plan_ir::data::{LinearData, ViewData},
+    coral_plan_ir::data::ViewData,
     coral_plan_dataflow::kept_covers::paged,
     super::apart_kv::kv_fact,
     super::record_exits::{exits_counted, exits_picked},
     super::record_open_feed::feed_opened,
     super::rows_param::batched_requests_named,
     super::exit_lens::{paged_entries_read_stores, exits_read_cache_lengths},
-    coral_plan_devices::copy::{lemma_upload_off_host, upload_in},
+    coral_plan_devices::copy::lemma_upload_off_host,
     coral_plan_ir::facts::pair_den,
     coral_plan_verifier::only_upload::never_written,
-    coral_spec::execution::run::staged_tables::only_upload_writes,
-    super::cell_facts::same_place,
+    coral_plan_verifier::staged_copy::staged_copy,
     super::whole_write::{lemma_whole_unit, reads_whole, writes_whole},
     vstd::arithmetic::mul::lemma_mul_nonnegative,
-    coral_plan_ir::data::{linears_den, PlanData},
-    coral_spec::execution::plan_verifier::{
-        args_ok, buffer_bytes, buffer_span, tile_offset, AllocId,
-    },
-    coral_spec::execution::memory::{
-        byte_range, eval_linear, sum_strides, sum_terms, word_width, Args, BufferId, MemAssert,
-    },
+    coral_plan_verifier::const_len::const_len,
+    coral_plan_ir::data::FrameData,
+    coral_spec::execution::memory::{word_width, BufferId, MemAssert},
 };
 
 pub use fault::PlanPlacesFault;
@@ -89,23 +86,21 @@ pub enum PlanPlacesFault {
     CellsDiffer,
     /// The starts, lengths, slots and first pages do not share one device buffer.
     CellsSplit,
-    /// The device buffer is not the end of an upload's word pairs from a slot that a fill's pairs
-    /// fill from an inbox.
+    /// No event writes the device buffer, or its upload does not write it from its first byte.
     NoChain,
-    /// A table lies past the words the copies make equal.
+    /// A table lies past the bytes that the copy moves.
     PastPairs,
-    /// The device block has another writer than one upload, the slot another than one fill, or the
-    /// inbox has a writer.
+    /// The device block's one writer is no upload of whole words from the first byte of a slot, or
+    /// another event writes it too.
     Writers,
-    /// The length of an inbox or a device block is not a constant of the frame, or the two of
-    /// one chain differ. Or the upload's word pairs lie past it, the upload does not write the
-    /// whole device block, the fill does not write the whole slot, or the fill's pairs do not
-    /// cover it.
+    /// The length of an inbox, a slot or a device block is not a constant of the frame, or not the
+    /// copy's. Or the upload does not write the whole device block, or the fill the whole slot.
     Length,
     /// The slot does not lie on a host.
     SlotRow,
-    /// The upload does not read the whole slot and nothing else, or the unit that writes the
-    /// slot is not an earlier fill that states it equal to the inbox, both ways.
+    /// The upload does not read the whole slot and nothing else, or the slot's one writer is not an
+    /// earlier copy of as many bytes from a buffer that no event writes, which states the slot
+    /// equal to that inbox, both ways.
     Fill,
     /// An event states a cache fact over a device block that is not uploaded yet.
     ApartBeforeUpload,
@@ -178,120 +173,43 @@ pub enum PlanPlacesFault {
 
 verus! {
 
-/// **Plan `q` states the word pair `(x, y, n)`**: some unit's first event has `pair_den(x, y, n)`
-/// after it.
+/// **Copy `c` brings a part of the block to a device block, whole**: it is plan `q`'s
+/// (`staged_copy`), to the device block's first byte, and the device block is as long as the part.
+/// The upload reads the whole slot and writes the whole device block (`writes_whole`). The fill
+/// states that the slot equals the inbox (`fill_states`) and writes the whole slot, on a host
+/// (`slot_whole`). The device block and the inbox are as long as the copy, a constant of the frame.
 #[verifier::opaque]
-pub open spec fn pair_in(d: DeploymentData, q: int, x: BufferIx, y: BufferIx, n: int) -> bool {
-    let p = d.plans@[q];
-    exists|u: int, i: int|
-        0 <= u < p.units@.len() && d.contracts@[p.units@[u].contract.0 as int].events@.len() > 0
-            && 0 <= i < d.contracts@[p.units@[u].contract.0 as int].events@[0].int_post@.len() && (
-        #[trigger] d.contracts@[p.units@[u].contract.0 as int].events@[0].int_post@[i]).den()
-            == pair_den(x, y, n)
-}
-
-/// Buffers `x` and `y` are made equal over their first `n` words: the pair both ways.
-// verus-lint: allow(no-new-open-spec): the two pairs of `words_equal`, unfolded with pair_in
-pub open spec fn equal_words(d: DeploymentData, q: int, x: BufferIx, y: BufferIx, n: int) -> bool {
-    pair_in(d, q, x, y, n) && pair_in(d, q, y, x, n)
-}
-
-/// One link of a device buffer to an inbox, as the plan's copies state it.
-#[derive(Clone, Copy)]
-pub struct UploadChain {
-    /// The device block.
-    pub dev: BufferIx,
-    /// The host slot between.
-    pub slot: BufferIx,
-    /// The inbox.
-    pub inbox: BufferIx,
-    /// The upload's word count (device and slot).
-    pub up: i64,
-    /// The fill's word count (slot and inbox).
-    pub fill: i64,
-    /// The upload: the unit and the event that write the device block.
-    pub by: (usize, usize),
-    /// The fill: the unit whose first event writes the slot.
-    pub from: usize,
-    /// The bytes of the device block, and of the inbox.
-    pub len: usize,
-}
-
-impl UploadChain {
-    /// Whether `o` is this chain.
-    pub(super) fn same(&self, o: &UploadChain) -> (r: bool)
-        ensures
-            r ==> *self == *o,
-    {
-        self.dev.0 == o.dev.0 && self.slot.0 == o.slot.0 && self.inbox.0 == o.inbox.0 && self.up
-            == o.up && self.fill == o.fill && self.by.0 == o.by.0 && self.by.1 == o.by.1
-            && self.from == o.from && self.len == o.len
-    }
-}
-
-/// **The chain is the plan's.** The upload makes `dev` and `slot` equal over `up` words, the fill
-/// `slot` and `inbox` over `fill` words. The device block has one writer, `by`, an upload from a
-/// host that writes it whole (`writes_whole`) from the whole slot and nothing else (`reads_whole`).
-/// The slot has one writer too, the fill `from`, which comes before the upload, writes the slot
-/// whole and states that it equals the whole inbox. No event writes the inbox. The device block,
-/// the slot (on a host) and the inbox are `len` bytes long, more than none, and the upload's words
-/// lie inside.
-#[verifier::opaque]
-pub open spec fn chain_ok(d: DeploymentData, q: int, c: UploadChain) -> bool {
-    &&& equal_words(d, q, c.dev, c.slot, c.up as int)
-    &&& equal_words(d, q, c.slot, c.inbox, c.fill as int)
-    &&& only_upload_writes(
-        d.den(),
-        q as nat,
-        c.by.0 as int,
-        c.by.1 as int,
-        BufferId(c.dev.0 as nat),
-    )
-    &&& c.by.0 < d.plans@[q].units@.len() && c.by.1 == 0 && upload_in(
-        d.devices@,
-        d.plans@[q].frame,
-        d.contracts@[d.plans@[q].units@[c.by.0 as int].contract.0 as int],
-    )
-    &&& writes_whole(
-        d.contracts@[d.plans@[q].units@[c.by.0 as int].contract.0 as int],
-        c.dev,
-        c.len as int,
-    )
-    &&& reads_whole(
-        d.contracts@[d.plans@[q].units@[c.by.0 as int].contract.0 as int],
-        c.slot,
-        c.len as int,
-    )
-    &&& only_upload_writes(d.den(), q as nat, c.from as int, 0, BufferId(c.slot.0 as nat))
-    &&& fill_states(d, q, c.from as int, c.slot, c.inbox, c.fill as int) && 4 * c.fill == c.len
-        && c.from < c.by.0
-    &&& slot_whole(d, q, c.from as int, c.slot, c.len as int)
-    &&& never_written(d.den(), q as nat, BufferId(c.inbox.0 as nat))
-    &&& const_len(d.plans@[q].frame, c.dev.0 as int, c.len as int) && const_len(
+pub open spec fn part_copy(d: DeploymentData, q: int, c: StagedCopy) -> bool {
+    let k = d.contracts@[d.plans@[q].units@[c.upload as int].contract.0 as int];
+    &&& staged_copy(d, q, c) && c.first is None && c.dst_len == c.len
+    &&& writes_whole(k, c.dst, c.len as int) && reads_whole(k, c.slot, c.len as int)
+    &&& fill_states(d, q, c.fill as int, c.slot, c.inbox, c.len as int / 4)
+    &&& slot_whole(d, q, c.fill as int, c.slot, c.len as int)
+    &&& const_len(d.plans@[q].frame, c.dst.0 as int, c.len as int) && const_len(
         d.plans@[q].frame,
         c.inbox.0 as int,
         c.len as int,
     )
-    &&& 4 * c.up <= c.len
 }
 
-/// **The device block of a chain lies on a listed device that is no host.**
-pub proof fn lemma_chain_off_host(d: DeploymentData, q: int, c: UploadChain)
+/// **The device block of a part's copy lies on a listed device that is no host.**
+pub proof fn lemma_part_off_host(d: DeploymentData, q: int, c: StagedCopy)
     requires
-        chain_ok(d, q, c),
+        part_copy(d, q, c),
     ensures
         ({
             let f = d.plans@[q].frame;
-            &&& c.dev.0 < f.buffers@.len() && f.buffers@[c.dev.0 as int].alloc < f.allocs@.len()
-            &&& f.allocs@[f.buffers@[c.dev.0 as int].alloc as int].device < d.devices@.len()
+            &&& c.dst.0 < f.buffers@.len() && f.buffers@[c.dst.0 as int].alloc < f.allocs@.len()
+            &&& f.allocs@[f.buffers@[c.dst.0 as int].alloc as int].device < d.devices@.len()
             &&& !(
-            d.devices@[f.allocs@[f.buffers@[c.dev.0 as int].alloc as int].device as int].kind is Host)
+            d.devices@[f.allocs@[f.buffers@[c.dst.0 as int].alloc as int].device as int].kind is Host)
         }),
 {
-    reveal(chain_ok);
-    let k = d.contracts@[d.plans@[q].units@[c.by.0 as int].contract.0 as int];
+    reveal(part_copy);
+    reveal(staged_copy);
+    let k = d.contracts@[d.plans@[q].units@[c.upload as int].contract.0 as int];
     let (w, u) = lemma_upload_off_host(d.devices@, d.plans@[q].frame, k);
-    lemma_whole_unit(k, c.dev, c.len as int, w, u);
+    lemma_whole_unit(k, c.dst, c.len as int, w, u);
 }
 
 /// Unit `u` of plan `q` is a host's fill of slot `slot` from `inbox`: its one event has no entry
@@ -352,23 +270,14 @@ pub open spec fn apart_in(d: DeploymentData, q: int, ids: KvIds) -> bool {
             == kv_fact(ids)
 }
 
-/// The bytes of a word of `kind`.
-pub closed spec fn width_of(kind: WordKindData) -> int {
-    match kind {
-        WordKindData::U8 => 1,
-        WordKindData::I32 | WordKindData::U32 => 4,
-        _ => 8,
-    }
-}
-
-/// `count` words of `kind` from word `at` lie in the first `n` 32-bit words.
+/// `count` words of `kind` from word `at` lie in the first `len` bytes.
 // verus-lint: allow(no-new-open-spec): one inequality, compared whole
-pub open spec fn within_pairs(at: int, count: int, kind: WordKindData, n: int) -> bool {
-    0 <= at && 0 <= count && (at + count) * width_of(kind) <= 4 * n
+pub open spec fn within_copy(at: int, count: int, kind: WordKindData, len: int) -> bool {
+    0 <= at && 0 <= count && (at + count) * word_width(kind.den()) <= len
 }
 
-/// The tables of the cache fact with ids `ids` lie on device block `c.dev`, and each place of `t`
-/// is the same table at the same word of the chain's inbox, inside the copied words, with the sizes
+/// The tables of the cache fact with ids `ids` lie on device block `c.dst`, and each place of `t`
+/// is the same table at the same word of the copy's inbox, inside the copied bytes, with the sizes
 /// of the plan.
 #[verifier::opaque]
 pub open spec fn cells_placed(
@@ -376,19 +285,14 @@ pub open spec fn cells_placed(
     q: int,
     t: CellTables,
     ids: KvIds,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
-    &&& ids.starts.buf == c.dev.0 && ids.lens.buf == c.dev.0 && ids.slots.buf == c.dev.0
+    &&& ids.starts.buf == c.dst.0 && ids.lens.buf == c.dst.0 && ids.slots.buf == c.dst.0
     &&& match (ids.first, t.window) {
         (None, None) => true,
         (Some(f), Some(w)) => {
-            &&& f.buf == c.dev.0 && w.first == TableAt { buf: c.inbox.0, at: f.at }
-            &&& within_pairs(f.at as int, t.requests as int, ids.kind, c.up as int) && within_pairs(
-                f.at as int,
-                t.requests as int,
-                ids.kind,
-                c.fill as int,
-            )
+            &&& f.buf == c.dst.0 && w.first == TableAt { buf: c.inbox.0, at: f.at }
+            &&& within_copy(f.at as int, t.requests as int, ids.kind, c.len as int)
         },
         _ => false,
     }
@@ -399,20 +303,9 @@ pub open spec fn cells_placed(
     &&& t.slots == TableAt { buf: c.inbox.0, at: ids.slots.at }
     &&& t.kind == ids.kind && t.slot_kind == ids.slot_kind && t.cells as int == ids.cells
     &&& tokens_most(d, q, t, ids.token_count_param.0)
-    &&& within_pairs(ids.starts.at as int, t.requests + 1, ids.kind, c.up as int) && within_pairs(
-        ids.starts.at as int,
-        t.requests + 1,
-        ids.kind,
-        c.fill as int,
-    )
-    &&& within_pairs(ids.lens.at as int, t.requests as int, ids.kind, c.up as int) && within_pairs(
-        ids.lens.at as int,
-        t.requests as int,
-        ids.kind,
-        c.fill as int,
-    )
-    &&& within_pairs(ids.slots.at as int, t.tokens as int, ids.slot_kind, c.up as int)
-        && within_pairs(ids.slots.at as int, t.tokens as int, ids.slot_kind, c.fill as int)
+    &&& within_copy(ids.starts.at as int, t.requests + 1, ids.kind, c.len as int)
+    &&& within_copy(ids.lens.at as int, t.requests as int, ids.kind, c.len as int)
+    &&& within_copy(ids.slots.at as int, t.tokens as int, ids.slot_kind, c.len as int)
 }
 
 /// **The cells' places are the plan's**: the cache fact `ids` is stated, and its tables lie at `t`
@@ -423,169 +316,9 @@ pub open spec fn cells_opened(
     q: int,
     t: CellTables,
     ids: KvIds,
-    c: UploadChain,
+    c: StagedCopy,
 ) -> bool {
-    apart_in(d, q, ids) && chain_ok(d, q, c) && cells_placed(d, q, t, ids, c)
-}
-
-/// Every word pair the plan's units state after their first event.
-pub fn plan_pairs(d: &DeploymentData, q: usize) -> (r: Vec<(BufferIx, BufferIx, i64)>)
-    requires
-        input_bounds_ok(*d),
-        q < d.plans@.len(),
-    ensures
-        forall|k: int|
-            0 <= k < r@.len() ==> #[trigger] pair_in(
-                *d,
-                q as int,
-                r@[k].0,
-                r@[k].1,
-                r@[k].2 as int,
-            ),
-{
-    let p = &d.plans[q];
-    let mut r: Vec<(BufferIx, BufferIx, i64)> = Vec::new();
-    let mut u: usize = 0;
-    while u < p.units.len()
-        invariant
-            input_bounds_ok(*d),
-            q < d.plans@.len(),
-            *p == d.plans@[q as int],
-            u <= p.units@.len(),
-            forall|k: int|
-                0 <= k < r@.len() ==> #[trigger] pair_in(
-                    *d,
-                    q as int,
-                    r@[k].0,
-                    r@[k].1,
-                    r@[k].2 as int,
-                ),
-        decreases p.units@.len() - u,
-    {
-        proof {
-            coral_plan_ir::bounds::lemma_bounds_unit(*d, q as int, u as int);
-        }
-        let c = p.units[u].contract.0;
-        let nk = d.contracts.len();
-        assert(c < nk as u64);
-        let k = &d.contracts[c as usize];
-        if !k.events.is_empty() {
-            let post = &k.events[0].int_post;
-            let mut i: usize = 0;
-            while i < post.len()
-                invariant
-                    q < d.plans@.len(),
-                    *p == d.plans@[q as int],
-                    u < p.units@.len(),
-                    c == p.units@[u as int].contract.0,
-                    *k == d.contracts@[c as int],
-                    k.events@.len() > 0,
-                    *post == k.events@[0].int_post,
-                    i <= post@.len(),
-                    forall|k2: int|
-                        0 <= k2 < r@.len() ==> #[trigger] pair_in(
-                            *d,
-                            q as int,
-                            r@[k2].0,
-                            r@[k2].1,
-                            r@[k2].2 as int,
-                        ),
-                decreases post@.len() - i,
-            {
-                if let Some((x, y, n)) = pair_of(&post[i]) {
-                    proof {
-                        reveal(pair_in);
-                        assert(d.contracts@[p.units@[u as int].contract.0 as int].events@[0].int_post@[i as int].den()
-                            == pair_den(x, y, n as int));
-                        assert(pair_in(*d, q as int, x, y, n as int));
-                    }
-                    r.push((x, y, n));
-                }
-                i += 1;
-            }
-        }
-        u += 1;
-    }
-    r
-}
-
-/// The largest `n` with the pair `(x, y, n)` and the pair `(y, x, n)` both listed, if any.
-fn equal_in(pairs: &[(BufferIx, BufferIx, i64)], x: BufferIx, y: BufferIx) -> (r: Option<i64>)
-    ensures
-        r matches Some(n) ==> exists|i: int, j: int|
-            #![trigger pairs@[i], pairs@[j]]
-            0 <= i < pairs@.len() && 0 <= j < pairs@.len() && pairs@[i] == (x, y, n) && pairs@[j]
-                == (y, x, n),
-{
-    let mut i: usize = 0;
-    while i < pairs.len()
-        invariant
-            i <= pairs@.len(),
-        decreases pairs@.len() - i,
-    {
-        let (a, b, n) = pairs[i];
-        if a.0 == x.0 && b.0 == y.0 {
-            let mut j: usize = 0;
-            while j < pairs.len()
-                invariant
-                    i < pairs@.len(),
-                    pairs@[i as int] == (a, b, n),
-                    a == x && b == y,
-                    j <= pairs@.len(),
-                decreases pairs@.len() - j,
-            {
-                let (c, e, m) = pairs[j];
-                if c.0 == y.0 && e.0 == x.0 && m == n {
-                    proof {
-                        assert(pairs@[j as int] == (y, x, n));
-                    }
-                    return Some(n);
-                }
-                j += 1;
-            }
-        }
-        i += 1;
-    }
-    None
-}
-
-/// Two listed pairs, both ways, are the plan's `equal_words`.
-proof fn lemma_listed_equal(
-    d: DeploymentData,
-    q: int,
-    pairs: Seq<(BufferIx, BufferIx, i64)>,
-    x: BufferIx,
-    y: BufferIx,
-    n: i64,
-)
-    requires
-        forall|k: int|
-            0 <= k < pairs.len() ==> #[trigger] pair_in(
-                d,
-                q,
-                pairs[k].0,
-                pairs[k].1,
-                pairs[k].2 as int,
-            ),
-        exists|i: int, j: int|
-            #![trigger pairs[i], pairs[j]]
-            0 <= i < pairs.len() && 0 <= j < pairs.len() && pairs[i] == (x, y, n) && pairs[j] == (
-                y,
-                x,
-                n,
-            ),
-    ensures
-        equal_words(d, q, x, y, n as int),
-{
-    let (i, j) = choose|i: int, j: int|
-        #![trigger pairs[i], pairs[j]]
-        0 <= i < pairs.len() && 0 <= j < pairs.len() && pairs[i] == (x, y, n) && pairs[j] == (
-            y,
-            x,
-            n,
-        );
-    assert(pair_in(d, q, pairs[i].0, pairs[i].1, pairs[i].2 as int));
-    assert(pair_in(d, q, pairs[j].0, pairs[j].1, pairs[j].2 as int));
+    apart_in(d, q, ids) && part_copy(d, q, c) && cells_placed(d, q, t, ids, c)
 }
 
 /// Contract `k`'s first event states the word pair `(x, y, n)`.
@@ -683,241 +416,83 @@ pub fn check_slot_whole(d: &DeploymentData, q: usize, u: usize, slot: BufferIx, 
     }
 }
 
-/// **The chain from device block `dev`** to an inbox, as the plan's copies state it: an upload's
-/// pairs from some slot and a fill's from some inbox into that slot. The device block and the slot
-/// have one writer each, the inbox has none. `listed` are the plan's events.
-pub(super) fn find_chain(
+/// **The copy of a block part to device block `dev`**: the device block's one writer is an upload
+/// of the plan's copies (`open_staged_copy`) to its first byte, and the whole of it. The upload
+/// reads the whole slot; the fill states the slot equal to the inbox and writes it whole. `listed`
+/// are the plan's events.
+pub(super) fn find_part_copy(
     d: &DeploymentData,
     q: usize,
-    pairs: &[(BufferIx, BufferIx, i64)],
     dev: BufferIx,
     listed: &EventTiles,
     steps: &mut u64,
-) -> (r: Result<UploadChain, PlanPlacesFault>)
+) -> (r: Result<StagedCopy, PlanPlacesFault>)
     requires
         input_bounds_ok(*d),
         q < d.plans@.len(),
         listed.are_of(d.plans@[q as int], d.contracts@),
-        forall|k: int|
-            0 <= k < pairs@.len() ==> #[trigger] pair_in(
-                *d,
-                q as int,
-                pairs@[k].0,
-                pairs@[k].1,
-                pairs@[k].2 as int,
-            ),
     ensures
-        r matches Ok(c) ==> c.dev == dev && chain_ok(*d, q as int, c),
+        r matches Ok(c) ==> c.dst == dev && part_copy(*d, q as int, c),
 {
-    let mut k: usize = 0;
-    while k < pairs.len()
-        invariant
-            input_bounds_ok(*d),
-            q < d.plans@.len(),
-            listed.are_of(d.plans@[q as int], d.contracts@),
-            forall|k2: int|
-                0 <= k2 < pairs@.len() ==> #[trigger] pair_in(
-                    *d,
-                    q as int,
-                    pairs@[k2].0,
-                    pairs@[k2].1,
-                    pairs@[k2].2 as int,
-                ),
-            k <= pairs@.len(),
-        decreases pairs@.len() - k,
-    {
-        let (a, slot, _) = pairs[k];
-        if a.0 == dev.0 {
-            if let Some(up) = equal_in(pairs, dev, slot) {
-                let mut k2: usize = 0;
-                while k2 < pairs.len()
-                    invariant
-                        input_bounds_ok(*d),
-                        q < d.plans@.len(),
-                        listed.are_of(d.plans@[q as int], d.contracts@),
-                        forall|k3: int|
-                            0 <= k3 < pairs@.len() ==> #[trigger] pair_in(
-                                *d,
-                                q as int,
-                                pairs@[k3].0,
-                                pairs@[k3].1,
-                                pairs@[k3].2 as int,
-                            ),
-                        exists|i: int, j: int|
-                            #![trigger pairs@[i], pairs@[j]]
-                            0 <= i < pairs@.len() && 0 <= j < pairs@.len() && pairs@[i] == (
-                                dev,
-                                slot,
-                                up,
-                            ) && pairs@[j] == (slot, dev, up),
-                        k2 <= pairs@.len(),
-                    decreases pairs@.len() - k2,
-                {
-                    let (b, inbox, _) = pairs[k2];
-                    if b.0 == slot.0 && inbox.0 != dev.0 {
-                        if let Some(fill) = equal_in(pairs, slot, inbox) {
-                            if dev.0 > usize::MAX as u64 || slot.0 > usize::MAX as u64 || inbox.0
-                                > usize::MAX as u64 {
-                                return Err(PlanPlacesFault::Writers);
-                            }
-                            let wd = match find_only_upload(d, q, dev.0 as usize, listed, steps) {
-                                Ok(w) => w,
-                                Err(_) => return Err(PlanPlacesFault::Writers),
-                            };
-                            let ws = match find_one_writer(d, q, slot.0 as usize, listed, steps) {
-                                Ok(w) => w,
-                                Err(_) => return Err(PlanPlacesFault::Writers),
-                            };
-                            let wi = match find_one_writer(d, q, inbox.0 as usize, listed, steps) {
-                                Ok(w) => w,
-                                Err(_) => return Err(PlanPlacesFault::Writers),
-                            };
-                            match (wd, ws, wi) {
-                                (Some((u1, j1)), Some((u2, j2)), None) => {
-                                    let f = &d.plans[q].frame;
-                                    let len = match (
-                                        find_const_len(f, dev.0 as usize),
-                                        find_const_len(f, inbox.0 as usize),
-                                    ) {
-                                        (Some(n), Some(n2)) if n == n2 && 4 * up as i128
-                                            <= n as i128 => n,
-                                        _ => return Err(PlanPlacesFault::Length),
-                                    };
-                                    proof {
-                                        coral_plan_ir::bounds::lemma_bounds_unit(
-                                            *d,
-                                            q as int,
-                                            u1 as int,
-                                        );
-                                    }
-                                    let ci = d.plans[q].units[u1].contract.0;
-                                    let nk = d.contracts.len();
-                                    assert(ci < nk as u64);
-                                    if !check_writes_whole(&d.contracts[ci as usize], dev, len) {
-                                        return Err(PlanPlacesFault::Length);
-                                    }
-                                    if !check_reads_whole(&d.contracts[ci as usize], slot, len)
-                                        || u2 >= u1 || j2 != 0 || !check_fill_states(
-                                        d,
-                                        q,
-                                        u2,
-                                        slot,
-                                        inbox,
-                                        fill,
-                                    ) {
-                                        return Err(PlanPlacesFault::Fill);
-                                    }
-                                    if 4 * fill as i128 != len as i128 {
-                                        return Err(PlanPlacesFault::Length);
-                                    }
-                                    check_slot_whole(d, q, u2, slot, len)?;
-                                    let c = UploadChain {
-                                        dev,
-                                        slot,
-                                        inbox,
-                                        up,
-                                        fill,
-                                        by: (u1, j1),
-                                        from: u2,
-                                        len,
-                                    };
-                                    proof {
-                                        reveal(chain_ok);
-                                        assert(dev.0 as usize as nat == dev.0 as nat);
-                                        assert(slot.0 as usize as nat == slot.0 as nat);
-                                        assert(inbox.0 as usize as nat == inbox.0 as nat);
-                                        assert(only_upload_writes(
-                                            d.den(),
-                                            q as nat,
-                                            u1 as int,
-                                            j1 as int,
-                                            BufferId(dev.0 as nat),
-                                        ));
-                                        assert(only_upload_writes(
-                                            d.den(),
-                                            q as nat,
-                                            u2 as int,
-                                            j2 as int,
-                                            BufferId(slot.0 as nat),
-                                        ));
-                                        lemma_listed_equal(*d, q as int, pairs@, dev, slot, up);
-                                        lemma_listed_equal(*d, q as int, pairs@, slot, inbox, fill);
-                                        assert(equal_words(*d, q as int, dev, slot, up as int));
-                                        assert(equal_words(*d, q as int, slot, inbox, fill as int));
-                                        assert(never_written(
-                                            d.den(),
-                                            q as nat,
-                                            BufferId(inbox.0 as nat),
-                                        ));
-                                        assert(c.dev == dev && c.slot == slot && c.inbox == inbox);
-                                        assert(only_upload_writes(
-                                            d.den(),
-                                            q as nat,
-                                            u1 as int,
-                                            j1 as int,
-                                            BufferId(c.dev.0 as nat),
-                                        ));
-                                        assert(only_upload_writes(
-                                            d.den(),
-                                            q as nat,
-                                            u2 as int,
-                                            j2 as int,
-                                            BufferId(c.slot.0 as nat),
-                                        ));
-                                        assert(equal_words(
-                                            *d,
-                                            q as int,
-                                            c.dev,
-                                            c.slot,
-                                            c.up as int,
-                                        ));
-                                        assert(equal_words(
-                                            *d,
-                                            q as int,
-                                            c.slot,
-                                            c.inbox,
-                                            c.fill as int,
-                                        ));
-                                        assert(never_written(
-                                            d.den(),
-                                            q as nat,
-                                            BufferId(c.inbox.0 as nat),
-                                        ));
-                                        assert(chain_ok(*d, q as int, c));
-                                    }
-                                    return Ok(c);
-                                },
-                                _ => return Err(PlanPlacesFault::Writers),
-                            }
-                        }
-                    }
-                    k2 += 1;
-                }
-            }
-        }
-        k += 1;
+    if dev.0 > usize::MAX as u64 {
+        return Err(PlanPlacesFault::Writers);
     }
-    Err(PlanPlacesFault::NoChain)
+    let u = match find_one_writer(d, q, dev.0 as usize, listed, steps) {
+        Ok(Some((u, 0))) => u,
+        Ok(None) => return Err(PlanPlacesFault::NoChain),
+        _ => return Err(PlanPlacesFault::Writers),
+    };
+    let c = match open_staged_copy(d, q, u, listed, steps) {
+        Ok(c) => c,
+        Err(CopyFault::Upload | CopyFault::Writers) => return Err(PlanPlacesFault::Writers),
+        Err(CopyFault::Fill) => return Err(PlanPlacesFault::Fill),
+        Err(_) => return Err(PlanPlacesFault::Length),
+    };
+    if c.dst.0 != dev.0 || c.first.is_some() {
+        return Err(PlanPlacesFault::NoChain);
+    }
+    if c.dst_len != c.len {
+        return Err(PlanPlacesFault::Length);
+    }
+    proof {
+        coral_plan_ir::bounds::lemma_bounds_unit(*d, q as int, u as int);
+        reveal(staged_copy);
+    }
+    let ci = d.plans[q].units[u].contract.0;
+    let nk = d.contracts.len();
+    assert(ci < nk as u64);
+    let k = &d.contracts[ci as usize];
+    if !check_writes_whole(k, dev, c.len) {
+        return Err(PlanPlacesFault::Length);
+    }
+    if !check_reads_whole(k, c.slot, c.len) || !check_fill_states(
+        d,
+        q,
+        c.fill,
+        c.slot,
+        c.inbox,
+        (c.len / 4) as i64,
+    ) {
+        return Err(PlanPlacesFault::Fill);
+    }
+    check_slot_whole(d, q, c.fill, c.slot, c.len)?;
+    proof {
+        reveal(part_copy);
+    }
+    Ok(c)
 }
 
-/// The bytes of a word of `kind`.
-fn word_byte_width(kind: WordKindData) -> (r: i128)
+/// `within_copy`, decided.
+pub fn check_within_copy(at: i64, count: i64, kind: WordKindData, len: usize) -> (r: bool)
     ensures
-        r == width_of(kind),
+        r == within_copy(at as int, count as int, kind, len as int),
 {
-    match kind {
-        WordKindData::U8 => 1,
-        WordKindData::I32 | WordKindData::U32 => 4,
-        _ => 8,
+    let end = at as i128 + count as i128;
+    0 <= at && 0 <= count && match kind_width(&kind) {
+        1 => end <= len as i128,
+        4 => 4 * end <= len as i128,
+        _ => 8 * end <= len as i128,
     }
-}
-
-/// `within_pairs`, decided.
-pub fn check_within_pairs(at: i64, count: i64, kind: WordKindData, n: i64) -> (r: bool)
-    ensures
-        r == within_pairs(at as int, count as int, kind, n as int),
-{
-    0 <= at && 0 <= count && (at as i128 + count as i128) * word_byte_width(kind) <= 4 * n as i128
 }
 
 /// The upper end of parameter `p`'s range in plan `q`'s frame, if it is a count that fits 32 bits.
@@ -1061,14 +636,20 @@ pub(super) fn cells_from(
     ids: KvIds,
     cs: &mut CopyChains,
     steps: &mut u64,
-) -> (r: Result<(CellTables, UploadChain), PlanPlacesFault>)
+) -> (r: Result<(CellTables, StagedCopy), PlanPlacesFault>)
     requires
         input_bounds_ok(*d),
         q < d.plans@.len(),
         old(cs).of(*d, q as int),
     ensures
         final(cs).of(*d, q as int),
-        r matches Ok((t, c)) ==> chain_ok(*d, q as int, c) && cells_placed(*d, q as int, t, ids, c),
+        r matches Ok((t, c)) ==> part_copy(*d, q as int, c) && cells_placed(
+            *d,
+            q as int,
+            t,
+            ids,
+            c,
+        ),
 {
     if ids.starts.buf != ids.slots.buf || ids.lens.buf != ids.slots.buf {
         return Err(PlanPlacesFault::CellsSplit);
@@ -1085,22 +666,12 @@ pub(super) fn cells_from(
         return Err(PlanPlacesFault::Sizes);
     }
     let (r1, rr, tk) = (requests as i64 + 1, requests as i64, tokens as i64);
-    if !check_within_pairs(ids.starts.at, r1, ids.kind, c.up) || !check_within_pairs(
-        ids.starts.at,
-        r1,
-        ids.kind,
-        c.fill,
-    ) || !check_within_pairs(ids.lens.at, rr, ids.kind, c.up) || !check_within_pairs(
+    if !check_within_copy(ids.starts.at, r1, ids.kind, c.len) || !check_within_copy(
         ids.lens.at,
         rr,
         ids.kind,
-        c.fill,
-    ) || !check_within_pairs(ids.slots.at, tk, ids.slot_kind, c.up) || !check_within_pairs(
-        ids.slots.at,
-        tk,
-        ids.slot_kind,
-        c.fill,
-    ) {
+        c.len,
+    ) || !check_within_copy(ids.slots.at, tk, ids.slot_kind, c.len) {
         return Err(PlanPlacesFault::PastPairs);
     }
     let window = match ids.first {
@@ -1108,12 +679,7 @@ pub(super) fn cells_from(
             if f.buf != ids.slots.buf {
                 return Err(PlanPlacesFault::CellsSplit);
             }
-            if !check_within_pairs(f.at, rr, ids.kind, c.up) || !check_within_pairs(
-                f.at,
-                rr,
-                ids.kind,
-                c.fill,
-            ) {
+            if !check_within_copy(f.at, rr, ids.kind, c.len) {
                 return Err(PlanPlacesFault::PastPairs);
             }
             let Some(most) = least_box(d, q) else {
@@ -1182,10 +748,10 @@ pub open spec fn apart_of(
     at: (int, int, int),
 ) -> bool {
     let k = d.contracts@[d.plans@[q].units@[at.0].contract.0 as int];
-    exists|ids: KvIds, c: UploadChain|
+    exists|ids: KvIds, c: StagedCopy|
         k.events@[at.1].int_pre@[at.2].den() == kv_fact(ids) && requests_param == Some(ids.reqs.0)
             && s.blocks@.contains(ids.block) && #[trigger] cells_opened(d, q, s.at, ids, c)
-            && stands_before(c.by, at.0, at.1)
+            && stands_before((c.upload, 0usize), at.0, at.1)
 }
 
 /// The fact at `(u, j, i)` of plan `q`, if it names the cached positions of a write
@@ -1511,7 +1077,7 @@ fn open_cells(d: &DeploymentData, q: usize, cs: &mut CopyChains, steps: &mut u64
                 match read_kv_ids(&pre[i]) {
                     Some(ids) => {
                         let (t, c) = cells_from(d, q, ids, cs, steps)?;
-                        if c.by.0 > u || (c.by.0 == u && c.by.1 >= j) {
+                        if c.upload > u || (c.upload == u && j == 0) {
                             return Err(PlanPlacesFault::ApartBeforeUpload);
                         }
                         if let Some(r0) = requests_param {
@@ -1606,51 +1172,6 @@ fn open_cells(d: &DeploymentData, q: usize, cs: &mut CopyChains, steps: &mut u64
     Ok((cells, requests_param))
 }
 
-/// The total of tiles `lo .. hi` of `ts`, if each is a constant without a variable, at least 0.
-pub closed spec fn tiles_total(ts: Seq<LinearData>, lo: int, hi: int) -> Option<int>
-    decreases hi - lo,
-{
-    if lo >= hi {
-        Some(0)
-    } else if 0 <= lo < ts.len() && ts[lo].terms@.len() == 0 && ts[lo].stride_terms@.len() == 0
-        && ts[lo].constant >= 0 {
-        match tiles_total(ts, lo + 1, hi) {
-            Some(n) => Some(ts[lo].constant + n),
-            None => None,
-        }
-    } else {
-        None
-    }
-}
-
-/// **Buffer `b` of frame `f` is `n` bytes long, a constant**: its tiles are constants and `n` is
-/// their sum.
-#[verifier::opaque]
-pub open spec fn const_len(f: FrameData, b: int, n: int) -> bool {
-    let x = f.buffers@[b];
-    &&& 0 <= b < f.buffers@.len()
-    &&& x.alloc < f.allocs@.len()
-    &&& x.first + x.count <= f.allocs@[x.alloc as int].tiles@.len()
-    &&& tiles_total(f.allocs@[x.alloc as int].tiles@, x.first as int, x.first + x.count) == Some(n)
-}
-
-/// A buffer that is an allocation of one constant tile is as long as that tile.
-pub proof fn lemma_one_tile(f: FrameData, b: int)
-    requires
-        0 <= b < f.buffers@.len() && f.buffers@[b].alloc < f.allocs@.len() && f.buffers@[b].first
-            == 0 && f.buffers@[b].count == 1,
-        ({
-            let ts = f.allocs@[f.buffers@[b].alloc as int].tiles@;
-            ts.len() == 1 && ts[0].terms@.len() == 0 && ts[0].stride_terms@.len() == 0 && 0
-                <= ts[0].constant
-        }),
-    ensures
-        const_len(f, b, f.allocs@[f.buffers@[b].alloc as int].tiles@[0].constant as int),
-{
-    reveal(const_len);
-    reveal_with_fuel(tiles_total, 2);
-}
-
 /// Buffer `b` lies on a host of the deployment.
 // verus-lint: allow(no-new-open-spec): one lookup, compared whole
 pub open spec fn on_host(d: DeploymentData, f: FrameData, b: int) -> bool {
@@ -1721,80 +1242,6 @@ pub open spec fn places_opened(d: DeploymentData, q: int, r: InvocationPlaces) -
         && part_of(r.parts@, f.src.buf))
 }
 
-/// Tiles `x.0 .. x.0 + x.1` are constants with total `n`: they end `n` bytes after their start,
-/// under any arguments.
-proof fn lemma_tiles_total(args: Args, ts: Seq<LinearData>, x: (nat, nat), n: int)
-    requires
-        x.0 + x.1 <= ts.len(),
-        tiles_total(ts, x.0 as int, (x.0 + x.1) as int) == Some(n),
-        tile_offset(args, linears_den(ts), x.0) is Some,
-    ensures
-        n >= 0,
-        tile_offset(args, linears_den(ts), x.0 + x.1) == Some(
-            tile_offset(args, linears_den(ts), x.0)->Some_0 + n,
-        ),
-    decreases x.1,
-{
-    if x.1 > 0 {
-        let t = ts[x.0 as int];
-        let l = linears_den(ts)[x.0 as int];
-        reveal_with_fuel(sum_terms, 1);
-        reveal_with_fuel(sum_strides, 1);
-        assert(l == t.den() && l.terms.len() == 0 && l.stride_terms.len() == 0);
-        assert(eval_linear(args, Seq::empty(), l) == Some(t.constant as int));
-        assert(tile_offset(args, linears_den(ts), x.0 + 1) == Some(
-            tile_offset(args, linears_den(ts), x.0)->Some_0 + t.constant,
-        ));
-        let rest = (x.0 + 1, (x.1 - 1) as nat);
-        assert(tiles_total(ts, rest.0 as int, (rest.0 + rest.1) as int) == Some(n - t.constant));
-        lemma_tiles_total(args, ts, rest, n - t.constant);
-    }
-}
-
-/// **A buffer of constant length has that many bytes**, under any arguments that the plan's frame
-/// admits.
-pub proof fn lemma_const_bytes(d: DeploymentData, q: nat, args: Args, b: u64, n: int)
-    requires
-        q < d.plans@.len(),
-        args_ok(d.den(), q, args),
-        const_len(d.plans@[q as int].frame, b as int, n),
-    ensures
-        n >= 0,
-        args.base.contains_key(BufferId(b as nat)),
-        buffer_bytes(args, d.den().plans[q as int].frame, BufferId(b as nat)) == byte_range(
-            args.base[BufferId(b as nat)],
-            n as nat,
-        ),
-{
-    reveal(const_len);
-    reveal(FrameData::den);
-    reveal(PlanData::den);
-    let f = d.plans@[q as int].frame;
-    let x = f.buffers@[b as int];
-    let ts = f.allocs@[x.alloc as int].tiles@;
-    assert(d.den().plans[q as int].frame == f.den());
-    assert(f.den().buffers.contains_key(BufferId(b as nat)) && f.den().buffers[BufferId(b as nat)]
-        == x.den());
-    assert(f.den().allocs[AllocId(x.alloc as nat)].tiles == linears_den(ts));
-    assert(buffer_span(args, f.den(), x.den()) is Some);
-    lemma_tiles_total(args, ts, (x.first as nat, x.count as nat), n);
-}
-
-/// A table inside the copied words lies at one place of the device block and the inbox.
-pub proof fn lemma_place_copied(x: TableAt, y: TableAt, kind: WordKindData, n: int, c: UploadChain)
-    requires
-        x.at == y.at,
-        within_pairs(x.at as int, n, kind, c.up as int),
-        4 * c.up <= c.len,
-    ensures
-        same_place(x, y, kind, n, c.len as int),
-{
-    reveal(same_place);
-    assert(word_width(kind.den()) == width_of(kind));
-    let (w, k) = (width_of(kind), x.at + n);
-    vstd::arithmetic::mul::lemma_mul_is_commutative(w, k);
-}
-
 /// `part_of`, decided.
 pub fn check_is_part(parts: &[InboxPart], b: u64) -> (r: bool)
     ensures
@@ -1816,46 +1263,6 @@ pub fn check_is_part(parts: &[InboxPart], b: u64) -> (r: bool)
         i += 1;
     }
     false
-}
-
-/// The constant length of buffer `b`, if its tiles are constants. The path's startup asks for it
-/// for every slot.
-pub fn find_const_len(f: &FrameData, b: usize) -> (r: Option<usize>)
-    ensures
-        r matches Some(n) ==> const_len(*f, b as int, n as int),
-{
-    if b >= f.buffers.len() {
-        return None;
-    }
-    let x = &f.buffers[b];
-    if x.alloc >= f.allocs.len() as u64 {
-        return None;
-    }
-    let ts = &f.allocs[x.alloc as usize].tiles;
-    if x.first > ts.len() as u64 || x.count > ts.len() as u64 - x.first {
-        return None;
-    }
-    let (lo, hi) = (x.first as usize, (x.first + x.count) as usize);
-    let mut n: usize = 0;
-    let mut k: usize = hi;
-    while k > lo
-        invariant
-            lo <= k <= hi <= ts@.len(),
-            tiles_total(ts@, k as int, hi as int) == Some(n as int),
-        decreases k - lo,
-    {
-        let t = &ts[k - 1];
-        if !t.terms.is_empty() || !t.stride_terms.is_empty() || t.constant < 0 || t.constant as u64
-            > (usize::MAX - n) as u64 {
-            return None;
-        }
-        n += t.constant as usize;
-        k -= 1;
-    }
-    proof {
-        reveal(const_len);
-    }
-    Some(n)
 }
 
 /// Whether buffer `b` is the second buffer of some pair that the plan states.

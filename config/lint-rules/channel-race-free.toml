@@ -1,0 +1,23 @@
+# The producers of a staged table's channel and the readers that land it at the upload's own check or at an op's own past
+# never rest on a finished record's memory: that memory assumes that the calls do not race, and these proofs are what shows
+# it. So no file here names `unfinished_physical` (core `run::unfinished_run`) or the landing at a record's events
+# (`at_point`, execution `host_meets::planned::logs_there`). Only the readers at a finished record's events may.
+# Control: tools/lint_tests/test_channel_race_free.py.
+[ast.rules.channel-race-free]
+kind = "forbid_use_path"
+level = "deny"
+include = [
+  "runtime/staged-copies/src/**",
+  "runtime/session/src/execution_state/proved/records_upload.rs",
+  "runtime/session/src/execution_state/proved/records_upload/**",
+  "runtime/session/src/execution_state/proved/records_upload_staged.rs",
+  "runtime/session/src/execution_state/proved/uploads_sent.rs",
+  "runtime/session/src/execution_state/proved/pages_on_past.rs",
+  "runtime/session/src/execution_state/proved/step_names.rs",
+  "runtime/session/src/execution_state/proved/step_names/**",
+]
+paths = [
+  "coral_spec::execution::run::unfinished_run", "run::unfinished_run", "unfinished_run",
+  "coral_runtime_execution::session::host_meets::planned::logs_there::at_point", "logs_there::at_point", "at_point",
+]
+help = "build the channel from the log alone (staged-copies `lemma_start`/`lemma_send`/`lemma_rest`) and land it with `lemma_left`"

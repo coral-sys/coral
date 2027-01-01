@@ -1,0 +1,8 @@
+# Control: A transfer starts while the launch that last wrote what it reads may still run. Verus refuses begin.
+[planted_features.expect."PF-coral-slot-ownership.mut-transfer-before-writer-finished"]
+site = "support/slot-ownership/src/transfer.rs::AsyncTransferPin::begin"
+[[planted_features.expect."PF-coral-slot-ownership.mut-transfer-before-writer-finished".edit]]
+file = "support/slot-ownership/src/transfer.rs"
+fn = "AsyncTransferPin::begin"
+replace = 'old(from)@[source].written_at() <= old(owner).completed(),'
+with = 'true,'

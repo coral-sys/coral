@@ -69,7 +69,6 @@ pub mod record_keys;
 pub mod record_leaves;
 pub mod opened;
 pub mod page_words;
-pub mod cells_given;
 pub mod owned_rows;
 pub mod rows_most;
 pub mod record_cells;

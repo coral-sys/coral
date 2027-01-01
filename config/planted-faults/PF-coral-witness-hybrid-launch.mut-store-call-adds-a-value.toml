@@ -1,0 +1,13 @@
+# Control: The verdict on a draft step puts a value into a cell instead of forgetting it: a value no launch or restore gave. Verus refuses reject_draft: forget takes only a part of the lease's value.
+[planted_features.expect."PF-coral-witness-hybrid-launch.mut-store-call-adds-a-value"]
+site = "tests/witness/hybrid-launch/src/mutations.rs::PagedCacheStore::reject_draft"
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-store-call-adds-a-value".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+fn = "PagedCacheStore::reject_draft"
+replace = 'let kept = v.remove((was.lens@[q] - 1) % 4);'
+with = 'let kept = v.insert((was.lens@[q] - 1) % 4, coral_spec::model::graph::StepId(7));'
+[[planted_features.expect."PF-coral-witness-hybrid-launch.mut-store-call-adds-a-value".edit]]
+file = "tests/witness/hybrid-launch/src/mutations.rs"
+fn = "PagedCacheStore::reject_draft"
+replace = 'assert(kept <= v);'
+with = ''

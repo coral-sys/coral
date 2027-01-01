@@ -1,8 +1,8 @@
 //! **Which units the batched requests of a record read and write in a store, by the staged words.**
 //! A plan that keeps a value for each request reads three words for each batched request: `from`,
 //! the unit with what the request had before; `to`, the unit for what this record leaves; and
-//! `has`, whether there is anything to read. `each_store_in_tables` compares every row of the
-//! plan's class with the words that the store gave for the batch. A live row has its own words. A
+//! `has`, whether there is anything to read. `units_say` compares every row of the plan's class
+//! with the words that the store gave for the batch. A live row has its own words. A
 //! row after the last live one has three zeros, which name the unit that belongs to nobody and say
 //! that nothing is read. `kept_block::units` writes them.
 use coral_collections::ragged::Ragged;
@@ -23,7 +23,10 @@ use vstd::arithmetic::mul::{
 #[cfg(verus_keep_ghost)]
 use crate::frame_names::{first_token_index, BatchedRequest};
 #[cfg(verus_keep_ghost)]
-use super::page_words::table_word;
+use {
+    super::page_words::{table_word, table_words},
+    coral_math::index::lemma_table_entry,
+};
 
 verus! {
 
@@ -310,61 +313,225 @@ pub open spec fn unit_at(w: Seq<usize>, i: int) -> int {
     }
 }
 
-/// Row `b` of the tables has the words `x` of what it reads.
+/// **The words of one store's tables, as numbers**: what its kernels are told of each row of the
+/// class. What they say (`units_say`) speaks of these values alone, so the block, the inbox and
+/// each copy say the same where their words are equal.
+pub ghost struct UnitTableWords {
+    /// The unit that each row reads, `requests` words.
+    pub from: Seq<int>,
+    /// The cell that each row reads in it, `requests` words, where the plan has that table.
+    pub cell: Option<Seq<int>>,
+    /// 1 where there is something to read, 0 elsewhere, `requests` words.
+    pub has: Seq<int>,
+    /// The units that the rows write, `requests * keeps` words (`word_place`).
+    pub to: Seq<int>,
+    /// The batch tokens before which the rows leave a state on the way, `requests + 1` words, where
+    /// the plan has that table.
+    pub cut: Option<Seq<int>>,
+    /// Where the steps of each row start, `requests + 1` words, where the plan has that table.
+    pub starts: Option<Seq<int>>,
+}
+
+/// **The words of a store's tables `t` and of its starts `s` in memory `m`**, if all of them are
+/// there.
 #[verifier::opaque]
-pub open spec fn state_read_written(
+pub open spec fn store_words_at(
     m: Mem,
     args: Args,
     t: StoreTableSet,
-    x: (int, int, int),
-    b: int,
-) -> bool {
-    &&& table_word(m, args, t.from, t.kind, b) == Some(x.0)
-    &&& match t.cell {
-        Some(c) => table_word(m, args, c, t.kind, b) == Some(x.1),
-        None => x.1 == 0,
+    s: Option<(TableAt, WordKindData)>,
+) -> Option<UnitTableWords> {
+    let n = t.requests as nat;
+    let cell = match t.cell {
+        Some(c) => table_words(m, args, c, t.kind, n),
+        None => Some(Seq::empty()),
+    };
+    let cut = match t.cut {
+        Some(c) => table_words(m, args, c.0, c.1, n + 1),
+        None => Some(Seq::empty()),
+    };
+    let starts = match s {
+        Some(c) => table_words(m, args, c.0, c.1, n + 1),
+        None => Some(Seq::empty()),
+    };
+    match (
+        table_words(m, args, t.from, t.kind, n),
+        table_words(m, args, t.has, t.has_kind, n),
+        table_words(m, args, t.to, t.kind, (t.requests * t.keeps) as nat),
+        cell,
+        cut,
+        starts,
+    ) {
+        (Some(from), Some(has), Some(to), Some(c), Some(x), Some(st)) => Some(
+            UnitTableWords {
+                from,
+                has,
+                to,
+                cell: if t.cell is Some {
+                    Some(c)
+                } else {
+                    None
+                },
+                cut: if t.cut is Some {
+                    Some(x)
+                } else {
+                    None
+                },
+                starts: if s is Some {
+                    Some(st)
+                } else {
+                    None
+                },
+            },
+        ),
+        _ => None,
     }
-    &&& table_word(m, args, t.has, t.has_kind, b) == Some(x.2)
 }
 
-/// Every word of the units that are written is the store's.
-#[verifier::opaque]
-pub open spec fn units_there(m: Mem, args: Args, t: StoreTableSet, w: Seq<usize>) -> bool {
-    if t.cut is Some {
-        forall|b: int, j: int|
-            0 <= b < t.requests && 0 <= j < t.keeps ==> #[trigger] part_word_in_memory(
-                m,
-                args,
-                t,
-                w,
-                b,
-                j,
-            )
-    } else {
-        forall|i: int|
-            0 <= i < t.requests * t.keeps ==> #[trigger] table_word(m, args, t.to, t.kind, i)
-                == Some(unit_at(w, i))
-    }
+/// Word by word, `store_words_at` holds the tables' words in `m`.
+pub proof fn lemma_store_words_at(
+    m: Mem,
+    args: Args,
+    t: StoreTableSet,
+    s: Option<(TableAt, WordKindData)>,
+)
+    ensures
+        store_words_at(m, args, t, s) matches Some(w) ==> {
+            &&& w.from.len() == t.requests && w.has.len() == t.requests && w.to.len() == t.requests
+                * t.keeps
+            &&& (w.cell is Some <==> t.cell is Some) && (w.cut is Some <==> t.cut is Some) && (
+            w.starts is Some <==> s is Some)
+            &&& forall|b: int|
+                0 <= b < t.requests ==> #[trigger] table_word(m, args, t.from, t.kind, b) == Some(
+                    w.from[b],
+                )
+            &&& forall|b: int|
+                0 <= b < t.requests ==> #[trigger] table_word(m, args, t.has, t.has_kind, b)
+                    == Some(w.has[b])
+            &&& forall|i: int|
+                0 <= i < t.requests * t.keeps ==> #[trigger] table_word(m, args, t.to, t.kind, i)
+                    == Some(w.to[i])
+            &&& t.cell matches Some(c) ==> forall|b: int|
+                0 <= b < t.requests ==> #[trigger] table_word(m, args, c, t.kind, b) == Some(
+                    w.cell->0[b],
+                )
+            &&& t.cut matches Some(c) ==> forall|b: int|
+                0 <= b <= t.requests ==> #[trigger] table_word(m, args, c.0, c.1, b) == Some(
+                    w.cut->0[b],
+                )
+            &&& s matches Some(c) ==> forall|b: int|
+                0 <= b <= t.requests ==> #[trigger] table_word(m, args, c.0, c.1, b) == Some(
+                    w.starts->0[b],
+                )
+        },
+{
+    reveal(store_words_at);
+    reveal(table_words);
+    lemma_mul_nonnegative(t.requests as int, t.keeps as int);
 }
 
 /// Word `j` of row `b` is the store's, in a table of two parts.
 // verus-lint: allow(no-new-open-spec): one word, by a name to find it with
-pub open spec fn part_word_in_memory(
-    m: Mem,
-    args: Args,
-    t: StoreTableSet,
-    w: Seq<usize>,
+pub open spec fn part_says(
+    w: UnitTableWords,
+    writes: Seq<usize>,
+    room: (int, int),
     b: int,
     j: int,
 ) -> bool {
-    table_word(m, args, t.to, t.kind, b + j * t.requests) == Some(unit_at(w, b * t.keeps + j))
+    w.to[b + j * room.0] == unit_at(writes, b * room.1 + j)
 }
 
-/// The table of the mid-prompt states has the store's numbers, for a plan that has it.
+/// Each row of the class is told what it reads: the store's words for a live row (`reads`), and
+/// zeros after the last one. Without a table of cells, the store gave cell 0.
 #[verifier::opaque]
-pub open spec fn cuts_there(m: Mem, args: Args, t: StoreTableSet, cuts: Seq<usize>) -> bool {
-    t.cut matches Some(c) ==> cuts.len() == t.requests + 1 && forall|b: int|
-        0 <= b <= t.requests ==> #[trigger] table_word(m, args, c.0, c.1, b) == Some(cuts[b] as int)
+pub open spec fn reads_say(w: UnitTableWords, reads: Seq<RequestStateRead>, n: int) -> bool {
+    forall|b: int|
+        0 <= b < n ==> {
+            let x = #[trigger] state_read_at(reads, b);
+            &&& w.from[b] == x.0 && w.has[b] == x.2
+            &&& match w.cell {
+                Some(c) => c[b] == x.1,
+                None => x.1 == 0,
+            }
+        }
+}
+
+/// Every word of the units that are written is the store's (`writes`), or zero after its last one,
+/// in rows of `room.1` words; in a table of two parts, part `j` has word `j` of each of the
+/// `room.0` rows.
+#[verifier::opaque]
+pub open spec fn writes_say(w: UnitTableWords, writes: Seq<usize>, room: (int, int)) -> bool {
+    if w.cut is Some {
+        forall|b: int, j: int|
+            0 <= b < room.0 && 0 <= j < room.1 ==> #[trigger] part_says(w, writes, room, b, j)
+    } else {
+        units_listed(w.to, writes, room.0 * room.1)
+    }
+}
+
+/// **What a table of units holds**, of `n` words: the units `units`, and 0 past the last one.
+#[verifier::opaque]
+pub open spec fn units_listed(ws: Seq<int>, units: Seq<usize>, n: int) -> bool {
+    forall|i: int| 0 <= i < n ==> #[trigger] ws[i] == unit_at(units, i)
+}
+
+/// The table of the mid-prompt states has the store's numbers, for a plan that has it: one word
+/// more than the class has rows.
+#[verifier::opaque]
+pub open spec fn cuts_say(cut: Option<Seq<int>>, cuts: Seq<usize>, n: int) -> bool {
+    cut matches Some(c) ==> cuts.len() == n + 1 && forall|b: int|
+        0 <= b <= n ==> #[trigger] c[b] == cuts[b] as int
+}
+
+/// **What a table of starts holds**, for `n` batched requests of room: `n + 1` words; word `b` is
+/// the number of batch tokens before batched request `b`, and past the last one all of them. The
+/// cell and unit tables (`words_say`, `units_say`), the writers and the laws all say it.
+#[verifier::opaque]
+pub open spec fn starts_say(w: Seq<int>, batch: Seq<BatchedRequest>, n: int) -> bool {
+    w.len() == n + 1 && forall|b: int|
+        0 <= b <= n ==> #[trigger] w[b] == first_token_index(
+            batch,
+            if b < batch.len() {
+                b
+            } else {
+                batch.len() as int
+            },
+        )
+}
+
+/// **What the words of one store's tables say**, of a class of `room.0` rows that each write
+/// `room.1` units: each row is told the unit and the cell that the store gave it to read and
+/// whether there is anything to read, the units that the store gave it to write, where it leaves a
+/// state on the way and where its steps start (`starts_say`; without a table of starts, each
+/// batched request runs one step). The writer says it of the words that it writes
+/// (`store_words_of`), the check and every reader of the words in memory (`store_words_at`).
+#[verifier::opaque]
+pub open spec fn units_say(
+    w: Option<UnitTableWords>,
+    said: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+    room: (int, int),
+) -> bool {
+    w matches Some(w) && {
+        &&& said.reads.len() <= room.0 && said.writes.len() == said.reads.len() * room.1
+            && batch.len() <= room.0
+        &&& w.from.len() == room.0 && w.has.len() == room.0 && w.to.len() == room.0 * room.1
+        &&& (w.cell matches Some(c) ==> c.len() == room.0) && (w.cut matches Some(c) ==> c.len()
+            == room.0 + 1)
+        &&& reads_say(w, said.reads, room.0) && writes_say(w, said.writes, room)
+        &&& cuts_say(w.cut, said.cuts, room.0)
+        &&& match w.starts {
+            Some(s) => starts_say(s, batch, room.0),
+            None => forall|b: int| 0 <= b < batch.len() ==> (#[trigger] batch[b]).count == 1,
+        }
+    }
+}
+
+/// The room of the tables `t`: rows, and units that each row writes.
+// verus-lint: allow(no-new-open-spec): two fields, which every reader of `units_say` unfolds
+pub open spec fn room(t: StoreTableSet) -> (int, int) {
+    (t.requests as int, t.keeps as int)
 }
 
 /// Where the state on the way of batched request `b` stands: before the batch token that entry `b +
@@ -385,48 +552,6 @@ pub open spec fn cut_said(
 #[verifier::opaque]
 pub open spec fn intermediate_states_match_table(cut: bool, batch: Seq<BatchedRequest>) -> bool {
     forall|b: int| 0 <= b < batch.len() ==> (#[trigger] batch[b]).way is Some == cut
-}
-
-/// **Every row of the class has the words that the store gave**, in memory `m` under `args`.
-#[verifier::opaque]
-pub open spec fn words_there(m: Mem, args: Args, t: StoreTableSet, w: SpecUnitWords) -> bool {
-    &&& w.reads.len() <= t.requests && w.writes.len() == w.reads.len() * t.keeps
-    &&& forall|b: int|
-        0 <= b < t.requests ==> #[trigger] state_read_written(
-            m,
-            args,
-            t,
-            state_read_at(w.reads, b),
-            b,
-        )
-    &&& units_there(m, args, t, w.writes) && cuts_there(m, args, t, w.cuts)
-}
-
-/// **The batched requests start where the table says**, for every row of the class and one more:
-/// past the live ones the table has the total. Without a table each batched request runs one step.
-#[verifier::opaque]
-pub open spec fn starts_there(
-    m: Mem,
-    args: Args,
-    t: Option<(TableAt, WordKindData)>,
-    requests: u32,
-    batch: Seq<BatchedRequest>,
-) -> bool {
-    &&& batch.len() <= requests
-    &&& match t {
-        Some(t) => forall|b: int|
-            0 <= b <= requests ==> #[trigger] table_word(m, args, t.0, t.1, b) == Some(
-                first_token_index(
-                    batch,
-                    if b < batch.len() {
-                        b
-                    } else {
-                        batch.len() as int
-                    },
-                ),
-            ),
-        None => forall|b: int| 0 <= b < batch.len() ==> (#[trigger] batch[b]).count == 1,
-    }
 }
 
 /// Batched request `b` is one that a plan with the tables `t` can take. A plan that takes pieces
@@ -457,47 +582,6 @@ pub open spec fn starts_copy(t: StoreTables, c: StoreCopy) -> Option<(TableAt, W
         Some(s) => Some((TableAt { buf: c.at.to.buf, at: s.0.at }, s.1)),
         None => None,
     }
-}
-
-/// The store said of each batched request what it reads, and the inbox has the store's words: which
-/// units each request reads and writes, and where its steps start. The batched requests leave
-/// states on the way exactly if the plan has the table for them.
-// verus-lint: allow(no-new-open-spec): the statements about one store, side by side
-pub open spec fn store_there(
-    m: Mem,
-    args: Args,
-    t: StoreTables,
-    words: SpecUnitWords,
-    batch: Seq<BatchedRequest>,
-) -> bool {
-    words.reads.len() == batch.len() && words_there(m, args, t.inbox, words) && starts_there(
-        m,
-        args,
-        t.starts,
-        t.inbox.requests,
-        batch,
-    ) && intermediate_states_match_table(t.inbox.cut is Some, batch)
-}
-
-/// **Each store's tables have the words that it gave.** `at`: by store, its tables in the plan, or
-/// none where the plan does not read the store. `words`: by store. A plan that reads a store for
-/// which no words were given is not said to hold them.
-#[verifier::opaque]
-pub open spec fn each_store_in_tables(
-    m: Mem,
-    args: Args,
-    at: Seq<Option<StoreTables>>,
-    words: Seq<SpecUnitWords>,
-    batch: Seq<BatchedRequest>,
-) -> bool {
-    forall|g: int|
-        0 <= g < at.len() ==> (#[trigger] at[g] matches Some(t) ==> g < words.len() && store_there(
-            m,
-            args,
-            t,
-            words[g],
-            batch,
-        ))
 }
 
 /// The plan has none of the stores that the library lists.
@@ -694,51 +778,31 @@ pub fn has_state(at: &[Option<StoreTables>], b: u64) -> (r: bool)
     false
 }
 
-/// **The words stand there for the whole of record `st`**: at its entry, before and after each of
-/// its events, and at its exit. True of the host's inbox, which no event writes. Of the GPU's copy
-/// it is true only after the upload.
+/// **The words say it for the whole of record `st`**: at its entry, before and after each of its
+/// events, and at its exit. True of the host's inbox, which no event writes. Of the GPU's copy it
+/// is true only after the upload (`units_from_upload`).
 #[verifier::opaque]
-pub open spec fn words_in_run(st: PlanInvocation, t: StoreTableSet, w: SpecUnitWords) -> bool {
-    &&& words_there(invocation_entry(st), st.args, t, w) && words_there(
-        invocation_exit(st),
-        st.args,
-        t,
-        w,
-    )
-    &&& forall|u: int, e: int|
-        #![trigger st.units[u].events[e]]
-        0 <= u < st.units.len() && 0 <= e < st.units[u].events.len() ==> words_there(
-            st.units[u].events[e].m0,
-            st.args,
-            t,
-            w,
-        ) && words_there(st.units[u].events[e].m1, st.args, t, w)
-}
-
-/// **The batched requests start there for the whole of record `st`**, in the host's inbox.
-#[verifier::opaque]
-pub open spec fn starts_in_run(
+pub open spec fn units_in_run(
     st: PlanInvocation,
-    t: Option<(TableAt, WordKindData)>,
-    requests: u32,
+    t: (StoreTableSet, Option<(TableAt, WordKindData)>),
+    w: SpecUnitWords,
     batch: Seq<BatchedRequest>,
 ) -> bool {
-    &&& starts_there(invocation_entry(st), st.args, t, requests, batch) && starts_there(
-        invocation_exit(st),
-        st.args,
-        t,
-        requests,
-        batch,
-    )
+    &&& units_say(store_words_at(invocation_entry(st), st.args, t.0, t.1), w, batch, room(t.0))
+    &&& units_say(store_words_at(invocation_exit(st), st.args, t.0, t.1), w, batch, room(t.0))
     &&& forall|u: int, e: int|
         #![trigger st.units[u].events[e]]
-        0 <= u < st.units.len() && 0 <= e < st.units[u].events.len() ==> starts_there(
-            st.units[u].events[e].m0,
-            st.args,
-            t,
-            requests,
+        0 <= u < st.units.len() && 0 <= e < st.units[u].events.len() ==> units_say(
+            store_words_at(st.units[u].events[e].m0, st.args, t.0, t.1),
+            w,
             batch,
-        ) && starts_there(st.units[u].events[e].m1, st.args, t, requests, batch)
+            room(t.0),
+        ) && units_say(
+            store_words_at(st.units[u].events[e].m1, st.args, t.0, t.1),
+            w,
+            batch,
+            room(t.0),
+        )
 }
 
 /// Event `e` of unit `u` is the event `by` (its unit and its place there), or comes after it.
@@ -747,55 +811,54 @@ pub open spec fn from_event(by: (int, int), u: int, e: int) -> bool {
     by.0 < u || by.0 == u && by.1 <= e
 }
 
-/// **The words stand there from event `by` of record `st` on**: after that event, before and after
-/// each later one, and at the record's exit. True of the GPU's copy, whose one writer is the upload
+/// **The words say it from event `by` of record `st` on**: after that event, before and after each
+/// later one, and at the record's exit. True of the GPU's copy, whose one writer is the upload
 /// `by`. Before it the copy has the words of the record before.
 #[verifier::opaque]
-pub open spec fn words_from_upload(
+pub open spec fn units_from_upload(
     st: PlanInvocation,
     by: (int, int),
-    t: StoreTableSet,
+    t: (StoreTableSet, Option<(TableAt, WordKindData)>),
     w: SpecUnitWords,
-) -> bool {
-    &&& words_there(invocation_exit(st), st.args, t, w)
-    &&& forall|u: int, e: int|
-        #![trigger st.units[u].events[e]]
-        0 <= u < st.units.len() && 0 <= e < st.units[u].events.len() && from_event(by, u, e)
-            ==> words_there(st.units[u].events[e].m1, st.args, t, w) && ((u, e) != by
-            ==> words_there(st.units[u].events[e].m0, st.args, t, w))
-}
-
-/// **The batched requests start there from event `by` of record `st` on**, as `words_from_upload`
-/// says it of the store's words. Before the upload the copy has the starts of the record before.
-#[verifier::opaque]
-pub open spec fn starts_from_upload(
-    st: PlanInvocation,
-    by: (int, int),
-    t: Option<(TableAt, WordKindData)>,
-    requests: u32,
     batch: Seq<BatchedRequest>,
 ) -> bool {
-    &&& starts_there(invocation_exit(st), st.args, t, requests, batch)
+    &&& units_say(store_words_at(invocation_exit(st), st.args, t.0, t.1), w, batch, room(t.0))
     &&& forall|u: int, e: int|
         #![trigger st.units[u].events[e]]
         0 <= u < st.units.len() && 0 <= e < st.units[u].events.len() && from_event(by, u, e)
-            ==> starts_there(st.units[u].events[e].m1, st.args, t, requests, batch) && ((u, e) != by
-            ==> starts_there(st.units[u].events[e].m0, st.args, t, requests, batch))
+            ==> units_say(
+            store_words_at(st.units[u].events[e].m1, st.args, t.0, t.1),
+            w,
+            batch,
+            room(t.0),
+        ) && ((u, e) != by ==> units_say(
+            store_words_at(st.units[u].events[e].m0, st.args, t.0, t.1),
+            w,
+            batch,
+            room(t.0),
+        ))
 }
 
 /// What batched request `b` is told that it reads: the unit and the cell that the store gave for
 /// it, and whether there is anything to read.
-pub proof fn lemma_state_words(m: Mem, args: Args, t: StoreTableSet, w: SpecUnitWords, b: int)
+pub proof fn lemma_state_words(
+    m: Mem,
+    args: Args,
+    t: (StoreTableSet, Option<(TableAt, WordKindData)>),
+    w: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+    b: int,
+)
     requires
-        words_there(m, args, t, w),
+        units_say(store_words_at(m, args, t.0, t.1), w, batch, room(t.0)),
         0 <= b < w.reads.len(),
     ensures
-        table_word(m, args, t.from, t.kind, b) == Some(w.reads[b].from as int),
-        t.cell matches Some(c) ==> table_word(m, args, c, t.kind, b) == Some(
+        table_word(m, args, t.0.from, t.0.kind, b) == Some(w.reads[b].from as int),
+        t.0.cell matches Some(c) ==> table_word(m, args, c, t.0.kind, b) == Some(
             w.reads[b].cell as int,
         ),
-        t.cell is None ==> w.reads[b].cell == 0,
-        table_word(m, args, t.has, t.has_kind, b) == Some(
+        t.0.cell is None ==> w.reads[b].cell == 0,
+        table_word(m, args, t.0.has, t.0.has_kind, b) == Some(
             if w.reads[b].has {
                 1int
             } else {
@@ -803,39 +866,48 @@ pub proof fn lemma_state_words(m: Mem, args: Args, t: StoreTableSet, w: SpecUnit
             },
         ),
 {
-    reveal(words_there);
-    reveal(state_read_written);
-    assert(state_read_written(m, args, t, state_read_at(w.reads, b), b));
+    reveal(units_say);
+    reveal(reads_say);
+    lemma_store_words_at(m, args, t.0, t.1);
+    assert(state_read_at(w.reads, b) == state_read_at(w.reads, b));
 }
 
 /// What batched request `b` is told that it writes: word `j` of its own `keeps`.
 pub proof fn lemma_unit_words(
     m: Mem,
     args: Args,
-    t: StoreTableSet,
+    t: (StoreTableSet, Option<(TableAt, WordKindData)>),
     w: SpecUnitWords,
-    b: int,
-    j: int,
+    batch: Seq<BatchedRequest>,
+    bj: (int, int),
 )
     requires
-        words_there(m, args, t, w),
-        0 <= b < w.reads.len() && 0 <= j < t.keeps,
+        units_say(store_words_at(m, args, t.0, t.1), w, batch, room(t.0)),
+        0 <= bj.0 < w.reads.len() && 0 <= bj.1 < t.0.keeps,
     ensures
-        0 <= b * t.keeps + j < w.writes.len(),
-        table_word(m, args, t.to, t.kind, word_place(t, b, j)) == Some(
-            w.writes[b * t.keeps + j] as int,
+        0 <= bj.0 * t.0.keeps + bj.1 < w.writes.len(),
+        table_word(m, args, t.0.to, t.0.kind, word_place(t.0, bj.0, bj.1)) == Some(
+            w.writes[bj.0 * t.0.keeps + bj.1] as int,
         ),
 {
-    reveal(words_there);
-    reveal(units_there);
-    let (n, k, x) = (w.reads.len() as int, t.keeps as int, t.requests as int);
+    reveal(units_say);
+    reveal(writes_say);
+    reveal(units_listed);
+    lemma_store_words_at(m, args, t.0, t.1);
+    let (x, (b, j)) = (t.0, bj);
+    let ws = store_words_at(m, args, t.0, t.1)->Some_0;
+    let (n, k, r) = (w.reads.len() as int, x.keeps as int, x.requests as int);
     lemma_mul_nonnegative(b, k);
     lemma_mul_inequality(b + 1, n, k);
-    lemma_mul_inequality(n, x, k);
+    lemma_mul_inequality(n, r, k);
     lemma_mul_is_distributive_add_other_way(k, b, 1);
-    assert(0 <= b * k && b * k + k <= n * k <= x * k);
-    if t.cut is Some {
-        assert(part_word_in_memory(m, args, t, w.writes, b, j));
+    assert(0 <= b * k && b * k + k <= n * k <= r * k);
+    if x.cut is Some {
+        assert(part_says(ws, w.writes, room(x), b, j));
+        lemma_table_entry(r, j, b, k);
+        vstd::arithmetic::mul::lemma_mul_is_commutative(r, j);
+    } else {
+        assert(ws.to[b * k + j] == unit_at(w.writes, b * k + j));
     }
 }
 
@@ -844,22 +916,54 @@ pub proof fn lemma_unit_words(
 pub proof fn lemma_cut_word(
     m: Mem,
     args: Args,
-    t: StoreTableSet,
+    t: (StoreTableSet, Option<(TableAt, WordKindData)>),
     w: SpecUnitWords,
     batch: Seq<BatchedRequest>,
     b: int,
 )
     requires
-        words_there(m, args, t, w) && t.cut is Some,
-        0 <= b < batch.len() <= t.requests && cut_said(w.cuts, batch, t.keeps as int, b)
+        units_say(store_words_at(m, args, t.0, t.1), w, batch, room(t.0)) && t.0.cut is Some,
+        0 <= b < batch.len() <= t.0.requests && cut_said(w.cuts, batch, t.0.keeps as int, b)
             && batch[b].way is Some,
     ensures
-        table_word(m, args, (t.cut->0).0, (t.cut->0).1, b + 1) == Some(
+        table_word(m, args, (t.0.cut->0).0, (t.0.cut->0).1, b + 1) == Some(
             first_token_index(batch, b) + batch[b].way->0,
         ),
 {
-    reveal(words_there);
-    reveal(cuts_there);
+    reveal(units_say);
+    reveal(cuts_say);
+    lemma_store_words_at(m, args, t.0, t.1);
+}
+
+/// Where the steps of row `b` start, in the table of starts `t.1`; without one, each batched
+/// request runs one step.
+pub proof fn lemma_start_word(
+    m: Mem,
+    args: Args,
+    t: (StoreTableSet, Option<(TableAt, WordKindData)>),
+    w: SpecUnitWords,
+    batch: Seq<BatchedRequest>,
+)
+    requires
+        units_say(store_words_at(m, args, t.0, t.1), w, batch, room(t.0)),
+    ensures
+        batch.len() <= t.0.requests,
+        t.1 matches Some(s) ==> forall|b: int|
+            0 <= b <= t.0.requests ==> #[trigger] table_word(m, args, s.0, s.1, b) == Some(
+                first_token_index(
+                    batch,
+                    if b < batch.len() {
+                        b
+                    } else {
+                        batch.len() as int
+                    },
+                ),
+            ),
+        t.1 is None ==> forall|b: int| 0 <= b < batch.len() ==> (#[trigger] batch[b]).count == 1,
+{
+    reveal(units_say);
+    reveal(starts_say);
+    lemma_store_words_at(m, args, t.0, t.1);
 }
 
 } // verus!

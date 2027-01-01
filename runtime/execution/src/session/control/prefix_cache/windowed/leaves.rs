@@ -12,7 +12,7 @@ use super::super::super::marks::{kept_less, kept_more, marks_subset};
 use super::super::windowed_pages::WindowedPages;
 #[cfg(verus_keep_ghost)]
 use super::super::windowed_pools::{only_windowed_stores, windowed_pools};
-use coral_memory_pools::request_slots::Stores;
+use coral_memory_pools::request_slots::{StateUnits, Stores};
 use crate::session::control::marks::order::WindowedPageOrder;
 use crate::session::control::marks::PrefixMarks;
 use super::Windowed;
@@ -119,10 +119,8 @@ impl<C: PrefixMarks> Windowed<C> {
                 && final(self).prefix_cache().cache().page_token_bytes() == old(
                 self,
             ).prefix_cache().cache().page_token_bytes(),
-            final(s).inv() && final(s).units() == old(s).units() && final(s).unchanged_except(
-                *old(s),
-                -1,
-            ) && final(s).request_slot_holders() == old(s).request_slot_holders()
+            final(s).inv() && final(s).unchanged_except(*old(s), -1)
+                && final(s).request_slot_holders() == old(s).request_slot_holders()
                 && final(s).marks() == old(s).marks(),
             marks_subset(
                 final(self).prefix_cache().cache().marks_by_page(),
@@ -161,7 +159,9 @@ impl<C: PrefixMarks> Windowed<C> {
             reveal(only_windowed_stores);
         }
         let ghost (me, first) = (*self, *s);
-        self.prefix_cache.invalidate(s, q, Ghost(text), Ghost(run));
+        // A model whose steps read a store through a window keeps no states.
+        let mut none = StateUnits::new(0, None);
+        self.prefix_cache.invalidate(s, &mut none, q, Ghost(text), Ghost(run));
         proof {
             self.lemma_left(&me, first, *s, run);
         }

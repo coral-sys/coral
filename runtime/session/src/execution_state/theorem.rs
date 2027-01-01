@@ -265,7 +265,7 @@ proof fn lemma_session_requests<
     }
     reveal(requests_right);
     assert(s.handle.inv()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     s.handle.lemma_steps();
@@ -376,7 +376,7 @@ pub(super) proof fn lemma_last_collected<
     ensures
         last_collected(s) + 1 == s.reads.collected(),
 {
-    reveal(ExecutionState::state_holds);
+    s.lemma_numbers_right();
     reveal(numbers_right);
 }
 
@@ -540,7 +540,7 @@ proof fn lemma_session_group<
         reveal(ExecutionState::is_run);
     }
     assert(coral_runtime_execution::session::path::groups::path_state(s.path.view(), w.d)) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_path_state();
     }
     lemma_state(s.path.view(), w.d);
 }
@@ -908,7 +908,7 @@ pub(in crate::execution_state) proof fn lemma_emitter_kept<
 {
     let w = choose|w: Served| #[trigger] s.is_run(w);
     assert(s.handle.rule() == s.path.startup().step_rule()) by {
-        reveal(ExecutionState::state_holds);
+        s.lemma_engine_right();
         reveal(engine_right);
     }
     assert(delivery_right(s.delivery, s.handle, s.stitched(w))) by {
@@ -1011,7 +1011,7 @@ impl<
         proof {
             lemma_emitter_kept(*state);
             assert(state.handle.rule() == state.path.startup().step_rule()) by {
-                reveal(ExecutionState::state_holds);
+                state.lemma_engine_right();
                 reveal(engine_right);
             }
         }

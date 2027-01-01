@@ -37,12 +37,18 @@ use crate::session::host_physical::{op_args, op_event};
 #[cfg(verus_keep_ghost)]
 use crate::session::slot_order::{slot_order_ctx, upload_entry};
 #[cfg(verus_keep_ghost)]
-use crate::session::upload_checks::last_stager::{leaves, lemma_last_stager, lemma_part_there, stages};
+use coral_runtime_staged_copies::log::last_stager::{
+    leaves, lemma_last_stager, lemma_part_there, stages,
+};
 #[cfg(verus_keep_ghost)]
 use crate::session::concurrent_copies::copies_off_staged;
 #[cfg(verus_keep_ghost)]
-use crate::session::upload_checks::{
-    entry_stores, has_bytes, lemma_entry_stores, lemma_may_store, log_left, may_store,
+use crate::session::upload_checks::has_bytes;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::channel::{channel, content, lemma_left, Patch, StagedRegion};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_staged_copies::log::{
+    entry_stores, lemma_entry_stores, lemma_may_store, log_left, may_store,
 };
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::host::HostWorkEntry;
@@ -654,6 +660,47 @@ pub proof fn lemma_left_on_past(
     lemma_entry_facts_hold_below_smaller(d, p, at.1 + 1, at.0);
     lemma_apart_less(d, p, at.1, at.0);
     lemma_byte_there(d, r, ran, side, at.0, u, x);
+}
+
+/// **When op `i` starts on its own past, a region that a channel delivered holds the channel's
+/// content** (`lemma_left` and then `lemma_left_on_past` for each byte). The channel runs up to
+/// `u`, the op's entry on the region's GPU, and that entry stages or leaves the region. Nothing
+/// here asks that a record ended. `seen`: what the host's threads ran and the uses of the slots.
+pub proof fn lemma_on_past(
+    d: Deployment,
+    r: Run,
+    seen: (IMap<(DeviceId, int), HostWorkEntry>, (Touches, SlotUses)),
+    at: (int, int),
+    u: (DeviceId, int),
+    g: StagedRegion,
+    ps: Seq<Patch>,
+)
+    requires
+        log_readable(d, r, seen.0, seen.1) && !is_host(d.devices, u.0),
+        0 <= at.0 <= at.1 < r.trace.ops.len() && pre_and_apart(d, r, at.1),
+        logged(r.logs, u.0, u.1, op_ref(r.trace.ops[at.0])) && !off_step_stream(r.logs[u.0][u.1]),
+        g.gpu == u.0 && channel(d, r, g, u.1, ps) && content(ps, g.len) is Some,
+        r.logs[u.0][u.1] is Op || forall|k: int|
+            0 <= k < g.len ==> leaves(d, r, r.logs[u.0][u.1], #[trigger] addr_plus(g.at, k)),
+    ensures
+        read_bytes(past_mem(d, r, at.0), g.at, g.len) == content(ps, g.len),
+{
+    let (m, h) = (past_mem(d, r, at.0), log_left(d, r, u.0, u.1));
+    lemma_left(d, r, g, u.1, ps);
+    assert forall|k: int| 0 <= k < g.len implies #[trigger] m.bytes.contains_key(addr_plus(g.at, k))
+        && m.bytes[addr_plus(g.at, k)] == h.bytes[addr_plus(g.at, k)] by {
+        lemma_left_on_past(d, r, seen.0, seen.1, at, u, addr_plus(g.at, k));
+    }
+    let (b, hb) = (
+        Seq::new(g.len, |k: int| m.bytes[addr_plus(g.at, k)]),
+        Seq::new(g.len, |k: int| h.bytes[addr_plus(g.at, k)]),
+    );
+    assert(read_bytes(m, g.at, g.len) == Some(b));
+    assert(read_bytes(h, g.at, g.len) == Some(hb));
+    assert forall|k: int| 0 <= k < g.len implies #[trigger] b[k] == hb[k] by {
+        assert(m.bytes.contains_key(addr_plus(g.at, k)));
+    }
+    assert(b =~= hb);
 }
 
 /// **A kernel that writes the table before its reader is not passed over**: its entry does not

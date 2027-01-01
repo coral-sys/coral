@@ -1,0 +1,8 @@
+# Control: The device is said to have finished a launch that was never recorded. Verus refuses mark_complete.
+[planted_features.expect."PF-coral-slot-ownership.mut-complete-unrecorded-launch"]
+site = "support/slot-ownership/src/ownership.rs::SlotOwnership::mark_complete"
+[[planted_features.expect."PF-coral-slot-ownership.mut-complete-unrecorded-launch".edit]]
+file = "support/slot-ownership/src/ownership.rs"
+fn = "SlotOwnership::mark_complete"
+replace = 'old(self).inv() && old(self).completed() <= n <= old(self).launched(),'
+with = 'old(self).inv() && old(self).completed() <= n,'

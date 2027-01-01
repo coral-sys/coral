@@ -338,7 +338,7 @@ impl<
             self.path.view().lists.2,
             self.path.view().opened.0.spec_plans(),
         )) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_kept_right();
         }
         reveal(kept_right);
     }
@@ -441,7 +441,7 @@ impl<
             startup.opened_from().row_shape,
             self.ran(),
         )) by {
-            reveal(ExecutionState::state_holds);
+            self.lemma_engine_right();
         }
         reveal(engine_right);
         self.handle.lemma_steps();

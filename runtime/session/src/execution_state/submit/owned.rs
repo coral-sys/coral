@@ -38,13 +38,7 @@ use coral_runtime_table_checks::{frame_names::BatchedRequest, frame_names::told:
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::{
     batch::{intermediate_offset_nat, BatchEntry},
-    request_cells::{
-        units_given::requests_in_distinct_request_slots, RequestSlotSteps, RequestSlotPages,
-    },
     staged_facts::{
-        cells_given::{
-            lemma_pages_owned, batched_request_fits_request_slot, batch_fits_request_slots,
-        },
         owned_rows::{pages_owned, batch_owned, store_owned, ways_whole},
         record_cells::BatchPages,
         record_keys::InvocationKeys,
@@ -52,6 +46,13 @@ use coral_runtime_table_checks::{
         rows_most::most_of,
         written::ways::steps_before_intermediate_state,
     },
+};
+#[cfg(verus_keep_ghost)]
+use coral_runtime_request_state::{
+    request_cells::{
+        units_given::requests_in_distinct_request_slots, RequestSlotSteps, RequestSlotPages,
+    },
+    cells_given::{lemma_pages_owned, batched_request_fits_request_slot, batch_fits_request_slots},
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_table_checks::staged_facts::owned_rows::{OwnedPages, OwnedStores};
@@ -98,7 +99,7 @@ fn units_promised<O: OpList, R: StepRule<O>>(h: &EngineHandle<O, R>, each: bool)
     requires
         h.inv(),
     ensures
-        n > 0 ==> !each && (h.pages().stores().units() matches Some(u) && n == u.units()),
+        n > 0 ==> !each && (h.pages().units() matches Some(u) && n == u.units()),
 {
     proof {
         h.lemma_pages();
@@ -528,16 +529,15 @@ impl<
     ) -> (n: usize)
         requires
             self.holds(),
-            !each ==> (self.handle.pages().stores().units() matches Some(u)
-                ==> state_words_match_batch::<DriverListOf<L>>(
+            !each ==> (self.handle.pages().units() matches Some(u) ==> state_words_match_batch::<
+                DriverListOf<L>,
+            >(own, self.own.keeps(plan as int), batch, u.units() as int)),
+            !one ==> self.handle.pages().units() is None ==> own_units_apart::<DriverListOf<L>>(
                 own,
                 self.own.keeps(plan as int),
                 batch,
-                u.units() as int,
-            )),
-            !one ==> self.handle.pages().stores().units() is None ==> own_units_apart::<
-                DriverListOf<L>,
-            >(own, self.own.keeps(plan as int), batch, self.own.drivers().units()),
+                self.own.drivers().units(),
+            ),
         ensures
             !one && n > 0 ==> state_words_match_batch::<DriverListOf<L>>(
                 own,

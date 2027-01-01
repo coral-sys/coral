@@ -1,8 +1,0 @@
-# Control: the store by which the cache finds a request may lose pages that the window has passed.
-[planted_features.expect."PF-coral-runtime-table-checks.mut-cacheable-first-windowed"]
-site = "runtime/table-checks/src/request_cells/shared.rs::RequestSlotPages::reusable_prefix_shape"
-[[planted_features.expect."PF-coral-runtime-table-checks.mut-cacheable-first-windowed".edit]]
-file = "runtime/table-checks/src/request_cells/shared.rs"
-fn = "reusable_prefix_shape"
-replace = 'self.backs[0].is_some() || '
-with = ''
