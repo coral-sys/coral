@@ -260,6 +260,12 @@ class Since(Repository):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict("os.environ", {"GITHUB_EVENT_PATH": f"{d}/none"}), mock.patch.object(main, "asked", lambda url: {}), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(main.main(["since", "--commit", self.c[3], "--summary", f"{d}/s"]), 0)
             self.assertIn("no earlier full Verify known", Path(d, "s").read_text())
+            self.assertIn("Nightly: last full green run is unknown", Path(d, "s").read_text())
+
+    def test_an_overdue_nightly_is_said_and_turns_nothing_red(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(main, "asked", self.ask()), mock.patch.object(main.nightly_when, "late", lambda ask: ["Nightly: overdue"]), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main.main(["since", "--commit", self.c[3], "--summary", f"{d}/s"]), 0)
+            self.assertIn("\nNightly: overdue\n", Path(d, "s").read_text())
 
 
 class Planted(unittest.TestCase):
