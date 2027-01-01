@@ -310,5 +310,11 @@ in.
 The workload file is reused when it exists: delete `OUTDIR/workload*.jsonl` after changing the scenario or the
 trace settings. Long-context scenarios write large files (scenario 6: about 16 MB of token ids).
 
+Start vLLM with `--host 127.0.0.1` (without `--host`, it binds every interface). For remote clients, keep it on
+`127.0.0.1` and tunnel from the client: `ssh -L 8001:127.0.0.1:8001 SERVER_MACHINE` (8001 is the port of
+`draft_model/run_vllm.sh` unless `PORT` names another). vLLM's `--api-key` does not protect every path and does not
+replace binding to `127.0.0.1`. The pinned vLLM 0.34.0 packages match the published results and include known
+vulnerabilities; never run `transformers serve` from that environment.
+
 `OPENAI_API_KEY`, if set, is sent as a bearer token. Run files hold per-request records (TTFT, TPOT, inter-token
 gaps, token ids, usage, errors), the summary and the parity report; keep them with the results, not in git.
