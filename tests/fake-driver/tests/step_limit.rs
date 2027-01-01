@@ -200,18 +200,31 @@ fn an_abort_of_the_watch_that_fails_is_the_teardowns_fault_and_no_memory_is_free
     assert_eq!(memory, 0, "no memory is freed");
 }
 
+/// Each step takes a sixth of the limit, so a busy machine has five sixths of it to be late by, and
+/// all of them together take more than twice the limit. If one is refused, the test says how long
+/// it took, which tells a slow machine from a wrong watch.
 #[test]
 fn steps_within_the_limit_are_right_and_no_time_adds_up() {
+    const GRAPHS: usize = 6;
     let _alone = alone();
     set_step_limit(SHORT);
-    set_step_duration(SHORT * 2 / 3);
-    let (got, took) = within("four slow steps", || {
-        let mut s = session_on([1, 1], timed, aborts).work();
+    set_step_duration(SHORT / 6);
+    let (got, took) = within("many steps", || {
+        let mut s = session_on([GRAPHS; 2], timed, aborts).work();
         let start = Instant::now();
-        let got: Vec<_> = [(0, 0), (1, 1), (0, 2), (1, 3)]
-            .map(|(d, i)| wait(&mut s, d, i))
-            .into();
+        // An upload of each GPU and its half for each graph, the GPUs in turn.
+        let got: Vec<_> = (0..2 + 2 * GRAPHS)
+            .map(|i| {
+                let step = Instant::now();
+                (wait(&mut s, i % 2, i), step.elapsed())
+            })
+            .collect();
         let took = start.elapsed();
+        let refused: Vec<_> = got.iter().filter(|(r, _)| r.is_err()).collect();
+        assert!(
+            refused.is_empty(),
+            "refused under a limit of {SHORT:?}, with the time that each took: {refused:?}"
+        );
         let c = s.closed(the_teardown);
         assert_eq!(asked(&c.before), Vec::<i32>::new(), "no step was late");
         assert_eq!(
@@ -219,9 +232,9 @@ fn steps_within_the_limit_are_right_and_no_time_adds_up() {
             (Ok(()), vec![0, 1]),
             "a clean close"
         );
-        (got, took)
+        (got.len(), took)
     });
-    assert_eq!(got, [Ok(()); 4]);
+    assert_eq!(got, 14);
     assert!(took > SHORT * 2, "together they took {took:?}");
 }
 
