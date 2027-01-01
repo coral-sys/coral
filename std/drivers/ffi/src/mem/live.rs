@@ -1,7 +1,8 @@
 //! **The device ranges a runtime's live allocations cover, and what kind of memory each is**
 //! (`DeviceFree::live`): each device buffer and mapped host allocation, by its device address, from
 //! when it is made until its owner releases it, and each chunk of device memory at the place where
-//! it is mapped, until it is taken away ([`crate::MappedDeviceMemory`]). A caller that names memory
+//! it is mapped, until it is taken away ([`crate::MappedDeviceMemory`]). Once the runtime has ended
+//! there is nothing in it, whoever still owns an allocation. A caller that names memory
 //! by a raw address says which kind it means ([`RawAddr`]), and [`DriverRuntime::copy_raw`] copies
 //! only inside one live allocation of that kind: so a raw-address copy never names memory the
 //! runtime does not hold, nor host memory where the caller's record says device, or the other way
@@ -96,6 +97,14 @@ impl LiveRanges {
     /// How many chunks were taken away.
     pub(crate) fn unmaps(&self) -> u64 {
         self.unmaps.load(Ordering::Acquire)
+    }
+
+    /// **Forget everything at once**: the runtime has ended, so no copy names memory any more. Then
+    /// each allocation that its owner releases later finds an empty list. One by one, out of order,
+    /// the tens of thousands of a host cache would take half a minute.
+    pub(super) fn forget_all(&self) {
+        *lock(&self.ranges) = LiveSet::new();
+        *lock(&self.given) = LiveSet::new();
     }
 
     /// Whether the `n` bytes at `addr` lie inside one live allocation of the kind `addr` names.

@@ -67,6 +67,7 @@ pub(crate) fn run(mut engine: impl Engine, handle: &SessionHandle) {
             }
         }
     }
+    signals.note_served();
     if let Err(fault) = engine.close(ServerEndReason::Stopped) {
         signals.fail();
         reason.add_not_at_rest(fault);

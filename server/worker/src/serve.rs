@@ -30,20 +30,42 @@ impl<Q: RequestQueue> ServedEngine<Q> {
         frontend: impl Frontend + Send + 'static,
         at: Listen,
     ) -> Result<Stopped, String> {
+        self.serve_telling(frontend, at, |_| {})
+    }
+
+    /// [`ServedEngine::serve`], which calls `stopped` as soon as nothing is served any more because
+    /// the frontend ended, **before the session's devices are closed**: a session that gives back
+    /// much of the host's memory takes a minute for that. If the close then fails, the answer is an
+    /// error all the same.
+    pub fn serve_telling(
+        mut self,
+        frontend: impl Frontend + Send + 'static,
+        at: Listen,
+        stopped: impl FnOnce(&Stopped),
+    ) -> Result<Stopped, String> {
         let (reason, handle, log) = (self.stop_reason(), self.handle().clone(), self.record_log());
         let last_lines = || log.iter().for_each(|l| l.flush(LAST_LINES));
         let Listen {
             host: [a, b, c, d],
             port,
         } = at;
+        // The frontend has the engine, and drops it as it ends. Whoever drops an engine waits for
+        // its thread, so for the whole close: here this function does that, and hears before it
+        // that the frontend has ended.
+        let thread = self.thread.take();
+        let joins = || drop(thread.map(std::thread::JoinHandle::join));
         let (over, wait) = mpsc::channel();
-        std::thread::Builder::new()
+        let started = std::thread::Builder::new()
             .name("coral-frontend".into())
             .spawn(move || {
                 // Nobody receives this once the session has stopped.
                 let _nobody = over.send(frontend.serve(self, at));
-            })
-            .map_err(|e| format!("no thread for the frontend: {e}"))?;
+            });
+        if let Err(e) = started {
+            handle.signals().stop();
+            joins();
+            return Err(format!("no thread for the frontend: {e}"));
+        }
         let ended = loop {
             match wait.recv_timeout(LOOK) {
                 Ok(ended) => break Some(ended),
@@ -55,6 +77,7 @@ impl<Q: RequestQueue> ServedEngine<Q> {
                             std::thread::sleep(LAST_BYTES);
                         }
                         last_lines();
+                        joins();
                         return Err(reason.get().unwrap_or_default());
                     }
                 }
@@ -63,7 +86,12 @@ impl<Q: RequestQueue> ServedEngine<Q> {
         // A connection's thread may still hold the engine, so this does not wait until the last one
         // drops it.
         handle.signals().stop();
+        handle.signals().wait_served();
+        if let (Some(Ok(why)), None) = (&ended, reason.get()) {
+            stopped(why);
+        }
         handle.signals().wait_closed();
+        joins();
         last_lines();
         match (ended, reason.get()) {
             (_, Some(why)) => Err(why),

@@ -409,13 +409,16 @@ impl NoSession {
 }
 
 /// What starts the loop over a session.
-type Start = dyn FnOnce(Batching, &mut ReadFile<'_>) -> Result<Box<dyn OpenedServer>, NotServed>;
+/// The number is that of the bytes in the host's memory that conversations rest in.
+type Start =
+    dyn FnOnce(Batching, u64, &mut ReadFile<'_>) -> Result<Box<dyn OpenedServer>, NotServed>;
 
 /// A session whose weights are loaded, of whatever type the target's root has, and the memory of
 /// the checkpoint's files, which it needs no more.
 pub struct LoadedSession {
     start: Box<Start>,
     files: GiveBack,
+    host_cache_bytes: u64,
 }
 
 impl LoadedSession {
@@ -423,8 +426,20 @@ impl LoadedSession {
     /// devices is past the limit of a wait now, which `GET /health` tells.
     pub fn new<S: BatchExecutor + Send + 'static>(session: S, late: fn() -> bool) -> LoadedSession {
         LoadedSession {
-            start: Box::new(move |how, read| serve_requests(session, how, late, read)),
+            start: Box::new(move |how, host_cache_bytes, read| {
+                live::serve_keeping(session, how, host_cache_bytes, late, read)
+            }),
             files: Box::new(|| false),
+            host_cache_bytes: 0,
+        }
+    }
+
+    /// The same, whose host cache takes so many bytes of the host's memory: a server that stops
+    /// says that they go back.
+    pub(crate) fn with_host_cache(self, host_cache_bytes: u64) -> LoadedSession {
+        LoadedSession {
+            host_cache_bytes,
+            ..self
         }
     }
 
@@ -449,7 +464,7 @@ impl LoadedSession {
         read: &mut ReadFile<'_>,
     ) -> Result<Box<dyn OpenedServer>, NotServed> {
         Ok(Box::new(Holding {
-            server: (self.start)(how, read)?,
+            server: (self.start)(how, self.host_cache_bytes, read)?,
             files: self.files,
         }))
     }
@@ -476,5 +491,14 @@ impl OpenedServer for Holding {
 
     fn serve(self: Box<Self>, at: Listen, say: &mut Say<'_>) -> Result<Stopped, NotServed> {
         self.server.serve(at, say)
+    }
+
+    fn serve_telling(
+        self: Box<Self>,
+        at: Listen,
+        say: &mut Say<'_>,
+        stopped: &mut dyn FnMut(&Stopped, &mut Say<'_>),
+    ) -> Result<Stopped, NotServed> {
+        self.server.serve_telling(at, say, stopped)
     }
 }

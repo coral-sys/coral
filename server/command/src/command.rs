@@ -114,6 +114,20 @@ pub trait OpenedServer {
     }
     /// Serves at `at` until told to stop.
     fn serve(self: Box<Self>, at: Listen, say: &mut Say<'_>) -> Result<Stopped, NotServed>;
+    /// [`OpenedServer::serve`], which calls `stopped` once when serving ended without a fault: the
+    /// command says its closing line there, and calls nothing but this. A server whose close takes
+    /// long calls it as soon as nothing is served any more, or whoever told it to stop takes it for
+    /// hung. The result still says how the close went. As given here it is called after the close.
+    fn serve_telling(
+        self: Box<Self>,
+        at: Listen,
+        say: &mut Say<'_>,
+        stopped: &mut dyn FnMut(&Stopped, &mut Say<'_>),
+    ) -> Result<Stopped, NotServed> {
+        let why = self.serve(at, say)?;
+        stopped(&why, say);
+        Ok(why)
+    }
 }
 
 /// Why an opened server does not serve, or stopped.
@@ -474,8 +488,9 @@ fn serve(
     out.apart();
     let (stopped, written) =
         out.during(|say| behind_ready::serve(ready, at, process.keep_resident, say));
-    let stopped = said(stopped, written)?;
-    Ok(closing_line(&stopped) + "\n")
+    said(stopped, written)?;
+    // The closing line was said when serving ended.
+    Ok(String::new())
 }
 
 /// What a start prints about `done`, the result of asking to keep the process in host memory.
@@ -522,7 +537,7 @@ fn said<T>(done: Result<T, NotServed>, written: io::Result<()>) -> Result<T, End
 }
 
 /// The line printed when serving stops, by why the frontend stopped.
-fn closing_line(why: &Stopped) -> String {
+pub(crate) fn closing_line(why: &Stopped) -> String {
     match why {
         Stopped::Signal(StopSignal::Terminate) => {
             "coral-server: received SIGTERM, closing".to_string()
