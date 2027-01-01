@@ -102,8 +102,10 @@ one kernel beside their collectives. A served step has several hundred. With the
 other GPU idle, 12 of 12 served steps of Llama 3.1 8B ended well (job 629706;
 one more before, job 627487): the smallest was over 0.30 to 0.31 s after the
 abort, the largest, 2,048 batch tokens, 0.44 to 0.47 s, and in other trials the library
-began to take the other GPU's connections down at 0.55 s at the earliest. Seen
-clean, not shown safe: a longer step, another model or a slower GPU may fault.
+began to take the other GPU's connections down at 0.55 s at the earliest. A
+longer step does fault: steps of 4,816 batch tokens on Llama 3.1 8B write to
+unmapped memory after an abort when only one GPU's half has been sent. Other
+models and slower GPUs have not been tested.
 With a late GPU a served step does fault: one step on each GPU, the second GPU
 held up by other work until about a second after the abort (job 629794, 25
 December 2026, the smallest step and the largest, 5 of 5 trials). The late GPU
@@ -121,10 +123,17 @@ the process ends is read in the code. The end with code 4 was seen after each of
 the sixteen faults of job 629794, within half a second and with no hang, in a test
 program that closes with the engine's own close and ends as the server's command
 does; that ROCm itself does not end the process first was seen in these trials
-alone. Not run on a GPU: a server with a client connected (`fake_serve.rs` has a
-client and one GPU, on the fake driver). The server opens one session a process:
-a program that opens a second one, on other GPUs, after such an end is not
-covered.
+alone. The server opens one session per process: a program that opens a second
+session on other GPUs after such an exit is not covered.
+
+**Observed with clients connected (not proved):** in six starts on two MI210s
+(Llama 3.1 8B) with planted replay faults on a long step while 16 clients
+waited, every server exited (four with code 4 after a memory fault when only
+one GPU's half had been sent, two with code 3 otherwise) and closed its port,
+every client received an error event, and no wrong token was seen (each
+answer's last 12 tokens, 870 of 870, matched a healthy server of the same
+build). Natural GPU failures, Gemma 3, and H100s were not tried (`fake_serve.rs`
+covers a client and one GPU on the fake driver).
 
 **How many records may be in flight on several GPUs is a constant of each
 target's checked root** (`SEVERAL_DEPTH`). The session's creation refuses more, by a

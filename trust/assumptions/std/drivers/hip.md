@@ -139,7 +139,7 @@
   One and two such records with no late GPU ended well (4 of 4); those graphs had one kernel beside their collectives.
   A served step has several hundred.
   With the other GPU idle, 12 of 12 served steps of Llama 3.1 8B ended well (job 629706; one more before, job 627487): the smallest was over 0.30 to 0.31 s after the abort, the largest, 2,048 rows, 0.44 to 0.47 s, and in other trials the library began to take the other GPU's connections down at 0.55 s at the earliest.
-  Seen clean, not shown safe: a longer step, another model or a slower GPU may fault.
+  A longer step does fault: on Llama 3.1 8B steps of 4,816 rows with clients connected, aborts where only the first GPU's half had been sent wrote to unmapped memory, while aborts where both halves or neither had been sent ended cleanly. Other models and slower GPUs have not been tested.
   With a late GPU a served step does fault: one step on each GPU, the second GPU held up by other work until about a second after the abort (job 629794, 25 December 2026, the smallest step and the largest, 5 of 5 trials): the late GPU wrote to unmapped memory as its first collective began, 0.90 to 0.94 s after the abort, and the other GPU's step was over by then.
   Two served steps one behind the other, with the other GPU idle, faulted in 6 of 11 trials of that job, the earliest 0.55 s after the abort.
   Two such steps on each GPU, the second GPU late by about a second, faulted in 5 of 5, 0.91 to 0.96 s after the abort.
