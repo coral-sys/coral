@@ -1,0 +1,122 @@
+# Proof runner called by verify.yml when its turn starts. Proves every Verus crate in the workspace and every part of tests/external in this run.
+# Compiled dependencies (without proofs) are reused from the cache maintained by folder.yml when available, or built from scratch otherwise. Nightly re-runs all proofs from scratch with a different seed.
+name: Verify every crate
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Checks out the current head of main rather than the queued push commit, so every Verify run proves the latest code.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/heads/main
+      - uses: ./.github/actions/setup
+      - name: Plan workspace and external proof shards
+        id: plan
+        run: python3 tools/public_ci/verify_main.py plan --out "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan.json
+          if-no-files-found: error
+          overwrite: 'true'
+
+  prove:
+    needs: [plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [verify-1, verify-2, verify-3, verify-4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: ./.github/actions/setup
+        with:
+          verus: 'true'
+          lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}
+      - uses: ./.github/actions/verus-built
+        id: folder
+      - name: Run Verus proofs for shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          BUILT: ${{ steps.folder.outputs.built }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/answers"
+          apart=()
+          [ "$BUILT" != true ] || apart=(--apart)
+          python3 tools/public_ci/verify_prove.py --plan "$RUNNER_TEMP/plan.json" --shard "$SHARD" --answer "$RUNNER_TEMP/answers/$SHARD.json" "${apart[@]}"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: answer-${{ matrix.shard }}
+          path: ${{ runner.temp }}/answers
+          if-no-files-found: error
+          overwrite: 'true'
+
+  verified:
+    name: Verified
+    needs: [plan, prove]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read  # which commit an earlier run proved
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ needs.plan.outputs.commit }}
+      - name: List commits since last green Verify
+        if: always()
+        env:
+          COMMIT: ${{ needs.plan.outputs.commit || github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/public_ci/verify_main.py since --commit "$COMMIT" --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: answer-*
+          path: ${{ runner.temp }}/answers
+          merge-multiple: 'true'
+      - name: Check all planned crates reported a result
+        env:
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: python3 tools/public_ci/verify_verdict.py --plan "$RUNNER_TEMP/plan.json" --answers "$RUNNER_TEMP/answers" --commit "$COMMIT" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/public_ci/ci_verdict.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-${{ needs.plan.outputs.commit }}
+          path: ${{ runner.temp }}/plan.json
+          if-no-files-found: error
+          overwrite: 'true'

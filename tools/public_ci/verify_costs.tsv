@@ -1,16 +1,17 @@
 # What each crate takes on 4 processors, for the shards of verify_plan.py: crate, seconds to build it unproved, seconds to prove it. A part of tests/external: 0, and the seconds of its own proofs behind that build.
 # Of two runs over every crate from nothing on 2026-12-31, side by side with other work: the build took 438 s, the whole proof 1,714 s with 10.2 GB of memory. `(together)`: how many crates were at work at one time.
-# A crate without a line counts as verify_plan.py's UNKNOWN. The table cuts the shards and decides nothing else.
+# Optional fourth column (large crates): standalone proof memory in GB, rounded up (measured on 4 CPUs, shared pages counted once). verify_prove.py runs at most 4 proofs in parallel and caps their combined memory at 10 GB on 16 GB GitHub runners.
+# A crate without a line uses verify_plan.py's UNKNOWN cost. The table is used only to assign shards and cap concurrent proof memory.
 (together)	1.9	0
 coral-backend-cuda	4	3
-coral-backend-gpu	15	53
+coral-backend-gpu	15	53	2
 coral-backend-gpu-init	6	16
 coral-backend-hip	4	4
 coral-block-diffusion-plugins	4	5
 coral-collections	2	5
 coral-decode-rules	9	26
 coral-deepseek4-h100-pins	3	5
-coral-deepseek4-h100-session	7	18
+coral-deepseek4-h100-session	7	18	2
 coral-device-h100	4	8
 coral-device-mi210	4	6
 coral-driver-cuda	0	0
@@ -18,7 +19,7 @@ coral-driver-ffi	5	18
 coral-driver-hip	0	0
 coral-executor-compiled	1	2
 coral-format-tensor	6	14
-coral-gemma3-mi210-session	7	18
+coral-gemma3-mi210-session	7	18	2
 coral-graph-ir	2	9
 coral-graph-rewrites	2	7
 coral-graph-verifier	3	8
@@ -47,55 +48,55 @@ coral-op-hyper-connections	1	3
 coral-op-quant	3	9
 coral-op-shaped	1	2
 coral-op-sparse-attention	1	4
-coral-plan-analysis	12	31
-coral-plan-contract-builders	14	60
-coral-plan-dataflow	30	108
-coral-plan-devices	17	54
+coral-plan-analysis	12	31	1.5
+coral-plan-contract-builders	14	60	2
+coral-plan-dataflow	30	108	3
+coral-plan-devices	17	54	2
 coral-plan-input-tables	2	2
 coral-plan-ir	4	15
 coral-plan-kernel-declarations	3	5
 coral-plan-schema	2	2
 coral-plan-units	14	43
 coral-plan-verifier	7	18
-coral-policy-prefix-cache	6	14
+coral-policy-prefix-cache	6	14	2
 coral-qwen36-h100-fp8-pins	3	6
-coral-qwen36-h100-fp8-session	7	14
+coral-qwen36-h100-fp8-session	7	14	2
 coral-real-axioms	1	1
 coral-rewrite-deepseek4	5	10
 coral-rewrite-dense	5	18
 coral-rewrite-experts	2	4
 coral-rewrite-quant	2	9
-coral-runtime-execution	83	319
+coral-runtime-execution	83	319	5.5
 coral-runtime-executor	1	3
 coral-runtime-output-streams	6	16
-coral-runtime-plugin	13	49
+coral-runtime-plugin	13	49	1.5
 coral-runtime-requests	0	0
-coral-runtime-root-session	7	12
-coral-runtime-runner	27	107
-coral-runtime-serving	12	37
-coral-runtime-session	56	386
-coral-runtime-session-tables	16	85
+coral-runtime-root-session	7	12	2
+coral-runtime-runner	27	107	2.5
+coral-runtime-serving	12	37	2.5
+coral-runtime-session	56	386	5.5
+coral-runtime-session-tables	16	85	2
 coral-runtime-submission	1	3
-coral-runtime-table-checks	48	144
-coral-shared-h100	7	23
-coral-shared-mi210	6	21
+coral-runtime-table-checks	48	144	3
+coral-shared-h100	7	23	2
+coral-shared-mi210	6	21	2
 coral-simulated-backend	4	9
 coral-simulated-driver	2	3
-coral-skeleton	10	107
+coral-skeleton	10	107	2.5
 coral-spec	4	12
 coral-tcb	1	5
 coral-tester-facts	4	7
-coral-theorems	17	121
+coral-theorems	17	121	2
 coral-witness-assumed	1	2
-coral-witness-block	14	109
+coral-witness-block	14	109	2.5
 coral-witness-chunk-arena	1	3
-coral-witness-miniature	13	125
+coral-witness-miniature	13	125	2.5
 coral-witness-offload	2	10
-coral-witness-one-gpu	31	267
-coral-witness-one-layer	11	62
-coral-witness-picture	7	36
-coral-witness-root-caller	12	35
-coral-witness-two-gpus	15	144
+coral-witness-one-gpu	31	267	4
+coral-witness-one-layer	11	62	2.5
+coral-witness-picture	7	36	2
+coral-witness-root-caller	12	35	2.5
+coral-witness-two-gpus	15	144	3
 tests/external/block-diffusion	0	25
 tests/external/checked	0	20
 tests/external/claim	0	10

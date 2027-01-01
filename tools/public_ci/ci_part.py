@@ -73,12 +73,12 @@ def of_check(crates: list[str]) -> tuple[dict[str, int], list[str]]:
     return {f"check {c}": seen.get(home[c], 0) for c in crates}, [f"cargo clippy ended with {code}"] if code else []
 
 
-def of_proofs(stage: str, asked: list[str]) -> tuple[dict[str, int], list[str], list[str]]:
+def of_proofs(asked: list[str]) -> tuple[dict[str, int], list[str], list[str]]:
     """The counts, what is wrong, and what goes on because main's folder did not come or lacks much."""
     changed = Path(os.environ.get("CARGO_TARGET_DIR") or WS / "target").parent / ci_times.CHANGED
     built = os.environ.get("BUILT") == "true" and changed.is_file()
     t = ci_stages.trees()
-    crates, on = ci_stages.here(t, stage, asked, t.built_but(json.loads(changed.read_text())) if built else None)
+    crates, on = ci_stages.here(t, asked, t.built_but(json.loads(changed.read_text())) if built else None)
     print(f"ci_part: {'with' if built else 'without'} the folder that main keeps; {len(crates)} of {len(asked)} crates are proved here" + (f", GOES ON: {' '.join(on)}" if on else ""), flush=True)
     if not crates:
         return {}, [], on
@@ -116,8 +116,8 @@ def main() -> int:
         wrong = []
     else:
         try:
-            if a.job.startswith("proofs"):
-                counts, wrong, on = of_proofs(plan["stage"], names)
+            if a.job == "proofs":
+                counts, wrong, on = of_proofs(names)
             else:
                 counts, wrong = of_suites(names, plan["range"]) if items[0].startswith("suite ") else of_check(names) if a.job == "check" else of_tests(a.job, a.plan, names)
         except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:

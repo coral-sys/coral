@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What the workflow `verify` proved, held against its plan: green only when every crate asked has a result of its own of this commit. (Python 3 standard library.)
+"""What the workflow Verify proved, held against its plan (verify_main.py): green only when every crate of the workspace and every crate of tests/external has a result of its own of this commit. (Python 3 standard library.)
 
   verify_verdict.py --plan plan.json --answers DIR --commit SHA [--summary FILE]
 
@@ -30,7 +30,7 @@ def verdict(plan: dict, answers: dict[str, dict], commit: str) -> tuple[list[str
     for name, s in asked.items():
         a = answers.get(name)
         if a is None:
-            red.append(f"{name}: no answer, so nothing is known of {' '.join(s['crates'] or s['outside'])}")
+            red.append(f"{name}: no answer, so nothing is known of {' '.join([*s['crates'], *s['outside']])}")
             continue
         if a["commit"] != commit:
             red.append(f"{name}: its answer is of commit {a['commit']}")
@@ -39,14 +39,15 @@ def verdict(plan: dict, answers: dict[str, dict], commit: str) -> tuple[list[str
         red += [f"{name}: {w}" for w in a["wrong"]]
         got = {c: n for c, n in a["proved"].items() if type(n) is int and n > 0}
         red += [f"{name}: {c} is not proved" for c in s["crates"] if c not in got]
-        if s["outside"] and not got:
-            red.append(f"{name}: no crate of {' '.join(s['outside'])} is proved")
+        red += [f"{name}: {c}, of tests/external, is not proved" for c in s["outside_crates"] if c not in got]
+        if s["outside"] and not s["outside_crates"]:
+            red.append(f"{name}: no crate is expected of {' '.join(s['outside'])}")
         proved += sum(c in got for c in s["crates"])
-        outside += len(got) if s["outside"] else 0
+        outside += sum(c in got for c in s["outside_crates"])
         functions += sum(got.values())
     if stray := sorted(set(answers) - set(asked)):
         red.append(f"answers that the plan did not ask: {stray}")
-    told.append(f"{len(plan['crates'])} crates asked, {proved} with \"0 errors\"; {len(plan['outside'])} parts of tests/external asked, {outside} crates in them with \"0 errors\"; {functions} functions")
+    told.append(f"{len(plan['crates'])} crates asked, {proved} with \"0 errors\"; {len(plan['outside'])} parts of tests/external with {sum(len(s['outside_crates']) for s in asked.values())} crates, {outside} with \"0 errors\"; {functions} functions")
     told.append(f"{len(plan['left_out'])} not asked, for the change does not reach them: {' '.join(plan['left_out'])}" if plan["left_out"] else "none left out")
     return red, told
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The one planner of the public CI: what a change can reach, and in which of three stages each part of it is asked. (Python 3.11, git, cargo.)
+"""Public CI planner for pull-request (`request`) and `main` stages: computes what a change reaches and where each item runs. (Python 3.11, git, cargo.)
 
   ci_stages.py plan --out FILE                              by the event that GitHub gives (GITHUB_EVENT_NAME, GITHUB_EVENT_PATH)
   ci_stages.py plan --out FILE --stage S --changed < PATHS  for these paths, one a line (to try it by hand)
   ci_stages.py kind                                         whether a request changes pages alone; the step's output `docs`
   ci_stages.py verdict --plan FILE --answers DIR            the last job: each job answered, and what ran and what went on is all that the change reaches
 
-Stages: `request` (a pull request: the edited crates alone), `main` (each push: the crates that the change reaches, as many as fit), `nightly` (everything). An item is `verus CRATE`, `check CRATE`, `tests CRATE`,
-`tests CRATE/PROGRAM` or `suite NAME`. Every item that a change reaches is either run here or named with the stage it goes on to, and its seconds. An item whose cost nobody measured counts as too large, so it goes on.
-The nightly asks everything, so nothing that goes on is lost: test_nightly.py proves that over the whole workspace."""
+Plans two stages: `request` (pull request: edited crates only) and `main` (each push: tests and checks for reached crates that fit; no proofs). Items not run here are deferred to `main`, `verify` (all proofs, planned by verify_main.py), or `nightly` (everything). An item is `verus CRATE`, `check CRATE`, `tests CRATE`,
+`tests CRATE/PROGRAM`, or `suite NAME`. Every reached item either runs here or is listed with its target stage and estimated seconds; unmeasured items count as too large and are deferred.
+Nightly runs everything so nothing deferred is lost; test_nightly.py checks this across the workspace."""
 from __future__ import annotations
 
 import argparse
@@ -30,11 +30,10 @@ import verify_plan  # noqa: E402
 WORKFLOW = "main.yml"
 # Seconds of one job, by the tables of costs. GitHub's machines take some 0.85 of ci_test_costs.tsv's; verify_costs.tsv's hold there as they are.
 REQUEST_VERUS, REQUEST_CHECK = 240, 150  # behind some 25 s of setup, under the 5 minutes
-MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 520, 2, 540, 1  # so that a push that asks everything has the theorems too. On GitHub, setup and all, a job of proofs takes 0.75 to 0.91 of its price, one of tests filled to 590 took 368 to 546 s; the plan and the last job take a minute more
-MAIN_VERUS_BARE = 430  # of a job that finds no folder of main (verify_built.py): there a price is 1.0 to 1.2 of itself
+MAIN_TESTS, MAIN_TESTS_JOBS = 540, 1  # on GitHub a job of tests filled to 540 takes 294 to 460 s, setup and all; the plan and the last job take a minute more
 STRICT = 120  # tools/api_safety.py builds below the crates that plain Rust calls once more, by plain rustc: 76 to 122 s in GitHub's logs
 STRICT_KEPT = 30  # the same when the folder that main keeps (verify_built.py) holds what is below them
-LATE = 60  # a job of proofs may be so much longer than its budget before it leaves crates out (`here`)
+LATE = 60  # a request's job of proofs may be so much longer than its budget before it leaves crates out (`here`)
 CHECK_SHARE = 0.5  # a type check of a crate and its tests beside their build
 # The suites: seconds on GitHub's machine, the first stage that has them, and the job there. Main asks its own whatever the change is; the nightly's go on to it when code changes.
 SUITES = {"format": (30, "main", "style"), "format-all": (400, "nightly", ""), "lint": (90, "main", "style"), "clippy": (150, "main", "build"), "doc": (120, "main", "build"),
@@ -123,14 +122,13 @@ def of_main(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
     """The jobs of a push to main with their items, and where every other item goes."""
     cost = {i: cost_of(t, i, a["built_but"]) for i in a["items"]}
     known = lambda kind: sorted((i.split(" ", 1)[1] for i, s in cost.items() if i.startswith(f"{kind} ") and s is not None), key=lambda n: (n.split("/")[0] not in a["edited"], cost[f"{kind} {n}"], n))  # noqa: E731
-    verus, _ = fill([n for n in known("verus") if n in t.proofs.at], MAIN_VERUS_JOBS, MAIN_VERUS, lambda ns: t.verus_s(ns, a["built_but"]))
     tests, _ = fill([n for n in known("tests") if n not in t.large], MAIN_TESTS_JOBS, MAIN_TESTS, t.tests_s)
-    jobs = {f"proofs-{k}": [f"verus {n}" for n in v] for k, v in enumerate(verus, 1)} | {f"tests-{k}": [f"tests {n}" for n in v] for k, v in enumerate(tests, 1)}
+    jobs = {f"tests-{k}": [f"tests {n}" for n in v] for k, v in enumerate(tests, 1)}
     for s, (_, stage, job) in SUITES.items():
         if stage == "main":
             jobs.setdefault(job, []).extend([f"suite {s}"] if f"suite {s}" in a["items"] else [])
     here = {i for v in jobs.values() for i in v}
-    return jobs, {i: "nightly" for i in a["items"] - here}
+    return jobs, {i: "verify" if i.startswith("verus ") else "nightly" for i in a["items"] - here}
 
 
 def of_request(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
@@ -143,15 +141,14 @@ def of_request(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]
     here = {i for v in jobs.values() for i in v}
     main, _ = of_main(t, {**a, "items": {i for i in a["items"] if not i.startswith("check ")}})
     there = {i for v in main.values() for i in v}
-    return jobs, {i: "main" if i in there or i.startswith("check ") else "nightly" for i in a["items"] - here}
+    return jobs, {i: "verify" if i.startswith("verus ") else "main" if i in there or i.startswith("check ") else "nightly" for i in a["items"] - here}
 
 
-def here(t: Trees, stage: str, names: list[str], built_but: set[str] | None) -> tuple[list[str], list[str]]:
-    """What a job of proofs asks of NAMES, and what it sends on. The plan reckons with a folder as of the commit before; only the job knows whether one came and what it lacks (BUILT_BUT). When that takes the job over its time, it keeps what fits."""
-    budget = REQUEST_VERUS if stage == "request" else MAIN_VERUS_BARE if built_but is None else MAIN_VERUS
-    if not names or t.verus_s(names, built_but) <= budget + LATE:
+def here(t: Trees, names: list[str], built_but: set[str] | None) -> tuple[list[str], list[str]]:
+    """What a request's job of proofs asks of NAMES, and what it sends on. The plan reckons with a folder as of the commit before; only the job knows whether one came and what it lacks (BUILT_BUT). When that takes the job over its time, it keeps what fits."""
+    if not names or t.verus_s(names, built_but) <= REQUEST_VERUS + LATE:
         return names, []
-    [fits], left = fill(names, 1, budget, lambda ns: t.verus_s(ns, built_but))
+    [fits], left = fill(names, 1, REQUEST_VERUS, lambda ns: t.verus_s(ns, built_but))
     return fits, left
 
 
@@ -161,7 +158,7 @@ def plan(t: Trees, stage: str, paths: list[str] | str, commit: str, asked: str) 
     seconds = {i: None if (s := cost_of(t, i, a["built_but"])) is None else round(s) for i in a["items"]}
     # `shards` is what ci_tests.py reads.
     return {"stage": stage, "commit": commit, "range": asked, "known": a["known"], "docs": a["docs"], "why": a["why"], "affected": sorted(a["items"]), "jobs": jobs, "goes_on": dict(sorted(on.items())), "seconds": seconds,
-            "reckoned": {j: round(t.verus_s([i[6:] for i in v], a["built_but"]) if j.startswith("proofs") and v else t.tests_s([i[6:] for i in v]) if j.startswith("tests") and v else sum(seconds[i] or 0 for i in v)) for j, v in jobs.items()},
+            "reckoned": {j: round(t.verus_s([i[6:] for i in v], a["built_but"]) if j == "proofs" and v else t.tests_s([i[6:] for i in v]) if j.startswith("tests") and v else sum(seconds[i] or 0 for i in v)) for j, v in jobs.items()},
             "shards": [{"name": j, "pieces": [i[6:] for i in v]} for j, v in jobs.items() if j.startswith("tests")]}
 
 
@@ -176,7 +173,7 @@ def wrong_in(p: dict) -> list[str]:
     """What is wrong with the plan itself: an item that is neither run nor sent on, or both, or sent on to nowhere."""
     ran = [i for v in p["jobs"].values() for i in v]
     reached, on = set(p["affected"]), p["goes_on"]
-    later = {"request": {"main", "nightly"}, "main": {"nightly"}}[p["stage"]]
+    later = {"request": {"main", "verify", "nightly"}, "main": {"verify", "nightly"}}[p["stage"]]
     red = [] if p["known"] or p["stage"] == "main" else [f"it is not known what this request changes, so its edited crates would go unchecked: {p['why'][0]}"]
     red += [f"{i} is reached by the change, and neither run here nor named as going on" for i in sorted(reached - set(ran) - set(on))]
     red += [f"{i} is run or sent on, and the change does not reach it" for i in sorted((set(ran) | set(on)) - reached)]
@@ -187,15 +184,15 @@ def wrong_in(p: dict) -> list[str]:
 
 
 def as_it_went(p: dict, answers: dict[str, dict]) -> tuple[dict, list[str]]:
-    """The plan with what its jobs of proofs sent on (`here`) named as going on; and what is wrong with that."""
+    """The plan with what a request's job of proofs sent on (`here`) named as going on; and what is wrong with that."""
     p, red = {**p, "jobs": dict(p["jobs"]), "goes_on": dict(p["goes_on"])}, []
     for j, got in answers.items():
         for i in got.get("goes_on") or []:
-            if not (j.startswith("proofs") and i.startswith("verus ") and i in p["jobs"].get(j, ())) or i in got["counts"]:
+            if not (j == "proofs" and i.startswith("verus ") and i in p["jobs"].get(j, ())) or i in got["counts"]:
                 red.append(f"{j}: {i} is not a proof of its own that it can send on")
                 continue
             p["jobs"][j] = [x for x in p["jobs"][j] if x != i]
-            p["goes_on"][i] = "main" if p["stage"] == "request" else "nightly"
+            p["goes_on"][i] = "verify"
     return p, red
 
 
@@ -215,7 +212,7 @@ def told(p: dict) -> list[str]:
     s = lambda i: f"{i} ({'cost not known' if p['seconds'][i] is None else str(p['seconds'][i]) + ' s'})"  # noqa: E731
     out = [f"Asked: {p['range']}", *p["why"][:40], f"The change reaches {len(p['affected'])}: {sum(map(len, p['jobs'].values()))} run here, {len(p['goes_on'])} go on."]
     out += [f"RUNS HERE, {j}, {len(v)}, about {p['reckoned'][j]} s: {', '.join(map(s, v)) or 'nothing'}" for j, v in p["jobs"].items()]
-    for where, more in (("main", " (or from there to the nightly, when main has more to ask)"), ("nightly", " (no later push asks these for this change: the nightly alone does)")):
+    for where, more in (("main", " (or from there to the nightly, when main has more to ask)"), ("verify", " (behind the push to main, with every other proof)"), ("nightly", " (no later push asks these for this change: the nightly alone does)")):
         if on := [i for i, w in p["goes_on"].items() if w == where]:
             out.append(f"GOES TO {where.upper()}, {len(on)}{more}: {', '.join(map(s, on))}")
     return out
