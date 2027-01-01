@@ -26,6 +26,7 @@
 use std::collections::BTreeSet;
 use std::ffi::{c_int, c_void};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use coral_backend_hip::{HipBackend, HipGpu};
@@ -36,7 +37,9 @@ use coral_ffi_fakes::faults::FAILED;
 use coral_ffi_fakes::rccl::{set_failing_aborts, ABORT_FAILED};
 use coral_ffi_fakes::recorder::{calls_so_far, take_calls, Call};
 use coral_runtime_plugin::plugin::backend::{DeviceStream, DevRange};
-use two_ranks::{alone, ends, none, session_on, the_teardown, within, Closed, Session, LEN, LIMIT};
+use two_ranks::{
+    alone, ends, none, session_on, the_teardown, threads_named, within, Closed, Session, LEN, LIMIT,
+};
 use vstd::prelude::{Ghost, Tracked};
 
 mod support;
@@ -221,22 +224,88 @@ fn steps_within_the_limit_are_right_and_no_time_adds_up() {
 /// The limit in the next test, which waits often.
 const BRIEF: Duration = Duration::from_millis(60);
 
+/// A session with its work, or `None` where the machine was so busy that a call of its opening
+/// passed the limit: the watch then ended the session, as it should, and there is no wait to judge.
+/// Any other failure of the opening is the test's.
+fn opened_within_the_limit(edit: fn(&mut CoreSyms)) -> Option<Session> {
+    let opened = std::panic::catch_unwind(|| session_on([1, 1], edit, aborts).work());
+    let why = match opened {
+        Ok(s) => return Some(s),
+        Err(why) => why,
+    };
+    let refused = why
+        .downcast_ref::<String>()
+        .is_some_and(|w| w.contains(says(REFUSED_ABORTED).1));
+    let start = Instant::now();
+    while refused && ends(&calls_so_far()).len() < 2 && start.elapsed() < ABORTS {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    if !refused || asked(&take_calls()) != [0, 1] {
+        std::panic::resume_unwind(why);
+    }
+    None
+}
+
+/// The fake's own launch of a graph, behind [`late_launch`].
+static LAUNCH: OnceLock<unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int> = OnceLock::new();
+
+/// A launch of a graph that takes longer than the limit, as on a machine that is busy with others.
+extern "C" fn late_launch(graph: *mut c_void, stream: *mut c_void) -> c_int {
+    std::thread::sleep(BRIEF * 3);
+    let launch = LAUNCH.get().expect("the fake's own");
+    // SAFETY: the arguments are the caller's, given on as they came.
+    unsafe { launch(graph, stream) }
+}
+
+/// **An opening that passes the limit is no wait to judge**, one that fails otherwise is a failure,
+/// and what either did is not seen by the next test.
+#[test]
+fn a_late_opening_is_told_from_a_failed_one() {
+    let _alone = alone();
+    set_step_limit(BRIEF);
+    let late = |c: &mut CoreSyms| {
+        let _set_before = LAUNCH.set(c.graph_launch);
+        c.graph_launch = late_launch;
+    };
+    let opened = within("a late opening", move || {
+        opened_within_the_limit(late).is_some()
+    });
+    assert!(!opened, "it passed the limit");
+    assert_eq!(calls_so_far().len(), 0, "its calls are taken");
+    extern "C" fn no_capture(_: *mut c_void, _: *mut *mut c_void) -> c_int {
+        FAILED
+    }
+    set_step_limit(LIMIT); // no launch is late here, so only the capture fails
+    let failed = std::panic::catch_unwind(|| {
+        within("an opening that fails", || {
+            opened_within_the_limit(|c| c.stream_end_capture = no_capture).is_some()
+        })
+    });
+    assert!(failed.is_err(), "a failed capture is no late one");
+}
+
 /// Waits that end from a little before the limit to well after it, until both answers were met: the
-/// watch is up to two of its looks late, and more on a full machine.
+/// watch is up to two of its looks late, and more on a full machine, where a wait also takes longer
+/// than it is told: until one is right, each is told to end earlier than the one before.
 #[test]
 fn a_wait_that_comes_back_as_the_limit_passes_is_right_or_refused() {
     let _alone = alone();
     set_step_limit(BRIEF);
-    let (mut right, mut refused) = (0, 0);
-    for late in 0..200 {
-        set_step_duration(BRIEF + Duration::from_millis(late) - Duration::from_millis(4));
-        let (got, next, c) = within("a wait at the limit", || {
-            let mut s = session_on([1, 1], timed, aborts).work();
+    let (mut right, mut refused, mut late_openings) = (0, 0, 0);
+    let mut takes = BRIEF - Duration::from_millis(4);
+    for sample in 0..200 {
+        set_step_duration(takes);
+        let run = within("a wait at the limit", || {
+            let mut s = opened_within_the_limit(timed)?;
             let got = wait(&mut s, 0, 0);
             set_step_duration(Duration::ZERO);
             let next = wait(&mut s, 1, 1);
-            (got, next, s.closed(the_teardown))
+            Some((got, next, s.closed(the_teardown)))
         });
+        let Some((got, next, c)) = run else {
+            late_openings += 1;
+            continue;
+        };
         for r in [got, next] {
             assert!(r == Ok(()) || r == Err(says(REFUSED_ABORTED)), "{r:?}");
         }
@@ -258,11 +327,16 @@ fn a_wait_that_comes_back_as_the_limit_passes_is_right_or_refused() {
         } else {
             refused += 1;
         }
-        if late >= 24 && right > 0 && refused > 0 {
+        takes = if right > 0 {
+            takes + Duration::from_millis(1)
+        } else {
+            takes.saturating_sub(Duration::from_millis(1))
+        };
+        if sample >= 24 && right > 0 && refused > 0 {
             break;
         }
     }
-    println!("{right} waits were right, {refused} refused");
+    println!("{right} waits were right, {refused} refused, {late_openings} openings were late");
     assert!(
         right > 0 && refused > 0,
         "both sides of the limit were met: {right} right, {refused} refused"
@@ -449,15 +523,7 @@ fn a_launch_that_never_comes_back_ends_the_process() {
 
 /// The watch threads of this process, by their numbers.
 fn watches() -> BTreeSet<std::ffi::OsString> {
-    let tasks = std::fs::read_dir("/proc/self/task").expect("this process's threads");
-    let named = |t: &std::fs::DirEntry| {
-        std::fs::read(t.path().join("comm")).is_ok_and(|n| n == b"step-watch\n")
-    };
-    tasks
-        .map(|t| t.expect("a thread"))
-        .filter(named)
-        .map(|t| t.file_name())
-        .collect()
+    threads_named(&["step-watch"])
 }
 
 /// **A session has one watch, and a session whose GPUs were given up keeps none**: its thread is

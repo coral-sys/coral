@@ -33,6 +33,7 @@ use coral_plan_ir::ids::BufferIx;
 use coral_runtime_plugin::plugin::joined::SealedCommunicators;
 use coral_runtime_plugin::plugin::backend::{DeviceStream, DevRange, PackIn, InvocationFrame, Waits};
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use vstd::prelude::{Ghost, Tracked};
@@ -46,10 +47,32 @@ pub const HOST: u64 = 9;
 pub const LEN: u64 = 512;
 /// The graphs of each GPU, where a run does not say otherwise.
 pub const GRAPHS: usize = 3;
-/// One test at a time: the fake's calls, faults and grace are the process's.
+/// Whether a run was given up at [`LIMIT`]: its thread goes on, on the fakes of the process.
+static GIVEN_UP: AtomicBool = AtomicBool::new(false);
+
+/// The threads of this process with one of these names, by their numbers.
+pub fn threads_named(names: &[&str]) -> BTreeSet<std::ffi::OsString> {
+    let tasks = std::fs::read_dir("/proc/self/task").expect("this process's threads");
+    let named = |t: &std::fs::DirEntry| {
+        std::fs::read_to_string(t.path().join("comm")).is_ok_and(|n| names.contains(&n.trim_end()))
+    };
+    tasks
+        .map(|t| t.expect("a thread"))
+        .filter(named)
+        .map(|t| t.file_name())
+        .collect()
+}
+
+/// One test at a time: the fake's calls, faults and grace are the process's. It begins with no
+/// call of an earlier test, which may have failed before it took its own.
 pub fn alone() -> MutexGuard<'static, ()> {
     static ALONE: Mutex<()> = Mutex::new(());
     let one = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
+    assert!(
+        !GIVEN_UP.load(Ordering::SeqCst),
+        "not asked: a run of an earlier test was given up and may still use the fakes"
+    );
+    take_calls();
     set_grace(NEVER);
     set_failing_aborts(&[]);
     set_aborts(Aborts::AtOnce);
@@ -57,12 +80,37 @@ pub fn alone() -> MutexGuard<'static, ()> {
     one
 }
 
-/// Runs `f` on a thread of its own, given [`LIMIT`].
+/// Waits, a second at most, until the threads that a panicked run left have ended: its session was
+/// dropped as it stood, and the watch and the aborts of it write calls until then. One that has not
+/// run yet has the name of the thread that began it: the run's, which is this one's.
+fn the_runs_threads_ended() {
+    let name = |of: &str| std::fs::read_to_string(format!("/proc/{of}/comm")).unwrap_or_default();
+    let (own, start) = (name("thread-self"), Instant::now());
+    let names = [own.trim_end(), "step-watch", "comm-abort"];
+    // This thread is one of them.
+    while threads_named(&names).len() > 1 && start.elapsed() < Duration::from_secs(1) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Runs `f` on a thread of its own, given [`LIMIT`]. A panic in it is the test's own.
 pub fn within<T: Send + 'static>(what: &str, f: impl FnOnce() -> T + Send + 'static) -> T {
     let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || tx.send(f()).is_ok());
-    rx.recv_timeout(LIMIT)
-        .unwrap_or_else(|_| panic!("{what}: failed or still waiting after {LIMIT:?}"))
+    let run = std::thread::spawn(move || tx.send(f()).is_ok());
+    match rx.recv_timeout(LIMIT) {
+        Ok(got) => got,
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            GIVEN_UP.store(true, Ordering::SeqCst);
+            panic!("{what}: still waiting after {LIMIT:?}")
+        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => match run.join() {
+            Err(why) => {
+                the_runs_threads_ended();
+                std::panic::resume_unwind(why)
+            }
+            Ok(sent) => panic!("{what}: it ended and gave nothing (sent: {sent})"),
+        },
+    }
 }
 
 pub fn constant(n: i64) -> AffineData {
