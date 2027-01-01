@@ -1,0 +1,11 @@
+# tests/ports-read (coral-ports-read): each cell of a declared kernel's port against the reads that its contract states, for any kernel library, an outside one too; never reached by a shipped build.
+[[layer]]
+name = "tests/ports-read"
+dir = "tests/ports-read"
+may_depend_on = [
+  "core/spec",
+  "plan/devices",
+  "plan/ir",
+]
+external_allow = []
+external_build = true

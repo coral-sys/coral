@@ -262,6 +262,10 @@ opt-level = 3
 [profile.test.package.coral-test-plans]
 opt-level = 1
 
+# The search for unstated reads goes through every point of some thousand views.
+[profile.test.package.coral-ports-read]
+opt-level = 1
+
 [profile.test.package.coral-oracle]
 opt-level = 3
 

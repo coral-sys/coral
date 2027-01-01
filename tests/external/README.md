@@ -8,7 +8,7 @@ What each needs (none asks for a package of Coral's from a registry: the tests t
 
 - **The SDK alone** (`coral-sdk`, with `vstd` for a proof): `sdk-rust`, `sdk-verus`, `sdk-kernel`, `session`, and `ops`, `library` and `model` of `mamba2` and `rwkv7`, and `library` of `block-diffusion`. `session` is the one that answers requests with nothing else. **With the standard library too** (`coral-std`): `std-models`, `std-rewrite` with its `llama`, and `session/cached`, which answers with the prefix cache.
 - **Those packages alone**: the crates of all folders that are not named below. `composed-engine` runs a session of one's own through `coral-runtime-serving` with them.
-- **A checkout, for Coral's simulated device or test plans, or to drive the checked execution by hand**: `kernels` and `run` of `mamba2` and `rwkv7`, `state/session/run`, `composed-engine/run`, `restarted-round`, and the tests of `limits`, `state/plan` and `simulator/eager`.
+- **A checkout, for Coral's simulated device or test plans, or to drive the checked execution by hand**: `kernels` and `run` of `mamba2` and `rwkv7`, `state/session/run`, `composed-engine/run`, `restarted-round`, `ports-outside`, and the tests of `limits`, `state/plan` and `simulator/eager`.
 
 `tools/external_build.sh` copies this directory out of the checkout and points its `CORAL_ROOT/` path dependencies at a copy of the workspace, both at one fixed place in the build folder. The crates are not workspace members: they are built only from the copy, as their own workspace. A second run builds only what changed.
 
