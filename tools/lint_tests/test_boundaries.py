@@ -163,13 +163,23 @@ class Boundaries(Base):
 
     TPU_USE = "pub fn planted(of_tpu_chips: u64) -> u64 { of_tpu_chips }\n"
 
-    def test_the_chips_name_passes_in_the_layout_of_buffers_over_tpu_chips(self):
-        self.t.append(crate_path("coral-tpu-layout", "src/lib.rs"), self.TPU_USE)
-        self.clean_vla(rule="vendor-symbols")
+    def test_the_name_of_a_crate_of_ours_is_no_vendors(self):
+        # Permitted control: an import of a crate that is named after the chips, in a folder of the chips.
+        self.t.new_crate("std/tpu/planted", "coral-tpu-planted", files={"src/lib.rs": "use coral_tpu_layout as layout;\npub use coral_planted_tpu::root;\npub const A: &str = \"coral_tpu_program\";\n"})
+        self.assertFalse([e for e in self.new_findings(rules=("vendor-symbols",)) if "vendor-symbols" in e])
 
-    def test_the_chips_name_in_a_sibling_of_that_crate_is_refused(self):
-        self.t.new_crate("std/tpu/planted", "coral-tpu-planted", files={"src/lib.rs": self.TPU_USE})
-        self.only_vla("vendor-symbols", "of_tpu_chips")
+    def test_any_other_name_of_the_chips_is_refused_beside_it(self):
+        # Negative controls: in every folder of the chips, those included that name only our own crates today, a call of the vendor's library, its variable, its
+        # file and a word of the chips are found; so is a name that only begins as ours do.
+        planted = (("pub fn planted() { libtpu_initialize(); }\n", "libtpu"), ("pub fn planted() { TPU_Initialize(); }\n", "TPU_"),
+                   ('pub const A: &str = "TPU_TOPOLOGY";\n', "TPU_"), (self.TPU_USE, "of_tpu_chips"), ("pub fn coralx_tpu_open() {}\n", "coralx_tpu_open"),
+                   ("pub fn planted() { coral_TPU_Initialize(); }\n", "coral_TPU_Initialize"))
+        for crate in ("coral-tpu-layout", "coral-tpu-program"):
+            for text, word in self.cases(planted):
+                with self.subTest(crate=crate, word=word):
+                    self.t.reset()
+                    self.t.append(crate_path(crate, "src/lib.rs"), text)
+                    self.only_vla("vendor-symbols", word)
 
     def test_a_vendor_name_in_the_shared_simt_backend_is_refused(self):  # it names none since RCCL's settings stand in HIP's crate
         self.t.append(crate_path("coral-backend-gpu", "src/lib.rs"), self.RCCL_CALL)
