@@ -1771,6 +1771,7 @@ mod pinned_closure;
 mod host_alloc;
 mod one_copy;
 mod ids;
+mod pin;
 pub(crate) mod pinned_lib;
 
 /// **A library path override is refused** (`override_refusal`): a set, non-empty `CORAL_*_LIB` is

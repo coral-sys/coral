@@ -132,6 +132,7 @@ uncounted = [
   "std/drivers/ffi/src/checks/rows.rs",
   "std/drivers/ffi/src/checks/span.rs",
   "std/drivers/ffi/src/checks/text.rs",
+  "std/drivers/ffi/src/pin.rs",
   "support/sha256/src/digest/compute.rs",
   "support/sha256/src/digest/compute/lanes.rs",
 ]

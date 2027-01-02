@@ -49,6 +49,8 @@ exclude = [
   "std/drivers/ffi/src/checks/read.rs",
   # What a kernel gets for each argument.
   "std/drivers/ffi/src/checks/args.rs",
+  # Pinned module bytes and image-bounds checks.
+  "std/drivers/ffi/src/pin.rs",
   "support/sha256/src/digest.rs",
   "support/sha256/src/digest/compute.rs",
   "runtime/plugin/src/plugin/checkpoint/file.rs",
