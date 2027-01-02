@@ -5,7 +5,8 @@
 //! - A line that only MOVES elements has the operand's element at another place.
 //! - A line that WORKS has `run_gives` of what its operation says and of the elements that it
 //!   reads: what this run makes of that number. It is the number itself where nothing is rounded,
-//!   and in every run if the line gives whole numbers or does not round (`lemma_run_gives`).
+//!   and in every run if the line gives whole numbers or does not round, each time if the number is
+//!   known and one of the type (`lemma_run_gives`).
 //! - So an element HANGS ON what its line's lemma names, and on nothing else: two runs that round
 //!   alike make the same of the same (`lemma_run_alike`). Beside a factor 0 only that the other is
 //!   a number counts (`lemma_terms_alike`).

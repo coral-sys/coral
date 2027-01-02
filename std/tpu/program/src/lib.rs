@@ -8,9 +8,11 @@
 //! a list of lines is written as, and its running printer is proved to write just those bytes. It
 //! also writes single elements out as a table of operations at places that are linear forms of
 //! digits, and its running code computes what each move does to such a place, finds an equal entry,
-//! and is proved to answer right for every place at once. It has the parts of a walk from an
-//! element back to what it is made of, but not yet a walk over a whole program, and it lists all
-//! that an entry of the table depends on.
+//! and is proved to answer right for every place at once. It walks over a program from an element
+//! back to what it is made of, and is proved to write entries that have the value of the program's
+//! elements in every run in which each word that the walk read, a number that the program takes
+//! from an array, is a whole number, in the range that the caller gave for it if there is one. The
+//! walk does not check those ranges. And it lists all that an entry of the table depends on.
 //!
 //! Verus checks the crate, with no `assume`, `admit`, or `external_body`. The printer and the code
 //! on places, entries and walks run. They call no compiler and no device, and no server uses them
@@ -33,11 +35,14 @@
 );
 
 pub mod kept;
+pub mod known_numbers;
 pub mod laws;
 pub mod leaves;
 pub mod lines;
 pub mod number;
 pub mod number_laws;
+pub mod order;
+pub mod place_words;
 pub mod places;
 pub mod steps;
 pub mod sums;
@@ -46,3 +51,5 @@ pub mod text;
 pub mod value;
 pub mod walk;
 pub mod written;
+pub mod written_elements;
+pub mod written_out;

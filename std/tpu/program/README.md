@@ -2,7 +2,7 @@
 
 ## Role
 
-This crate models a compiled array program, in the style of StableHLO, as a list of lines, and defines each line's value per element and chip. The same definitions are read over exact real numbers and for any way of rounding. Moves, whole numbers, comparisons, maximum, minimum, select, sort, and casts to a wider float are exact. Any other floating-point result depends only on the line, the place, and the operands, so chips with equal operands agree, except where the model leaves the result open, as for a take whose index is not a whole number. For each kind of line, a proved lemma opens its definition at one place. The crate also defines which exact bytes a list of lines is written as, and its running printer is proved to write just those bytes. It also writes single elements out as a table of operations at places that are linear forms of digits, and its running code computes what each move does to such a place, finds an equal entry, and is proved to answer right for every place at once. It has the parts of a walk from an element back to what it is made of, but not yet a walk over a whole program, and it lists all that an entry of the table depends on.
+This crate models a compiled array program, in the style of StableHLO, as a list of lines, and defines each line's value per element and chip. The same definitions are read over exact real numbers and for any way of rounding. Moves, whole numbers, comparisons, maximum, minimum, select, sort, and casts to a wider float are exact. Any other floating-point result depends only on the line, the place, and the operands, so chips with equal operands agree, except where the model leaves the result open, as for a take whose index is not a whole number. For each kind of line, a proved lemma opens its definition at one place. The crate also defines which exact bytes a list of lines is written as, and its running printer is proved to write just those bytes. It also writes single elements out as a table of operations at places that are linear forms of digits, and its running code computes what each move does to such a place, finds an equal entry, and is proved to answer right for every place at once. It walks over a program from an element back to what it is made of, and is proved to write entries that have the value of the program's elements in every run in which each word that the walk read, a number that the program takes from an array, is a whole number, in the range that the caller gave for it if there is one. The walk does not check those ranges. And it lists all that an entry of the table depends on.
 
 ## Trust
 
@@ -21,7 +21,11 @@ Verus checks the crate, with no `assume`, `admit`, or `external_body`. The print
 - `written`: `TableEntry`, `EntryOp`, `worth`: elements written out as a table, and the value of an entry in a run
 - `table`, `kept`: that an entry keeps its value in a longer table, and `kept`, which writes an entry down once
 - `number_laws`: what each operation gives for each kind of operand
-- `walk`: `stands_for`, that an entry has the value of an element of the program; `step_back`, one step through a line that moves elements; `keep`, `opened`, the other parts of a walk over a program
+- `walk`: `stands_for`, that an entry has the value of an element of the program; `step_back`, one step through a line that moves elements; `keep`, `opened`, the other parts of a walk
+- `order`: `is_ordered`, whether every line of a program reads earlier values alone
+- `known_numbers`: `WalkEnds`, where a walk ends and what is known of the whole numbers there
+- `written_out`, `place_words`: `write_out`, the walk over a program; `take_out` and `along_out`, its steps through a take
+- `written_elements`: what a walk gives, for a proof that uses it, such as `lemma_element`
 - `leaves`: `leaves_of`, all that an entry depends on, and that two runs which agree there agree in the element
-- `tests/walked.rs`: steps back and lists of leaves on small programs
+- `tests/walked.rs`, `tests/walked_out.rs`: steps back, lists of leaves and a whole walk, on small programs
 - `sums`, `laws`: lemmas on sums, and what follows from the laws on real functions
