@@ -1,4 +1,5 @@
-//! One contract of a plan, checked alone (`verify::verify_contract`). What a pass gives is
+//! One contract of a plan, checked against its frame (`check_contract`, run across every unit by
+//! `accesses_in_frame::check_accesses_in_frame`). What a pass gives is
 //! `contract_safe`: for every argument the plan's frame admits and every memory where an event's
 //! integer facts hold, each view of the event is defined and stays inside **the buffers it names**
 //! (not only inside the plan's buffers). A buffer the unit writes shares no storage with another

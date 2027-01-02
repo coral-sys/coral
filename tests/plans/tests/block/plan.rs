@@ -7,10 +7,12 @@ use coral_planner_block_diffusion::plan::{
     READER, UNIT,
 };
 use coral_plan_ir::data::{ArgData, AssertData, DeploymentData, PortData, VarData, ViewData};
-use coral_plan_ir::refusal::{Refusal, Rule};
+use coral_plan_ir::refusal::{Refusal, Rule, Site};
 use coral_graph_ir::ids::NodeIx;
+use coral_plan_analysis::contract_check::check_contract;
+use coral_plan_devices::launch_args::check_args;
 use coral_plan_ir::ids::{BufferIx, PlanIx, UnitIx};
-use coral_plan_verifier::verify::{verify_contract, verify_plan};
+use coral_plan_verifier::verify::verify_plan;
 use coral_plan_schema::config::reference_of;
 use coral_plan_schema::data::{GraphWire, InputWire};
 use coral_test_plans::listed::lists_of;
@@ -215,7 +217,24 @@ fn every_contract_is_checked() {
     let d = built().data;
     for (p, plan) in d.plans.iter().enumerate() {
         for u in 0..plan.units.len() {
-            if let Err(e) = verify_contract(&d, PlanIx(p as u64), UnitIx(u as u64)) {
+            let mut steps: u64 = 0;
+            if let Err(e) = check_contract(&d, PlanIx(p as u64), UnitIx(u as u64), &mut steps) {
+                panic!("plan {p} unit {u}: {e:?}");
+            }
+            let c = plan.units[u].contract;
+            let site = Site {
+                plan: Some(p as u64),
+                unit: Some(UnitIx(u as u64)),
+                contract: Some(c),
+                ..Site::none()
+            };
+            if let Err(e) = check_args(
+                &d.devices,
+                &plan.frame,
+                &d.contracts[c.0 as usize],
+                site,
+                &mut steps,
+            ) {
                 panic!("plan {p} unit {u}: {e:?}");
             }
         }

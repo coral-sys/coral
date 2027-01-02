@@ -1,10 +1,12 @@
-//! The H100's two kernels that carry a request's state from step to step, through the plan
-//! verifier's `verify_contract`: the gated delta step and the short convolution, with the rows of
+//! The H100's two kernels that carry a request's state from step to step, through
+//! `check_contract` and `launch_args::check_args`: the gated delta step and the short convolution,
+//! with the
+//! rows of
 //! the store named by words that the host uploads for each record. A launch reads and writes the
 //! rows of the live requests, so the check needs both ends of the range of their words. Each end
 //! taken out has the store refused; said of the live requests alone it is enough. And the words
 //! themselves: rows that a record may name pass the facts, and each wrong one is refused by them.
-use crate::mi210_verify_contract::deployment;
+use crate::mi210_verify_contract::{check_one_unit, deployment};
 use coral_kernel_h100::contracts::rows::recurrent_step::{conv_step, gated_delta_step};
 use coral_test_plans::contracts::contract_of;
 use coral_plan_ir::ids::{PlanIx, UnitIx};
@@ -12,7 +14,6 @@ use coral_plan_ir::refusal::Refusal;
 use coral_plan_analysis::args::{DeviceAddr, RealArgs};
 use coral_plan_analysis::byte_memory::ByteMemory;
 use coral_plan_analysis::contract_check::LEAVES_BUFFER;
-use coral_plan_verifier::verify::verify_contract;
 use coral_plan_schema::data::{AssertWire, ContractWire, LinearWire, VarWire};
 use coral_plan_schema::ids::ParamIxWire;
 use coral_tester_facts::int_facts::ints_ok;
@@ -90,7 +91,7 @@ impl Step {
             self.bytes.clone(),
             vec![(1, self.requests as i64)],
         );
-        let checked = verify_contract(&d, PlanIx(0), UnitIx(0));
+        let checked = check_one_unit(&d, PlanIx(0), UnitIx(0)).map_err(|e| *e);
         match checked {
             Ok(_) => Ok(()),
             Err(Refusal::Failed {

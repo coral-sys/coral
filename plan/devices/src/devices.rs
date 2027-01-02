@@ -18,9 +18,7 @@
 mod cites;
 
 #[cfg(verus_keep_ghost)]
-use coral_plan_ir::facts::lemma_launch_den;
-#[cfg(verus_keep_ghost)]
-use coral_plan_ir::facts::lemma_event_den;
+use coral_plan_ir::facts::{lemma_event_den, lemma_launch_den};
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::bounds::{input_bounds_ok, lemma_bounds_buffer, lemma_bounds_unit};
 use coral_graph_ir::data::*;
@@ -28,7 +26,10 @@ use coral_plan_ir::data::*;
 use crate::device_table::*;
 use crate::launch_args::check_args;
 #[cfg(verus_keep_ghost)]
-use crate::launch_args::{contract_args_ok, lemma_contract_args};
+use crate::launch_args::{
+    all_units_args_ok, contract_args_ok, lemma_all_units_args_ok_intro, lemma_contract_args,
+    unit_args_ok,
+};
 use coral_plan_ir::ids::{BufferIx, UnitIx};
 use coral_plan_ir::refusal::*;
 use coral_spec::execution::plan_verifier::*;
@@ -41,6 +42,8 @@ use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`, which `execution::memory::View` hides
 
 use cites::check_cites_own_events;
+#[cfg(verus_keep_ghost)]
+use cites::{lemma_contract_events_den, lemma_frame_buffer};
 
 verus! {
 
@@ -53,16 +56,6 @@ pub proof fn lemma_view_den(v: ViewData)
         v.den().guards == affines_den(v.guards@),
 {
     reveal(ViewData::den);
-}
-
-/// The events part of `lemma_contract_den`, for proofs that read only the events.
-proof fn lemma_contract_events_den(k: ContractData)
-    ensures
-        k.den().events.len() == k.events@.len(),
-        forall|j: int|
-            0 <= j < k.events@.len() ==> #[trigger] k.den().events[j] == k.events@[j].den(),
-{
-    lemma_contract_den(k);
 }
 
 pub proof fn lemma_contract_den(k: ContractData)
@@ -81,14 +74,6 @@ pub proof fn lemma_contract_den(k: ContractData)
             0 <= o < k.outputs@.len() ==> #[trigger] k.den().outputs[o] == k.outputs@[o].den(),
 {
     reveal(ContractData::den);
-}
-
-proof fn lemma_frame_buffer(f: FrameData, b: u64)
-    ensures
-        f.den().buffers.contains_key(BufferId(b as nat)) <==> b < f.buffers@.len(),
-        b < f.buffers@.len() ==> f.den().buffers[BufferId(b as nat)] == f.buffers@[b as int].den(),
-{
-    reveal(FrameData::den);
 }
 
 pub proof fn lemma_frame_alloc(f: FrameData, a: u64)
@@ -1483,6 +1468,7 @@ pub proof fn lemma_launches(x: DeploymentData)
             ),
     ensures
         events_touch_own_devices(x.den()),
+        all_units_args_ok(x),
 {
     let d = x.den();
     assert forall|q: int, u: int|
@@ -1491,6 +1477,15 @@ pub proof fn lemma_launches(x: DeploymentData)
     ) && peers_copy_only(contract_of(d, q as nat, u)) by {
         lemma_unit_at(x, q, u);
     }
+    assert forall|q: nat, u: nat|
+        q < x.plans@.len() && u < x.plans@[q as int].units@.len() implies #[trigger] unit_args_ok(
+        x,
+        q,
+        u,
+    ) by {
+        assert(plan_on_devices(d.devices, x.plans@[q as int], x.contracts@));
+    }
+    lemma_all_units_args_ok_intro(x);
     assert forall|q: int, u: int, j: int|
         0 <= q < d.plans.len() && 0 <= u < d.plans[q].units.len() && 0 <= j < contract_of(
             d,
@@ -1546,13 +1541,15 @@ proof fn lemma_unit_at(x: DeploymentData, q: int, u: int)
 }
 
 // ---------------------------------------------------------------- The deployment
-/// **The device check** (`Rule::Devices`): `Ok` means every plan keeps `events_touch_own_devices`;
-/// otherwise the first plan that fails.
+/// **The device check** (`Rule::Devices`): `Ok` means every plan keeps `events_touch_own_devices`,
+/// `devices_ok`, and `all_units_args_ok`; otherwise the first plan that fails.
 pub fn check_devices(d: &DeploymentData, steps: &mut u64) -> (r: Result<(), Refusal>)
     requires
         input_bounds_ok(*d),
     ensures
-        r is Ok ==> events_touch_own_devices(d.den()) && devices_ok(d.den()),
+        r is Ok ==> events_touch_own_devices(d.den()) && devices_ok(d.den()) && all_units_args_ok(
+            *d,
+        ),
 {
     check_device_table(d, steps)?;
     let mut q: usize = 0;

@@ -1,5 +1,6 @@
-//! `verify_contract` on the shapes of served kernels: a matmul over a class of rows, the paged KV
-//! write and read, and more. Each refusal has a plan that differs from a passing one in one number.
+//! `check_contract` and `launch_args::check_args` on the shapes of served kernels: a matmul over a
+//! class of rows, the paged KV write and read, and more. Each refusal has a plan that differs from
+//! a passing one in one number.
 #![allow(clippy::panic, reason = "a test fails by panicking")]
 use coral_plan_verifier::accesses_in_frame::check_accesses_in_frame;
 use coral_plan_analysis::contract_check::*;
@@ -10,7 +11,6 @@ use coral_plan_ir::ids::*;
 use coral_plan_devices::launch_args::*;
 use coral_plan_devices::launch_comm::*;
 use coral_plan_ir::refusal::*;
-use coral_plan_verifier::verify::verify_contract;
 use coral_spec::model::value::WordKindData;
 
 fn lin(c: i64, dims: &[(i64, u64)], params: &[(i64, u64)]) -> LinearData {
@@ -162,20 +162,43 @@ fn empty() -> DeploymentData {
     }
 }
 
+fn check_unit(d: &DeploymentData, plan: PlanIx, unit: UnitIx) -> Result<(), Box<Refusal>> {
+    let mut steps: u64 = 0;
+    check_contract(d, plan, unit, &mut steps).map_err(Box::new)?;
+    let p = &d.plans[plan.0 as usize];
+    let c = p.units[unit.0 as usize].contract;
+    let site = Site {
+        plan: Some(plan.0),
+        unit: Some(unit),
+        contract: Some(c),
+        ..Site::none()
+    };
+    check_args(
+        &d.devices,
+        &p.frame,
+        &d.contracts[c.0 as usize],
+        site,
+        &mut steps,
+    )
+    .map_err(Box::new)
+}
+
 fn check(d: &DeploymentData) -> Result<(), (&'static str, Vec<i64>)> {
-    match verify_contract(d, PlanIx(0), UnitIx(0)) {
+    match check_unit(d, PlanIx(0), UnitIx(0)) {
         Ok(_) => Ok(()),
-        Err(Refusal::Failed {
-            rule,
-            cause,
-            site,
-            values,
-        }) => {
-            assert_eq!(rule, Rule::Contract);
-            assert_eq!((site.plan, site.unit), (Some(0), Some(UnitIx(0))));
-            Err((cause, values))
-        }
-        Err(e) => panic!("unexpected refusal {e:?}"),
+        Err(refusal) => match *refusal {
+            Refusal::Failed {
+                rule,
+                cause,
+                site,
+                values,
+            } => {
+                assert_eq!(rule, Rule::Contract);
+                assert_eq!((site.plan, site.unit), (Some(0), Some(UnitIx(0))));
+                Err((cause, values))
+            }
+            e => panic!("unexpected refusal {e:?}"),
+        },
     }
 }
 
@@ -699,9 +722,11 @@ fn a_contract_that_would_pass_for_no_run_is_refused() {
 
 #[test]
 fn a_missing_plan_unit_or_contract_is_refused() {
-    let cause = |d: &DeploymentData, p: u64, u: u64| match verify_contract(d, PlanIx(p), UnitIx(u))
-    {
-        Err(Refusal::Failed { rule, cause, .. }) => (rule, cause),
+    let cause = |d: &DeploymentData, p: u64, u: u64| match check_unit(d, PlanIx(p), UnitIx(u)) {
+        Err(refusal) => match *refusal {
+            Refusal::Failed { rule, cause, .. } => (rule, cause),
+            _ => panic!("must refuse"),
+        },
         _ => panic!("must refuse"),
     };
     let mut d = matmul(12);
@@ -740,8 +765,20 @@ fn steps_of(events: usize) -> u64 {
     d.contracts[0].events = (0..events).map(|_| one()).collect();
     let mut steps = 0;
     assert_eq!(check_contract(&d, PlanIx(0), UnitIx(0), &mut steps), Ok(()));
+    let site = Site {
+        plan: Some(0),
+        unit: Some(UnitIx(0)),
+        contract: Some(ContractIx(0)),
+        ..Site::none()
+    };
     assert_eq!(
-        check_unit_args(&d, PlanIx(0), UnitIx(0), &mut steps),
+        check_args(
+            &d.devices,
+            &d.plans[0].frame,
+            &d.contracts[0],
+            site,
+            &mut steps
+        ),
         Ok(())
     );
     steps

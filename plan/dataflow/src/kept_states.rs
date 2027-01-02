@@ -1839,20 +1839,6 @@ pub(crate) fn states_read(d: &DeploymentData, steps: &mut u64) -> (r: Result<Sta
     Ok((ws, l))
 }
 
-/// **`states_kept`, decided** (`states_read`).
-pub fn check_states(d: &DeploymentData, steps: &mut u64) -> (r: Result<(), Refusal>)
-    requires
-        input_bounds_ok(*d),
-    ensures
-        r is Ok ==> states_kept(*d),
-{
-    let x = states_read(d, steps)?;
-    proof {
-        lemma_reads_kept(*d, x.1@);
-    }
-    Ok(())
-}
-
 /// The list that `states_read` gives has every state that an entry fact reads.
 proof fn lemma_reads_kept(d: DeploymentData, l: Seq<StateRead>)
     requires
@@ -1899,8 +1885,8 @@ proof fn lemma_reads_kept(d: DeploymentData, l: Seq<StateRead>)
     reveal(states_kept);
 }
 
-/// **[`check_states`], and every state that a copy reads by its record's numbers is one of those**
-/// (`check_state_copies`). The states are read once.
+/// **`states_kept` (`states_read`), and every state that a copy reads by its record's numbers is
+/// one of those** (`check_state_copies`). The states are read once.
 pub fn check_states_and_copies(d: &DeploymentData, steps: &mut u64) -> (r: Result<(), Refusal>)
     requires
         input_bounds_ok(*d),

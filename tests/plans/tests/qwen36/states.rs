@@ -1,10 +1,12 @@
-//! The kind of recurrent states against the plans of the tiny Qwen3.6: `check_states` takes them,
+//! The kind of recurrent states against the plans of the tiny Qwen3.6: `check_states_and_copies`
+//! takes them,
 //! and refuses a plan with one thing about a state wrong.
 use coral_plan_ir::each_part::Sequential;
 use coral_plan_ir::data::*;
 use coral_plan_ir::refusal::Refusal;
 use coral_plan_dataflow::kept_states::{
-    check_states, CAUSE_STATE_HOST, CAUSE_STATE_LEFT, CAUSE_STATE_READ, CAUSE_STATE_WRITE,
+    check_states_and_copies, CAUSE_STATE_HOST, CAUSE_STATE_LEFT, CAUSE_STATE_READ,
+    CAUSE_STATE_WRITE,
 };
 use coral_plan_dataflow::kept_cells_check::check_kept_cells;
 use coral_plan_dataflow::kept_stated::check_kept_stated;
@@ -22,7 +24,7 @@ fn deployment(part: TinyPart, most: u64) -> DeploymentData {
 }
 
 fn cause(d: &DeploymentData) -> Option<&'static str> {
-    match check_states(d, &mut 0) {
+    match check_states_and_copies(d, &mut 0) {
         Ok(()) => None,
         Err(Refusal::Failed { cause, .. }) => Some(cause),
         Err(x) => panic!("another refusal: {x:?}"),
@@ -69,7 +71,11 @@ fn the_real_plans_keep_their_states() {
                 (read(&d).len(), left(&d).len()),
                 (recurrent_states, recurrent_states)
             );
-            assert_eq!(check_states(&d, &mut 0), Ok(()), "{part:?} to {most} rows");
+            assert_eq!(
+                check_states_and_copies(&d, &mut 0),
+                Ok(()),
+                "{part:?} to {most} rows"
+            );
             assert_eq!(check_kept_stated(&d, &Sequential, &mut 0), Ok(()));
             assert_eq!(check_kept_cells(&d, &Sequential, &mut 0), Ok(()));
             assert_eq!(

@@ -1,4 +1,5 @@
-//! The kind of recurrent states (`check_states`) on one small plan: it uploads the words of its
+//! The kind of recurrent states (`check_states_and_copies`) on one small plan: it uploads the
+//! words of its
 //! batched requests, then a kernel writes each row's state over the old one. Each refusal is of a
 //! plan with one thing about the state wrong.
 #![allow(
@@ -16,8 +17,8 @@ use coral_graph_ir::plugin::list::Cons;
 use coral_plan_dataflow::states_by_rows::{find_state_by_position, StateByPosition};
 use coral_plan_dataflow::recurrent_state_copies::{state_by_params_x, CAUSE_COPY_STATE};
 use coral_plan_dataflow::kept_states::{
-    check_states, check_states_and_copies, copies_of_plan_x, words_of_plan_x, CAUSE_STATE_HOST,
-    CAUSE_STATE_LEFT, CAUSE_STATE_PART, CAUSE_STATE_READ, CAUSE_STATE_WRITE, KeptStates,
+    check_states_and_copies, copies_of_plan_x, words_of_plan_x, CAUSE_STATE_HOST, CAUSE_STATE_LEFT,
+    CAUSE_STATE_PART, CAUSE_STATE_READ, CAUSE_STATE_WRITE, KeptStates,
 };
 use coral_spec::model::value::WordKindData;
 
@@ -280,7 +281,7 @@ fn of(a: &mut AssertData) -> &mut ViewData {
 fn refused(cause: &'static str, plan: u64, change: impl Fn(&mut DeploymentData)) {
     let mut d = deployment();
     change(&mut d);
-    match check_states(&d, &mut 0) {
+    match check_states_and_copies(&d, &mut 0) {
         Err(Refusal::Failed {
             rule,
             cause: c,
@@ -298,7 +299,7 @@ fn refused(cause: &'static str, plan: u64, change: impl Fn(&mut DeploymentData))
 
 #[test]
 fn a_plan_that_writes_each_rows_state_in_place_passes() {
-    assert_eq!(check_states(&deployment(), &mut 0), Ok(()));
+    assert_eq!(check_states_and_copies(&deployment(), &mut 0), Ok(()));
 }
 
 /// A model without a state pays for a look at its entry facts, not for its events.
@@ -307,7 +308,7 @@ fn a_deployment_without_a_state_costs_its_entry_facts() {
     let mut d = deployment();
     d.plans[0].entry.clear();
     let mut steps = 0;
-    assert_eq!(check_states(&d, &mut steps), Ok(()));
+    assert_eq!(check_states_and_copies(&d, &mut steps), Ok(()));
     assert_eq!(steps, 0);
 }
 
@@ -423,7 +424,7 @@ fn in_chunks(d: &mut DeploymentData) {
 fn a_plan_whose_rows_run_several_steps_passes() {
     let mut d = deployment();
     in_chunks(&mut d);
-    assert_eq!(check_states(&d, &mut 0), Ok(()));
+    assert_eq!(check_states_and_copies(&d, &mut 0), Ok(()));
     // The table is the inbox's, at its place.
     let w = words_of_plan_x(&d, 0).expect("the store's words");
     assert_eq!(w.starts.map(|(t, _)| (t.buf, t.at)), Some((INBOX, STARTS)));
@@ -545,13 +546,13 @@ fn at_each_step() -> DeploymentData {
 #[test]
 fn a_plan_that_leaves_the_state_after_each_step_passes() {
     let d = at_each_step();
-    assert_eq!(check_states(&d, &mut 0), Ok(()));
+    assert_eq!(check_states_and_copies(&d, &mut 0), Ok(()));
     let w = words_of_plan_x(&d, 0).expect("the store's words");
     assert_eq!((w.keeps, w.from.at, w.to.at), (KEEPS as u32, FROM, 0));
     // The kernel may list its writes in any order.
     let mut back = at_each_step();
     back.contracts[1].events[0].writes.reverse();
-    assert_eq!(check_states(&back, &mut 0), Ok(()));
+    assert_eq!(check_states_and_copies(&back, &mut 0), Ok(()));
     // A plan that leaves one state says so by its one fact.
     let w = words_of_plan_x(&deployment(), 0).expect("the store's words");
     assert_eq!(w.keeps, 1);
@@ -680,7 +681,7 @@ fn on_two_gpus() -> DeploymentData {
 #[test]
 fn a_plan_on_two_gpus_goes_by_the_copy_of_each() {
     let d = on_two_gpus();
-    assert_eq!(check_states(&d, &mut 0), Ok(()));
+    assert_eq!(check_states_and_copies(&d, &mut 0), Ok(()));
     let copies: Vec<_> = copies_of_plan_x(&d, 0)
         .iter()
         .map(|c| (c.buf, c.upload))
@@ -1087,7 +1088,7 @@ fn with_mid_prompt_state() -> DeploymentData {
 #[test]
 fn a_plan_that_leaves_a_state_on_the_way_passes() {
     let d = with_mid_prompt_state();
-    assert_eq!(check_states(&d, &mut 0), Ok(()));
+    assert_eq!(check_states_and_copies(&d, &mut 0), Ok(()));
     let w = words_of_plan_x(&d, 0).expect("the store's words");
     assert_eq!((w.keeps, w.from.at, w.to.at), (2, W_FROM, 0));
     assert_eq!(w.cut.map(|(t, _)| (t.buf, t.at)), Some((INBOX, W_CUT)));

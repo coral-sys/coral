@@ -101,10 +101,10 @@ use coral_plan_units::value_cells::value_cells_apart;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::static_bindings::{lemma_unit_form, units_alone_ok};
 use crate::accesses_in_frame::*;
-use coral_plan_analysis::contract_check::*;
+#[cfg(verus_keep_ghost)]
+use coral_plan_analysis::contract_check::contract_safe;
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
-use coral_plan_ir::ids::{PlanIx, UnitIx};
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::bind_graph::graph_ok;
 #[cfg(verus_keep_ghost)]
@@ -112,7 +112,8 @@ use coral_plan_units::key_forms::unit_keys_ok;
 #[cfg(verus_keep_ghost)]
 use coral_plan_units::key_plans::{key_forms_ok, lemma_unit_keys};
 use coral_plan_units::key_plans::{check_key_forms, KeyForms};
-use coral_plan_devices::launch_args::*;
+#[cfg(verus_keep_ghost)]
+use coral_plan_devices::launch_args::{all_units_args_ok, lemma_all_units_args_ok, unit_args_ok};
 use coral_graph_verifier::lens::{check_exact_lens, check_pad_slices};
 #[cfg(verus_keep_ghost)]
 use crate::join::{lemma_laws_match, lemma_plans_have_contracts, lemma_units_wf};
@@ -283,6 +284,7 @@ pub closed spec fn plan_rule_facts<L: ServedLibrary>(d: DeploymentData, keys: Ke
     &&& cache_writes_at_slots(d) && kept_cells(d) && closed_blocks_stored(d)
     &&& copied_lists_kept(L::env(d).codecs, d)
     &&& reads_filled(d)
+    &&& all_units_args_ok(d)
 }
 
 /// What `plan_rule_facts` says, fact by fact: for a proof about an accepted deployment, after
@@ -310,7 +312,30 @@ pub proof fn lemma_plan_rule_facts<L: ServedLibrary>(d: DeploymentData, keys: Ke
         cache_writes_at_slots(d) && kept_cells(d) && closed_blocks_stored(d),
         copied_lists_kept(L::env(d).codecs, d),
         reads_filled(d),
+        all_units_args_ok(d),
 {
+}
+
+/// **Single-contract coverage from full plan checks**: `contracts_safe` (proved by
+/// `check_accesses_in_frame`) and `all_units_args_ok` (proved by `check_devices`), both carried by
+/// `plan_rule_facts`, imply `contract_safe` and `unit_args_ok` for every unit of every plan.
+pub proof fn lemma_plan_checks_imply_contract_checked(d: DeploymentData, plan: nat, unit: nat)
+    requires
+        contracts_safe(d.den()),
+        all_units_args_ok(d),
+        plan < d.plans@.len(),
+        unit < d.plans@[plan as int].units@.len(),
+    ensures
+        contract_safe(d.den(), plan, unit),
+        unit_args_ok(d, plan, unit),
+{
+    assert(d.den().plans.len() == d.plans@.len());
+    assert(d.den().plans[plan as int] == d.plans@[plan as int].den());
+    assert(d.den().plans[plan as int].units.len() == d.plans@[plan as int].units@.len()) by {
+        reveal(PlanData::den);
+    }
+    reveal(contracts_safe);
+    lemma_all_units_args_ok(d, plan, unit);
 }
 
 /// What the plan checks prove of the data that naming a record's values needs: every key of every
@@ -654,125 +679,6 @@ impl<'a, L: ServedLibrary> VerifiedDeployment<'a, L> {
     {
         self.plan.rule_facts()
     }
-}
-
-/// One contract of a plan checked alone: well formed, words defined, and under its `int_pre` every
-/// access stays inside the unit's own buffers. It says nothing about order, conflicts or values,
-/// and no function turns it into a `VerifiedPlan` or a `VerifiedDeployment`: a tool that asks one
-/// contract by itself gates on it. The contract facts join its type invariant with the check. It
-/// borrows the plan data for `'a`.
-///
-/// Code outside this crate cannot put other data under a check that passed. The first of these two
-/// compiles, the second does not:
-///
-/// ```
-/// use coral_plan_ir::data::DeploymentData;
-/// use coral_plan_verifier::verify::VerifiedContract;
-/// fn swap<'a>(v: VerifiedContract<'a>, d: &'a DeploymentData) -> VerifiedContract<'a> {
-///     let _ = d;
-///     v
-/// }
-/// ```
-///
-/// ```compile_fail,E0616
-/// use coral_plan_ir::data::DeploymentData;
-/// use coral_plan_verifier::verify::VerifiedContract;
-/// fn swap<'a>(mut v: VerifiedContract<'a>, d: &'a DeploymentData) -> VerifiedContract<'a> {
-///     v.data = d;
-///     v
-/// }
-/// ```
-pub struct VerifiedContract<'a> {
-    d: Ghost<Deployment>,
-    plan: Ghost<nat>,
-    unit: Ghost<nat>,
-    data: &'a DeploymentData,
-}
-
-impl<'a> VerifiedContract<'a> {
-    /// The checked data is the data the result names, and its contract passed the check.
-    #[verifier::type_invariant]
-    closed spec fn inv(&self) -> bool {
-        &&& self.d@ == self.data.den()
-        &&& contract_checked(*self.data, self.plan@, self.unit@)
-    }
-
-    /// The plan data that was checked, for a tool that launches it.
-    ///
-    /// The check assumes each event's integer facts (`EventData::int_pre`). Whoever launches the
-    /// kernel must first evaluate them on the real tables and find every one true; the check does
-    /// not notice a fact that no memory satisfies.
-    pub fn data(&self) -> (r: &'a DeploymentData)
-        ensures
-            *r == self.raw(),
-            r.den() == self.d(),
-            contract_checked(self.raw(), self.plan(), self.unit()),
-    {
-        proof {
-            use_type_invariant(self);
-        }
-        self.data
-    }
-
-    /// The checked data itself, every field included.
-    pub closed spec fn raw(&self) -> DeploymentData {
-        *self.data
-    }
-
-    /// The deployment the checked data denotes.
-    pub closed spec fn d(&self) -> Deployment {
-        self.d@
-    }
-
-    /// The plan of the checked unit.
-    pub closed spec fn plan(&self) -> nat {
-        self.plan@
-    }
-
-    /// The checked unit.
-    pub closed spec fn unit(&self) -> nat {
-        self.unit@
-    }
-}
-
-/// What a passing `verify_contract` says of unit `unit` of plan `plan`: its views are defined and
-/// every access stays inside the buffer it names, under the contract's integer facts; and its
-/// launch arguments and the buffers it touches match both ways. `lemma_contract_checked` opens it.
-pub closed spec fn contract_checked(d: DeploymentData, plan: nat, unit: nat) -> bool {
-    contract_safe(d.den(), plan, unit) && unit_args_ok(d, plan, unit)
-}
-
-/// A checked contract is safe (`contract_check::contract_safe`), and its launch arguments are
-/// accounted for (`launch_args::unit_args_ok`).
-pub proof fn lemma_contract_checked(d: DeploymentData, plan: nat, unit: nat)
-    requires
-        contract_checked(d, plan, unit),
-    ensures
-        contract_safe(d.den(), plan, unit),
-        unit_args_ok(d, plan, unit),
-{
-}
-
-/// **One contract of a plan, checked alone.**
-pub fn verify_contract<'a>(d: &'a DeploymentData, plan: PlanIx, unit: UnitIx) -> (r: Result<
-    VerifiedContract<'a>,
-    Refusal,
->)
-    ensures
-        r matches Ok(c) ==> c.raw() == *d && c.d() == d.den() && c.plan() == plan.0 && c.unit()
-            == unit.0 && contract_checked(*d, plan.0 as nat, unit.0 as nat),
-{
-    let mut steps: u64 = 0;
-    check_contract(d, plan, unit, &mut steps)?;
-    check_unit_args(d, plan, unit, &mut steps)?;
-    Ok(
-        VerifiedContract {
-            d: Ghost(d.den()),
-            plan: Ghost(plan.0 as nat),
-            unit: Ghost(unit.0 as nat),
-            data: d,
-        },
-    )
 }
 
 /// Checks the execution plan in `d`, including the rewrite certificate for its optimized graph.

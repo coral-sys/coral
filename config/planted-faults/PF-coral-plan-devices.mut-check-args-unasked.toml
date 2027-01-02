@@ -1,0 +1,8 @@
+# Control: the device check skips `launch_args::check_args` (which proves `all_units_args_ok` and `event_launches_ok`).
+[planted_features.expect."PF-coral-plan-devices.mut-check-args-unasked"]
+site = "plan/devices/src/devices.rs::check_plan_on_devices"
+[[planted_features.expect."PF-coral-plan-devices.mut-check-args-unasked".edit]]
+file = "plan/devices/src/devices.rs"
+fn = "check_plan_on_devices"
+replace = 'check_args(devices, &p.frame, &cs[c as usize], at, steps)?;'
+with = 'let _ = (devices, at);'
