@@ -8,12 +8,14 @@
 //! a list of lines is written as, and its running printer is proved to write just those bytes. It
 //! also writes single elements out as a table of operations at places that are linear forms of
 //! digits, and its running code computes what each move does to such a place, finds an equal entry,
-//! and is proved to answer right for every place at once.
+//! and is proved to answer right for every place at once. It has the parts of a walk from an
+//! element back to what it is made of, but not yet a walk over a whole program, and it lists all
+//! that an entry of the table depends on.
 //!
 //! Verus checks the crate, with no `assume`, `admit`, or `external_body`. The printer and the code
-//! on places and entries run. They call no compiler and no device, and no server uses them yet.
-//! That real chips agree and compute as defined, and that compilers read those bytes as modeled,
-//! are conditions of the model, not claims about hardware or compilers.
+//! on places, entries and walks run. They call no compiler and no device, and no server uses them
+//! yet. That real chips agree and compute as defined, and that compilers read those bytes as
+//! modeled, are conditions of the model, not claims about hardware or compilers.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     verus_keep_ghost,
@@ -32,12 +34,15 @@
 
 pub mod kept;
 pub mod laws;
+pub mod leaves;
 pub mod lines;
 pub mod number;
+pub mod number_laws;
 pub mod places;
 pub mod steps;
 pub mod sums;
 pub mod table;
 pub mod text;
 pub mod value;
+pub mod walk;
 pub mod written;

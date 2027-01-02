@@ -2,11 +2,11 @@
 
 ## Role
 
-This crate models a compiled array program, in the style of StableHLO, as a list of lines, and defines each line's value per element and chip. The same definitions are read over exact real numbers and for any way of rounding. Moves, whole numbers, comparisons, maximum, minimum, select, sort, and casts to a wider float are exact. Any other floating-point result depends only on the line, the place, and the operands, so chips with equal operands agree, except where the model leaves the result open, as for a take whose index is not a whole number. For each kind of line, a proved lemma opens its definition at one place. The crate also defines which exact bytes a list of lines is written as, and its running printer is proved to write just those bytes. It also writes single elements out as a table of operations at places that are linear forms of digits, and its running code computes what each move does to such a place, finds an equal entry, and is proved to answer right for every place at once.
+This crate models a compiled array program, in the style of StableHLO, as a list of lines, and defines each line's value per element and chip. The same definitions are read over exact real numbers and for any way of rounding. Moves, whole numbers, comparisons, maximum, minimum, select, sort, and casts to a wider float are exact. Any other floating-point result depends only on the line, the place, and the operands, so chips with equal operands agree, except where the model leaves the result open, as for a take whose index is not a whole number. For each kind of line, a proved lemma opens its definition at one place. The crate also defines which exact bytes a list of lines is written as, and its running printer is proved to write just those bytes. It also writes single elements out as a table of operations at places that are linear forms of digits, and its running code computes what each move does to such a place, finds an equal entry, and is proved to answer right for every place at once. It has the parts of a walk from an element back to what it is made of, but not yet a walk over a whole program, and it lists all that an entry of the table depends on.
 
 ## Trust
 
-Verus checks the crate, with no `assume`, `admit`, or `external_body`. The printer and the code on places and entries run. They call no compiler and no device, and no server uses them yet. That real chips agree and compute as defined, and that compilers read those bytes as modeled, are conditions of the model, not claims about hardware or compilers.
+Verus checks the crate, with no `assume`, `admit`, or `external_body`. The printer and the code on places, entries and walks run. They call no compiler and no device, and no server uses them yet. That real chips agree and compute as defined, and that compilers read those bytes as modeled, are conditions of the model, not claims about hardware or compilers.
 
 ## Entry points
 
@@ -20,4 +20,8 @@ Verus checks the crate, with no `assume`, `admit`, or `external_body`. The print
 - `places`: `IndexForm`, a place as a linear form, with `bounds`, `same` and `divided`; `places::operators`, what each operator that moves elements does to an index
 - `written`: `TableEntry`, `EntryOp`, `worth`: elements written out as a table, and the value of an entry in a run
 - `table`, `kept`: that an entry keeps its value in a longer table, and `kept`, which writes an entry down once
+- `number_laws`: what each operation gives for each kind of operand
+- `walk`: `stands_for`, that an entry has the value of an element of the program; `step_back`, one step through a line that moves elements; `keep`, `opened`, the other parts of a walk over a program
+- `leaves`: `leaves_of`, all that an entry depends on, and that two runs which agree there agree in the element
+- `tests/walked.rs`: steps back and lists of leaves on small programs
 - `sums`, `laws`: lemmas on sums, and what follows from the laws on real functions
