@@ -81,6 +81,10 @@ exclude = [
   "std/tpu/layout/src/buffers/running_lemmas.rs",
   # A whole buffer out of the bytes that the chips have.
   "std/tpu/layout/src/buffers/whole.rs",
+  # Which bytes a list of StableHLO lines is written as.
+  "std/tpu/program/src/text.rs",
+  # The printer of those bytes: what it has put together so far.
+  "std/tpu/program/src/text/print.rs",
   "std/formats/**",
   "std/policies/**",
 ]

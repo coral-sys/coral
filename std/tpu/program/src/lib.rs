@@ -4,12 +4,13 @@
 //! select, sort, and casts to a wider float are exact. Any other floating-point result depends only
 //! on the line, the place, and the operands, so chips with equal operands agree, except where the
 //! model leaves the result open, as for a take whose index is not a whole number. For each kind of
-//! line, a proved lemma opens its definition at one place.
+//! line, a proved lemma opens its definition at one place. The crate also defines which exact bytes
+//! a list of lines is written as, and its running printer is proved to write just those bytes.
 //!
-//! The crate holds definitions and proofs only, with no `assume`, `admit`, or `external_body`.
-//! Nothing in it runs or calls a compiler or a device, and no server uses it yet. That real chips
-//! agree and compute as defined is a condition of the model, not a claim about hardware or
-//! compilers.
+//! Verus checks the crate, with no `assume`, `admit`, or `external_body`. Only the printer runs. It
+//! calls no compiler and no device, and no server uses it yet. That real chips agree and compute as
+//! defined, and that compilers read those bytes as modeled, are conditions of the model, not claims
+//! about hardware or compilers.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     verus_keep_ghost,
@@ -31,4 +32,5 @@ pub mod lines;
 pub mod number;
 pub mod steps;
 pub mod sums;
+pub mod text;
 pub mod value;
