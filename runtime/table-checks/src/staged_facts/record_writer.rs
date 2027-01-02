@@ -1331,7 +1331,7 @@ pub fn with_reads(
         w.for_plan(*places, d.plans@[q as int].entry@),
     ensures
         r matches Ok(x) ==> x.for_plan(*places, d.plans@[q as int].entry@) && x.block_len
-            == w.block_len && x.states_plan == w.states_plan,
+            == w.block_len && x.states_plan == w.states_plan && x.part_starts == w.part_starts,
 {
     let mut w = w;
     let found = check_reads(d, q, places, &w, beside)?;

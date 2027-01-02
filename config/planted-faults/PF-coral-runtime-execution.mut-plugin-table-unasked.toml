@@ -1,0 +1,8 @@
+# Control of a plugin's table: a plan keeps the table without being asked whether it goes by its words.
+[planted_features.expect."PF-coral-runtime-execution.mut-plugin-table-unasked"]
+site = "runtime/execution/src/session/opened_plans/plugin_table.rs::table_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-plugin-table-unasked".edit]]
+file = "runtime/execution/src/session/opened_plans/plugin_table.rs"
+fn = "table_of"
+replace = 'check_isolated(d, q, bytes, u.list)?;'
+with = ''

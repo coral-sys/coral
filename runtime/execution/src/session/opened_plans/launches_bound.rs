@@ -621,7 +621,7 @@ pub fn hints_of<W: TableWriter>(all: &[NamedArguments]) -> (r: Result<
 }
 
 /// The events of plan `q` with launches, in the order of its units.
-fn events_with_launches(d: &DeploymentData, q: usize) -> (r: Vec<&EventData>)
+pub(super) fn events_with_launches(d: &DeploymentData, q: usize) -> (r: Vec<&EventData>)
     requires
         q < d.plans@.len(),
 {

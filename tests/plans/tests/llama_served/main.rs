@@ -32,6 +32,7 @@ mod path_slots;
 mod plan_events;
 mod place_ties;
 mod plan_takes;
+mod plugin_words;
 mod readbacks;
 mod record_build;
 mod record_layout;

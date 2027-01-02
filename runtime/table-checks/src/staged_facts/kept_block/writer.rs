@@ -168,30 +168,56 @@ impl WriterClaims {
             ends_are(new, ts, u, late),
     {
         reveal(WriterClaims::beside);
-        reveal(laid_out);
-        let (cs, all) = (columns(ts), columns(ts) + self.columns);
-        assert forall|t: int, w: (int, int, int)|
-            0 <= t < ts.len() && column_ends_at(old, ts[t], w) implies #[trigger] column_ends_at(
-            new,
-            ts[t],
-            w,
-        ) by {
-            assert(all[t] == cs[t] && cs[t] == ts[t].at);
-            assert forall|k: int| 0 <= k < self.columns.len() implies apart(
-                #[trigger] self.columns[k],
-                ts[t].at,
-            ) by {
-                assert(all[cs.len() + k] == self.columns[k]);
-            }
-            lemma_end_beside(old, new, self.columns, ts[t], w);
+        lemma_ends_beside(ts, self.columns, old, new, u, late);
+    }
+}
+
+/// **The plan's tables still end where they did after columns `cs` beside them are written.**
+// verus-lint: allow(bytes): the block's bytes, which a writer fills
+pub(super) proof fn lemma_ends_beside(
+    ts: Seq<BlockColumn>,
+    cs: Seq<Column>,
+    old: Seq<u8>,
+    new: Seq<u8>,
+    u: (int, int, int),
+    late: (int, int),
+)
+    requires
+        laid_out(columns(ts) + cs, old.len() as int) && only_columns(old, new, cs) && ends_are(
+            old,
+            ts,
+            u,
+            late,
+        ),
+    ensures
+        ends_are(new, ts, u, late),
+{
+    reveal(laid_out);
+    let (own, all) = (columns(ts), columns(ts) + cs);
+    assert forall|t: int, w: (int, int, int)|
+        0 <= t < ts.len() && column_ends_at(old, ts[t], w) implies #[trigger] column_ends_at(
+        new,
+        ts[t],
+        w,
+    ) by {
+        assert(all[t] == own[t] && own[t] == ts[t].at);
+        assert forall|k: int| 0 <= k < cs.len() implies apart(#[trigger] cs[k], ts[t].at) by {
+            assert(all[own.len() + k] == cs[k]);
         }
+        lemma_end_beside(old, new, cs, ts[t], w);
     }
 }
 
 /// A column that shares no byte with any of `cs` still has its words when only those columns were
 /// written.
 // verus-lint: allow(bytes): the block's bytes, which a writer fills
-proof fn lemma_beside_word(old: Seq<u8>, new: Seq<u8>, cs: Seq<Column>, d: Column, i: int)
+pub(super) proof fn lemma_beside_word(
+    old: Seq<u8>,
+    new: Seq<u8>,
+    cs: Seq<Column>,
+    d: Column,
+    i: int,
+)
     requires
         only_columns(old, new, cs) && (forall|k: int|
             0 <= k < cs.len() ==> apart(#[trigger] cs[k], d)) && d.wf(old.len() as int) && 0 <= i

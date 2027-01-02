@@ -1,0 +1,8 @@
+# Control of a plugin's table: its copy on the GPU is not listed, where the kernels read it.
+[planted_features.expect."PF-coral-runtime-execution.mut-plugin-copy-on-the-gpu-left-out"]
+site = "runtime/execution/src/session/opened_plans/plugin_table.rs::span_bytes"
+[[planted_features.expect."PF-coral-runtime-execution.mut-plugin-copy-on-the-gpu-left-out".edit]]
+file = "runtime/execution/src/session/opened_plans/plugin_table.rs"
+fn = "span_bytes"
+replace = 'ts.push((list[u].dev.0, lo, hi));'
+with = 'ts.push((list[u].slot.0, lo, hi));'

@@ -99,6 +99,7 @@ pub fn same(w: &PlanBlockWriter, steps: usize) -> Result<(usize, usize, usize), 
         len: all.len,
         late: None,
         own: Ghost::assume_new(),
+        plugin: Ghost::assume_new(),
     };
     let list = w.runs_plan.lists[0];
     let runs = list.runs as usize;

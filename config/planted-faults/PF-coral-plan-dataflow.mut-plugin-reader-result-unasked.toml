@@ -1,0 +1,8 @@
+# Control of the launches that read a plugin's table: what they write is not asked to be a result, so a copy of a word in scratch memory passes.
+[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-reader-result-unasked"]
+site = "plan/dataflow/src/plugin_words.rs::check_reader"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-reader-result-unasked".edit]]
+file = "plan/dataflow/src/plugin_words.rs"
+fn = "check_reader"
+replace = 'if !has_results_alone(k, b, formats) {'
+with = 'if false {'

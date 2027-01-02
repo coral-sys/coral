@@ -6,7 +6,7 @@ A third party's view of Coral: crates that stand outside this repository's works
 
 What each needs (none asks for a package of Coral's from a registry: the tests take them from a copy of the workspace; the page "Platform and ecosystem" of `docs/architecture.d/` lists what the packages made ready for one are for):
 
-- **The SDK alone** (`coral-sdk`, with `vstd` for a proof): `sdk-rust`, `sdk-verus`, `sdk-kernel`, `session`, and `ops`, `library` and `model` of `mamba2` and `rwkv7`, and `library` of `block-diffusion`. `session` is the one that answers requests with nothing else. **With the standard library too** (`coral-std`): `std-models`, `std-rewrite` with its `llama`, and `session/cached`, which answers with the prefix cache.
+- **The SDK alone** (`coral-sdk`, with `vstd` for a proof): `sdk-rust`, `sdk-verus`, `sdk-kernel`, `session`, `plugin-table`, and `ops`, `library` and `model` of `mamba2` and `rwkv7`, and `library` of `block-diffusion`. `session` is the one that answers requests with nothing else. **With the standard library too** (`coral-std`): `std-models`, `std-rewrite` with its `llama`, and `session/cached`, which answers with the prefix cache.
 - **Those packages alone**: the crates of all folders that are not named below. `composed-engine` runs a session of one's own through `coral-runtime-serving` with them.
 - **A checkout, for Coral's simulated device or test plans, or to drive the checked execution by hand**: `kernels` and `run` of `mamba2` and `rwkv7`, `state/session/run`, `composed-engine/run`, `restarted-round`, `ports-outside`, and the tests of `limits`, `state/plan` and `simulator/eager`.
 

@@ -74,6 +74,7 @@ fn walk(spans: Vec<Filled>, parts: &[InboxPart]) -> InboxReadWalk<'_> {
         parts,
         params: &[],
         spans,
+        plugin: &[],
         windows: vec![],
         consts: vec![],
         same: vec![(INBOX, 0)],

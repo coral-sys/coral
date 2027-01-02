@@ -13,7 +13,9 @@ use coral_runtime_execution::session::control::FedToken;
 use coral_runtime_table_checks::batch::Batch;
 use coral_runtime_table_checks::frame_names::kind::InvocationKind;
 use coral_runtime_table_checks::staged_facts::kept_block::step::{CloseBlockInputs, BlockBuilder};
+use coral_plan_dataflow::block_table::NoTable;
 use coral_plan_dataflow::with_writers::NoWriter;
+use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::PluginBlockTable;
 use coral_runtime_table_checks::staged_facts::kept_block::rows::RequestInputWords;
 use coral_runtime_table_checks::staged_facts::leaves::LeafValue;
 use coral_runtime_table_checks::staged_facts::record_build::open_written_record;
@@ -26,7 +28,7 @@ use coral_test_plans::llama::{pages, plans};
 use vstd::prelude::Ghost;
 
 /// What verified startup of plan `o` keeps; `late`: the words of its steps may come last.
-fn side(o: &PlanRecords<'_>, late: bool) -> BlockBuilder<NoWriter> {
+fn side(o: &PlanRecords<'_>, late: bool) -> BlockBuilder<NoWriter, NoTable> {
     let uploads = BlockUploads {
         contracts: o.contracts,
         list: &o.uploads,
@@ -39,7 +41,7 @@ fn side(o: &PlanRecords<'_>, late: bool) -> BlockBuilder<NoWriter> {
         o.entry,
         names,
         &o.at,
-        (&uploads, None),
+        (&uploads, None, None::<PluginBlockTable<NoTable>>),
     );
     let mut side = side.unwrap_or_else(|e| panic!("plan {} is not written: {e:?}", o.q));
     if late {
@@ -79,7 +81,11 @@ fn came<'a>(
 
 /// The block goes back to its side, from a record that was sent or was closed and does not go.
 /// Where it lies, and how long it is.
-fn home(side: &mut BlockBuilder<NoWriter>, plan: usize, block: CheckedBlock) -> (*const u8, usize) {
+fn home(
+    side: &mut BlockBuilder<NoWriter, NoTable>,
+    plan: usize,
+    block: CheckedBlock,
+) -> (*const u8, usize) {
     let (bytes, lent) = block.into_bytes();
     assert!(
         lent.is_some_and(|x| x.0 == plan),
@@ -165,7 +171,7 @@ fn a_block_in_two_halves_is_the_block_in_one() {
             });
             untaken += usize::from(said.is_err());
         }
-        let open = |halves: &mut BlockBuilder<NoWriter>, marks: &mut PageMarks| {
+        let open = |halves: &mut BlockBuilder<NoWriter, NoTable>, marks: &mut PageMarks| {
             let half = o.within(o.ranges, &keys, &given(&early), |g| {
                 halves.open_block(&o.writer, g, marks)
             });

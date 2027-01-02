@@ -208,7 +208,7 @@ pub struct PathParts<
     /// step of a request.
     writers: Vec<Option<PlanBlockWriter>>,
     /// The plans whose blocks are right as they are written, with what writes them.
-    covered: CoveredPlans<L::Writer>,
+    covered: CoveredPlans<L::Writer, L::Table>,
     /// The maker of names. It is separate from the sides, so that a named slice can be held while a
     /// record is submitted.
     names: HostAddresses,

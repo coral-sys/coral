@@ -6,6 +6,7 @@ use crate::staged_facts::record_reads::{Filled, InboxReadWalk};
 use crate::staged_facts::record_write_runs::{RunList, ListWord, RunsWritePlan};
 use crate::staged_facts::record_write_states::StateWritePlan;
 use crate::staged_facts::record_writer::{BlocksCause, CellsWritePlan, WriterFault};
+use coral_plan_dataflow::block_table::Column;
 use coral_plan_ir::data::{kind_width, AffineData, AssertData, LinearData, VarData, WordData};
 use coral_plan_ir::ids::BufferIx;
 use coral_spec::model::value::WordKindData;
@@ -190,6 +191,7 @@ fn walk(parts: &[InboxPart], spans: Vec<Filled>) -> InboxReadWalk<'_> {
         parts,
         params: &[],
         spans,
+        plugin: &[],
         windows: vec![],
         consts: vec![],
         same,
@@ -207,8 +209,19 @@ fn found(
     requests: u32,
     spans: Vec<Filled>,
 ) -> Result<RunsWritePlan, WriterFault> {
+    found_beside(facts, requests, spans, &[])
+}
+
+/// The same, where `plugin` are the columns of a plugin's table.
+fn found_beside(
+    facts: &[AssertData],
+    requests: u32,
+    spans: Vec<Filled>,
+    plugin: &[Column],
+) -> Result<RunsWritePlan, WriterFault> {
     let parts = part();
-    let reads = walk(&parts, spans);
+    let mut reads = walk(&parts, spans);
+    reads.plugin = plugin;
     let store = StateWritePlan {
         store: 0,
         from_at: 0,
@@ -650,4 +663,23 @@ fn a_number_that_is_too_small_refuses_the_plan() {
         found(&[never(-1)], 100, vec![]).err(),
         Some(WriterFault::Never { unit: 3 })
     );
+}
+
+/// **A plugin's table with the facts of a list of blocks is the plugin's**, and the other list is
+/// found as before.
+#[test]
+fn a_plugins_table_is_no_list_of_blocks() {
+    let column = Column {
+        at: START + 4 * SMALL.begins as usize,
+        step: 4,
+        n: 5,
+        kind: I32,
+    };
+    let p = found_beside(&facts(), 128, vec![], &[column]).expect("the other list");
+    let large = RunList {
+        runs: 4,
+        block: 64,
+        places: 6,
+    };
+    assert_eq!(p.lists, [large]);
 }

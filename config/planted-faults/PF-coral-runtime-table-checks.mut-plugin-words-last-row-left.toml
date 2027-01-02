@@ -1,0 +1,8 @@
+# Control of a plugin's table: the last word of a column is not written where no token runs, so that of an older record stays.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plugin-words-last-row-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/plugin_table.rs::PluginBlockTable::write_column"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plugin-words-last-row-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/plugin_table.rs"
+fn = "write_column"
+replace = 'while x < c.n'
+with = 'while x + 1 < c.n'

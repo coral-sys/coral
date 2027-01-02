@@ -14,7 +14,9 @@ use coral_runtime_table_checks::staged_facts::kept_block::room::has_room;
 use coral_runtime_table_checks::staged_facts::kept_block::rows::{RequestInputWords, BatchSource};
 use coral_runtime_table_checks::staged_facts::kept_block::step::BlockBuilder;
 use coral_runtime_table_checks::staged_facts::kept_block::writer::PluginTableWriter;
+use coral_plan_dataflow::block_table::NoTable;
 use coral_plan_dataflow::with_writers::NoWriter;
+use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::PluginBlockTable;
 use coral_runtime_table_checks::staged_facts::leaves::LeafValue;
 use coral_runtime_table_checks::staged_facts::owned_rows::{OwnedPages, OwnedStores};
 use coral_runtime_table_checks::staged_facts::record_build::build_written_record;
@@ -30,7 +32,7 @@ use coral_spec::model::value::WordKindData;
 use vstd::prelude::Ghost;
 
 /// These plans have no kernel with tables of its own.
-const NO_WRITER: Option<PluginTableWriter<NoWriter>> = None;
+pub const NO_WRITER: Option<PluginTableWriter<NoWriter>> = None;
 
 /// One row of a record.
 pub struct Row {
@@ -42,14 +44,17 @@ pub struct Row {
     pub pages: Vec<u32>,
     /// Its last step gives a token.
     pub gives: bool,
-    settings: [u32; 7],
+    /// What its last step samples with.
+    pub settings: [u32; 7],
 }
 
 /// The rows as the request slots give them, by numbers. `nodes`: which client input each leaf of
 /// the plan is.
-struct Rows<'a> {
-    rows: &'a [Row],
-    nodes: &'a [u64],
+pub struct Rows<'a> {
+    /// The rows.
+    pub rows: &'a [Row],
+    /// The client input of each leaf.
+    pub nodes: &'a [u64],
 }
 
 impl BatchSource for Rows<'_> {
@@ -270,7 +275,7 @@ fn built(
     rows: &[Row],
     want: &[u8],
     (kept, columns): (&mut ReusedBlock, &BlockColumns),
-    (side, marks): (&mut BlockBuilder<NoWriter>, &mut PageMarks),
+    (side, marks): (&mut BlockBuilder<NoWriter, NoTable>, &mut PageMarks),
 ) {
     let (batch, values) = step_of(rows);
     let lists: Vec<_> = rows.iter().map(|r| r.pages.clone()).collect();
@@ -364,7 +369,7 @@ fn the_kept_block_is_a_new_one() {
                 o.entry,
                 (&o.params.names, o.params.base.len(), &[]),
                 &o.at,
-                (&uploads, None),
+                (&uploads, None, None::<PluginBlockTable<NoTable>>),
             );
             sides.push(side.unwrap_or_else(|e| panic!("plan {q} is not written: {e:?}")));
             let nodes: Vec<u64> = o.writer.leaves_plan.iter().map(|l| l.node.base.0).collect();
