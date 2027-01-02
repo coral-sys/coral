@@ -7,6 +7,8 @@ use coral_tpu_program::lines::*;
 #[cfg(verus_keep_ghost)]
 use coral_tpu_program::number::*;
 #[cfg(verus_keep_ghost)]
+use coral_tpu_program::steps::*;
+#[cfg(verus_keep_ghost)]
 use coral_tpu_program::value::*;
 #[cfg(verus_keep_ghost)]
 use coral_tpu_words::shapes::Element;
@@ -53,6 +55,15 @@ pub open spec fn says(t: ProgramText, s: RunInputs, v: int, p: Seq<int>) -> Elem
 /// The run has nothing to name: the number is a float, or one of the type.
 pub(crate) open(crate) spec fn sure(e: Element, n: ElementValue) -> bool {
     is_float(e) || is_of_type(e, n)
+}
+
+/// What an exact run makes of a number that is sure.
+pub(crate) open(crate) spec fn makes(e: Element, n: ElementValue) -> ElementValue {
+    if is_float(e) {
+        as_float(n)
+    } else {
+        n
+    }
 }
 
 /// The numbers that stand for a take at `p`, by their place in the row.
@@ -123,6 +134,25 @@ pub(crate) open(crate) spec fn whole_at(t: ProgramText, s: RunInputs, v: int, p:
     &&& chooses_whole(t, s, v, p)
 }
 
+pub(crate) proof fn lemma_makes(
+    s: RunInputs,
+    v: int,
+    i: Seq<int>,
+    e: Element,
+    works: bool,
+    n: ElementValue,
+    enters: Seq<ElementValue>,
+)
+    requires
+        plain(s) && sure(e, n),
+    ensures
+        run_gives(s, v, i, e, works, n, enters) == makes(e, n),
+{
+    reveal(run_gives);
+    reveal(is_exact);
+    reveal(said);
+}
+
 /// The two lines do the same, element by element, each of its own operands.
 pub(crate) open(crate) spec fn same_work(a: Line, b: Line) -> bool {
     match (a, b) {
@@ -135,6 +165,199 @@ pub(crate) open(crate) spec fn same_work(a: Line, b: Line) -> bool {
         (Line::Select(_, _, _), Line::Select(_, _, _)) => true,
         _ => false,
     }
+}
+
+/// Value `v` of `t` and value `n` of `d` have one type, and so have their operands, one by one.
+pub(crate) open(crate) spec fn same_types(t: ProgramText, v: int, d: ProgramText, n: int) -> bool {
+    let (xs, ys) = (operands(t.values@[v].line), operands(d.values@[n].line));
+    &&& t.values@[v].element == d.values@[n].element && xs.len() == ys.len()
+    &&& forall|k: int|
+        0 <= k < xs.len() ==> #[trigger] t.values@[xs[k] as int].element
+            == d.values@[ys[k] as int].element
+}
+
+/// The operands of the two lines are the same, each at its own point.
+pub(crate) open(crate) spec fn same_given(
+    (t, s, v, p): (ProgramText, RunInputs, int, Seq<int>),
+    (d, sd, n, q): (ProgramText, RunInputs, int, Seq<int>),
+) -> bool {
+    let (xs, ys) = (operands(t.values@[v].line), operands(d.values@[n].line));
+    forall|k: int|
+        0 <= k < xs.len() ==> #[trigger] val(t, s, xs[k] as int, p) == val(d, sd, ys[k] as int, q)
+}
+
+/// What a line that works element by element says of its operands' elements.
+#[verifier::opaque]
+pub(crate) open(crate) spec fn work_of(
+    m: Meaning,
+    line: Line,
+    e: Element,
+    (a, b, c): (ElementValue, ElementValue, ElementValue),
+) -> ElementValue {
+    match line {
+        Line::Constant(n) => constant_by(m.of, n, e),
+        Line::Convert(_) => converted(a, e),
+        Line::IsFinite(_) => truth(a is Real),
+        Line::Unary(op, _) => one(m, op, e, a),
+        Line::Binary(op, _, _) => two(op, e, a, b),
+        Line::Compare(order, _, _) => compared(order, a, b),
+        Line::Select(_, _, _) => chosen(a, b, c),
+        _ => ElementValue::Unknown,
+    }
+}
+
+/// The functions alone count, and not how a run rounds.
+pub(crate) proof fn lemma_by_functions(
+    (m, o): (Meaning, Meaning),
+    (line, other): (Line, Line),
+    e: Element,
+    abc: (ElementValue, ElementValue, ElementValue),
+)
+    requires
+        m.of == o.of && same_work(line, other),
+    ensures
+        work_of(m, line, e, abc) == work_of(o, other, e, abc),
+{
+    reveal(work_of);
+    reveal(one);
+    reveal(logarithm);
+}
+
+/// Operand `k` of a line at the same point; of one that is not there nothing.
+pub(crate) open(crate) spec fn nth(
+    t: ProgramText,
+    s: RunInputs,
+    v: int,
+    p: Seq<int>,
+    k: int,
+) -> ElementValue {
+    let xs = operands(t.values@[v].line);
+    if k < xs.len() {
+        val(t, s, xs[k] as int, p)
+    } else {
+        ElementValue::Unknown
+    }
+}
+
+/// **A line is its work on its operands.**
+pub(crate) proof fn lemma_work(t: ProgramText, s: RunInputs, v: int, p: Seq<int>)
+    requires
+        ordered(t) && 0 <= v < t.values@.len() && plain(s),
+        same_work(t.values@[v].line, t.values@[v].line),
+    ensures
+        ({
+            let abc = (nth(t, s, v, p, 0), nth(t, s, v, p, 1), nth(t, s, v, p, 2));
+            let (e, n) = (
+                t.values@[v].element,
+                work_of(s.meaning, t.values@[v].line, t.values@[v].element, abc),
+            );
+            &&& says(t, s, v, p) == n
+            &&& whole_at(t, s, v, p) ==> val(t, s, v, p) == makes(e, n)
+        }),
+{
+    let (c, i) = (p[0], p.skip(1));
+    let xs = operands(t.values@[v].line);
+    reveal(operands);
+    lemma_value(t.values@, t.kernels@, s, v, c, i);
+    reveal(ordered);
+    assert(reads_back(t.values@, v));
+    reveal(reads_back);
+    reveal(line_of);
+    reveal(kind_of);
+    reveal(of_line);
+    reveal(made);
+    reveal(says);
+    reveal(names_all);
+    reveal(is_exact);
+    reveal(work_of);
+    reveal(chosen);
+    reveal(said);
+    reveal(is_of_type);
+    reveal(as_float);
+    if xs.len() > 0 {
+        lemma_given(t.values@, t.kernels@, s, v, 0, c, i);
+    }
+    if xs.len() > 1 {
+        lemma_given(t.values@, t.kernels@, s, v, 1, c, i);
+        lemma_known(t, s, xs[1] as int, p);
+    }
+    if xs.len() > 2 {
+        lemma_given(t.values@, t.kernels@, s, v, 2, c, i);
+        lemma_known(t, s, xs[2] as int, p);
+    }
+    if let Line::Constant(n) = t.values@[v].line {
+        reveal(constant_by);
+        reveal(constant);
+        reveal(truth);
+    }
+    reveal(truth);
+}
+
+/// Something is known of every element.
+pub(crate) proof fn lemma_known(t: ProgramText, s: RunInputs, v: int, p: Seq<int>)
+    requires
+        0 <= v < t.values@.len(),
+    ensures
+        !(val(t, s, v, p) is Unknown) && is_of_type(t.values@[v].element, val(t, s, v, p)),
+{
+    lemma_of_its_type(t.values@, t.kernels@, s, v, p[0], p.skip(1));
+    reveal(is_of_type);
+}
+
+/// Each operand is the other's, so the other's is its.
+pub(crate) proof fn lemma_turned(
+    (t, s, v, p): (ProgramText, RunInputs, int, Seq<int>),
+    (d, sd, n, q): (ProgramText, RunInputs, int, Seq<int>),
+)
+    requires
+        same_given((t, s, v, p), (d, sd, n, q)),
+        operands(t.values@[v].line).len() == operands(d.values@[n].line).len(),
+    ensures
+        same_given((d, sd, n, q), (t, s, v, p)),
+{
+    let (xs, ys) = (operands(t.values@[v].line), operands(d.values@[n].line));
+    assert forall|k: int| 0 <= k < ys.len() implies #[trigger] val(d, sd, ys[k] as int, q) == val(
+        t,
+        s,
+        xs[k] as int,
+        p,
+    ) by {
+        assert(val(t, s, xs[k] as int, p) == val(d, sd, ys[k] as int, q));
+    }
+}
+
+/// **Lines that do the same make the same of the same.**
+pub(crate) proof fn lemma_same_work(
+    (t, s, v, p): (ProgramText, RunInputs, int, Seq<int>),
+    (d, sd, n, q): (ProgramText, RunInputs, int, Seq<int>),
+)
+    requires
+        ordered(t) && ordered(d) && 0 <= v < t.values@.len() && 0 <= n < d.values@.len(),
+        plain(s) && plain(sd) && runs_as(s, sd) && whole_at(t, s, v, p),
+        same_work(t.values@[v].line, d.values@[n].line) && same_types(t, v, d, n),
+        same_given((t, s, v, p), (d, sd, n, q)),
+    ensures
+        val(t, s, v, p) == val(d, sd, n, q),
+{
+    lemma_work(t, s, v, p);
+    lemma_work(d, sd, n, q);
+    reveal(operands);
+    let (xs, ys) = (operands(t.values@[v].line), operands(d.values@[n].line));
+    if xs.len() > 0 {
+        assert(val(t, s, xs[0] as int, p) == val(d, sd, ys[0] as int, q));
+    }
+    if xs.len() > 1 {
+        assert(val(t, s, xs[1] as int, p) == val(d, sd, ys[1] as int, q));
+    }
+    if xs.len() > 2 {
+        assert(val(t, s, xs[2] as int, p) == val(d, sd, ys[2] as int, q));
+    }
+    lemma_by_functions(
+        (s.meaning, sd.meaning),
+        (t.values@[v].line, d.values@[n].line),
+        t.values@[v].element,
+        (nth(t, s, v, p, 0), nth(t, s, v, p, 1), nth(t, s, v, p, 2)),
+    );
 }
 
 /// A list of places, by the chip, the row, and which number of it.

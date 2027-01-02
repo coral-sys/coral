@@ -2,8 +2,10 @@
 //! that says what this means. The program of the chips and the definitions, each for one request,
 //! are lists of lines in one language (`coral_tpu_program`). A tag says which element of a
 //! definition each element of a value is ([`tags`]), and [`check::check`] gives a yes that is
-//! proved to mean that every tag holds. This check has no rule for a line: it takes the tags that
-//! its caller answers for, and refuses every other. It names no operator and no model.
+//! proved to mean that every tag holds. This check has rules for lines that only move elements, for
+//! lines that work element by element, for the chips' sum of shares, and for a constant 0 that
+//! stands for a share. It refuses every other tag that its caller does not answer for. It names no
+//! operator and no model.
 #![forbid(unsafe_code)]
 #![allow(
     clippy::ptr_arg,
@@ -27,6 +29,7 @@
 pub mod apart;
 pub mod check;
 pub mod every_run;
+mod flats;
 pub mod linear;
 mod moves;
 mod never_lost;
@@ -34,4 +37,5 @@ pub mod own_tags;
 mod points;
 mod reads;
 mod rules;
+mod shares;
 pub mod tags;
