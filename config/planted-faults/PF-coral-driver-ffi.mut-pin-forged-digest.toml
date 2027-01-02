@@ -1,0 +1,9 @@
+# Control: accepting any bytes without matching their SHA-256 against expected in PinnedBytes::check
+# lets unpinned code pass. Verus refuses PinnedBytes::check.
+[planted_features.expect."PF-coral-driver-ffi.mut-pin-forged-digest"]
+site = "std/drivers/ffi/src/pin.rs::PinnedBytes::check"
+[[planted_features.expect."PF-coral-driver-ffi.mut-pin-forged-digest".edit]]
+file = "std/drivers/ffi/src/pin.rs"
+fn = "check"
+replace = 'if digest_eq(&digest, expected) {'
+with = 'if true {'

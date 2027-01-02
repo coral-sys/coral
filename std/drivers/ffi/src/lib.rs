@@ -50,7 +50,8 @@
 //!
 //! # What is established, and what is not
 //!
-//! Of what stands here [`checks`] alone is proved; all else is trusted code. A [`PinnedBytes`]
+//! Of what stands here [`checks`] and `pin` ([`PinnedBytes`], [`module_image_fits`]) are proved;
+//! all else is trusted code. A [`PinnedBytes`]
 //! exists only for bytes whose SHA-256 is the digest that the caller gave. The caller supplies that
 //! digest, and vouches for the code behind it. It also supplies the C signature of every symbol it
 //! takes with [`LoadedLibrary::get`] (`unsafe`). Trusted: the vendor's library, the operating

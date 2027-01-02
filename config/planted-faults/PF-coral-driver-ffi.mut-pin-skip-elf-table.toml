@@ -1,0 +1,9 @@
+# Control: skipping the ELF64 section header table check in module_image_fits lets truncated
+# sections pass. Verus refuses module_image_fits.
+[planted_features.expect."PF-coral-driver-ffi.mut-pin-skip-elf-table"]
+site = "std/drivers/ffi/src/pin.rs::module_image_fits"
+[[planted_features.expect."PF-coral-driver-ffi.mut-pin-skip-elf-table".edit]]
+file = "std/drivers/ffi/src/pin.rs"
+fn = "module_image_fits"
+replace = '&& ph_ok && sh_ok'
+with = '&& ph_ok'

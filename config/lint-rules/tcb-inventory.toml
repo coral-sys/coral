@@ -148,6 +148,7 @@ exclude = [
   "std/drivers/ffi/src/checks/rows.rs",  # all inside verus!: which copies of a list are the slices of one copy in three dimensions, and the numbers of that call
   "std/drivers/ffi/src/checks/span.rs",  # all inside verus!: the memory that a runtime holds, and whether a range lies in it
   "std/drivers/ffi/src/checks/text.rs",  # all inside verus!: a text as bytes
+  "std/drivers/ffi/src/pin.rs",  # all inside verus!: pinned bytes (proved against spec_sha256) and module_image_fits bounds check
   "support/sha256/src/digest/compute.rs",  # all inside verus!: the code of SHA-256, proved against the definition in digest.rs
   "support/sha256/src/digest/compute/lanes.rs",  # all inside verus!: the same for eight messages side by side, proved against the same definition
 ]
