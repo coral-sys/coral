@@ -1,7 +1,7 @@
 //! **Offload to the host cache and restore** ([`CheckedExecution::submit_offload`] and the others),
 //! as the serving loop asks for them.
 use super::RunningSession;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_executor::{CopiesInFlight, TransferCounts};
 use coral_runtime_session::execution_state::checked_execution::host_offload::ExecutionTransferCounts;
@@ -29,7 +29,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// **Begins to restore the request in request slot `request_slot` from the host cache**
     /// (`CheckedExecution::begin_restore`): after how many tokens it resumes then. `None`: nothing

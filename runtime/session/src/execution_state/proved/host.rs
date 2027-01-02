@@ -736,7 +736,7 @@ pub(in crate::execution_state) proof fn lemma_works_on<B: Backend, K: HostKernel
 pub(in crate::execution_state) proof fn lemma_submit_sources<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -795,7 +795,7 @@ pub(in crate::execution_state) proof fn lemma_submit_sources<
 /// The run of a session that was just opened starts with the opened weights and the load step.
 proof fn lemma_opened_starts<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -849,7 +849,7 @@ proof fn lemma_opened_starts<
 /// with the opened weights.**
 pub(in crate::execution_state) proof fn lemma_open_sources<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -902,7 +902,7 @@ pub(in crate::execution_state) proof fn lemma_open_sources<
 /// **The host units of a pass fit their events, and it writes over no source.**
 pub(in crate::execution_state) proof fn lemma_passed_sources<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

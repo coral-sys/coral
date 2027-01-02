@@ -43,7 +43,7 @@ verus! {
 /// Verified startup accepts no plan that both computes a value and keeps outputs.
 proof fn lemma_value_keeps_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -76,7 +76,7 @@ proof fn lemma_value_keeps_none<
 /// The buffer parts and the outputs that the GPU keeps.
 proof fn lemma_value_request_buffers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -146,7 +146,7 @@ proof fn lemma_value_request_buffers<
 /// The library's own stores have one more entry, which is empty.
 proof fn lemma_value_own<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -250,7 +250,7 @@ proof fn lemma_value_own<
 /// `lemma_values_stores`.
 pub(in crate::execution_state) proof fn lemma_value_stores<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -99,7 +99,7 @@ proof fn lemma_names_kept<B: Backend, K: HostKernel<B>>(
 /// After a call that submits nothing the names still give the same steps.
 pub(in crate::execution_state) proof fn lemma_quiet_names<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -130,7 +130,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_names<
 /// The load record names the load step alone.
 pub(in crate::execution_state) proof fn lemma_open_names<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -166,7 +166,7 @@ pub(in crate::execution_state) proof fn lemma_open_names<
 /// A session that was just opened has one record, whole, with the steps and the names of a load.
 pub(in crate::execution_state) proof fn lemma_one_record<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

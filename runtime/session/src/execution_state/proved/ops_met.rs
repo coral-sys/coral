@@ -113,7 +113,7 @@ proof fn lemma_met_in_device_trace(d: Deployment, r: Run, k: nat)
 /// startup and the rows about what ran.
 pub(in crate::execution_state) proof fn lemma_ops_met<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

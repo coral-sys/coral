@@ -32,7 +32,7 @@ use super::told::*;
 #[cfg(verus_keep_ghost)]
 use super::world::*;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session::execution_state::built_of::kinds::{
     record_contents, lemma_ran_next, token_record_contents,
@@ -1111,7 +1111,7 @@ proof fn lemma_ran_to(l: Seq<SubmittedInvocation>, k: nat)
 }
 
 /// The steps of a token record of as many steps as the run's are the run's.
-proof fn lemma_steps_here<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
+proof fn lemma_steps_here<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
     requires
         x.holds() && !x.stopped,
         1 <= k < n_records() && k < x.path.lists.2.len(),
@@ -1140,7 +1140,7 @@ pub open spec fn one_edge(rule: OneRule) -> bool {
 }
 
 /// What the session says of record `k`, with the outputs kept before it.
-proof fn lemma_kind_known<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
+proof fn lemma_kind_known<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
     requires
         x.holds() && !x.stopped,
         k < x.path.lists.2.len() && k < n_records(),
@@ -1167,7 +1167,7 @@ proof fn lemma_kind_known<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W
 }
 
 /// **No record computes a value**, so none names one beside its rows and the kept outputs.
-proof fn lemma_no_value_here<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_no_value_here<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     k: nat,
     b: Batch,
@@ -1218,7 +1218,7 @@ proof fn lemma_batch_like(b: Batch, s: SubmittedInvocation, k: nat)
 }
 
 /// `lemma_record_like` of a record after the load.
-proof fn lemma_token_like<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
+proof fn lemma_token_like<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
     requires
         x.holds() && !x.stopped,
         k < x.path.lists.2.len() && 1 <= k < n_records(),
@@ -1256,7 +1256,7 @@ proof fn lemma_token_like<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W
 }
 
 /// Record `k`, when the ones before it are the run's.
-proof fn lemma_record_like<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
+proof fn lemma_record_like<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
     requires
         x.holds() && !x.stopped,
         k < x.path.lists.2.len() && k < n_records(),
@@ -1318,7 +1318,7 @@ proof fn lemma_one_count(a: coral_spec::execution::memory::Args)
 }
 
 /// Records `0` to `k - 1` are the run's.
-proof fn lemma_records_to<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
+proof fn lemma_records_to<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat)
     requires
         x.holds() && !x.stopped,
         k <= x.path.lists.2.len() && k <= n_records(),
@@ -1356,7 +1356,7 @@ proof fn lemma_records_to<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W
 /// **The session's records are the run's** in plan, kind and step, and in their names once the
 /// chains of their rows are known: of every state of a session of this deployment that nothing
 /// stopped, that collected all of them and has none on its way.
-pub proof fn lemma_kinds_and_steps<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+pub proof fn lemma_kinds_and_steps<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         x.holds() && !x.stopped,
         x.own.ghost_readouts().collected == n_records() && x.own.ghost_readouts().flights.len()

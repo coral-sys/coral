@@ -13,7 +13,7 @@ use super::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::{
-    control::PageReusePolicy,
+    control::EvictionPolicy,
     opened_ok::{lemma_opened_plan, opened_ok, plan_ok, OpenCtx},
 };
 #[cfg(verus_keep_ghost)]
@@ -87,7 +87,7 @@ proof fn lemma_keeps_none(raw: DeploymentData, p: int)
 
 /// **The list of kept outputs is empty at each record**, of a session whose records before run the
 /// example's plans.
-pub(crate) proof fn lemma_kept_list<P: PageReusePolicy, B: Backend, W>(
+pub(crate) proof fn lemma_kept_list<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     q: nat,

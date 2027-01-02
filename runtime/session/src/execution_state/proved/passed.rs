@@ -107,7 +107,7 @@ verus! {
 /// its engine.
 proof fn lemma_before_pass<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -167,7 +167,7 @@ proof fn lemma_none_ran(l0: Seq<SubmittedInvocation>, l1: Seq<SubmittedInvocatio
 /// both, once. The session went on, so every listed record was submitted whole.
 pub(in crate::execution_state) proof fn lemma_passed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -247,7 +247,7 @@ pub(in crate::execution_state) proof fn lemma_passed<
 /// units then hold**: a state for one, and in each other store nothing.
 proof fn lemma_stores_after_restore<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -322,7 +322,7 @@ proof fn lemma_stores_after_restore<
 /// or with one state more.
 proof fn lemma_store_follows_restore<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -382,7 +382,7 @@ proof fn lemma_store_follows_restore<
 /// something back.
 proof fn lemma_passed_goes_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -435,7 +435,7 @@ proof fn lemma_passed_goes_on<
 /// **What each record was given stays.** The pass took no cell and sends no run of a block table.
 proof fn lemma_passed_written<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -585,7 +585,7 @@ proof fn lemma_pass_owes_none<U>(
 /// noted with its plan and the steps that had run by then.
 proof fn lemma_passed_owed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -648,7 +648,7 @@ proof fn lemma_passed_owed<
 /// stopped.
 proof fn lemma_passed_engine<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -739,7 +739,7 @@ proof fn lemma_passed_engine<
 /// kinds has only its entry.**
 proof fn lemma_passed_stores<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -894,7 +894,7 @@ proof fn lemma_passed_stores<
 /// **Every clause that names no run holds after a pass.**
 pub(in crate::execution_state) proof fn lemma_passed_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1013,7 +1013,7 @@ pub(in crate::execution_state) proof fn lemma_passed_state<
 /// steps are the same.
 proof fn lemma_passed_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1053,7 +1053,7 @@ proof fn lemma_passed_run<
 /// What a pass did does not read the run of the state after it.
 proof fn lemma_passed_same<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1078,7 +1078,7 @@ proof fn lemma_passed_same<
 /// once, after the path's answer.
 pub(in crate::execution_state) proof fn lemma_passed_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

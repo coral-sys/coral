@@ -54,7 +54,7 @@ use coral_spec::serving::request::Served;
 
 verus! {
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,
@@ -254,7 +254,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
 /// the same order.
 pub proof fn lemma_grew_emitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

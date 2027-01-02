@@ -54,7 +54,7 @@ pub(super) proof fn lemma_none_units_followed<S: RequestStores>(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -26,7 +26,7 @@ pub(in crate::execution_state::checked_execution) proof fn lemma_ledger_same(
 /// entries after it. `went`: the batched requests that were asked for, and the record.
 pub(super) proof fn lemma_ledger_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -101,7 +101,7 @@ pub(super) proof fn lemma_ledger_kept<
 /// Lending a plan's block submits nothing.
 pub(in crate::execution_state::checked_execution) proof fn lemma_lent_submitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -122,7 +122,7 @@ pub(in crate::execution_state::checked_execution) proof fn lemma_lent_submitted<
 /// `nothing_new` holds of a session that did nothing.
 pub(in crate::execution_state::checked_execution) proof fn lemma_nothing_new<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

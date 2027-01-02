@@ -43,7 +43,7 @@ verus! {
 /// leaves in a buffer.
 pub(super) proof fn lemma_copy_or_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -89,7 +89,7 @@ pub(super) proof fn lemma_copy_or_none<
 /// `of.0`, about a value in the pages.
 pub(super) proof fn lemma_pages_came<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -186,7 +186,7 @@ pub(super) proof fn lemma_pages_came<
 /// What record `m` took, as the readers of the pages count it.
 proof fn lemma_took<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -221,7 +221,7 @@ proof fn lemma_took<
 /// block table, and that store.
 proof fn lemma_kind_new<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

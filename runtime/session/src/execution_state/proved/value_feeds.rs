@@ -27,7 +27,7 @@ verus! {
 /// `lemma_values_feeds`.
 pub(in crate::execution_state) proof fn lemma_value_feeds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

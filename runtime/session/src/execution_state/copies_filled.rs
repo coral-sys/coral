@@ -34,7 +34,7 @@ use coral_runtime_execution::session::names::SubmittedAs;
 use coral_runtime_execution::session::{
     control::{
         prefix_cache::transfers::{HostCache, FilledBy},
-        PageReusePolicy,
+        EvictionPolicy,
     },
     path::open::copies::{CopyPlanContext, CopyOpened, CopyPlans},
 };
@@ -136,7 +136,7 @@ pub(crate) open spec fn new_fills_match(
 
 /// **What a call may do to these notes**, by the records that were on the list before it: nothing,
 /// or each new note is right of those records.
-pub(crate) open(super) spec fn call_fills_match<P: PageReusePolicy>(
+pub(crate) open(super) spec fn call_fills_match<P: EvictionPolicy>(
     z: CopiesKept,
     of: CopyPlans,
     was: Decides<P>,
@@ -236,7 +236,7 @@ pub(crate) proof fn lemma_one_fill_matches(
 }
 
 /// **The notes stay right**: the kinds and the records only grow. `y`: the session after the call.
-pub(super) proof fn lemma_filled_goes_on<P: PageReusePolicy>(
+pub(super) proof fn lemma_filled_goes_on<P: EvictionPolicy>(
     x: CopiesKept,
     y: CopiesKept,
     of: CopyPlans,

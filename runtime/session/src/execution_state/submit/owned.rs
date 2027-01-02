@@ -460,7 +460,7 @@ pub(super) proof fn lemma_rows_owned<S: RequestStores, O: OpList, R: StepRule<O>
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

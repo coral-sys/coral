@@ -12,7 +12,7 @@ No trusted code. `theorem_e2e` holds under named premises (the core theorems are
 
 ## Entry points
 
-- `Session`, `PageReusePolicy`, `OpList`, `NoMarks` (also under `session`): an accepted deployment with its step rule and a policy of one's own. A running session is opened from a `Session`, which takes no request itself
+- `Session`, `EvictionPolicy`, `OpList`, `NoMarks` (also under `session`): an accepted deployment with its step rule and a policy of one's own. A running session is opened from a `Session`, which takes no request itself
 - `NoReuse`: the policy of a session in which no request reuses what another one computed
 - `session::control::intake::{Front, Answer}`: a client's request in, its answer out
 - `session::theorem_e2e`

@@ -703,7 +703,7 @@ proof fn lemma_one_linked(a: Lineage, links: Seq<StepsToLink>, b: Lineage, o: Ra
 proof fn lemma_sent_across<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -746,7 +746,7 @@ proof fn lemma_sent_across<
 pub(in crate::execution_state) proof fn lemma_submit_kind<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

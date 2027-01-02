@@ -97,7 +97,7 @@ verus! {
 /// Record `m` names its batched request by a parameter in entry fact `y` of its plan.
 pub(super) open spec fn copied_at<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -115,7 +115,7 @@ pub(super) open spec fn copied_at<
 /// **Such a record is one that copies**, and the session keeps which request each thing belongs to.
 proof fn lemma_copy_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -243,7 +243,7 @@ proof fn lemma_kind_copies<B: Backend, K: HostKernel<B>>(
 /// name its batched request by a parameter, and no other fact stands in such a plan.
 pub(super) proof fn lemma_pick_no_copy<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -308,7 +308,7 @@ pub(super) proof fn lemma_pick_no_copy<
 /// submitted come from the records before it, whether or not some of these took pages.
 proof fn lemma_page_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -418,7 +418,7 @@ proof fn lemma_page_read<
 /// record's numbers.
 proof fn lemma_value_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -472,7 +472,7 @@ proof fn lemma_value_kept<
 /// numbers.
 proof fn lemma_held_padded<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -509,7 +509,7 @@ proof fn lemma_held_padded<
 /// **A state that a record copies has its source**, by the history of the library's store.
 proof fn lemma_state_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -618,7 +618,7 @@ proof fn lemma_state_read<
 /// The session holds as many stores as the list has kinds.
 pub(in crate::execution_state) proof fn lemma_stores_len<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -705,7 +705,7 @@ proof fn lemma_state_own<L: SessionLibrary>(
 /// Each finished record ran a plan of the deployment.
 pub(super) proof fn lemma_plans_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -737,7 +737,7 @@ pub(super) proof fn lemma_plans_there<
 /// it, in the slot that this record finds.
 proof fn lemma_restored_value_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -828,7 +828,7 @@ proof fn lemma_restored_value_read<
 /// copy reads, on the GPU or in the host's memory, has its source.
 pub(super) proof fn lemma_device_read_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

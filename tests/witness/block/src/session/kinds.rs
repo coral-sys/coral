@@ -21,7 +21,7 @@ use {
         before_fact, input_plan, lemma_block_deployment, load_plan, num, p_rows, par, plain,
         prompt_fact, round_binding, round_contract, round_plan, weight_fact, BlockPart,
     },
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_session::execution_state::built_of::{
         kinds::request_record_contents,
         shown::{ShownRound, ShownStep},
@@ -364,7 +364,7 @@ proof fn lemma_one_word(q: nat, a: Args)
 
 // ---------------------------------------------------------------- The records of the session
 /// Record `k`, when the ones before it ran one step each.
-proof fn lemma_record_like<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_record_like<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     b: ShownRound,
@@ -409,7 +409,7 @@ proof fn lemma_record_like<P: PageReusePolicy, B: Backend, W>(
 /// that nothing stopped, that collected four records and has none on its way, whose steps 1 to 3
 /// look right. No call says which plan a record runs. The looks do: step 1 has no step before it,
 /// so record 1 takes in the input; steps 2 and 3 come after step 1, so their records run a round.
-pub proof fn lemma_kinds_and_steps<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_kinds_and_steps<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     b: ShownRound,

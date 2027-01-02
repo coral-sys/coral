@@ -827,7 +827,7 @@ pub(super) proof fn lemma_own_shown<S: PlacedList, U>(
 /// The run of a session as its own stores are shown it, up to record `k`.
 pub(super) open spec fn session_run_shown<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -849,7 +849,7 @@ pub(super) open spec fn session_run_shown<
 /// What the session and the run say of the records up to `k`, once record `k` has finished.
 pub(super) proof fn lemma_session_known<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -987,7 +987,7 @@ pub(super) proof fn lemma_session_known<
 /// adds. They are kept, as the plan verifier found.
 pub(super) proof fn lemma_session_shown<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1022,7 +1022,7 @@ pub(super) proof fn lemma_session_shown<
 /// stores are told of rounds.
 proof fn lemma_session_renamed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1057,7 +1057,7 @@ proof fn lemma_session_renamed<
 /// What verified startup found of the plans of a rule that goes on from rounds.
 pub(super) proof fn lemma_rounds_by_rows<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1092,7 +1092,7 @@ pub(super) proof fn lemma_rounds_by_rows<
 /// has finished: what the session shows of its stores is what each kind asks for.
 pub(super) proof fn lemma_own_sourced<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

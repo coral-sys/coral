@@ -62,7 +62,7 @@ fn verdict<W>(
 /// Two such changes one after the other are one such change.
 pub(super) proof fn lemma_let_go_twice<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -91,7 +91,7 @@ pub(super) proof fn lemma_let_go_twice<
 /// No change at all is such a change too.
 pub(super) proof fn lemma_let_go_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -110,7 +110,7 @@ pub(super) proof fn lemma_let_go_none<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -112,7 +112,7 @@ verus! {
 /// The invariant holds, `w` is a run of the session, and `k` is the last collected record.
 pub(in crate::execution_state) open spec fn read_at<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -129,7 +129,7 @@ pub(in crate::execution_state) open spec fn read_at<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn startup_facts<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

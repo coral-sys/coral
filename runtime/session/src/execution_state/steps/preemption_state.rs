@@ -350,7 +350,7 @@ pub(in crate::execution_state) proof fn lemma_preempt_admitted<O: OpList, R: Ste
 /// **A preemption links no step**, so it leaves what every such call leaves (`quiet_beside`).
 pub(super) proof fn lemma_preempt_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -391,7 +391,7 @@ pub(super) proof fn lemma_preempt_quiet<
 /// registered under it.
 proof fn lemma_preempt_number<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -427,7 +427,7 @@ proof fn lemma_preempt_number<
 /// client had when it was preempted, and who asked for what.
 proof fn lemma_preempt_lists<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -526,7 +526,7 @@ proof fn lemma_preempt_lists<
 /// **Every clause without a run holds after it.**
 pub(super) proof fn lemma_preempt_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

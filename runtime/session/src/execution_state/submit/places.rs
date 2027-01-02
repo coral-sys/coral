@@ -362,7 +362,7 @@ pub(super) proof fn lemma_tied_places_match<O: OpList, R: StepRule<O>>(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

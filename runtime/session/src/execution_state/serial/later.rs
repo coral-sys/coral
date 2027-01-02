@@ -144,7 +144,7 @@ pub(super) open spec fn whole_job(c: SerialRunInputs) -> bool {
 /// A state whose last hand-over did not fail gives `whole_job`.
 pub(super) proof fn lemma_whole_job<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -241,7 +241,7 @@ spec fn only_reads_since(c: SerialRunInputs, c2: SerialRunInputs) -> bool {
 
 pub(super) proof fn lemma_job_grew<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -331,7 +331,7 @@ pub(super) proof fn lemma_job_grew<
 
 proof fn lemma_only_reads_since<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -664,7 +664,7 @@ proof fn lemma_no_gpu_byte(c: SerialRunInputs)
 /// did not fail.
 pub(super) proof fn theorem_later_job<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -736,7 +736,7 @@ pub(super) proof fn theorem_later_job<
 /// every GPU. On a host it differs only by the inputs given since.
 pub(super) proof fn theorem_past_stays<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

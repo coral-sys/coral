@@ -12,7 +12,7 @@ use {
         deploy::*, fit::rows_like, back_item::lemma_back_item, fits::lemma_runs_on,
         is_run::OneParts, plans::*, run::*, world::*,
     },
-    coral_runtime_execution::session::control::{planned::works_planned, PageReusePolicy},
+    coral_runtime_execution::session::control::{planned::works_planned, EvictionPolicy},
     coral_runtime_session::execution_state::{
         built_of::{
             lemma_parts_of, outbox_seen::lemma_last_outbox, parts_of, state_seen::lemma_grew_seen,
@@ -78,10 +78,7 @@ pub fn boxes_match(hs: &[AllocationRange]) -> (b: bool)
 
 /// **What is seen right after record `k` went out**: it is the last one and on its way, and one
 /// outbox is free: the one that it does not have.
-pub open spec fn sent_seen<P: PageReusePolicy, B: Backend, W>(
-    x: OneParts<P, B, W>,
-    k: nat,
-) -> bool {
+pub open spec fn sent_seen<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat) -> bool {
     let free = x.path.free[0].reads@;
     &&& !x.stopped && x.path.next == k + 1 && x.path.in_flight.len() > 0
     &&& x.path.free.len() == 1 && free.len() == 1
@@ -92,7 +89,7 @@ pub open spec fn sent_seen<P: PageReusePolicy, B: Backend, W>(
 // ---------------------------------------------------------------- Where it is
 /// State `d` is `a` after three calls: verified startup is the same, and `a`'s records are the
 /// first of `d`'s.
-pub proof fn lemma_sent_later<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub proof fn lemma_sent_later<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     a: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     b: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     c: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
@@ -111,7 +108,7 @@ pub proof fn lemma_sent_later<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// The same of one call.
-pub proof fn lemma_later<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub proof fn lemma_later<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     a: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     b: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
 )
@@ -128,7 +125,7 @@ pub proof fn lemma_later<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 
 /// **Record `k` of the last state has the example's outbox**: `sent` is the state right after the
 /// record went out. Its outbox buffer is on the reading host's row (`args::lemma_outbox_row`).
-pub proof fn lemma_outbox_at<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub proof fn lemma_outbox_at<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     sent: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     last: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     k: nat,

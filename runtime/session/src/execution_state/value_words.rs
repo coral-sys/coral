@@ -232,7 +232,7 @@ pub(in crate::execution_state) proof fn lemma_value_numbered(
 /// of the request that `s` serves, and `x` what is made of it.
 pub(in crate::execution_state) proof fn lemma_value_found<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -43,7 +43,7 @@ verus! {
 /// `0 < last`: that step is not the load step.
 pub(in crate::execution_state) proof fn lemma_request_named<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

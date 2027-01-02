@@ -132,7 +132,7 @@ fn pages_of_kind(there: usize) -> (n: Option<usize>) {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

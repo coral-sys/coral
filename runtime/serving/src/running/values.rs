@@ -15,7 +15,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// A record computes the next value that the pieces `next` read and that no unit holds
     /// (`CheckedExecution::values_for`). The answer is the record's number. `None`: there is no

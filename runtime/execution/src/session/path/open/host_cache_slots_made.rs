@@ -106,7 +106,7 @@ pub(in crate::session::path) open spec fn kept_right<B: Backend>(
 
 /// What is known about one host cache slot that the arena has just given.
 #[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost, read only by proofs"))]
-ghost struct HostCacheSlotAllocation<B: Backend> {
+ghost struct HostCacheSlotGiven<B: Backend> {
     /// The handles before and after.
     devs: (Seq<B>, Seq<B>),
     /// The slots before and after.
@@ -121,7 +121,7 @@ ghost struct HostCacheSlotAllocation<B: Backend> {
     new: (int, TrackedHostCacheSlot<B>, AllocationRange),
 }
 
-impl<B: Backend> HostCacheSlotAllocation<B> {
+impl<B: Backend> HostCacheSlotGiven<B> {
     #[verifier::opaque]
     spec fn right(self, raw: DeploymentData) -> bool {
         let (e, x, h) = self.new;
@@ -185,7 +185,7 @@ proof fn lemma_kept_in<B: Backend>(
 
 /// **One more host cache slot leaves `slots_made` true for the steps' slots**, and it is apart from
 /// them.
-proof fn lemma_host_cache_slot_added<B: Backend>(raw: DeploymentData, x: HostCacheSlotAllocation<B>)
+proof fn lemma_host_cache_slot_added<B: Backend>(raw: DeploymentData, x: HostCacheSlotGiven<B>)
     requires
         x.right(raw) && slots_made(raw, x.devs.0, x.free.0, x.given, x.at, x.needs),
     ensures
@@ -202,7 +202,7 @@ proof fn lemma_host_cache_slot_added<B: Backend>(raw: DeploymentData, x: HostCac
     let (needs, r) = (x.needs, B::slot(&s.slot).range);
     let (list, given) = (x.at.0.push(h), x.given.push(r));
     let (sl, now) = x.free;
-    reveal(HostCacheSlotAllocation::right);
+    reveal(HostCacheSlotGiven::right);
     lemma_host_cache_slot_added_ranges(raw, x);
     reveal(slots_made);
     assert(x.devs.1.len() == x.devs.0.len()) by {
@@ -264,7 +264,7 @@ proof fn lemma_host_cache_slot_added<B: Backend>(raw: DeploymentData, x: HostCac
 /// The part of `lemma_host_cache_slot_added` about the ranges.
 proof fn lemma_host_cache_slot_added_ranges<B: Backend>(
     raw: DeploymentData,
-    x: HostCacheSlotAllocation<B>,
+    x: HostCacheSlotGiven<B>,
 )
     requires
         x.right(raw) && slots_made(raw, x.devs.0, x.free.0, x.given, x.at, x.needs),
@@ -280,7 +280,7 @@ proof fn lemma_host_cache_slot_added_ranges<B: Backend>(
 {
     let (e, s, h) = x.new;
     let (old, r) = (free_ranges(x.free.0), B::slot(&s.slot).range);
-    reveal(HostCacheSlotAllocation::right);
+    reveal(HostCacheSlotGiven::right);
     assert(forall|k: int| 0 <= k < old.len() ==> ranged(raw, x.at.0, x.given, #[trigger] old[k]))
         by {
         reveal(slots_made);
@@ -478,7 +478,7 @@ fn allocate_host_cache_slot<B: Backend>(
         lemma_homes_in_kept(*d, g.devs(), next.devs(), homes_was);
         assert(host_row(*d, h.device));
         lemma_host_home(*d, next.devs(), homes_was, h);
-        let one = HostCacheSlotAllocation::<B> {
+        let one = HostCacheSlotGiven::<B> {
             devs: (g.devs(), next.devs()),
             free: (free_was, free@),
             given: g.given(),
@@ -487,7 +487,7 @@ fn allocate_host_cache_slot<B: Backend>(
             new: (e as int, s, h),
         };
         assert(one.right(*d)) by {
-            reveal(HostCacheSlotAllocation::right);
+            reveal(HostCacheSlotGiven::right);
         }
         lemma_host_cache_slot_added(*d, one);
         assert(host_cache_slot_is_new::<B>(g.devs(), e as int, s, x.1)) by {

@@ -126,7 +126,7 @@ impl RequestShown {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn copied_request_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -180,7 +180,7 @@ pub(in crate::execution_state) open spec fn copied_request_there<
 /// Unit `unit` is one of the library's own store `g`, which holds at least the states `cells`.
 pub(in crate::execution_state) open spec fn unit_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -199,7 +199,7 @@ pub(in crate::execution_state) open spec fn unit_there<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn plan_copies_from_store<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -228,7 +228,7 @@ pub(in crate::execution_state) open spec fn plan_copies_from_store<
 /// **So a record of the plan with these numbers may be submitted next.**
 pub(in crate::execution_state) proof fn lemma_copy_ready<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -375,7 +375,7 @@ pub(in crate::execution_state) proof fn lemma_copy_ready<
 /// by a number for what it leaves in any of the session's stores.
 proof fn lemma_offload_restores_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -572,7 +572,7 @@ proof fn lemma_names_page(
 /// Entry fact `y`, about a page.
 proof fn lemma_page_fits<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -686,7 +686,7 @@ proof fn lemma_page_fits<
 /// What the session keeps of the records so far is of those before the next one.
 proof fn lemma_now<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -722,7 +722,7 @@ proof fn lemma_now<
 /// Entry fact `y`, about a state.
 proof fn lemma_state_fits<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

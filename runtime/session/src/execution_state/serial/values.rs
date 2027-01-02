@@ -493,7 +493,7 @@ proof fn lemma_peers_there(d: Deployment, q: int, u: int)
 /// In a run whose given results are finite, each kernel's unit that reads numbers stores numbers.
 proof fn lemma_kernels_keep<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -575,7 +575,7 @@ proof fn lemma_kernels_keep<
 /// row holds of it for want of its condition, and its graphs are the ones that the GPUs captured.
 pub(super) proof fn theorem_values_covered<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -649,7 +649,7 @@ pub(super) proof fn theorem_values_covered<
 // verus-lint: allow(no-new-open-spec): the conclusion of the theorem that the owner offers.
 pub open spec fn values_covered<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -668,7 +668,7 @@ pub open spec fn values_covered<
 /// the claim says was read (`read_run`) no value of it faulted or missed.
 pub proof fn lemma_covered_is_traced<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -706,7 +706,7 @@ pub proof fn lemma_covered_is_traced<
 /// whoever has it (`CheckedExecution::serves`), and reads nothing of the session but its trace.
 pub proof fn lemma_covered_words<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -746,7 +746,7 @@ pub proof fn lemma_covered_words<
 /// units start, and finite.
 pub closed spec fn given_good<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -760,7 +760,7 @@ pub closed spec fn given_good<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

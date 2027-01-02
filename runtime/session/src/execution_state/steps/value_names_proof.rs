@@ -66,7 +66,7 @@ verus! {
 /// alone. It is of the stage of the value's kind.
 proof fn lemma_value_chain<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -145,7 +145,7 @@ proof fn lemma_value_chain<
 /// unit that the value goes to.
 proof fn lemma_value_counts<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -203,7 +203,7 @@ proof fn lemma_value_counts<
 /// The new record is named as its batch is.
 proof fn lemma_value_named<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -254,7 +254,7 @@ proof fn lemma_value_named<
 /// **The records are named as their batches are**, the new one included.
 pub(super) proof fn lemma_value_names<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

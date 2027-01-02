@@ -19,7 +19,7 @@
 # verus_traits = true: every trait a verified crate declares inside `verus!` counts, whatever it holds, so an impl of one
 # must be inside `verus!` in a verified crate (outside verus!, Verus never checks an impl even there, and it can carry
 # a false ensures). This covers policies, ops, laws, codecs, step rules and
-# backends; PageReusePolicy stays a plain trait. An impl through a renaming import is judged as the original, and an
+# backends; EvictionPolicy stays a plain trait. An impl through a renaming import is judged as the original, and an
 # impl that a macro writes, or that stands in the argument of a macro call, is judged by the text Verus sees: the innermost
 # macro around it must be verus!, in a verified crate. Verus skips every other, also when the macro is called inside
 # verus!, and checked code that calls the impl through a type parameter then proves whatever the trait's ensures says.

@@ -3,13 +3,13 @@
 use coral_runtime_execution::session::control::prefix_cache::asks::SessionPrefixCache;
 use coral_runtime_execution::session::control::prefix_cache::tiered_marks::TieredMarks;
 use coral_runtime_execution::session::control::prefix_cache::transfers::HostCache;
-use coral_runtime_execution::session::control::{SessionName, PageReusePolicy};
+use coral_runtime_execution::session::control::{SessionName, EvictionPolicy};
 use vstd::prelude::*;
 
 verus! {
 
 /// A policy with the session's cache by marks, once there is one.
-pub struct Decides<P: PageReusePolicy> {
+pub struct Decides<P: EvictionPolicy> {
     /// The policy.
     pub(super) policy: P,
     /// The cache. `None`: none was made, or this session can have none.
@@ -19,7 +19,7 @@ pub struct Decides<P: PageReusePolicy> {
     pub(super) host_cache: Option<HostCache>,
 }
 
-impl<P: PageReusePolicy> Decides<P> {
+impl<P: EvictionPolicy> Decides<P> {
     /// Its cache is right, and so is what it says of the host's memory, in the session with these
     /// ghost names.
     pub closed spec fn inv(&self, session: SessionName) -> bool {

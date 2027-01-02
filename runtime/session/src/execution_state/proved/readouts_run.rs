@@ -85,7 +85,7 @@ pub(crate) proof fn lemma_emitted_alike<B: Backend, K: HostKernel<B>>(
 /// grew and nothing more was written down.
 proof fn lemma_outputs_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -192,7 +192,7 @@ proof fn lemma_outputs_less(x: Readouts, y: Readouts, v: SeenOutputs)
 /// and the reason of a stop may differ.
 proof fn lemma_collecting_is_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -274,7 +274,7 @@ proof fn lemma_collecting_is_quiet<
 /// it was, and each output that waits was waiting before.
 proof fn lemma_collecting_keeps_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -350,7 +350,7 @@ proof fn lemma_collecting_keeps_runs<
 /// The outputs after an admission are the same, in a run with the same steps.
 pub(in crate::execution_state) proof fn lemma_admit_outputs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -381,7 +381,7 @@ pub(in crate::execution_state) proof fn lemma_admit_outputs<
 /// of the records that were collected before.
 proof fn lemma_lost_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -475,7 +475,7 @@ proof fn lemma_names_less(x: Readouts, y: Readouts, c: nat)
 /// has not seen finished.
 proof fn lemma_lost_reads<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -519,7 +519,7 @@ proof fn lemma_lost_reads<
 /// asked: that there are enough.
 proof fn lemma_lost_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -567,7 +567,7 @@ proof fn lemma_lost_state<
 /// **A failure keeps every clause.** Of a stopped session the clauses ask only what stays true.
 pub(in crate::execution_state) proof fn lemma_lost_all<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -602,7 +602,7 @@ pub(in crate::execution_state) proof fn lemma_lost_all<
 /// The path and the engine are untouched by a drop, so it submits nothing and takes nothing back.
 proof fn lemma_dropped_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -637,7 +637,7 @@ proof fn lemma_dropped_quiet<
 /// before, and one that is over waits for none.
 proof fn lemma_dropped_waits<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -689,7 +689,7 @@ proof fn lemma_dropped_waits<
 /// output.
 proof fn lemma_dropped_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -739,7 +739,7 @@ proof fn lemma_dropped_state<
 /// that is over holds no place.
 pub(in crate::execution_state) proof fn lemma_dropped_all<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -42,7 +42,7 @@ verus! {
 /// whose block was checked, for `of.1`, at the tables of its own plan.
 pub(super) proof fn lemma_groups_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

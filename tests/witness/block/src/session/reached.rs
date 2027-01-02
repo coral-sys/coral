@@ -21,7 +21,7 @@ use super::linked::{OneLinked, OneRule};
 use super::linked::OneOps;
 use super::opens::{opened, Opens};
 use super::outbox::boxes_match;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_execution::session::opened::CheckedLoadPlan;
 use coral_runtime_session::execution_state::built_of::shown::{ShownRound, ShownStep};
 use coral_runtime_session::execution_state::calls::SessionOptions;
@@ -137,13 +137,13 @@ pub struct BlockGiven<'x, F: CheckpointFormat> {
 
 // ---------------------------------------------------------------- What is compared
 /// Records 0 to `k` were collected, and nothing is on its way.
-pub open spec fn at_rest<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat) -> bool {
+pub open spec fn at_rest<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, k: nat) -> bool {
     let r = x.own.ghost_readouts();
     !x.stopped && r.flights.len() == 0 && r.collected == k + 1 && x.path.next == k + 1
 }
 
 /// That, and the output of record `k`, a round, waits under the number `n`: its block.
-pub open spec fn came_back<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn came_back<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     k: nat,
     n: u64,
@@ -422,7 +422,7 @@ struct On {
 }
 
 /// The states of the record that takes in the prompt.
-pub ghost struct InputStates<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+pub ghost struct InputStates<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     /// Before its submission.
     pub old: One<'a, P, F, B>,
     /// After it.
@@ -432,7 +432,7 @@ pub ghost struct InputStates<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// The states of a round.
-pub ghost struct RoundStates<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+pub ghost struct RoundStates<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     /// Before its submission.
     pub old: One<'a, P, F, B>,
     /// After it.
@@ -446,7 +446,7 @@ pub ghost struct RoundStates<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// **Record 1 went through these states**: submitted, then seen finished. It gives no output.
-pub open spec fn input_went<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn input_went<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: InputStates<'a, P, F, B>,
 ) -> bool {
     &&& t.sent.grew(&t.old) && t.new.grew(&t.sent)
@@ -455,7 +455,7 @@ pub open spec fn input_went<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 
 /// **Round `k` went through these states**: submitted, seen finished, its output `n` named, then
 /// delivered.
-pub open spec fn round_went<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn round_went<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: RoundStates<'a, P, F, B>,
     k: nat,
     n: u64,
@@ -466,14 +466,14 @@ pub open spec fn round_went<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// What the record of the prompt left: the session, and the step it ran.
-struct RanInput<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+struct RanInput<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     o: OneExecution<'a, P, F, B>,
     step: StepName,
     states: Ghost<InputStates<'a, P, F, B>>,
 }
 
 /// What a round left: the session, the step it ran and the name of its output.
-struct Ran<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+struct Ran<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     o: OneExecution<'a, P, F, B>,
     step: StepName,
     out: HostOutputName,
@@ -498,7 +498,7 @@ fn row_of_one(on: On, prompt: StepName, round: StepName, take: InputSource) -> V
 
 /// **Record 1**: the request whose first step's parent is `root` takes in its prompt, one token,
 /// and the host waits for it.
-fn input_record<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn input_record<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     o: OneExecution<'a, P, F, B>,
     on: On,
     root: StepName,
@@ -535,7 +535,7 @@ fn input_record<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// **Round `k`**, record 2 or 3: request `q` runs one step after its prompt's step `prompt` and the
 /// round `last`, the host waits for it and reads its block, and hands it over.
-fn round_record<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn round_record<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     o: OneExecution<'a, P, F, B>,
     k: u8,
     q: ReqName,
@@ -630,7 +630,7 @@ fn round_record<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 // ---------------------------------------------------------------- What the last state says
 /// What was seen of a whole run: the states of its three records, and the looks at the last one.
-pub ghost struct BlockSeen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+pub ghost struct BlockSeen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     /// The states of record 1.
     pub first: InputStates<'a, P, F, B>,
     /// The states of the two rounds.
@@ -644,7 +644,7 @@ pub ghost struct BlockSeen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backe
 }
 
 /// What the looks at the states showed.
-pub open spec fn runs_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn runs_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
 ) -> bool {
     let x = parts_of(z.t.1.new);
@@ -655,7 +655,7 @@ pub open spec fn runs_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backe
 
 /// **The comparisons all passed.** Opaque: many lemmas here only hand it on.
 #[verifier::opaque]
-pub open spec fn all_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn all_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> bool {
@@ -670,7 +670,7 @@ pub open spec fn all_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// The session's rows are the example's.
-proof fn lemma_rows_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_rows_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -696,7 +696,7 @@ proof fn lemma_rows_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// Round 2 has its own outbox: the one that was not free while it was on its way.
-proof fn lemma_outbox_two<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_outbox_two<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -722,7 +722,7 @@ proof fn lemma_outbox_two<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// Round 3 has its own outbox: the one that was not free while it was on its way.
-proof fn lemma_outbox_three<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_outbox_three<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -747,7 +747,7 @@ proof fn lemma_outbox_three<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 
 /// **The arguments of the four records**: every buffer at its home, its name, its slot or its
 /// outbox, and the integers that its rows count.
-proof fn lemma_args_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_args_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -789,7 +789,7 @@ proof fn lemma_args_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// The four records are the example's.
-proof fn lemma_records_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_records_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -824,7 +824,7 @@ proof fn lemma_records_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// Each host read of an earlier state returned eight bytes, as the last state's list has it.
-proof fn lemma_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_tells<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     s: One<'a, P, F, B>,
@@ -875,7 +875,7 @@ proof fn lemma_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// `new` is of the same startup as `old`, and has its records, reads and outputs first.
 #[verifier::opaque]
-spec fn goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+spec fn goes_on<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 ) -> bool {
@@ -888,7 +888,7 @@ spec fn goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// A later state does.
-proof fn lemma_goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_goes_on<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 )
@@ -902,7 +902,7 @@ proof fn lemma_goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// And so does a state after that one.
-proof fn lemma_goes_on_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_goes_on_on<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     a: One<'a, P, F, B>,
     b: One<'a, P, F, B>,
     c: One<'a, P, F, B>,
@@ -916,7 +916,7 @@ proof fn lemma_goes_on_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// The state in which the first output waited came before the last one.
-proof fn lemma_first_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_first_kept<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -940,7 +940,7 @@ proof fn lemma_first_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 
 /// The first output, of the state in which it waited: it is the only one yet, and the last state
 /// has it first.
-proof fn lemma_first_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_first_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -966,7 +966,7 @@ proof fn lemma_first_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 
 /// The second output, output `j` of the state in which it waited; the last state has that state's
 /// outputs first.
-proof fn lemma_second_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_second_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> (j: int)
@@ -993,7 +993,7 @@ proof fn lemma_second_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// The last state is at rest, with four records collected, and is of this deployment.
-proof fn lemma_last_rests<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_last_rests<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1014,14 +1014,14 @@ proof fn lemma_last_rests<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 
 /// The two host reads of a state are the example's: at its events, out of its outboxes.
 #[verifier::opaque]
-spec fn reads_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>) -> bool {
+spec fn reads_here<P: EvictionPolicy, B: Backend>(x: OneParts<P, B, u64>) -> bool {
     let l = x.path.lists.1;
     &&& l.len() == 2 && read_like(l[0], 2) && read_like(l[1], 3)
     &&& l[0].src == range_of(outbox_of(2)) && l[1].src == range_of(outbox_of(3))
 }
 
 /// Those of the last state are.
-proof fn lemma_reads_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_reads_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1040,7 +1040,7 @@ proof fn lemma_reads_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// The last state tells what its outputs are read with.
-proof fn lemma_last_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_last_tells<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> (w: Served)
@@ -1063,7 +1063,7 @@ proof fn lemma_last_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// The two outputs of the last state, which tells what they are read with.
-proof fn lemma_emitted_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_emitted_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> (w: Served)
@@ -1088,7 +1088,7 @@ proof fn lemma_emitted_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// The words that came back, of a state `x` with the two outputs and the example's two host reads.
-proof fn lemma_words_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>, w: Served)
+proof fn lemma_words_here<P: EvictionPolicy, B: Backend>(x: OneParts<P, B, u64>, w: Served)
     requires
         tells(x, w),
         x.own.ghost_readouts().emitted == seq![run_emission(2), run_emission(3)],
@@ -1102,7 +1102,7 @@ proof fn lemma_words_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>
 }
 
 /// Both outputs, and the bytes that came back.
-proof fn lemma_outputs_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_outputs_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1119,7 +1119,7 @@ proof fn lemma_outputs_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// A later state has the records, reads and outputs of an earlier one first, and its startup.
-proof fn lemma_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_kept<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 )
@@ -1145,7 +1145,7 @@ proof fn lemma_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// What the fills of the last state read is the example's.
-proof fn lemma_fills_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_fills_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1180,7 +1180,7 @@ proof fn lemma_fills_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 
 /// The last state is of this deployment's startup, and its path and its list of steps keep their
 /// invariants.
-proof fn lemma_startup_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_startup_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1205,7 +1205,7 @@ proof fn lemma_startup_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// Its records and their logs are the example's.
-proof fn lemma_logs_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_logs_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1230,7 +1230,7 @@ proof fn lemma_logs_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// **The last state is one that `parts_hold` speaks of.**
-proof fn lemma_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: BlockSeen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1246,7 +1246,7 @@ proof fn lemma_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// A record leaves verified startup as it was.
-proof fn lemma_startup_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_startup_goes<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: RoundStates<'a, P, F, B>,
 )
     requires
@@ -1261,7 +1261,7 @@ proof fn lemma_startup_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// The same of the record of the prompt.
-proof fn lemma_input_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_input_goes<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: InputStates<'a, P, F, B>,
 )
     requires
@@ -1284,7 +1284,7 @@ proof fn lemma_three_plans<'a, F: CheckpointFormat, B: Backend>(o: Opens<'a, F, 
 }
 
 /// **A session that `o` opened is one that `opened_by` speaks of**, with what `is_plan` compared.
-proof fn lemma_opened_by<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_opened_by<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     files: Seq<CheckpointFile<F>>,
@@ -1312,7 +1312,7 @@ proof fn lemma_opened_by<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 /// (step 1 took that token in), steps 2 and 3 are its two rounds, the second after the first, and
 /// the step rule ended it (`End::Done`): it was not cancelled and did not fail. That its last block
 /// is settled is said by `together::serves_rounds`.
-pub open spec fn request_over<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn request_over<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
 ) -> bool {
     exists|a: ShownStep, b: ShownRound, c: ShownRound| #[trigger]
@@ -1321,7 +1321,7 @@ pub open spec fn request_over<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 
 /// **The release claim holds of what the session `s` did**, under any names of the files that it
 /// was opened from.
-pub open spec fn claim_holds<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn claim_holds<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
 ) -> bool {
     forall|pins: PinnedFiles| release_claim(#[trigger] s.trace(pins))
@@ -1330,7 +1330,7 @@ pub open spec fn claim_holds<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 /// **The state `s` of a session is one of which `together` speaks**: it keeps the session's
 /// invariant, its parts have `parts_hold`, the release claim holds of it (`claim_holds`), and the
 /// request of steps 1 to 3 is over (`request_over`). It does not say that no other request waits.
-pub open spec fn shown_state<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn shown_state<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> bool {
@@ -1347,7 +1347,7 @@ pub open spec fn shown_state<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 /// every logit. So what the blocks say does not tell the request apart: the prompt's own token is
 /// compared (`looks_right`), and another prompt gives `false` for that reason alone.
 pub fn block_reaches<
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     F: CheckpointFormat,
     B: Backend + Send + 'static,
     O: BackendOpener<B = B> + Send + 'static,
@@ -1371,7 +1371,7 @@ pub fn block_reaches<
 
 /// **The three records after the load, of a session that let one request in**: `root` is its first
 /// step's parent. What the looks showed of all its states.
-fn three_records<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn three_records<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: OneExecution<'a, P, F, B>,
     root: StepName,
     Ghost(files): Ghost<Seq<CheckpointFile<F>>>,
@@ -1457,7 +1457,7 @@ fn three_records<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 /// The same as `block_reaches`, of a startup.
 fn reaches<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     F: CheckpointFormat,
     B: Backend + Send + 'static,
     O: BackendOpener<B = B> + Send + 'static,

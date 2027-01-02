@@ -68,7 +68,7 @@ proof fn lemma_no_run(lists: Ragged<TableRun>, m: int)
 /// **A block that was judged with no pages has no update of a block table before it.**
 pub(in crate::execution_state) proof fn lemma_judged_alone<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -110,7 +110,7 @@ pub(in crate::execution_state) proof fn lemma_judged_alone<
 /// has one more.**
 pub(in crate::execution_state) proof fn lemma_value_ran<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -149,7 +149,7 @@ pub(in crate::execution_state) proof fn lemma_value_ran<
 /// value's step, which the run `t.w` does not have. `n` is the number of steps with it.
 pub(in crate::execution_state) proof fn lemma_value_env<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -800,7 +800,7 @@ fn check_row_order(stages: &[AskedStage], s: usize) -> (r: Result<(), CallRefusa
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

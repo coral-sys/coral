@@ -74,7 +74,7 @@ type CollectedReadout = (HostReadBytes, OutputFact, WordKindData);
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

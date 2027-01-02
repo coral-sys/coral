@@ -39,7 +39,7 @@ verus! {
 /// copy, and the other is not.**
 pub(in crate::execution_state) proof fn lemma_cross_stream_one_is_copy<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -89,7 +89,7 @@ pub(in crate::execution_state) proof fn lemma_cross_stream_one_is_copy<
 /// A listed record is noted as a copy exactly where its plan is one that copies.
 pub(super) proof fn lemma_noted_kind<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

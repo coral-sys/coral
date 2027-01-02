@@ -660,7 +660,7 @@ proof fn lemma_emissions_apart<B: Backend, K: HostKernel<B>>(z: OutputProofInput
 /// **The statement holds of a session's run**, for its records `0..=k`.
 pub(in crate::execution_state) proof fn lemma_records_sent_and_emissions_read_back<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

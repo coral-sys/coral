@@ -3,9 +3,9 @@
 //! of the first copy into another slot. The values move with the leases: what the host place and
 //! the restored slot hold is what the copied share held, and nothing says so but the leases.
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::StepOwnership;
+use coral_runtime_plugin::plugin::device_state::StepOwnership;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::CellSteps;
+use coral_runtime_plugin::plugin::device_state::CellSteps;
 #[cfg(verus_keep_ghost)]
 use coral_slot_ownership::{AsyncTransferPin, LeaseKey, SlotRegion, SlotLeases};
 use vstd::prelude::*;

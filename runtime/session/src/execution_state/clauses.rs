@@ -85,7 +85,7 @@ use coral_runtime_plugin::plugin::request_map::resumption::{
 use coral_runtime_execution::session::control::deliver::Delivery;
 use coral_runtime_execution::session::control::intake::SubmissionReceiver;
 use coral_runtime_execution::session::control::{
-    EngineHandle, OpList, BufferUse, RequestBuffers, StepRule, PageReusePolicy,
+    EngineHandle, OpList, BufferUse, RequestBuffers, StepRule, EvictionPolicy,
 };
 use coral_runtime_execution::session::path::view::{PathLists, PathTables, PathView, TableNotes};
 use coral_runtime_output_streams::emit::{AdmissionRecord, Emitter};
@@ -575,7 +575,7 @@ pub(crate) open spec fn places_named(reads: Readouts) -> bool {
 /// computed together run together. (`rows_right` asks that each input token means something, which
 /// one of another format need not; the open refuses it.)
 #[verifier::opaque]
-pub(crate) open spec fn engine_right<O: OpList, R: StepRule<O>, P: PageReusePolicy>(
+pub(crate) open spec fn engine_right<O: OpList, R: StepRule<O>, P: EvictionPolicy>(
     h: EngineHandle<O, R>,
     policy: Decides<P>,
     rule: R,

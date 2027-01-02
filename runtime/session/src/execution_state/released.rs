@@ -155,7 +155,7 @@ pub(super) open spec fn trace_from<O: OpList, R: StepRule<O>, B: Backend, K: Hos
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -203,7 +203,7 @@ impl<
 /// The host values that the trace names are the session's.
 proof fn lemma_inner<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -227,7 +227,7 @@ proof fn lemma_inner<
 /// **Whatever run the trace can be is a run of the session.**
 pub(super) proof fn lemma_projection<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -262,7 +262,7 @@ pub(super) proof fn lemma_projection<
 /// kernel's own `body` gives each host unit.
 pub(super) proof fn lemma_trace_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -312,7 +312,7 @@ pub(super) proof fn lemma_trace_runs<
 /// chunks are the first of those, and the trace has the request that the client asked.
 pub proof fn lemma_trace_output<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -342,7 +342,7 @@ pub proof fn lemma_trace_output<
 /// nothing yet.
 pub(super) proof fn lemma_asked_has_client_output<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -362,7 +362,7 @@ pub(super) proof fn lemma_asked_has_client_output<
 /// judged by the rule that it asked for.
 pub(super) proof fn lemma_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

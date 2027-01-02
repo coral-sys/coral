@@ -35,7 +35,7 @@ verus! {
 /// collected run `read_run(t, w).r` is sourced point by point (`points_sourced`).
 proof fn lemma_retained_inputs_sourced<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -89,7 +89,7 @@ proof fn lemma_retained_inputs_sourced<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -21,7 +21,7 @@ No trusted code. The step that a mark names is judged again: at a request's firs
 
 ## Entry points
 
-- `RadixCache: PageReusePolicy`, which a session names as its prefix cache, and `RadixConfig`
+- `RadixCache: EvictionPolicy`, which a session names as its prefix cache, and `RadixConfig`
 - `mark_tree`, `MarkTree: PrefixMarks`
 - `LastStateOrder: PageOrder`, `StatesByUse: StateOrder` and `PageUseOrder: WindowedPageOrder`, which `MarkTree` names: they advise the engine which page and which cached state is offloaded to the host next, and which page of a sliding-window store is evicted from the GPU next. The engine looks each answer up, so a bad one costs time and never a token
 

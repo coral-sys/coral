@@ -129,7 +129,7 @@ It does not say:
 precondition, so no caller in safe Rust can break one by what it passes.
 
 **The parts that a session is made of are another matter.** Whoever writes a root picks them (`RootPicks`): the prefix
-cache (`PageReusePolicy`, with its tree `PrefixMarks`), the device (`ServedTarget`) and others. A crate that names `coral-runtime-serving`
+cache (`EvictionPolicy`, with its tree `PrefixMarks`), the device (`ServedTarget`) and others. A crate that names `coral-runtime-serving`
 can write such picks in plain safe Rust and open a session with them, also through the types that our roots export
 (`LmSession::open`). The compiler accepts it. What the traits promise is then checked by nobody, and the checks that run at the start and later do not catch every broken promise. **Such a
 session can give a client wrong tokens, and the claim does not hold of it.** Runs on a tiny made-up model showed it, on a

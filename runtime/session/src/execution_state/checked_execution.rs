@@ -93,7 +93,7 @@ verus! {
 /// devices belong to.
 proof fn lemma_trace_opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -118,7 +118,7 @@ proof fn lemma_trace_opened<
 /// session.
 proof fn lemma_gate_opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -153,7 +153,7 @@ proof fn lemma_gate_opened<
 /// **A session that only grew, and admitted no request, keeps its gate.**
 proof fn lemma_gate_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -182,7 +182,7 @@ proof fn lemma_gate_kept<
 /// delivered, or of the steps.
 proof fn lemma_released_views<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -277,7 +277,7 @@ pub type CheckedCreation<S, W> = Result<
 #[verifier::reject_recursive_types(W)]
 pub struct CheckedExecution<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -294,7 +294,7 @@ pub struct CheckedExecution<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -694,11 +694,11 @@ impl<
     /// [`CheckedExecution::poll`] does not compile here, and neither does the number of a request
     /// (`ReqName::number`):
     /// ```compile_fail,E0308
-    /// use coral_runtime_execution::session::control::PageReusePolicy;
+    /// use coral_runtime_execution::session::control::EvictionPolicy;
     /// use coral_runtime_table_checks::session_library::SessionLibrary;
     /// use coral_runtime_session::execution_state::checked_execution::CheckedExecution;
     /// use coral_runtime_plugin::plugin::{backend::{Backend, HostKernel}, checkpoint::CheckpointFormat, StepRule};
-    /// fn waits<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>, W: Send + Sync>(o: CheckedExecution<'a, P, L, R, F, B, K, W>) {
+    /// fn waits<'a, P: EvictionPolicy, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>, W: Send + Sync>(o: CheckedExecution<'a, P, L, R, F, B, K, W>) {
     ///     let (o, count) = o.poll();
     ///     let _over = count.map(|count| o.wait_for(count));
     /// }
@@ -1041,7 +1041,7 @@ impl<
 /// speaks of streams that may move to another thread.
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

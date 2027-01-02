@@ -66,7 +66,7 @@ use coral_runtime_execution::session::rules::first::host_entries::lemma_host_ent
 use coral_runtime_execution::session::theorem_e2e;
 #[cfg(verus_keep_ghost)]
 use coral_format_tensor::numeric::Bf16;
-use coral_runtime_execution::session::{checkpoint::*, premises::*, PageReusePolicy};
+use coral_runtime_execution::session::{checkpoint::*, premises::*, EvictionPolicy};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_runner::loader::{lemma_one_tensor, lemma_source_of_one, weights_from_checkpoint};
 #[cfg(verus_keep_ghost)]
@@ -1068,7 +1068,7 @@ pub proof fn lemma_run_premises_together<F: CheckpointFormat>(
 }
 
 /// **What the theorem says of that run**, each conclusion with its premises met.
-pub proof fn lemma_run_concludes<P: PageReusePolicy, F: CheckpointFormat>(
+pub proof fn lemma_run_concludes<P: EvictionPolicy, F: CheckpointFormat>(
     dd: DeploymentData,
     ck: Checkpoint<F>,
     rule: RunRule,

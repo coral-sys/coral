@@ -583,7 +583,7 @@ proof fn lemma_slot_low<B: Backend, K: HostKernel<B>>(
 // verus-lint: allow(bytes): the copy's code and the slot's bytes, as the log and the record keep them
 pub(in crate::execution_state) open spec fn entry_sent<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

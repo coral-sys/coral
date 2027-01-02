@@ -621,7 +621,7 @@ proof fn lemma_point_written<U>(
 /// The names of record `n` are those of its batch.
 proof fn lemma_names_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -653,7 +653,7 @@ proof fn lemma_names_there<
 /// port.
 pub(super) proof fn lemma_live_writes<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

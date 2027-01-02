@@ -210,7 +210,7 @@ pub(super) ghost struct StoreRead {
 // verus-lint: allow(no-new-open-spec): the ties of a read to the session, which the theorem states and a reader looks up
 pub(super) open spec fn of_session<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1206,7 +1206,7 @@ proof fn lemma_blocks_named(y: PortFound, frame: FrameData, p: int)
 /// `bt`: the record's part of it, as a read of the fact's cells asks for it.
 proof fn lemma_read_store<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1351,7 +1351,7 @@ proof fn lemma_ground_put<U>(
 /// The ground of a read over a store of the session is the session's: `of_session`, line by line.
 proof fn lemma_ground_of_session<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1393,7 +1393,7 @@ proof fn lemma_ground_of_session<
 /// Every read of closed blocks has its ground, and it is the session's.
 pub(super) proof fn lemma_read_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -8,7 +8,7 @@
 //!
 //! The session is lent with `&mut`, and a record that goes and comes back stands between the asking
 //! and the reading: a version in which no item can have been read proves little.
-use coral_runtime_execution::session::control::{PageReusePolicy};
+use coral_runtime_execution::session::control::{EvictionPolicy};
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_executor::BatchExecutor;
 use coral_plan_schema::open::OpenConfig;
@@ -67,7 +67,7 @@ pub proof fn lemma_each_call_is_declared<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, c: OpenConfig, w: Served) -> (v: VerifiedDeployment<
     'static,
     L,
@@ -119,7 +119,7 @@ pub proof fn lemma_what_is_still_assumed<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, c: OpenConfig, w: Served)
     requires
         claimed(s, c),
@@ -151,7 +151,7 @@ pub open spec fn covered<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, R, F, T, K, P>,
     x: RequestStream,
@@ -234,7 +234,7 @@ impl OneClient {
         F: CheckpointFormat,
         T: ServedTarget,
         K: HostKernel<T::B>,
-        P: PageReusePolicy,
+        P: EvictionPolicy,
     >(&self, s: &RunningSession<L, R, F, T, K, P>, Ghost(c): Ghost<OpenConfig>) -> (seen: Option<
         Tracked<DeviceRecordsSeen>,
     >)
@@ -272,7 +272,7 @@ pub fn reach<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: &mut RunningSession<L, R, F, T, K, P>,
     Ghost(c): Ghost<OpenConfig>,

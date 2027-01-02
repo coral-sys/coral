@@ -613,7 +613,7 @@ pub(in crate::execution_state) proof fn lemma_added_in_turn(r0: Run, r1: Run, k:
 proof fn lemma_runs_are<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -691,7 +691,7 @@ proof fn lemma_runs_are<
 proof fn lemma_may_all<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -720,7 +720,7 @@ proof fn lemma_may_all<
 proof fn lemma_submit_in_turn<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -793,7 +793,7 @@ proof fn lemma_submit_in_turn<
 /// no token, an input step is at no output stage.
 pub(in crate::execution_state) proof fn lemma_links_are<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1181,7 +1181,7 @@ proof fn lemma_own_noted(at: SeenOutputs, a: ResumedRuns, x: StepNote, k: nat)
 /// had.
 pub(in crate::execution_state) open spec fn later_goes_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1272,7 +1272,7 @@ proof fn lemma_later_before(
 proof fn lemma_note_holds<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1359,7 +1359,7 @@ proof fn lemma_note_holds<
 pub(in crate::execution_state) proof fn lemma_submit_outputs<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1425,7 +1425,7 @@ pub(in crate::execution_state) proof fn lemma_submit_outputs<
 /// **A pass owes nobody an output**, so the notes are the old ones, of a run that goes on.
 pub(in crate::execution_state) proof fn lemma_passed_outputs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1497,7 +1497,7 @@ proof fn lemma_copy_row_below(
 /// to a step of it.
 proof fn lemma_copy_below<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1526,7 +1526,7 @@ proof fn lemma_copy_below<
 /// the run (`lemma_copy_below`).
 proof fn lemma_passed_in_turn<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

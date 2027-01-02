@@ -54,7 +54,7 @@ use {
     super::path_run::run_subs,
     super::together::{all_of_one, lemma_one_run, parts_hold, rows_hold},
     super::world::*,
-    coral_runtime_execution::session::{control::PageReusePolicy, producer::ran_physical},
+    coral_runtime_execution::session::{control::EvictionPolicy, producer::ran_physical},
     coral_runtime_session::execution_state::built_of::{
         lemma_parts_of, parts_of, traced::lemma_trace_parts,
     },
@@ -169,7 +169,7 @@ pub open spec fn claim_reached(t: SessionTrace) -> bool {
 // ---------------------------------------------------------------- The run
 /// The rows about devices and host, as the engine asks them of a session's parts, are those that
 /// the claim asks of the parts' trace.
-proof fn lemma_rows_traced<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_rows_traced<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     pins: PinnedFiles,
     w: Served,
@@ -185,12 +185,12 @@ proof fn lemma_rows_traced<P: PageReusePolicy, B: Backend, W>(
 
 /// `all_of_one`, shut: who only hands it on need not read it.
 #[verifier::opaque]
-spec fn example_run<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served) -> bool {
+spec fn example_run<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served) -> bool {
     all_of_one(x, w)
 }
 
 /// The run of such parts, and the few lines of it that are read here.
-proof fn lemma_example_run<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+proof fn lemma_example_run<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     x: OneParts<P, B, W>,
     o: Opens<'a, F, B>,
 )
@@ -212,7 +212,7 @@ proof fn lemma_example_run<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backe
 
 /// The trace of the parts can be the example's run, and the last record that it says was read is
 /// one of that run's.
-proof fn lemma_run_here<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, pins: PinnedFiles)
+proof fn lemma_run_here<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, pins: PinnedFiles)
     requires
         x.holds() && !x.stopped && x.path.lists.2 == run_subs() && x.is_run(session_served(x)),
     ensures
@@ -226,7 +226,7 @@ proof fn lemma_run_here<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>,
 }
 
 /// All that the claim assumes holds of a run that is the example's, by the trace of its parts.
-proof fn lemma_met_here<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_met_here<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     pins: PinnedFiles,
     w: Served,
@@ -248,7 +248,7 @@ proof fn lemma_met_here<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// The session's trace can be the example's run, of which all holds that the claim assumes.
-pub(crate) proof fn lemma_claim_met<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_claim_met<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     pins: PinnedFiles,
@@ -536,7 +536,7 @@ proof fn lemma_client_output_valid(t: SessionTrace, w: Served, q: ReqId, items: 
 /// **The claim is reached**: of a session that served the example's request and whose client read
 /// its two words, the release claim holds, some run has all that it assumes, and the words that the
 /// client read are right in that run.
-pub proof fn the_claim_is_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub proof fn the_claim_is_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     pins: PinnedFiles,

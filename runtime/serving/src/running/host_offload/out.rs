@@ -11,7 +11,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// Room for what the request at `root` would restore
     /// (`CheckedExecution::make_room_for_restore`).

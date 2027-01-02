@@ -83,7 +83,7 @@ pub(crate) ghost struct CameBack {
 /// and exit fact. What is written down is what the output's row decodes to.
 pub(in crate::execution_state) open spec fn output_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -166,7 +166,7 @@ pub(crate) open spec fn engine_waited<O: OpList, R: StepRule<O>>(
 /// wait that failed leaves no block tables.
 pub(in crate::execution_state) open(in crate::execution_state) spec fn waited<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -192,7 +192,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn waited<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn submission_collected<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -299,7 +299,7 @@ pub(crate) open spec fn empty_collected(x: Readouts, y: Readouts, c: nat) -> boo
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn lost<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -341,7 +341,7 @@ pub(in crate::execution_state) open spec fn lost<
 /// an update was counted, and the read of the token record after it failed.
 proof fn lemma_unseen_collected_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -363,7 +363,7 @@ proof fn lemma_unseen_collected_refused<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn dropped<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -404,7 +404,7 @@ pub(in crate::execution_state) open spec fn dropped<
 /// **Collecting a submission keeps the invariant.**
 pub(in crate::execution_state) proof fn lemma_back_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

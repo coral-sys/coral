@@ -133,7 +133,7 @@ pub(in crate::execution_state) proof fn lemma_stitched_turns(w: Served, l: Links
 /// what every lemma here reads of a session.
 pub(in crate::execution_state) proof fn lemma_runs_placed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -165,7 +165,7 @@ pub(in crate::execution_state) proof fn lemma_runs_placed<
 /// **The clauses about outputs, delivery and later runs, of another run of one state.**
 pub(in crate::execution_state) proof fn lemma_clients_alike<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -214,7 +214,7 @@ pub(in crate::execution_state) proof fn lemma_clients_alike<
 /// to the one after it.
 pub(in crate::execution_state) proof fn lemma_same_stitched<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -242,7 +242,7 @@ pub(in crate::execution_state) proof fn lemma_same_stitched<
 /// The same after a pass, which submits a record that runs no step.
 pub(in crate::execution_state) proof fn lemma_passed_stitched<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -273,7 +273,7 @@ pub(in crate::execution_state) proof fn lemma_passed_stitched<
 /// `lemma_same_stitched` of a call that submits nothing.
 pub(in crate::execution_state) proof fn lemma_quiet_stitched<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -329,7 +329,7 @@ proof fn lemma_runs_kept(
 /// The clause about them, after a call that submits nothing.
 pub(in crate::execution_state) proof fn lemma_quiet_later<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -378,7 +378,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_later<
 /// line, and a new one is no later run.
 pub(in crate::execution_state) proof fn lemma_quiet_delivered<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -420,7 +420,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_delivered<
 /// only grows.
 pub(in crate::execution_state) proof fn lemma_quiet_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

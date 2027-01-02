@@ -167,7 +167,7 @@ proof fn lemma_copied_value(a: AssertData)
 /// earlier copy left in the host's memory (`copies_right`).
 proof fn lemma_fact_rows<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -281,7 +281,7 @@ proof fn lemma_fact_rows<
 /// No fact that names its batched request by a parameter has a guard.
 pub(super) proof fn lemma_by_param_guards<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -308,7 +308,7 @@ pub(super) proof fn lemma_by_param_guards<
 /// the record's names, and those are the steps of its one batched request.
 pub(super) proof fn lemma_copy_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -366,7 +366,7 @@ pub(super) proof fn lemma_copy_read<
 /// `lemma_copy_read` for one unit.
 proof fn lemma_unit_counted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

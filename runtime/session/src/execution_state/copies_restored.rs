@@ -240,7 +240,7 @@ struct Asked {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1084,7 +1084,7 @@ impl<
 #[verifier::reject_recursive_types(W)]
 ghost struct RestoreInvocationContext<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1104,7 +1104,7 @@ ghost struct RestoreInvocationContext<
 /// stops: what came is still what came.
 proof fn lemma_restore_stays<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1134,7 +1134,7 @@ proof fn lemma_restore_stays<
 /// The store that takes the state is the one that the plan of what was asked names, and no other.
 proof fn lemma_store_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1160,7 +1160,7 @@ proof fn lemma_store_asked<
 /// The plan has the same parameters for every value that it copies back.
 proof fn lemma_plan_numbers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1184,7 +1184,7 @@ proof fn lemma_plan_numbers<
 /// hold.
 proof fn lemma_unit_came<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1245,7 +1245,7 @@ proof fn lemma_unit_came<
 /// **The record says of itself the unit and the step that came.**
 proof fn lemma_state_said<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1290,7 +1290,7 @@ proof fn lemma_state_said<
 // verus-lint: allow(no-new-open-spec): the parts of a turn that the call has in hand, which its second half reads
 spec fn restored_as_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1319,7 +1319,7 @@ spec fn restored_as_asked<
 #[allow(clippy::type_complexity, reason = "the integers, and the record that proofs speak of")]
 fn make_restore_record<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

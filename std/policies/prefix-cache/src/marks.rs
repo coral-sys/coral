@@ -19,7 +19,7 @@ use coral_runtime_execution::session::control::marks::{
 use coral_runtime_execution::session::control::marks::{
     parent_mark, as_mark, entry_of, has_token_ids, way_to, PrefixMarkFacts, CachedPages,
 };
-use coral_runtime_execution::session::control::{ClaimedStep, PageReusePolicy};
+use coral_runtime_execution::session::control::{ClaimedStep, EvictionPolicy};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::StepFact;
 #[cfg(verus_keep_ghost)]
@@ -748,7 +748,7 @@ impl<A: PromptEndAge> PrefixMarks for PageTree<MarkEnd<A>> {
 /// old the pages before a prompt's end count while its answer is written.
 pub struct RadixCache<A = AgedByPrompt>(PhantomData<A>);
 
-impl<A: PromptEndAge> PageReusePolicy for RadixCache<A> {
+impl<A: PromptEndAge> EvictionPolicy for RadixCache<A> {
     type Config = RadixConfig;
 
     type CacheMarks = MarkTree<A>;

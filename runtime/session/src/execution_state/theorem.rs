@@ -182,7 +182,7 @@ verus! {
 /// value.
 pub(in crate::execution_state) proof fn lemma_session_physical<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -241,7 +241,7 @@ pub(in crate::execution_state) proof fn lemma_session_physical<
 /// no trust assumption about the world.
 proof fn lemma_session_requests<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -295,7 +295,7 @@ proof fn lemma_session_requests<
 /// contracts say: steps 5 and 6 of `steps::lines`.
 pub(in crate::execution_state) proof fn lemma_session_values_facts<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -330,7 +330,7 @@ pub(in crate::execution_state) proof fn lemma_session_values_facts<
 /// The checkpoint that the session was opened from: the model, the files and the digest of each.
 pub closed spec fn checkpoint_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -349,7 +349,7 @@ pub closed spec fn checkpoint_of<
 /// The last record that the session has collected. There is one: the open collects the load record.
 pub closed spec fn last_collected<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -363,7 +363,7 @@ pub closed spec fn last_collected<
 /// The session has collected a record: the open collects the load record.
 pub(super) proof fn lemma_last_collected<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -392,7 +392,7 @@ pub(super) proof fn lemma_last_collected<
 #[verifier::opaque]
 spec fn run_serves<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -444,7 +444,7 @@ spec fn run_serves<
 /// file's bytes.
 pub closed spec fn weights_of_files<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -464,7 +464,7 @@ pub closed spec fn weights_of_files<
 /// tokens is refused.
 proof fn lemma_wide_unfed_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -484,7 +484,7 @@ proof fn lemma_wide_unfed_refused<
 /// the path's lists. It takes no trust assumption about what a device or the host did.
 proof fn lemma_session_sent<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -522,7 +522,7 @@ proof fn lemma_session_sent<
 /// **The GPUs are the deployment's one group**: the path keeps it from the open on.
 proof fn lemma_session_group<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -550,7 +550,7 @@ proof fn lemma_session_group<
 /// the logs say.
 proof fn lemma_no_group_not_served<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -570,7 +570,7 @@ proof fn lemma_no_group_not_served<
 /// is that of no launch of its event, whatever the devices did with the call.
 proof fn lemma_other_code_not_served<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -606,7 +606,7 @@ proof fn lemma_other_code_not_served<
 /// a later run has the text and the seed of its client's request.
 pub(super) proof fn lemma_table_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -638,7 +638,7 @@ pub(super) proof fn lemma_table_right<
 /// collected records `0..=k`.
 proof fn theorem_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -712,7 +712,7 @@ pub(in crate::execution_state) ghost enum Did<'t, O: OpList, R: StepRule<O>> {
 pub(in crate::execution_state) open spec fn did<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -738,7 +738,7 @@ pub(in crate::execution_state) open spec fn did<
 proof fn lemma_turn_holds<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -787,7 +787,7 @@ proof fn lemma_turn_holds<
 pub(in crate::execution_state) open spec fn went_on<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -813,7 +813,7 @@ pub(in crate::execution_state) open spec fn went_on<
 proof fn lemma_went_on<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -857,7 +857,7 @@ proof fn lemma_went_on<
 pub(in crate::execution_state) proof fn theorem_session_life<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -892,7 +892,7 @@ pub(in crate::execution_state) proof fn theorem_session_life<
 /// and its history is the session's.
 pub(in crate::execution_state) proof fn lemma_emitter_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -927,7 +927,7 @@ pub(in crate::execution_state) proof fn lemma_emitter_kept<
 /// lends a theorem to the session's owner. No runtime effect.
 pub(in crate::execution_state) fn startup_known<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -947,7 +947,7 @@ pub(in crate::execution_state) fn startup_known<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

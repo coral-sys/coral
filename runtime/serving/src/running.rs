@@ -27,7 +27,7 @@ use coral_plan_verifier::model_wire::same_model;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::open::AtDevice;
 use crate::{Guarded, Intake, RequestStream};
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session::execution_state::several::several_gpus;
 use coral_runtime_session::execution_state::checked_execution::{CheckedExecution, OptionsGiven};
@@ -200,7 +200,7 @@ pub open spec fn clients_kept<
     F: CheckpointFormat,
     B: Backend,
     K: HostKernel<B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     a: ExecutionState<'static, P, L, R, F, B, K, WaitingClient>,
     b: ExecutionState<'static, P, L, R, F, B, K, WaitingClient>,
@@ -217,7 +217,7 @@ pub(crate) open spec fn called<
     F: CheckpointFormat,
     B: Backend,
     K: HostKernel<B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     sessions: Seq<ExecutionState<'static, P, L, R, F, B, K, WaitingClient>>,
     by: Seq<Option<(ServedActiveRequests<WaitingClient>, ServedActiveRequests<WaitingClient>)>>,
@@ -238,7 +238,7 @@ pub(crate) open spec fn given_at<
     F: CheckpointFormat,
     B: Backend,
     K: HostKernel<B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     sessions: Seq<ExecutionState<'static, P, L, R, F, B, K, WaitingClient>>,
     by: Seq<Option<(ServedActiveRequests<WaitingClient>, ServedActiveRequests<WaitingClient>)>>,
@@ -261,7 +261,7 @@ pub(crate) open spec fn entry_from_call<
     F: CheckpointFormat,
     B: Backend,
     K: HostKernel<B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     sessions: Seq<ExecutionState<'static, P, L, R, F, B, K, WaitingClient>>,
     by: Seq<Option<(ServedActiveRequests<WaitingClient>, ServedActiveRequests<WaitingClient>)>>,
@@ -284,7 +284,7 @@ pub(crate) proof fn lemma_client_tokens_come_by_judge<
     F: CheckpointFormat,
     B: Backend,
     K: HostKernel<B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     sessions: Seq<ExecutionState<'static, P, L, R, F, B, K, WaitingClient>>,
     by: Seq<Option<(ServedActiveRequests<WaitingClient>, ServedActiveRequests<WaitingClient>)>>,
@@ -389,7 +389,7 @@ pub struct RunningSession<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > {
     /// The engine's session with its invariant; none after a call that did not come to its end.
     execution: Guarded<CheckedExecution<'static, P, L, R, F, T::B, K, WaitingClient>>,
@@ -410,7 +410,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// The session can go on: no call was lost to a panic.
     pub closed spec fn whole(&self) -> bool {
@@ -1228,7 +1228,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
 
 }

@@ -434,7 +434,7 @@ pub(in crate::execution_state) proof fn lemma_records_alike<B: Backend, K: HostK
 /// read an outbox or saw a record finished, and each such read is its plan's.
 pub(in crate::execution_state) proof fn lemma_quiet_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -742,7 +742,7 @@ proof fn lemma_not_written(f: FillAt, u: int, m: Mem)
 /// weight.**
 proof fn lemma_read_zeros<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -806,7 +806,7 @@ proof fn lemma_read_zeros<
 /// it read is no weight, since the inbox shares no byte with one.
 proof fn lemma_load_zeros<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -981,7 +981,7 @@ proof fn lemma_fill_free<B: Backend, K: HostKernel<B>>(
 /// parameter's range, and verified startup's facts about the plan data hold.
 proof fn lemma_load_record<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1043,7 +1043,7 @@ proof fn lemma_load_record<
 /// What the load says of its host item `f`, in the path of the opened session.
 proof fn lemma_load_item<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1080,7 +1080,7 @@ proof fn lemma_load_item<
 /// (`lemma_loaded_fit`), and that buffer shares no byte with the inbox.
 proof fn lemma_weight_apart<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1176,7 +1176,7 @@ proof fn lemma_weight_apart<
 /// them.
 proof fn lemma_load_checked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1256,7 +1256,7 @@ proof fn lemma_load_checked<
 /// `it.1`.
 proof fn lemma_copied_checked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1490,7 +1490,7 @@ proof fn lemma_load_upload<B: Backend, K: HostKernel<B>>(
 /// against the pinned files.
 pub(in crate::execution_state) proof fn lemma_open_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -166,7 +166,7 @@ kernel's test speaks of the meaning that the operator or format has.
 
 ### 7.10 Policies from outside
 
-A cache policy (`PageReusePolicy`) names the tree in which a session finds the
+A cache policy (`EvictionPolicy`) names the tree in which a session finds the
 beginnings that requests share (`PrefixMarks`). It holds no part of the engine
 and no page: the session asks the tree, and the engine alone moves pages. The
 calls that only the session makes, such as saying that a record's outputs came,

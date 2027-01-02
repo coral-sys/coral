@@ -62,7 +62,7 @@ verus! {
 /// A call that submits nothing.
 pub(in crate::execution_state) proof fn lemma_quiet_own<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -115,7 +115,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_own<
 pub(super) proof fn lemma_words_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -194,7 +194,7 @@ pub(super) proof fn lemma_words_sent<
 pub(in crate::execution_state) proof fn lemma_submit_own<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -329,7 +329,7 @@ proof fn lemma_own_stores_match_after_submit<S: RequestStores>(
 proof fn lemma_older_given<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -361,7 +361,7 @@ proof fn lemma_older_given<
 proof fn lemma_own_given<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -397,7 +397,7 @@ proof fn lemma_own_given<
 proof fn lemma_sent_told<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -479,7 +479,7 @@ proof fn lemma_sent_told<
 proof fn lemma_submitted_stores_match<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

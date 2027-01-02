@@ -20,7 +20,7 @@ use {
     },
     crate::rule_from_list::lemma_links_are,
     coral_runtime_execution::session::{
-        control::PageReusePolicy,
+        control::EvictionPolicy,
         host_read::listed_read,
         names::SubmittedAs,
         startup_gives::sem_of,
@@ -335,7 +335,7 @@ proof fn lemma_output_node(rule: OneRule)
 
 /// The bytes that host read `y` returned.
 // verus-lint: allow(bytes): the bytes a host read returned, as `HostWorkEntry` keeps them
-pub open spec fn read_bytes_of<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn read_bytes_of<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     y: LoggedHostRead,
 ) -> Seq<u8> {
@@ -345,7 +345,7 @@ pub open spec fn read_bytes_of<P: PageReusePolicy, B: Backend, W>(
 /// **What is asked of a state of the example's session**: it holds, `w` is a run of it, its startup
 /// is the example's, and of its collected records, four at most, each has the example's plan, step
 /// and rows. Each host read returned eight bytes.
-pub open spec fn tells<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served) -> bool {
+pub open spec fn tells<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served) -> bool {
     &&& x.holds() && x.is_run(w)
     &&& x.startup.d == one_d() && x.startup.pe == block_env() && <OneRule as DecodeSpec<
         OneOps,
@@ -362,7 +362,7 @@ pub open spec fn tells<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, 
 }
 
 /// Of a run of a session's parts: the deployment, and the plan of each record.
-proof fn lemma_run_plans<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served)
+proof fn lemma_run_plans<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served)
     requires
         x.holds() && x.is_run(w),
     ensures
@@ -396,7 +396,7 @@ proof fn lemma_round_gives(
 
 /// Where an output of such a state is from: a round, the plan's one place, a host read of eight
 /// bytes; and its row of what came back.
-proof fn lemma_place<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_place<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     i: int,
@@ -440,7 +440,7 @@ proof fn lemma_place<P: PageReusePolicy, B: Backend, W>(
 
 /// **Any output of such a state is one of a round, at the plan's one place**, and its two numbers
 /// are what the read's eight bytes say.
-proof fn lemma_entry<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_entry<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     i: int,
@@ -471,7 +471,7 @@ proof fn lemma_entry<P: PageReusePolicy, B: Backend, W>(
 
 /// **An output that means its round's block is the run's, and the read after it returned the
 /// block's bytes.**
-proof fn lemma_emission<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_emission<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     i: int,
@@ -501,7 +501,7 @@ proof fn lemma_emission<P: PageReusePolicy, B: Backend, W>(
 // ---------------------------------------------------------------- The two outputs
 /// An output that waits was written down before: the run has an entry of its record, whose numbers
 /// are what the waiting bytes mean.
-proof fn lemma_waits_name_earlier<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_waits_name_earlier<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     r: int,
@@ -535,7 +535,7 @@ proof fn lemma_waits_name_earlier<P: PageReusePolicy, B: Backend, W>(
 
 /// Output `r` waits with the block of round `k`, as whole numbers: what running code compares
 /// (`look_output`).
-pub open spec fn waits_with<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn waits_with<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     r: int,
     k: nat,
@@ -548,7 +548,7 @@ pub open spec fn waits_with<P: PageReusePolicy, B: Backend, W>(
 
 /// **An output that waits for its delivery with a round's block was written down as the run's**:
 /// what running code saw of it is enough.
-pub proof fn lemma_seen_output<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_seen_output<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     r: int,
@@ -582,7 +582,7 @@ pub open spec fn both_first(es: Seq<Emission>, a: Seq<Emission>, b: Seq<Emission
 
 /// **The first output**: a state that has collected three records and has the first round's block
 /// waiting wrote down that one output.
-pub proof fn lemma_first_output<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_first_output<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     r: int,
@@ -610,7 +610,7 @@ pub proof fn lemma_first_output<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// **The outputs of the end state are the run's two, in order.**
-pub proof fn lemma_two_outputs<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_two_outputs<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
     a: Seq<Emission>,
@@ -651,7 +651,7 @@ pub proof fn lemma_two_outputs<P: PageReusePolicy, B: Backend, W>(
 
 // ---------------------------------------------------------------- The words
 /// Read `q` of the list is of record `q + 2`, which reads its outbox.
-pub open spec fn reads_listed<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
+pub open spec fn reads_listed<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
     &&& x.path.lists.1.len() == 2
     &&& forall|q: int|
         0 <= q < 2 ==> (#[trigger] x.path.lists.1[q]).at.step == q + 2 && x.path.lists.1[q].src
@@ -659,7 +659,7 @@ pub open spec fn reads_listed<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, 
 }
 
 /// **The words that came back are the run's**, of a state with the run's two outputs.
-pub proof fn lemma_words<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served)
+pub proof fn lemma_words<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, w: Served)
     requires
         tells(x, w),
         reads_listed(x),

@@ -16,7 +16,7 @@ use {
     super::plan_numbers::*,
     super::size::*,
     super::world::{lemma_run_args, run_args},
-    coral_runtime_execution::session::{control::PageReusePolicy, opened_ok::OpenCtx},
+    coral_runtime_execution::session::{control::EvictionPolicy, opened_ok::OpenCtx},
     coral_runtime_execution::session::path::groups::path_state,
     coral_runtime_runner::runner::record::Doing,
     coral_runtime_plugin::plugin::backend::Backend,
@@ -226,7 +226,7 @@ pub open spec fn past_values(k: nat, block: Seq<u8>) -> bool {
 }
 
 /// The example's premise about the state: it has none, since it feeds no word on the GPU.
-pub open spec fn feed_there<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
+pub open spec fn feed_there<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
     true
 }
 
@@ -244,7 +244,7 @@ pub fn check_feed_opened(_f: &Option<FeedAt>) -> (b: bool)
 }
 
 /// A record counts its rows and nothing else.
-pub(crate) proof fn lemma_counts<P: PageReusePolicy, B: Backend, W>(
+pub(crate) proof fn lemma_counts<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     k: nat,
@@ -259,7 +259,7 @@ pub(crate) proof fn lemma_counts<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// So `past_values` holds of the block that a record's fill read.
-pub(crate) proof fn lemma_past_values<P: PageReusePolicy, B: Backend, W>(
+pub(crate) proof fn lemma_past_values<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     k: nat,
     i: int,

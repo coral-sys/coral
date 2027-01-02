@@ -224,7 +224,7 @@ proof fn lemma_byte_touched(d: Deployment, r: Run, e: EventRef, m: Mem, x: Addr)
 /// **Where the host's own work reads and writes**: the invariant's clause, at the ops of the trace.
 pub(in crate::execution_state) proof fn lemma_host_works<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -274,7 +274,7 @@ pub(in crate::execution_state) proof fn lemma_host_works<
 /// and each host byte of an event in a buffer it names.
 proof fn lemma_host_static<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -326,7 +326,7 @@ proof fn lemma_host_static<
 /// `uploads_filled` (`upload_fit::lemma_entry_staged`).
 pub(in crate::execution_state) proof fn lemma_host_work_fits_session<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

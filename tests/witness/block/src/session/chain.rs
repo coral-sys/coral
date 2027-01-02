@@ -16,7 +16,7 @@ use {
     super::world::{node, value_at},
     crate::model::block_words,
     coral_decode_rules::block::graph::round_links,
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_session::execution_state::built_of::shown::{ints_of, ShownRound, ShownStep},
     coral_runtime_execution::session::names::SubmittedAs,
     coral_runtime_table_checks::frame_names::last_step::OneRequestInvocation,
@@ -54,7 +54,7 @@ pub open spec fn round_is(c: ShownRound, q: u64, n: usize, back: Option<usize>) 
 
 /// **What the program saw**: step 1, the first of its request, took in the word 1; steps 2 and 3 of
 /// the same request are rounds, the first with none before it, the second after the first.
-pub open spec fn looks_right<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn looks_right<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     b: ShownRound,
@@ -138,7 +138,7 @@ proof fn lemma_rows_by(
 
 /// **The rows of record `k`, one of one request that ran step `k`, are the example's.** So record 1
 /// took the prompt in, and records 2 and 3 ran a round.
-pub proof fn lemma_rows_are<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_rows_are<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     b: ShownRound,
@@ -175,7 +175,7 @@ pub proof fn lemma_rows_are<P: PageReusePolicy, B: Backend, W>(
 
 // ---------------------------------------------------------------- The client's one value
 /// The rule takes the prompt's token in at node 0, and no request brings a value beside its tokens.
-proof fn lemma_input_node<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+proof fn lemma_input_node<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         <OneRule as DecodeSpec<OneOps>>::words(&x.startup.rule) == block_words(),
     ensures
@@ -200,7 +200,7 @@ proof fn lemma_prompt_row()
 
 /// **What step 1 took in**: the word 1. No other value comes from outside: a round takes in
 /// nothing.
-pub proof fn lemma_took_in<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_took_in<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     b: ShownRound,

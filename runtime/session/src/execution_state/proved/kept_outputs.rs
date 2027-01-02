@@ -149,7 +149,7 @@ pub(super) proof fn lemma_pass_keeps_none<B: Backend, K: HostKernel<B>>(
 pub(in crate::execution_state) proof fn lemma_submit_kept<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

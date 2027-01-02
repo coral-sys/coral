@@ -76,7 +76,7 @@ pub(in crate::execution_state) open spec fn as_lent(one: Option<BufferPartEntry>
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

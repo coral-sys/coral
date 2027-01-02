@@ -34,7 +34,7 @@ verus! {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -89,7 +89,7 @@ impl<
 /// later, after any of its calls, one or many (`grown::lemma_grew_trans`).
 pub(super) proof fn theorem_over_stays<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -119,7 +119,7 @@ pub(super) proof fn theorem_over_stays<
 /// what the last records brought for it is dropped.
 pub(super) proof fn lemma_over_dropped<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -146,7 +146,7 @@ pub(super) proof fn lemma_over_dropped<
 /// over that has not come back.
 proof fn lemma_ended_records_collected<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -185,7 +185,7 @@ proof fn lemma_ended_records_collected<
 /// session. `used`: record `k` of the session is `k + 1` there.
 pub(super) proof fn lemma_page_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -213,7 +213,7 @@ pub(super) proof fn lemma_page_kept<
 /// store `e`.
 pub(super) proof fn lemma_record_page_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -241,7 +241,7 @@ pub(super) proof fn lemma_record_page_kept<
 /// got it, by a record that came back.
 pub(super) proof fn lemma_unit_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -270,7 +270,7 @@ pub(super) proof fn lemma_unit_kept<
 /// block.
 pub(super) proof fn lemma_record_unit_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

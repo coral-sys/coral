@@ -105,7 +105,7 @@ proof fn lemma_row_held(held: CellContents, sizes: Seq<nat>, w: RequestTextPages
 /// record that copies pages out of that store asks.**
 pub(in crate::execution_state) proof fn lemma_pages_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -169,7 +169,7 @@ pub(in crate::execution_state) proof fn lemma_pages_there<
 /// session's own store saw it, since the units hold no state that it did not see.
 pub(in crate::execution_state) proof fn lemma_state_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

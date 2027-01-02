@@ -55,7 +55,7 @@ pub(in crate::execution_state) open spec fn emitted_where_run(r: Run) -> bool {
 /// `seen` (`numbers_right`).
 pub(in crate::execution_state) proof fn lemma_seen_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -115,7 +115,7 @@ pub(in crate::execution_state) open spec fn copy_ended(
 /// and for a record that it saw, it saw the end on each GPU (`seen_upto`).
 pub(in crate::execution_state) proof fn lemma_copy_over<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -209,7 +209,7 @@ proof fn lemma_half_unseen_refused(
 /// alone.
 pub(in crate::execution_state) proof fn lemma_emitted_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

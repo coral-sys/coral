@@ -37,7 +37,7 @@ verus! {
 /// every plan are known.
 pub(in crate::execution_state) proof fn lemma_plan_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -73,7 +73,7 @@ pub(in crate::execution_state) proof fn lemma_plan_of<
 /// owed nothing and ran no plan with a read.
 pub(in crate::execution_state) proof fn lemma_updates_agree<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

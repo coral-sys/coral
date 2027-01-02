@@ -36,7 +36,7 @@ verus! {
 /// Such a call submits nothing and takes nothing back.
 proof fn lemma_still_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -81,7 +81,7 @@ proof fn lemma_still_quiet<
 /// changed.
 proof fn lemma_still_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -128,7 +128,7 @@ proof fn lemma_still_state<
 /// the same steps.
 proof fn lemma_still_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -200,7 +200,7 @@ proof fn lemma_still_run<
 /// **A call that did nothing that a reader could see keeps every clause.**
 pub(in crate::execution_state) proof fn lemma_still_all<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

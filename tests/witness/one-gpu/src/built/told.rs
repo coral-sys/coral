@@ -24,7 +24,7 @@ use {
     super::size::*,
     super::world::{lemma_run_args, run_args, run_ints},
     coral_runtime_execution::session::{
-        control::PageReusePolicy,
+        control::EvictionPolicy,
         opened_ok::OpenCtx,
         path::{args_of::lemma_args_keys, groups::path_state},
     },
@@ -150,7 +150,7 @@ pub open spec fn past_values(k: nat, block: Seq<u8>) -> bool {
 
 /// **The premise**: in the block that the fill of a record's inbox read, each byte at which no
 /// value stands is 0.
-pub open spec fn zeros_between<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
+pub open spec fn zeros_between<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
     forall|k: int, i: int, o: int|
         #![trigger x.path.lists.0[k].ws[i].work->Host_from@[o]]
         0 < k < x.path.lists.0.len() && 0 <= i < x.path.lists.0[k].ws.len()
@@ -159,7 +159,7 @@ pub open spec fn zeros_between<P: PageReusePolicy, B: Backend, W>(x: OneParts<P,
 }
 
 /// What is asked of the state about them: the premise.
-pub open spec fn feed_there<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
+pub open spec fn feed_there<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
     zeros_between(x)
 }
 
@@ -177,7 +177,7 @@ pub fn check_feed_opened(_f: &Option<FeedAt>) -> (b: bool)
 }
 
 /// So they are right, in the block that a record's fill read.
-pub(crate) proof fn lemma_past_values<P: PageReusePolicy, B: Backend, W>(
+pub(crate) proof fn lemma_past_values<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     k: nat,
     i: int,
@@ -199,7 +199,7 @@ pub(crate) proof fn lemma_past_values<P: PageReusePolicy, B: Backend, W>(
 
 // ---------------------------------------------------------------- The plan's facts
 /// **A record counts what the run's does**: each parameter but the rows has one value in its plan.
-pub(crate) proof fn lemma_counts<P: PageReusePolicy, B: Backend, W>(
+pub(crate) proof fn lemma_counts<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     k: nat,

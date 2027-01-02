@@ -42,7 +42,7 @@ use coral_spec::serving::request::Served;
 
 verus! {
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,

@@ -117,7 +117,7 @@ pub(super) open spec fn rows_ground<'a, B: Backend, K: HostKernel<B>>(
 /// The session has it at a finished record.
 pub(super) proof fn lemma_rows_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -325,7 +325,7 @@ pub(super) proof fn lemma_older_left<'a, B: Backend, K: HostKernel<B>>(
 /// **Beside a record that copies, no plan only reads the pages.**
 pub(super) proof fn lemma_copy_beside_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

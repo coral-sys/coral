@@ -47,7 +47,7 @@ use coral_runtime_execution::session::checkpoint::weights_loaded;
 use coral_runtime_plugin::plugin::checkpoint::served::serves_checkpoint;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::premises::*;
-use coral_runtime_execution::session::PageReusePolicy;
+use coral_runtime_execution::session::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::{lemma_e2e_joined, theorem_e2e};
 use coral_plan_ir::data::DeploymentData;
@@ -192,7 +192,7 @@ pub proof fn lemma_mini_alone(dd: DeploymentData, s: nat)
 }
 
 /// **What the theorem says of the run**, each conclusion with its premises met.
-pub proof fn lemma_mini_concludes<P: PageReusePolicy, F: CheckpointFormat>(
+pub proof fn lemma_mini_concludes<P: EvictionPolicy, F: CheckpointFormat>(
     dd: DeploymentData,
     ck: Checkpoint<F>,
 )

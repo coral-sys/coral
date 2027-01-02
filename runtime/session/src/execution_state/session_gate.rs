@@ -81,7 +81,7 @@ verus! {
 // verus-lint: allow(no-new-open-spec): what ties a gate to its session, as its owner keeps it
 pub open spec fn gate_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -110,7 +110,7 @@ pub open spec fn gate_right<
 #[verifier::opaque]
 pub open spec fn claim_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -136,7 +136,7 @@ pub open spec fn claim_right<
 // verus-lint: allow(no-new-open-spec): the same for one client, as a reader has to see it
 pub open spec fn read_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -155,7 +155,7 @@ pub open spec fn read_right<
 // verus-lint: allow(no-new-open-spec): what the claim says of one client, as `read_right`; whoever holds a note has to see it
 pub open spec fn note_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -202,7 +202,7 @@ impl SessionGate {
     /// tokens, and the gate was asked what its clients asked.
     pub(super) open spec fn items_match<
         'a,
-        P: PageReusePolicy,
+        P: EvictionPolicy,
         L: SessionLibrary,
         R: StepRule<L::Ops>,
         F: CheckpointFormat,
@@ -226,7 +226,7 @@ impl SessionGate {
     /// sent.
     pub(super) proof fn lemma_claims<
         'a,
-        P: PageReusePolicy,
+        P: EvictionPolicy,
         L: SessionLibrary,
         R: StepRule<L::Ops>,
         F: CheckpointFormat,
@@ -271,7 +271,7 @@ impl SessionGate {
     /// **The gate and the released items are session `s`'s**, and the gate is of its startup.
     pub(super) open spec fn fit<
         'a,
-        P: PageReusePolicy,
+        P: EvictionPolicy,
         L: SessionLibrary,
         R: StepRule<L::Ops>,
         F: CheckpointFormat,
@@ -286,7 +286,7 @@ impl SessionGate {
     /// before it was asked. `before` and `s`: the session before and after.
     pub(super) fn keep<
         'a,
-        P: PageReusePolicy,
+        P: EvictionPolicy,
         L: SessionLibrary,
         R: StepRule<L::Ops>,
         F: CheckpointFormat,
@@ -401,7 +401,7 @@ proof fn lemma_starts<A>(a: Seq<A>, b: Seq<A>, c: Seq<A>)
 /// opened** and whose queues took this gate's names.
 pub(super) proof fn lemma_items_match_first<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -428,7 +428,7 @@ pub(super) proof fn lemma_items_match_first<
 /// **They remain those of the session when it goes on** and lets nobody in.
 pub(super) proof fn lemma_items_match_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -474,7 +474,7 @@ pub(super) proof fn lemma_items_match_kept<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

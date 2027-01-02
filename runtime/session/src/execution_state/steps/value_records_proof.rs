@@ -175,7 +175,7 @@ proof fn lemma_block_passes<B: Backend, K: HostKernel<B>>(
 /// What the call has of the record's block.
 spec fn block_of_value<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -199,7 +199,7 @@ spec fn block_of_value<
 /// it was built with no pages.
 proof fn lemma_value_checked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -275,7 +275,7 @@ proof fn lemma_value_checked<
 /// An entry that the record logged passes the check: it is no upload, or one of its block.
 proof fn lemma_value_entry<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -335,7 +335,7 @@ proof fn lemma_value_entry<
 /// **Each record's arguments and entries are its plan's**, the new record's included.
 pub(super) proof fn lemma_value_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

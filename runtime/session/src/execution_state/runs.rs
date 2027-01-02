@@ -85,7 +85,7 @@ pub(super) fn stopped_by(e: PathFault) -> (why: SessionFault)
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

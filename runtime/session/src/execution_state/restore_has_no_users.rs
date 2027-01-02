@@ -179,7 +179,7 @@ proof fn lemma_names_what_comes<O: OpList, R: StepRule<O>>(
 /// A listed record that is no copy and has a batched request says so in the log.
 proof fn lemma_steps_say<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -205,7 +205,7 @@ proof fn lemma_steps_say<
 /// `k`; `z`: what the session keeps after it; `c`: what came.
 pub(super) proof fn lemma_back_owes_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -411,7 +411,7 @@ proof fn lemma_named_before(y: CopiesKept, z: CopiesKept, j: int, u: PageAt)
 /// told of it.
 pub(super) proof fn lemma_back_owes_no_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

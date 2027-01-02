@@ -16,7 +16,7 @@ use crate::running::{ModelNames, RunningSession};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::given;
 use coral_runtime_execution::session::control::{
-    count_allocatable_units, SessionNumber, StoreShape, PageReusePolicy,
+    count_allocatable_units, SessionNumber, StoreShape, EvictionPolicy,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session::execution_state::calls::{
@@ -1140,7 +1140,7 @@ pub(crate) fn start<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     t: OpenedTarget<L, R, F, T, K>,
     c: SessionConfig,

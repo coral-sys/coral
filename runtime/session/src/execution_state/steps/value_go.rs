@@ -92,7 +92,7 @@ verus! {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn aux_input_record_valid<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -116,7 +116,7 @@ pub(in crate::execution_state) open spec fn aux_input_record_valid<
 /// What the call itself reads of it, by name.
 pub(in crate::execution_state) proof fn lemma_aux_input_record_valid<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -186,7 +186,7 @@ pub(in crate::execution_state) open spec fn env_of_value(
 /// none.
 pub(in crate::execution_state) proof fn lemma_value_asks<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -263,7 +263,7 @@ pub(in crate::execution_state) proof fn lemma_value_asks<
 /// again, and nothing else is different.
 pub(in crate::execution_state) proof fn lemma_value_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -301,7 +301,7 @@ pub(in crate::execution_state) proof fn lemma_value_refused<
 /// record, except for the table after it and the answer, which are not known at this point.
 pub(in crate::execution_state) proof fn lemma_value_built<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -435,7 +435,7 @@ pub(in crate::execution_state) proof fn lemma_value_built<
 /// and so does a stop, except that the engine is then marked as broken.
 pub(in crate::execution_state) proof fn lemma_value_went<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

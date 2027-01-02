@@ -33,7 +33,7 @@ verus! {
 /// **What record `k` left in the library's own store `g` is in a unit above 0.**
 pub(super) proof fn lemma_left_above<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

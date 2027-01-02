@@ -120,7 +120,7 @@ pub(crate) open spec fn continuation_outputs_updated(
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn handed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -208,7 +208,7 @@ pub(in crate::execution_state) open spec fn handed<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn request_ended<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -252,7 +252,7 @@ pub(in crate::execution_state) open spec fn request_ended<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn readouts_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -307,7 +307,7 @@ pub(in crate::execution_state) open spec fn readouts_kept<
 /// **A delivery keeps the invariant.**
 pub(in crate::execution_state) proof fn lemma_handed_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

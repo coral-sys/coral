@@ -29,7 +29,7 @@ use coral_decode_rules::token::rule::{
     lemma_node, lemma_position_word, lemma_token_links, position, settings, token_links,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session::execution_state::built_of::shown::{ints_of, ShownStep};
 #[cfg(verus_keep_ghost)]
@@ -105,7 +105,7 @@ pub open spec fn before_is(b: Option<usize>, p: Option<nat>) -> bool {
 }
 
 /// `a` is what the engine keeps of a live step, whatever words its chain took in.
-pub open spec fn step_seen<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn step_seen<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
 ) -> bool {
@@ -114,7 +114,7 @@ pub open spec fn step_seen<P: PageReusePolicy, B: Backend, W>(
 
 /// `a` is step `s` of the run: its number, the step before it, its token, and its client, whose
 /// request is number `q` and has the step's settings.
-pub open spec fn step_right<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn step_right<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     s: nat,
@@ -132,7 +132,7 @@ pub open spec fn seen_step(ss: Seq<ShownStep>, s: nat) -> ShownStep {
 
 /// **What the program saw**: every step of the run, `ss`, each of the client that the run says;
 /// `qs`: the clients' request numbers.
-pub open spec fn looks_right<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn looks_right<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     ss: Seq<ShownStep>,
     qs: Seq<u64>,
@@ -148,7 +148,7 @@ pub open spec fn looks_right<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// The engine has the run's step before `s`.
-proof fn lemma_before_right<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_before_right<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     ss: Seq<ShownStep>,
     qs: Seq<u64>,
@@ -171,7 +171,7 @@ proof fn lemma_before_right<P: PageReusePolicy, B: Backend, W>(
 
 /// `c` is a chain in the engine's graph: its first step has none before it, and each other one has
 /// the one that stands before it.
-spec fn chained<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, c: Seq<StepId>) -> bool {
+spec fn chained<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, c: Seq<StepId>) -> bool {
     forall|i: int|
         0 <= i < c.len() ==> x.before(#[trigger] c[i]) == if i == 0 {
             None::<StepId>
@@ -181,7 +181,7 @@ spec fn chained<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, c: Seq<
 }
 
 /// Two chains that end at one step are one.
-proof fn lemma_one_chain<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_one_chain<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: Seq<StepId>,
     d: Seq<StepId>,
@@ -222,7 +222,7 @@ proof fn lemma_one_chain<P: PageReusePolicy, B: Backend, W>(
 
 /// **Batched request `r` of record `k` has the run's chain**, once it is known to end at that
 /// chain's last step.
-pub proof fn lemma_chains<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_chains<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     ss: Seq<ShownStep>,
     qs: Seq<u64>,
@@ -254,7 +254,7 @@ pub proof fn lemma_chains<P: PageReusePolicy, B: Backend, W>(
 
 // ---------------------------------------------------------------- What the rule and the graph say
 /// The rule's links on this deployment, as far as the leaves need them.
-pub proof fn lemma_links_here<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+pub proof fn lemma_links_here<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         x.startup.rule.words() == one_words(),
     ensures
@@ -346,7 +346,7 @@ pub(crate) proof fn lemma_zero_settings()
 
 // ---------------------------------------------------------------- What the steps took in
 /// A step's place in the engine's graph is the run's.
-proof fn lemma_place_right<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_place_right<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     ss: Seq<ShownStep>,
     qs: Seq<u64>,
@@ -373,7 +373,7 @@ proof fn lemma_place_right<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// The place of a step, as the run holds it.
-proof fn lemma_place_in<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, s: ShownStep)
+proof fn lemma_place_in<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, s: ShownStep)
     requires
         x.holds() && !x.stopped && x.startup.d == one_d() && x.startup.rule.words() == one_words(),
         step_seen(x, s) && s.stage == 0 && x.place(StepId(s.number as nat)) <= u32::MAX,
@@ -398,7 +398,7 @@ proof fn lemma_place_in<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>,
 }
 
 /// **What the leaves of step `s` hold**: the example's word, its place, and its settings.
-pub proof fn lemma_took_in<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_took_in<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     ss: Seq<ShownStep>,
     qs: Seq<u64>,

@@ -55,7 +55,7 @@ verus! {
 #[verifier::opaque]
 spec fn value_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -81,7 +81,7 @@ spec fn value_ground<
 /// The two lineages, the rule and the run before satisfy `value_ground`.
 proof fn lemma_value_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -141,7 +141,7 @@ proof fn lemma_value_ground<
 /// values that the session noted.
 proof fn lemma_value_settled<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -171,7 +171,7 @@ proof fn lemma_value_settled<
 /// The new step's value has a meaning, and the step is no padding.
 proof fn lemma_value_meant<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -206,7 +206,7 @@ proof fn lemma_value_meant<
 /// **The run goes on**: the older records and steps stay, and what they took in.
 proof fn lemma_value_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -252,7 +252,7 @@ proof fn lemma_value_run<
 /// `lemma_values_requests`.
 pub(super) proof fn lemma_value_took_in<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

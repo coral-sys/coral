@@ -6,7 +6,7 @@ use crate::running::RunningSession;
 use crate::start::{start, NotStarted};
 use coral_runtime_session::execution_state::several::MultiGpuLimits;
 use crate::Guarded;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_plan_ir::plugin::decode::DecodeAt;
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_plugin::plugin::backend::{HostKernel, HostKernelIn};
@@ -126,7 +126,7 @@ impl<
     /// starts from, or `None` when it takes no such sizes. `several`: what the root allows on more
     /// than one GPU. A refusal closes the devices, and says how that ended.
     #[allow(clippy::result_large_err, reason = "a refusal is built once, when the session starts, and ends it")]
-    pub fn running<P: PageReusePolicy>(
+    pub fn running<P: EvictionPolicy>(
         self,
         c: SessionConfig,
         row: TensorCodec,
@@ -165,7 +165,7 @@ impl<
     /// together. So a caller who wants it keeps the session and runs the loop itself, since a
     /// `ServedEngine` takes the session to a thread of its own.
     #[allow(clippy::result_large_err, reason = "a refusal is built once, when the session starts, and ends it")]
-    pub fn running_on_one<P: PageReusePolicy>(self, c: SessionConfig, policy: P::Config) -> (r:
+    pub fn running_on_one<P: EvictionPolicy>(self, c: SessionConfig, policy: P::Config) -> (r:
         Result<RunningSession<L, R, F, T, K, P>, NotStarted>)
         ensures
             self.running_says(

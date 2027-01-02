@@ -48,7 +48,7 @@ in the body.
 
 ```text
 proof(runtime): show that requests use disjoint buffers
-feat(std): add sliding-window page reuse policy
+feat(std): add sliding-window eviction policy
 fix(cli): fail closed when checkpoint manifest is missing
 refactor(plan)!: require explicit stream sync edges on multi-stream plans
 ```

@@ -40,7 +40,7 @@ verus! {
 /// flight after an Ok, and the lineage goes on.
 pub(super) proof fn lemma_value_more<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -85,7 +85,7 @@ pub(super) proof fn lemma_value_more<
 /// **What the steps took in and the request table only grow**, from a run of the state before.
 proof fn lemma_value_took<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -158,7 +158,7 @@ proof fn lemma_value_took<
 /// `lemma_values_grew`.
 pub(super) proof fn lemma_value_grows<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

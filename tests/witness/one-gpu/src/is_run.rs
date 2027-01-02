@@ -21,7 +21,7 @@
 //! what the GPU's units computed, so `device_ok` could not be shown of its run.
 #[cfg(verus_keep_ghost)]
 use {
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_session::execution_state::built_of::steps_count,
     coral_runtime_execution::session::opened_ok::OpenCtx,
     coral_runtime_execution::session::opened_ok::{opened_ok, plan_ok},
@@ -64,7 +64,7 @@ pub type OneParts<P, B, W> = ExecutionParts<OneOps, OneRule, P, B, FillKernel, W
 
 /// **The run of the state `x`**: the example's trace and records, with the session's own logs and
 /// values. Its steps are the ones that the session's records run, however many a record runs.
-pub open spec fn session_run<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> Run {
+pub open spec fn session_run<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> Run {
     Run {
         step_graph: StepGraph {
             steps: x.handle.steps().step_graph().steps.take(steps_count(x.path.lists.2) as int),
@@ -84,14 +84,14 @@ pub open spec fn session_run<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B
 }
 
 /// `session_run`, served by the session's own request table.
-pub open spec fn session_served<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> Served {
+pub open spec fn session_served<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> Served {
     Served { sem: one_semantics(), d: one_d(), r: session_run(x), m: x.table }
 }
 
 /// **What the state holds that the run is made from**: the records that the path submitted, rows
 /// that are well formed, and verified startup of this deployment. The rest of the run is the
 /// state's own, whatever it is.
-pub open spec fn run_values<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
+pub open spec fn run_values<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
     &&& x.path.lists.2 == run_subs() && x.path.sides.inv()
     &&& x.startup.d == one_d() && x.startup.pe == one_env()
 }
@@ -151,7 +151,7 @@ proof fn lemma_host_unit<B: Backend>(
 }
 
 /// **The host units computed what the kernel says**: a fill copies, and computes nothing.
-pub proof fn lemma_host_values<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
+pub proof fn lemma_host_values<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
     requires
         c.deployment == one_d(),
         opened_ok::<B, FillKernel>(x.path.opened.0, c, x.path.host.0),
@@ -182,7 +182,7 @@ pub proof fn lemma_host_values<P: PageReusePolicy, B: Backend, W>(x: OneParts<P,
 }
 
 /// **The run is one of the path's.**
-proof fn lemma_session_path<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+proof fn lemma_session_path<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         run_values(x),
     ensures
@@ -206,7 +206,7 @@ proof fn lemma_session_path<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B,
 
 /// **The session has a run with the example's trace and records**, and with its own logs and its
 /// own outputs.
-pub proof fn lemma_session_run<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
+pub proof fn lemma_session_run<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
     requires
         run_values(x),
         c.deployment == one_d() && opened_ok::<B, FillKernel>(x.path.opened.0, c, x.path.host.0),

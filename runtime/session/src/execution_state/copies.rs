@@ -249,7 +249,7 @@ fn write_ints(n: &PlanNumbers, rest: &[i64], pages: &[CopiedPage]) -> (r: Option
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

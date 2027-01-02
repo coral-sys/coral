@@ -45,7 +45,7 @@ verus! {
 /// value. `graph_fits` comes from the session's verified startup.
 proof fn lemma_session_uncovered_output_fault<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -134,7 +134,7 @@ proof fn lemma_session_uncovered_output_fault<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

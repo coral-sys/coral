@@ -50,7 +50,7 @@ verus! {
 /// The invariant of the path holds after the call, and the path has no more host reads.
 pub(super) proof fn lemma_value_path<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -83,7 +83,7 @@ pub(super) proof fn lemma_value_path<
 /// **The host units of the record fit their events, and it does not write over a source.**
 pub(in crate::execution_state) proof fn lemma_value_sources<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -298,7 +298,7 @@ impl<W> ServedActiveRequests<W> {
     /// (`submit_batch_ensures`).
     pub proof fn lemma_stopped_before<
         'a,
-        P: PageReusePolicy,
+        P: EvictionPolicy,
         L: SessionLibrary,
         R: StepRule<L::Ops>,
         F: CheckpointFormat,

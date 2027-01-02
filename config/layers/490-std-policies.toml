@@ -1,4 +1,4 @@
-# std/policies/ (plugin kind `policy`): PageReusePolicy: the one kind that uses coral-runtime-execution, and no other plugin. One
+# std/policies/ (plugin kind `policy`): EvictionPolicy: the one kind that uses coral-runtime-execution, and no other plugin. One
 # layer for every crate of the kind, first- or third-party, so an outside plugin gets the same rule. The kind edges are
 # fixed (the unified architecture's plugin kinds):
 #   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy

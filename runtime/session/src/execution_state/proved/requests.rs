@@ -183,7 +183,7 @@ pub(in crate::execution_state) proof fn lemma_requests_alike<
 /// down before.
 pub(in crate::execution_state) proof fn lemma_quiet_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -275,7 +275,7 @@ proof fn lemma_no_new_first(s: Lineage, s2: Lineage, w: Served, w2: Served, l: L
 /// What each step took in is the same, since the lineage's lines stay (`lemma_moved`).
 pub(in crate::execution_state) proof fn lemma_quiet_requests<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -326,7 +326,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_requests<
 /// for the load's step).
 pub(in crate::execution_state) proof fn lemma_open_requests<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -390,7 +390,7 @@ pub(in crate::execution_state) proof fn lemma_open_requests<
 /// The lineage's invariant, and that its graph and the rule's links are verified startup's.
 pub(in crate::execution_state) proof fn lemma_ground_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -417,7 +417,7 @@ pub(in crate::execution_state) proof fn lemma_ground_of<
 /// request is one that the rule admits, since the emitter admitted it (`requests_admitted`).
 pub(in crate::execution_state) proof fn lemma_leaves_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -457,7 +457,7 @@ pub(in crate::execution_state) proof fn lemma_leaves_ground<
 /// values are the old ones.
 pub(in crate::execution_state) proof fn lemma_passed_requests<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

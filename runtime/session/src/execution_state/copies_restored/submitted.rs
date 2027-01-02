@@ -103,7 +103,7 @@ verus! {
 /// The plan of what was asked.
 pub(super) proof fn lemma_plan_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -136,7 +136,7 @@ pub(super) proof fn lemma_plan_asked<
 /// What the call has in hand, in terms of its plan.
 pub(super) proof fn lemma_restore_matches_plan<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -283,7 +283,7 @@ proof fn lemma_restore_counts(
 /// **The record names one batched request of the run, and counts none.**
 proof fn lemma_restore_named<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -337,7 +337,7 @@ proof fn lemma_restore_named<
 /// The store of pages of cache `i`: verified startup and the pools name the same one.
 proof fn lemma_cache_store<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -374,7 +374,7 @@ proof fn lemma_cache_store<
 /// says nothing of it. `at`: that store, and the cache.
 proof fn lemma_restore_page<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -478,7 +478,7 @@ proof fn lemma_restore_page<
 /// the GPU.
 proof fn lemma_restored_copies_fit<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -592,7 +592,7 @@ proof fn lemma_back_takes_none(d: DeploymentData, q: int, at: CopyAt)
 #[verifier::opaque]
 pub(super) open spec fn stores_hold_restored<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -670,7 +670,7 @@ spec fn fill_record_matches(
 /// as `text` up to the page's end, which is the end of `text`.
 proof fn lemma_filler<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -757,7 +757,7 @@ proof fn lemma_filler<
 /// The names of listed record `j`, as the run has them.
 proof fn lemma_named_now<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -793,7 +793,7 @@ proof fn lemma_named_now<
 /// slot that nobody filled since.
 proof fn lemma_restore_left<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -906,7 +906,7 @@ proof fn lemma_restore_left<
 /// position. `x`: the pairs of the plan that left it, the record that did, and the entry fact.
 proof fn lemma_value_left<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1066,7 +1066,7 @@ proof fn lemma_value_left<
 /// before it puts the turn together (`lemma_sent_out`).
 pub(super) proof fn lemma_restore_submitted_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1129,7 +1129,7 @@ pub(super) proof fn lemma_restore_submitted_right<
 #[verifier::opaque]
 pub(super) open spec fn restore_record_as_prepared<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -9,7 +9,7 @@
 //! here is about a table that an earlier upload left (`log_left`).
 #[cfg(verus_keep_ghost)]
 use {
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_execution::session::path::groups::path_state,
     coral_runtime_execution::session::upload_checks::{
         copy_entry, entries_checked, entry_checked, upload_checked,
@@ -164,7 +164,7 @@ pub proof fn lemma_works_in_views(d: Deployment, r: Run, ran: IMap<(DeviceId, in
 }
 
 /// **The three conditions, of the run of the session's state `x`.**
-pub proof fn lemma_lines_of_session<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+pub proof fn lemma_lines_of_session<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         path_state(x.path, one_d()),
         logs_values(x),

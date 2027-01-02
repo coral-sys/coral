@@ -594,7 +594,7 @@ proof fn lemma_path_ran<B: Backend, K: HostKernel<B>>(
 proof fn lemma_ran_after<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -639,7 +639,7 @@ proof fn lemma_ran_after<
 pub(in crate::execution_state) proof fn lemma_submit_ground<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -712,7 +712,7 @@ pub(in crate::execution_state) proof fn lemma_submit_ground<
 pub(in crate::execution_state) proof fn lemma_submit_settled<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -749,7 +749,7 @@ pub(in crate::execution_state) proof fn lemma_submit_settled<
 pub(in crate::execution_state) proof fn lemma_submit_begun<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -865,7 +865,7 @@ pub(in crate::execution_state) proof fn lemma_submit_begun<
 pub(in crate::execution_state) proof fn lemma_submit_new_first<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

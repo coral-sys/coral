@@ -20,11 +20,9 @@ use crate::plan::{
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::kept_cells::{in_store, is_number, listed_units};
 use coral_collections::nested_lists::NestedLists;
-use coral_runtime_plugin::plugin::step_state::{
-    CellSteps, StepOwnership, StepStateBinding, StoreRecord,
-};
+use coral_runtime_plugin::plugin::device_state::{CellSteps, StepOwnership, DeviceState, StoreRecord};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::{
+use coral_runtime_plugin::plugin::device_state::{
     entry_fact_lent, events_store, stays_for, exit_fact_written, lemma_listed_units_lent,
     lent_holds, tables_in, unit_left, unit_region, units_named_lent,
 };
@@ -339,7 +337,7 @@ impl PagedCacheStore {
     }
 }
 
-impl StepStateBinding for PagedCacheStore {
+impl DeviceState for PagedCacheStore {
     /// The batched requests: each a request slot, and the positions the launch adds.
     type Batch = Vec<Grow>;
 

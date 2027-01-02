@@ -71,7 +71,7 @@ pub(in crate::execution_state) open spec fn newest_batched_requests(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

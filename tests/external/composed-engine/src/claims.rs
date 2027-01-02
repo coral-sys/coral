@@ -12,7 +12,7 @@
 //!   prefix cache `P`. That the session between the two calls is one and the same is then plain
 //!   Rust's word: each call of the session promises it, and nobody proves it of the loop.
 use crate::Running;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_table_checks::session_library::SessionLibrary;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_executor::Engine;
@@ -77,7 +77,7 @@ pub proof fn lemma_runs_a_checked_plan<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: Running<L, R, F, T, K, P>, c: OpenConfig) -> (v: VerifiedDeployment<'static, L>)
     requires
         s.opened_for(c),
@@ -109,7 +109,7 @@ pub open spec fn claimed<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: Running<L, R, F, T, K, P>) -> bool {
     &&& release_claim(s.trace())
     &&& forall|c: OpenConfig| #[trigger] s.opened_for(c) ==> checked_for::<L>(s.trace().opened.d, c)
@@ -124,7 +124,7 @@ pub open spec fn vouched_for<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: Running<L, R, F, T, K, P>, x: RequestStream) -> bool {
     let t = s.trace();
     &&& claimed(s)
@@ -146,7 +146,7 @@ pub fn ask<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: &mut Running<L, R, F, T, K, P>, asked: RequestWire) -> (r: (
     Option<Result<RequestStream, SubmitErrorWire>>,
     AdmittedWire,
@@ -183,7 +183,7 @@ pub fn vouch<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: &Running<L, R, F, T, K, P>, x: &RequestStream) -> (seen: Option<Tracked<DeviceRecordsSeen>>)
     ensures
         seen is Some == s.whole(),
@@ -219,7 +219,7 @@ pub fn vouch_behind<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     C: Controller<Running<L, R, F, T, K, P>>,
 >(e: &Runtime<Running<L, R, F, T, K, P>, C>, x: &RequestStream) -> (seen: Option<
     Tracked<DeviceRecordsSeen>,
@@ -275,7 +275,7 @@ pub fn answer_alone<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: &mut Running<L, R, F, T, K, P>,
     active: &mut ServedActiveRequests<WaitingClient>,

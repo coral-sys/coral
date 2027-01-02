@@ -652,7 +652,7 @@ pub(super) open spec fn lines_went(
 #[verifier::opaque]
 pub open spec fn steps_let_go<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -671,7 +671,7 @@ pub open spec fn steps_let_go<
 #[verifier::opaque]
 pub open spec fn copies_went<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -688,7 +688,7 @@ pub open spec fn copies_went<
 #[verifier::opaque]
 pub open spec fn nothing_new<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1604,7 +1604,7 @@ fn note_record(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

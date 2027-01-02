@@ -355,7 +355,7 @@ proof fn lemma_round_kept(
 /// the same lines.
 pub(in crate::execution_state) proof fn lemma_quiet_request_buffers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -381,7 +381,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_request_buffers<
 proof fn lemma_sent_lineage<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -421,7 +421,7 @@ proof fn lemma_sent_lineage<
 proof fn lemma_sent_kinds<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -460,7 +460,7 @@ proof fn lemma_sent_kinds<
 proof fn lemma_sent_use<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -501,7 +501,7 @@ proof fn lemma_sent_use<
 proof fn lemma_old_named<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -551,7 +551,7 @@ proof fn lemma_old_named<
 proof fn lemma_older_chained<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -617,7 +617,7 @@ proof fn lemma_older_chained<
 proof fn lemma_round_submit_request_buffers<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -679,7 +679,7 @@ proof fn lemma_round_submit_request_buffers<
 pub(in crate::execution_state) proof fn lemma_submit_request_buffers<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

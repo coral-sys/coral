@@ -13,13 +13,13 @@ Then `cargo run -p external-composed-engine-run`: three requests on each model, 
 
 ## Where a policy goes
 
-`PageReusePolicy` chooses the prefix cache that a session has, and nothing else: it is never shown a request. This engine's is `NoPrefixes`. Who runs next is said by a `Scheduler` of `coral-server-worker`. This engine's (`ByLength` in `run/`) asks the queue `ShortestFirst`. **Or no scheduler at all:** `run/src/deadline.rs` is a `Controller` of `coral-runtime-executor`, one level below a scheduler: Coral's standard engine (`runtime`) drives the session with it, and nothing of Coral's server is in the run. It serves by deadline, which a client's side keeps under a label, and it looks for the end of a record without waiting.
+`EvictionPolicy` chooses the prefix cache that a session has, and nothing else: it is never shown a request. This engine's is `NoPrefixes`. Who runs next is said by a `Scheduler` of `coral-server-worker`. This engine's (`ByLength` in `run/`) asks the queue `ShortestFirst`. **Or no scheduler at all:** `run/src/deadline.rs` is a `Controller` of `coral-runtime-executor`, one level below a scheduler: Coral's standard engine (`runtime`) drives the session with it, and nothing of Coral's server is in the run. It serves by deadline, which a client's side keeps under a label, and it looks for the end of a record without waiting.
 
 **A long request can wait for ever** while shorter ones keep coming. Nothing here proves the contrary, and no contract of Coral's says that anybody gets a turn. **The two are chosen apart from each other.** `start` takes the cache as a type and is asked for nothing about a scheduler; a scheduler sees a session, and the trait does not tell it which cache that has. A scheduler may be told by who makes it: Coral's `BatchScheduler` is (`with_prefix_cache`), `ByLength` is not. `run/tests/two_by_two.rs` has all four pairs of two schedulers and two caches. No trait of Coral's had to be added for it.
 
 ## What is proved, by Verus
 
-`start`, `ask`, `vouch` and `answer_alone` are proved for every prefix cache that is a `PageReusePolicy`, not for `NoPrefixes` alone.
+`start`, `ask`, `vouch` and `answer_alone` are proved for every prefix cache that is an `EvictionPolicy`, not for `NoPrefixes` alone.
 
 | What | Where it stands |
 |---|---|

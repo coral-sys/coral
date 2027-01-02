@@ -185,7 +185,7 @@ proof fn lemma_old_event(c: SerialRunInputs, c2: SerialRunInputs, n: int) -> (at
 /// only of the host reads that came since.
 pub(super) proof fn theorem_host_reads_stay<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -258,7 +258,7 @@ pub(super) proof fn theorem_host_reads_stay<
 /// What verified startup gives stays: a session keeps its startup.
 proof fn lemma_startup_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -333,7 +333,7 @@ proof fn lemma_no_read_entry<'a, B: Backend, K: HostKernel<B>>(
 /// In a session that made no host read, `host_reads_match_run` holds.
 pub(super) proof fn lemma_none_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -387,7 +387,7 @@ pub(super) proof fn lemma_none_read<
 #[verifier::opaque]
 pub open spec fn chain_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -414,7 +414,7 @@ pub open spec fn chain_of<
 #[verifier::opaque]
 pub open spec fn host_reads_match_states<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -433,7 +433,7 @@ pub open spec fn host_reads_match_states<
 /// **If each answer was right when it came, (b) holds of every state of the chain.**
 pub(super) proof fn theorem_host_reads_of_every_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -489,7 +489,7 @@ pub(super) proof fn theorem_host_reads_of_every_state<
 /// right.
 pub(super) proof fn theorem_every_state_rows<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -534,7 +534,7 @@ pub(super) proof fn theorem_every_state_rows<
 // verus-lint: allow(no-new-open-spec): the conclusion of the theorems that the owner offers, one line a kind of row or duty.
 pub open spec fn trust_assumptions_met<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -556,7 +556,7 @@ pub open spec fn trust_assumptions_met<
 /// starts (`results_right`).
 pub closed spec fn given_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -573,7 +573,7 @@ pub closed spec fn given_right<
 // verus-lint: allow(no-new-open-spec): open in serial/ alone, where values reads its body.
 pub open(super) spec fn host_answers_match_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -587,7 +587,7 @@ pub open(super) spec fn host_answers_match_run<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

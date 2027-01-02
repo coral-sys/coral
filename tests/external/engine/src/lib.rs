@@ -9,7 +9,7 @@
 pub mod countdown;
 pub mod own_executor;
 
-use coral_runtime_execution::{NoMarks, OpList, Session, PageReusePolicy};
+use coral_runtime_execution::{NoMarks, OpList, Session, EvictionPolicy};
 use coral_frontend_traits::{EngineClient, Frontend, Listen, OutputStream, ServeFault, Stopped, WakeOn};
 use coral_graph_ir::{list, operators};
 #[cfg(verus_keep_ghost)]
@@ -67,7 +67,7 @@ verus! {
 /// orders none: who runs next is a `coral_server_worker::Scheduler`'s to say.
 pub struct Fifo;
 
-impl PageReusePolicy for Fifo {
+impl EvictionPolicy for Fifo {
     type Config = ();
 
     type CacheMarks = NoMarks;

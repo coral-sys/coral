@@ -587,7 +587,7 @@ proof fn lemma_listed_told<B: Backend, K: HostKernel<B>>(
 /// as `told_right` says.
 proof fn lemma_read_told<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -637,7 +637,7 @@ proof fn lemma_read_told<
 /// What `lemma_listed_told` asks of a session that nothing stopped.
 proof fn lemma_read_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -688,7 +688,7 @@ proof fn lemma_read_ground<
 /// So the aims lead to each read of the session's job, where its reads are as `fits` says.
 proof fn lemma_reads_led<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -762,7 +762,7 @@ proof fn lemma_same_reads(
 /// **There are results that meet the four conditions**, of a session that nothing stopped.
 proof fn lemma_told_results<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -868,7 +868,7 @@ proof fn lemma_events_there<'a, B: Backend, K: HostKernel<B>>(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

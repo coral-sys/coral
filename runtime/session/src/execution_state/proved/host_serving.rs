@@ -859,7 +859,7 @@ proof fn lemma_upload_said<B: Backend, K: HostKernel<B>>(
 /// `serving_ctx`, from the invariant, and the plan facts of the path's own plan data.
 proof fn lemma_ctx<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -903,7 +903,7 @@ proof fn lemma_ctx<
 /// **What the host's own work computed meets its contracts**, in the session's run.
 pub(in crate::execution_state) proof fn lemma_session_units<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -982,7 +982,7 @@ pub(in crate::execution_state) proof fn lemma_session_units<
 /// `facts_given`), and each host unit computed what its contract says (`host_values_named`).
 pub(in crate::execution_state) proof fn lemma_host_values_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

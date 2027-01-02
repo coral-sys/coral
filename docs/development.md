@@ -89,7 +89,7 @@ Terms. A *plugin* is code in a plugin crate that registers data, proves its own 
 | Backend | what a device can do: memory, copies, streams, captured graphs, collectives (`Backend`) |
 | Decode rule | how a request advances and which outputs it may be given (`StepRule`) |
 | Session | the running engine: plan invocations, submissions, what goes to a client |
-| Policy | what runs next, in plain Rust (`Controller`), and the cache's tree (`PageReusePolicy`) |
+| Policy | what runs next, in plain Rust (`Controller`), and the cache's tree (`EvictionPolicy`) |
 
 Each row: what the plugin needs, by level. Levels not named need nothing new.
 

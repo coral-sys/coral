@@ -78,7 +78,7 @@ verus! {
 /// How the states before and after a call are related, as `copies_go_on` asks it.
 pub(in crate::execution_state) open spec fn only_adds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -105,7 +105,7 @@ pub(in crate::execution_state) open spec fn only_adds<
 /// So the clause's own view of the session goes on.
 pub(in crate::execution_state) proof fn lemma_view_goes_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -158,7 +158,7 @@ pub(in crate::execution_state) proof fn lemma_view_goes_on<
 /// And what is said of the places in the host's memory still holds with it.
 pub(in crate::execution_state) proof fn lemma_filled_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -190,7 +190,7 @@ pub(in crate::execution_state) proof fn lemma_filled_kept<
 /// what it shares collected before the call, which the path had seen by then.
 proof fn lemma_seen_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -251,7 +251,7 @@ proof fn lemma_seen_kept<
 /// collected (`holds_preserved_until_seen`), and each new copy on the list holds its pages already.
 pub(in crate::execution_state) proof fn lemma_holds_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -312,7 +312,7 @@ pub(in crate::execution_state) proof fn lemma_holds_kept<
 /// A pass that proposes or copies has no new word for a place in the host cache.
 proof fn lemma_passed_filled<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -343,7 +343,7 @@ proof fn lemma_passed_filled<
 /// A call that submits nothing.
 pub(in crate::execution_state) proof fn lemma_quiet_copies<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -385,7 +385,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_copies<
 proof fn lemma_submit_adds<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -442,7 +442,7 @@ proof fn lemma_submit_adds<
 pub(in crate::execution_state) proof fn lemma_submit_copies<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -511,7 +511,7 @@ pub(in crate::execution_state) proof fn lemma_submit_copies<
 pub(in crate::execution_state) proof fn lemma_sent_shared_copies_seen<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -572,7 +572,7 @@ pub(in crate::execution_state) proof fn lemma_sent_shared_copies_seen<
 pub(in crate::execution_state) proof fn lemma_sent_shared_state_copies_seen<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -647,7 +647,7 @@ pub(in crate::execution_state) proof fn lemma_sent_shared_state_copies_seen<
 proof fn lemma_update_says_nothing<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -702,7 +702,7 @@ proof fn lemma_step_owes_none(z: CopiesKept, k: int, seen: nat)
 proof fn lemma_new_no_copy<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -733,7 +733,7 @@ proof fn lemma_new_no_copy<
 /// (`copy_ready`).
 pub(in crate::execution_state) proof fn lemma_passed_copies<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -817,7 +817,7 @@ pub(in crate::execution_state) proof fn lemma_passed_copies<
 /// pools and its entry in the stores.
 proof fn lemma_back_units_held<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -901,7 +901,7 @@ proof fn lemma_back_units_held<
 /// one that brings a page names no unit.
 proof fn lemma_restored_state_users_seen<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -990,7 +990,7 @@ proof fn lemma_restored_state_users_seen<
 /// The one record that a pass put on the list, and what it says of itself.
 proof fn lemma_new_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1033,7 +1033,7 @@ proof fn lemma_new_listed<
 /// the pools in the same call.
 proof fn lemma_new_back_held<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1093,7 +1093,7 @@ proof fn lemma_new_back_held<
 /// **And one that goes out has been held since its transfer began** (`copy_ready`).
 proof fn lemma_new_out_held<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1183,7 +1183,7 @@ proof fn lemma_new_out_held<
 /// none, and whoever made a copy has shown it for the copy.
 proof fn lemma_new_shared_records_seen<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1271,7 +1271,7 @@ proof fn lemma_new_shared_records_seen<
 /// into the pools, one that goes out since its transfer began.
 proof fn lemma_passed_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1332,7 +1332,7 @@ proof fn lemma_passed_holds<
 /// copies out is right, as it was before the call (`copy_ready`).
 proof fn lemma_passed_out_copies<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1388,7 +1388,7 @@ proof fn lemma_passed_out_copies<
 /// of what it brings.
 pub(in crate::execution_state) open spec fn with_restore_applied<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1413,7 +1413,7 @@ pub(in crate::execution_state) open spec fn with_restore_applied<
 /// session after the call. It needs nothing else of the call.
 pub(in crate::execution_state) proof fn lemma_restore_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1483,7 +1483,7 @@ pub(in crate::execution_state) proof fn lemma_restore_listed<
 /// nothing.
 proof fn lemma_left_by_pass<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1538,7 +1538,7 @@ proof fn lemma_left_by_pass<
 /// The load copies nothing of a request.
 pub(in crate::execution_state) proof fn lemma_opened_copies<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

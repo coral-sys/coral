@@ -32,7 +32,7 @@ use {
     coral_runtime_execution::session::control::{
         inbox_given::{inbox_given, part_item, part_taken},
         item_lines::lemma_item_lines,
-        PageReusePolicy,
+        EvictionPolicy,
     },
     coral_runtime_execution::session::names::SubmittedAs,
     coral_runtime_execution::session::opened_ok::{
@@ -97,7 +97,7 @@ pub open spec fn one_part() -> Seq<InboxPart> {
 /// **What the state holds that its fills' bytes and its integers are read from**: its four records,
 /// the token that step 1 took in, the input plan's one inbox, the round plan's none, and the
 /// weight's bytes as verified startup has them.
-pub open spec fn blocks_values<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn blocks_values<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
 ) -> bool {
@@ -529,7 +529,7 @@ proof fn lemma_plan_opened<B: Backend>(x: PathView<B, FillKernel>, c: OpenCtx, q
 }
 
 /// **The fill of record 1 read the prompt.**
-proof fn lemma_prompt_fill<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_prompt_fill<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     i: int,
@@ -575,7 +575,7 @@ pub proof fn lemma_prompt_there()
 
 /// **The integers of record `k`**: the counts that its rows give, and the request slot, for which
 /// the plan leaves only 0.
-pub proof fn lemma_ints_are<P: PageReusePolicy, B: Backend, W>(
+pub proof fn lemma_ints_are<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     k: nat,
@@ -618,7 +618,7 @@ pub proof fn lemma_ints_are<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// **The records' fills read the example's bytes.**
-pub proof fn lemma_records_like<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
+pub proof fn lemma_records_like<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
     requires
         x.state_holds() && path_state(x.path, one_d()),
         blocks_values(x, c),

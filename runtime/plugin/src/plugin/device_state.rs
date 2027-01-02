@@ -1,5 +1,5 @@
 //! **All that the engine knows of a store of state** that requests keep between launches (a paged
-//! KV cache, a recurrent state): how a launch binds it (`StepStateBinding`), where its regions lie
+//! KV cache, a recurrent state): how a launch binds it (`DeviceState`), where its regions lie
 //! (`store_owns`), and that its invariant survives what others do to the session's authority
 //! (`stays_for`). Whoever composes several stores into one (the session's store) is generic over
 //! this and nothing more of a single store.
@@ -292,7 +292,7 @@ pub open spec fn stays_for(place: (bool, int), was: StepOwnership, now: StepOwne
 /// **How a launch binds a store.** The store lends the index table's words and commits once a
 /// launch for all its batched requests; the one record shows that the leases lent hold what the
 /// plan reads, and writes what the plan leaves.
-pub trait StepStateBinding: Sized {
+pub trait DeviceState: Sized {
     /// What a launch asks of the store, for all its batched requests at once: the store's own
     /// launch arguments (request slots; counted rows and states left mid-way; proposed rows), lent
     /// to the commit, not copied.

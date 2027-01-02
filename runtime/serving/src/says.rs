@@ -41,7 +41,7 @@ use crate::start::{longest_fits, windows_said, NotStarted};
 use crate::running::batch_session::{lifted_by_a_wait, stop_as};
 #[cfg(verus_keep_ghost)]
 use crate::{Intake, RequestStream, MultiGpuLimits};
-use coral_runtime_execution::session::control::{PageReusePolicy};
+use coral_runtime_execution::session::control::{EvictionPolicy};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::{CallErr, CallRefusal, SessionFault};
 #[cfg(verus_keep_ghost)]
@@ -83,7 +83,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// If this session made `x`, its client was given what the session was given for it.
     #[verifier::opaque]
@@ -791,7 +791,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
 
 }
@@ -828,7 +828,7 @@ impl<
     /// allows, and takes no token on the GPU unless `several` allows it.
     #[verifier::opaque]
     #[verifier::prophetic]
-    pub open spec fn running_says<P: PageReusePolicy>(
+    pub open spec fn running_says<P: EvictionPolicy>(
         &self,
         c: SessionConfig,
         row: TensorCodec,

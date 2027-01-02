@@ -72,7 +72,7 @@ verus! {
 /// record.
 pub(in crate::execution_state) open spec fn session_pages<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -90,7 +90,7 @@ pub(in crate::execution_state) open spec fn session_pages<
 /// is not among them.
 pub(in crate::execution_state) open spec fn read_with_copy_stream<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -120,7 +120,7 @@ pub(in crate::execution_state) open spec fn read_with_copy_stream<
 /// **A copy names only bytes of its own pages.**
 proof fn lemma_copies_lie<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -150,7 +150,7 @@ proof fn lemma_copies_lie<
 /// **A step names no page's bytes but those of its batched requests' pages.**
 proof fn lemma_steps_lie<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -176,7 +176,7 @@ proof fn lemma_steps_lie<
 /// transfers give that no page is reused before its last writer is over.
 proof fn lemma_sharers_wait<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -223,7 +223,7 @@ proof fn lemma_sharers_wait<
 /// show.
 pub(in crate::execution_state) proof fn lemma_pages_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

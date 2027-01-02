@@ -29,7 +29,7 @@ use coral_runtime_session::execution_state::serial::told::{reads_fit, words_can,
 use coral_runtime_session::execution_state::serial::values::values_covered;
 use coral_op_dense::linear::Matmul;
 use coral_op_dense::sample::Sample;
-use coral_runtime_execution::session::control::{PageReusePolicy, StepRule};
+use coral_runtime_execution::session::control::{EvictionPolicy, StepRule};
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::startup_gives::sem_of;
 use coral_runtime_table_checks::session_library::SessionLibrary;
@@ -132,7 +132,7 @@ pub open spec fn told_so<P, L, R, F, B, K, W>(
     x: &CheckedExecution<'_, P, L, R, F, B, K, W>,
     shown: Shown,
 ) -> bool where
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -152,7 +152,7 @@ pub fn covered<P, L, R, F, B, K, W>(
     x: &CheckedExecution<'_, P, L, R, F, B, K, W>,
     Ghost(shown): Ghost<Shown>,
 ) -> (r: Option<()>) where
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -189,7 +189,7 @@ pub fn covered<P, L, R, F, B, K, W>(
 pub fn check_session<P, L, R, F, B, K, W, J, I, M, S>(
     x: &CheckedExecution<'_, P, L, R, F, B, K, W>,
 ) -> (r: Result<Shown, NotShown>) where
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

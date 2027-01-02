@@ -81,7 +81,7 @@ proof fn lemma_none_begins(
 /// added to it.
 proof fn lemma_value_begun<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -173,7 +173,7 @@ proof fn lemma_value_begun<
 /// `lemma_values_queue`.
 pub(in crate::execution_state) proof fn lemma_value_queue<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

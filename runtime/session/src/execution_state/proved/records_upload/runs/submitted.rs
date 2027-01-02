@@ -82,7 +82,7 @@ spec fn log_from<B: Backend, K: HostKernel<B>>(
 spec fn own_records<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -98,7 +98,7 @@ spec fn own_records<
 /// sent whole.
 proof fn lemma_before<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -385,7 +385,7 @@ proof fn lemma_given_sent<B: Backend, K: HostKernel<B>>(
 proof fn lemma_runs_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -478,7 +478,7 @@ proof fn lemma_runs_sent<
 proof fn lemma_submission_ground<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -531,7 +531,7 @@ proof fn lemma_submission_ground<
 /// Before the call, what a record is noted as agrees with the kind of its plan.
 proof fn lemma_old_kind<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -562,7 +562,7 @@ proof fn lemma_old_kind<
 /// notes.
 proof fn lemma_noted_record<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -605,7 +605,7 @@ proof fn lemma_noted_record<
 proof fn lemma_token_plan<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -635,7 +635,7 @@ proof fn lemma_token_plan<
 proof fn lemma_update_by_step<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -691,7 +691,7 @@ proof fn lemma_update_by_step<
 proof fn lemma_update_by_note<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -733,7 +733,7 @@ proof fn lemma_update_by_note<
 proof fn lemma_update_by<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -771,7 +771,7 @@ proof fn lemma_update_by<
 proof fn lemma_updates_listed<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -829,7 +829,7 @@ proof fn lemma_updates_listed<
 proof fn lemma_listed_step<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -899,7 +899,7 @@ proof fn lemma_listed_step<
 proof fn lemma_listed_note<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1041,7 +1041,7 @@ proof fn lemma_upload_on_gpu<B: Backend, K: HostKernel<B>>(
 proof fn lemma_walk_ground<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1158,7 +1158,7 @@ proof fn lemma_walk_ground<
 proof fn lemma_run_named<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1223,7 +1223,7 @@ proof fn lemma_run_named<
 proof fn lemma_place_of<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1318,7 +1318,7 @@ proof fn lemma_free_copies<B: Backend, K: HostKernel<B>>(
 pub(in crate::execution_state) proof fn lemma_table_channel<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

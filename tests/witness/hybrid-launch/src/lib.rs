@@ -1,6 +1,6 @@
 //! **A launch over two stores of state in one piece of memory**, checked by Verus as an engine and
 //! a model's author would write it, against `coral-slot-ownership` (leases that carry the value of
-//! a region: `Free`, `Writing`, `ReadShare`) and `coral-runtime-plugin`'s `step_state` (how a
+//! a region: `Free`, `Writing`, `ReadShare`) and `coral-runtime-plugin`'s `device_state` (how a
 //! launch binds a store, and the one door for a store's own calls).
 //!
 //! - [`plan`]: the plans of the example, in one place: what each store's record reads, stores and
@@ -8,7 +8,7 @@
 //! - [`batch`]: a batched request (a request slot and the positions the launch adds), and what a
 //!   unit holds after a record, by the plan's exit fact.
 //! - [`paged`], [`recurrent`]: pages that request slots share and a recurrent state per request
-//!   slot, each a house of leases implementing `StepStateBinding` over the one authority, with one
+//!   slot, each a house of leases implementing `DeviceState` over the one authority, with one
 //!   record a launch.
 //! - [`mutations`]: a shared prefix, a page from the free list and a rejected draft step, as the
 //!   paged store's own methods, which keep every other store's regions (`launch::call_kept`).

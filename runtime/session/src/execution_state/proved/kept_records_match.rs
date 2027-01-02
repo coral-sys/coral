@@ -104,7 +104,7 @@ proof fn lemma_named_and_kind<'a, B: Backend, K: HostKernel<B>>(
 /// plans and keys.
 proof fn lemma_picks_opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -152,7 +152,7 @@ proof fn lemma_listed_plan<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, d: D
 /// kind.
 proof fn lemma_plan_opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -190,7 +190,7 @@ proof fn lemma_plan_opened<
 /// Record `m` names the kept outputs by the list as it stood when it started.
 proof fn lemma_named_by_list<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -212,7 +212,7 @@ proof fn lemma_named_by_list<
 /// checked under that count, and its plan is one that computes tokens.
 proof fn lemma_counts_list<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -286,7 +286,7 @@ proof fn lemma_kept_records_match_of(dx: DeploymentData, r: Run, x: KeptOutputsR
 /// **`kept_records_match` of the session.**
 pub(super) proof fn lemma_kept_records_match<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

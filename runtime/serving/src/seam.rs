@@ -7,7 +7,7 @@ use crate::convert::end_out;
 use crate::names::step_out;
 use crate::running::RunningSession;
 use crate::stream::RequestStream;
-use coral_runtime_execution::session::control::{PageReusePolicy};
+use coral_runtime_execution::session::control::{EvictionPolicy};
 use coral_runtime_session::execution_state::marks::PrefixMade;
 use coral_runtime_session::execution_state::checked_execution::{
     go::PageEnd,
@@ -47,7 +47,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > Executor for RunningSession<L, R, F, T, K, P> {
     type Client = Intake;
 
@@ -181,7 +181,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > BatchExecutor for RunningSession<L, R, F, T, K, P> {
     type ActiveRequests = ServedActiveRequests<WaitingClient>;
 
@@ -835,7 +835,7 @@ pub proof fn lemma_engine_says<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     C: Controller<RunningSession<L, R, F, T, K, P>>,
 >(e: Runtime<RunningSession<L, R, F, T, K, P>, C>)
     ensures

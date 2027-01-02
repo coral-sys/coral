@@ -144,7 +144,7 @@ pub ghost struct GhostPrivateState {
 pub ghost struct ExecutionParts<
     O: OpList,
     R: StepRule<O>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     B: Backend,
     K: HostKernel<B>,
     W,
@@ -294,7 +294,7 @@ pub proof fn lemma_steps_count(l: Seq<SubmittedInvocation>)
 {
 }
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,
@@ -609,7 +609,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
 /// says of them, but sees no field of the session.
 pub closed spec fn parts_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -699,7 +699,7 @@ pub closed spec fn parts_of<
 /// which runs it can be, and what it keeps of each run.
 proof fn lemma_parts_are<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -724,7 +724,7 @@ proof fn lemma_parts_are<
 /// The parts have the session's own list of what its records are.
 pub(in crate::execution_state) proof fn lemma_kinds_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -741,7 +741,7 @@ pub(in crate::execution_state) proof fn lemma_kinds_of<
 /// every call ensures). For a proof in another crate.
 pub proof fn lemma_parts_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

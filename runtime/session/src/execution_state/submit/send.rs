@@ -257,7 +257,7 @@ fn on_the_list(sent: &Result<(), PathFault>, k: u64) -> (r: bool)
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

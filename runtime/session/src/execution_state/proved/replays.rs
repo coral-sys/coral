@@ -221,7 +221,7 @@ pub(crate) proof fn lemma_path_reads<'a, B: Backend, K: HostKernel<B>>(
 /// no clause of the invariant says it.
 pub(in crate::execution_state) proof fn lemma_session_reads_waited<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

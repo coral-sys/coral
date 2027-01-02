@@ -27,7 +27,7 @@ verus! {
 #[verifier::opaque]
 pub closed spec fn batched_requests_read_as<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -55,7 +55,7 @@ pub closed spec fn batched_requests_read_as<
 #[verifier::opaque]
 pub open spec fn oldest_record_read_ensures<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -82,7 +82,7 @@ pub open spec fn oldest_record_read_ensures<
 #[verifier::opaque]
 pub closed spec fn requests_after_delivery<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -107,7 +107,7 @@ pub closed spec fn requests_after_delivery<
 #[verifier::opaque]
 pub open spec fn deliver_completed_tokens_ensures<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -128,7 +128,7 @@ pub open spec fn deliver_completed_tokens_ensures<
 /// `b` the one after the last batched request.
 proof fn lemma_read_back<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -174,7 +174,7 @@ proof fn lemma_read_back<
 /// (`lemma_read_taken`): from `start`, the session at the wait, to `now`.
 proof fn lemma_still_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -224,7 +224,7 @@ proof fn lemma_still_read<
 /// last batched request, and only step names were released since.
 proof fn lemma_deliver_completed_tokens_ensures<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -267,7 +267,7 @@ proof fn lemma_deliver_completed_tokens_ensures<
 #[verifier::opaque]
 spec fn looked_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -300,7 +300,7 @@ spec fn looked_right<
 /// in.
 proof fn lemma_looked_stands<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -347,7 +347,7 @@ pub closed spec fn waits_for<W>(s: ServedActiveRequests<W>) -> bool {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
