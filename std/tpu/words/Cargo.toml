@@ -1,0 +1,27 @@
+[package]
+name = "coral-tpu-words"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Shared TPU definitions: element types, shapes and places in an array, and a specification vocabulary for compiled programs."
+
+[lib]
+name = "coral_tpu_words"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

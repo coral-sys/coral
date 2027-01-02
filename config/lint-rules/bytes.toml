@@ -75,6 +75,12 @@ exclude = [
   "runtime/staged-copies/src/channel.rs",
   "runtime/plugin/src/plugin/checkpoint.rs",
   "runtime/plugin/src/plugin/tensor.rs",
+  # Which bytes of a buffer are in the array of each TPU chip.
+  "std/tpu/layout/src/buffers.rs",
+  # The functions that divide a buffer's bytes among the chips: what they have put together so far.
+  "std/tpu/layout/src/buffers/running_lemmas.rs",
+  # A whole buffer out of the bytes that the chips have.
+  "std/tpu/layout/src/buffers/whole.rs",
   "std/formats/**",
   "std/policies/**",
 ]

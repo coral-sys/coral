@@ -161,6 +161,16 @@ class Boundaries(Base):
         self.t.new_crate("std/kernels/planted", "coral-kernel-planted", files={"src/lib.rs": self.H100_ID})
         self.only_vla("vendor-symbols", "h100")
 
+    TPU_USE = "pub fn planted(of_tpu_chips: u64) -> u64 { of_tpu_chips }\n"
+
+    def test_the_chips_name_passes_in_the_layout_of_buffers_over_tpu_chips(self):
+        self.t.append(crate_path("coral-tpu-layout", "src/lib.rs"), self.TPU_USE)
+        self.clean_vla(rule="vendor-symbols")
+
+    def test_the_chips_name_in_a_sibling_of_that_crate_is_refused(self):
+        self.t.new_crate("std/tpu/planted", "coral-tpu-planted", files={"src/lib.rs": self.TPU_USE})
+        self.only_vla("vendor-symbols", "of_tpu_chips")
+
     def test_a_vendor_name_in_the_shared_simt_backend_is_refused(self):  # it names none since RCCL's settings stand in HIP's crate
         self.t.append(crate_path("coral-backend-gpu", "src/lib.rs"), self.RCCL_CALL)
         self.only_vla("vendor-symbols", "rccl")

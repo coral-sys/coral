@@ -1,0 +1,28 @@
+[package]
+name = "coral-tpu-layout"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "How each buffer of a single logical device is distributed over eight TPU chips, with verified conversions both ways."
+
+[lib]
+name = "coral_tpu_layout"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-tpu-words = { path = "../words", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
