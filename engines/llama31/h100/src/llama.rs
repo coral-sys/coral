@@ -49,6 +49,7 @@ pub(crate) const LLAMA: Application = Application {
     plans: |source, m, kernels, at, copies| on_one_gpu(source, m, kernels, at)?.planned(copies),
     pictures: None,
     stand_ins: STAND_INS,
+    outside_plugins: &[],
     config: BootConfig {
         // 56 GiB, 458,752 rows for all requests together. The memory limit has room for some 32,000
         // pages beside what the plans need (std/devices/h100, `DEVICE_LIMIT`); what is left stays

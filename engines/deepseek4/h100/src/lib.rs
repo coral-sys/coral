@@ -144,6 +144,7 @@ pub const H100_DEEPSEEK4: Application = Application {
     plans: |source, m, kernels, at, copies| plans(source, m, kernels, at)?.planned(copies),
     pictures: None,
     stand_ins: STAND_INS,
+    outside_plugins: &[],
     config: BootConfig {
         world: WorldConfig {
             gpus: GPUS,

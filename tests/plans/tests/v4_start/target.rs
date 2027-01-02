@@ -161,6 +161,7 @@ pub fn experiment() -> Application {
         },
         pictures: None,
         stand_ins: STAND_INS,
+        outside_plugins: &[],
         config: CONFIG,
         policy: || Box::new(ByArrival),
         measured: Measured {

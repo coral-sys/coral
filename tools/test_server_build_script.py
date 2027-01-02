@@ -4,7 +4,7 @@ copies and node-build.sh make them: a server that is compiled then has the rows 
 that includes what it writes, with real cargo, in two small trees.
 Not covered, and no crate can: when every file of the new tree is older than the copied directory, cargo compiles nothing, and the whole program is the other
 tree's. Who copies a target directory gives the sources new times (tar -m in node-build.sh, ci/sync_mtimes.py) or leaves our own crates out."""
-# bar-reads: coral/Cargo.toml coral/server/command/Cargo.toml coral/runtime/requests/Cargo.toml coral/server/frontends/traits/Cargo.toml coral/server/frontends/openai/Cargo.toml coral/server/command/build coral/server/command/src/unverified.rs coral/server/command/decode coral/server/command/premises coral/core/spec/premises coral/std/decode
+# bar-reads: coral/Cargo.toml coral/server/command/Cargo.toml coral/runtime/requests/Cargo.toml coral/server/frontends/traits/Cargo.toml coral/server/frontends/openai/Cargo.toml coral/server/command/build coral/server/command/src/unverified.rs coral/server/command/decode coral/server/command/ops coral/server/command/rewrites coral/server/command/premises coral/core/spec/premises coral/std/decode coral/std/ops coral/std/rewrites
 
 import hashlib
 import json
@@ -23,7 +23,7 @@ AT = "server/command"
 NOW = 'var("CARGO_MANIFEST_DIR")?'
 FIXED = 'env!("CARGO_MANIFEST_DIR").to_string()'  # planted: the folder of the tree in which the script is compiled
 ASKS = 'same(WRITTEN.0.as_bytes(), env!("CARGO_MANIFEST_DIR").as_bytes())'
-LINKS = ("premises", "decode/rules")  # what the script reads: links in the crate's folder, which cargo packages as what they lead to
+LINKS = ("premises", "decode/rules", "ops/dense", "rewrites/dense")  # what the script reads: links in the crate's folder, which cargo packages as what they lead to
 OTHER = "the premises were read in another tree"
 
 
@@ -55,10 +55,16 @@ class ItsOwnTree(unittest.TestCase):
         (rows / f"{row}.toml").write_text('status = "Unresolved"\n')
         rules = self.tmp / name / "std/decode/rules/src"
         rules.mkdir(parents=True)
+        ops = self.tmp / name / "std/ops/dense/src"
+        ops.mkdir(parents=True)
+        rewrites = self.tmp / name / "std/rewrites/dense/src"
+        rewrites.mkdir(parents=True)
         for link in LINKS:  # as they stand in the server's folder
             (crate / link).parent.mkdir(exist_ok=True)
             (crate / link).symlink_to(os.readlink(SERVER / link))
         (rules / "lib.rs").write_text('impl StepRule<O> for R {}\nimpl Named for R { fn id_exec() -> (s: &\'static str) { "coral/r" } }\n')
+        (ops / "lib.rs").write_text('impl OpSpec for Op {}\nimpl Named for Op { fn id_exec() -> (s: &\'static str) { "coral/op" } }\n')
+        (rewrites / "lib.rs").write_text('impl<O> LawSpec<O> for L {}\nimpl Named for L { fn id_exec() -> (s: &\'static str) { "coral/law" } }\n')
         return crate
 
     def built(self, crate: Path) -> str:
@@ -120,16 +126,23 @@ class ItsOwnTree(unittest.TestCase):
                 self.assertIn("two decode rules register the id coral/r", self.built(crate))
 
     def test_every_decode_crate_and_the_rows_are_linked(self):
-        """The server reads our rules through one link for each crate of std/decode, and the rows through one."""
+        """The server reads our rules, operators and laws through one link for each crate of std/decode, std/ops and std/rewrites, and the rows through one."""
         coral = Path(__file__).resolve().parents[1]
         self.assertEqual((SERVER / "premises").resolve(), coral / "core/spec/premises")
         self.assertEqual({p.resolve() for p in (SERVER / "decode").iterdir()}, {p.parent / "src" for p in (coral / "std/decode").glob("*/Cargo.toml")})
+        self.assertEqual({p.resolve() for p in (SERVER / "ops").iterdir()}, {p.parent / "src" for p in (coral / "std/ops").glob("*/Cargo.toml")})
+        self.assertEqual({p.resolve() for p in (SERVER / "rewrites").iterdir()}, {p.parent / "src" for p in (coral / "std/rewrites").glob("*/Cargo.toml")})
 
     def test_a_folder_that_was_not_packaged_stops_the_build(self):
-        """No row, no rule and no part of the rules is taken for none: the build ends and names the folder."""
+        """No row, no rule, no operator, no law and no part of them is taken for none: the build ends and names the folder."""
         crate = self.tree("one", "of.one", lambda s: s, lambda s: s)
         self.assertEqual(self.built(crate), "of.one")
-        for link, why in ((LINKS[0], "premises: No such file or directory"), (LINKS[1], "no decode rule")):
+        for link, why in (
+            (LINKS[0], "premises: No such file or directory"),
+            (LINKS[1], "no decode rule"),
+            (LINKS[2], "no operator"),
+            (LINKS[3], "no rewrite law"),
+        ):
             with self.subTest(link=link):
                 (crate / link).unlink()
                 self.assertIn(why, self.built(crate))
@@ -143,6 +156,33 @@ class ItsOwnTree(unittest.TestCase):
     def test_control_a_folder_that_is_fixed_when_the_script_is_compiled(self):
         self.assertIn(OTHER, self.copied(5, script=lambda s: cut(s, NOW, FIXED)))
         self.assertIn("decode: No such file or directory", self.copied(5, True, script=lambda s: cut(s, NOW, FIXED)))
+
+    def test_verus_plugin_stamps_are_read_and_invalid_ones_stop_the_build(self):
+        """CORAL_VERUS_STAMPS is optional; when set, valid stamps are embedded and malformed or coral/-prefixed ones stop the build."""
+        crate = self.tree("stamps", "of.stamps", lambda s: s, lambda s: s)
+        (crate / "src/main.rs").write_text(
+            'mod unverified;\nfn main() {\n    println!("built in {}", env!("CARGO_MANIFEST_DIR"));\n'
+            '    for s in unverified::PREMISES.plugin_stamps { println!("{}:{}:{}", s.kind.label(), s.id, s.crate_name); }\n}\n'
+        )
+        self.assertEqual(self.built(crate), "")
+        manifest = self.tmp / "stamps.toml"
+        sha = "0123456789abcdef" * 4
+        manifest.write_text(
+            f'[[stamp]]\nkind = "law"\nid = "external.session/whole-slice-is-negation"\n'
+            f'crate = "coral-external-session"\nsource_sha256 = "{sha}"\nverus_version = "0.2026.01.01"\n'
+        )
+        old_env = self.env
+        try:
+            self.env = {**old_env, "CORAL_VERUS_STAMPS": str(manifest)}
+            self.assertEqual(self.built(crate), "law:external.session/whole-slice-is-negation:coral-external-session")
+            manifest.write_text(
+                f'[[stamp]]\nkind = "law"\nid = "coral/spoofed"\n'
+                f'crate = "coral-external-session"\nsource_sha256 = "{sha}"\nverus_version = "0.2026.01.01"\n'
+            )
+            os.utime(manifest, (2**31 - 1,) * 2)
+            self.assertIn("must not begin with coral/", self.built(crate))
+        finally:
+            self.env = old_env
 
 
 def digests(folder: Path) -> dict[str, str]:
@@ -169,7 +209,9 @@ class ItsArchive(unittest.TestCase):
         self.env = {**{k: v for k, v in os.environ.items() if k != "CARGO_TARGET_DIR"}, "CARGO_NET_OFFLINE": "true"}
         self.coral = Path(__file__).resolve().parents[1]
         self.canonical = {"premises": digests(self.coral / "core/spec/premises"),
-                          **{f"decode/{m.parent.name}": digests(m.parent / "src") for m in (self.coral / "std/decode").glob("*/Cargo.toml")}}
+                          **{f"decode/{m.parent.name}": digests(m.parent / "src") for m in (self.coral / "std/decode").glob("*/Cargo.toml")},
+                          **{f"ops/{m.parent.name}": digests(m.parent / "src") for m in (self.coral / "std/ops").glob("*/Cargo.toml")},
+                          **{f"rewrites/{m.parent.name}": digests(m.parent / "src") for m in (self.coral / "std/rewrites").glob("*/Cargo.toml")}}
         self.crate = self.tmp / "coral" / AT
         todo, self.crates = [SERVER.resolve()], {}
         while todo:
@@ -184,7 +226,7 @@ class ItsArchive(unittest.TestCase):
                 self.assertIs(said["package"].get("publish"), True, f"{rel}: the server builds on it, so who may have the server from a registry needs it there")
                 bare = re.sub(r"(?ms)^\[(dev-)?dependencies\]\n.*?(?=^\[|\Z)", "", manifest)
                 (self.tmp / "coral" / rel / "Cargo.toml").write_text(bare + f"\n[dependencies]\n{own}")
-        for d in ("core/spec/premises", "std/decode"):
+        for d in ("core/spec/premises", "std/decode", "std/ops", "std/rewrites"):
             shutil.copytree(self.coral / d, self.tmp / "coral" / d)
         for link in sorted(x for x in (self.tmp / "coral").rglob("*") if x.is_symlink() and not x.exists()):  # what else a crate here reads through a link
             to = Path(os.path.normpath(link.parent / os.readlink(link))).relative_to(self.tmp / "coral")

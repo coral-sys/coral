@@ -27,8 +27,9 @@ unverified-test-build = []
 [package.metadata.coral]
 # Directories outside this crate that it reads by path (include_str!, fs::read), relative to this crate: a change
 # under one selects this crate (tools/affected.py); the lint rule declared-reads checks the list. The build script
-# makes the banner's list of open proof items from the premises, and the list of our decode rules from their sources.
-reads = ["../../core/spec/premises", "../../std/decode"]
+# makes the banner's list of open proof items from the premises, and the lists of our decode rules,
+# operators and rewrite laws from their sources.
+reads = ["../../core/spec/premises", "../../std/decode", "../../std/ops", "../../std/rewrites"]
 
 [lints]
 workspace = true

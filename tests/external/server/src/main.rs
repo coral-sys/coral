@@ -71,6 +71,7 @@ const EXAMPLE: Application = Application {
     plans: |source, m, kernels, at, copies| on_one_gpu(source, m, kernels, at)?.planned(copies),
     pictures: None,
     stand_ins: &["nothing here opens a device: the card is made up"],
+    outside_plugins: &[],
     config: BootConfig {
         world: WorldConfig {
             gpus: 1,

@@ -78,6 +78,7 @@ pub const H100_QWEN36_FP8: Application = Application {
     plans: |source, m, kernels, at, copies| on_one_gpu(source, m, kernels, at)?.planned(copies),
     pictures: None,
     stand_ins: &[],
+    outside_plugins: &[],
     config: BootConfig {
         // The BF16 target's own but for the pages: these weights leave room for more.
         world: on_one_h100(MAX_PAGES),

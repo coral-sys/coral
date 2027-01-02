@@ -173,6 +173,7 @@ pub const BLOCK_DIFFUSION: Application = Application {
     plans,
     pictures: None,
     stand_ins: &["nothing here opens a device: the card is made up"],
+    outside_plugins: &[],
     config: BootConfig {
         world: WorldConfig {
             gpus: 1,

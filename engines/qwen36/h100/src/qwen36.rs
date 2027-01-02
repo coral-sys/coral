@@ -45,6 +45,7 @@ pub const H100_QWEN36: Application = Application {
     plans: |source, m, kernels, at, copies| on_one_gpu(source, m, kernels, at)?.planned(copies),
     pictures: None,
     stand_ins: &[],
+    outside_plugins: &[],
     config: BootConfig {
         world: on_one_h100(MAX_PAGES),
         rules: &[DecodeRule {

@@ -35,6 +35,7 @@ pub const MI210_GEMMA3: Application = Application {
     plans: |source, m, kernels, at, copies| plans(source, m, kernels, at)?.planned(copies),
     pictures: None,
     stand_ins: &[],
+    outside_plugins: &[],
     config: BootConfig {
         world: WorldConfig {
             gpus: 2,

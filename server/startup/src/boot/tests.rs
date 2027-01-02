@@ -160,6 +160,7 @@ const TOY: Application = Application {
     plans: planner,
     pictures: None,
     stand_ins: &["no GPU, and nothing is opened"],
+    outside_plugins: &[],
     config: BootConfig {
         world: on(1, 100, 1),
         rules: &[ONE],
@@ -2860,4 +2861,115 @@ fn a_stage_of_a_start_says_when_it_ended() {
         .and_then(|l| l.strip_suffix(" s: the plans are built"))
         .and_then(|n| n.parse::<f64>().ok());
     assert!(seconds.is_some_and(|n| (2.5..60.0).contains(&n)), "{line}");
+}
+
+/// **Non-built-in operators and laws in a deployment's policy (`ops`, `laws`, and `parts`) are
+/// extracted sorted and deduplicated**, recognizing only built-in ids from `PREMISES.ops` and
+/// `PREMISES.laws` so spoofed `coral/` ids are never silently dropped.
+#[test]
+fn outside_plugins_of_extracts_non_builtin_ops_laws_and_parts() {
+    use coral_plan_schema::data::{GraphWire, HistoryWire, PolicyWire, RegisteredSpecWire};
+    let spec = |id: &str| RegisteredSpecWire {
+        id: id.to_string(),
+        attributes: vec![],
+    };
+    let plan = DeploymentWire {
+        policy: PolicyWire {
+            ops: vec![
+                spec("coral/matmul"),
+                spec("coral/spoofed-op"),
+                spec("external.session/negate"),
+                spec("external.session/negate"),
+            ],
+            codecs: vec![],
+            decode: vec![spec("coral/sample-one")],
+            laws: vec![
+                spec("external.session/whole-slice-is-negation"),
+                spec("coral/partition"),
+                spec("coral/spoofed-law"),
+            ],
+            parts: vec![
+                spec("coral/partition"),
+                spec("external.session/part-law"),
+                spec("coral/spoofed-part"),
+            ],
+        },
+        devices: vec![],
+        reference_graph: GraphWire {
+            nodes: vec![],
+            kinds: vec![],
+            laws: vec![],
+            parts: vec![],
+            stages: vec![],
+            lens: vec![],
+            hist: HistoryWire {
+                pad: None,
+                padded: vec![],
+            },
+        },
+        cert: vec![],
+        contracts: vec![],
+        plans: vec![],
+    };
+    assert_eq!(
+        outside_plugins_of(&plan),
+        vec![
+            (PluginKind::Operator, "coral/spoofed-op".to_string()),
+            (PluginKind::Operator, "external.session/negate".to_string()),
+            (PluginKind::Law, "coral/spoofed-law".to_string()),
+            (PluginKind::Law, "coral/spoofed-part".to_string()),
+            (PluginKind::Law, "external.session/part-law".to_string()),
+            (
+                PluginKind::Law,
+                "external.session/whole-slice-is-negation".to_string()
+            ),
+        ]
+    );
+}
+
+/// **Real `Application` early refusal**: an `Application` declaring an unstamped outside plugin
+/// (or a spoofed `coral/` outside plugin) is refused by `coral serve` before `find_device` / `gpus`
+/// is ever called.
+#[test]
+fn application_outside_plugins_refuse_before_find_device() -> Result<(), std::io::Error> {
+    use crate::OutsidePlugin;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static GPUS_CALLED: AtomicBool = AtomicBool::new(false);
+    const OUTSIDE_LAW: &[OutsidePlugin<'static>] = &[OutsidePlugin {
+        kind: PluginKind::Law,
+        id: "external.session/part-law",
+        crate_name: "coral-external-session",
+    }];
+    let target = Application {
+        stand_ins: &[],
+        outside_plugins: OUTSIDE_LAW,
+        card: Card {
+            gpus: || {
+                GPUS_CALLED.store(true, Ordering::SeqCst);
+                Ok(Listed { own: 1, all: 1 })
+            },
+            ..TOY.card
+        },
+        ..TOY
+    };
+    let empty = dir("app-outside-plugin-early")?;
+    let at = empty.display().to_string();
+    let args: Vec<String> = ["serve", "toy", &at, "127.0.0.1:0"]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    let mut out = Vec::new();
+    let code = coral_server_command::run_without_flag(&args, &[&target], &mut out)?;
+    let said = String::from_utf8_lossy(&out);
+    assert_eq!(code, coral_server_command::REFUSED, "{said}");
+    assert!(
+        said.contains("1 unverified outside plugins") && said.contains("external.session/part-law"),
+        "{said}"
+    );
+    assert!(
+        !GPUS_CALLED.load(Ordering::SeqCst),
+        "refused before find_device / gpus"
+    );
+    Ok(())
 }
