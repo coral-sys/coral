@@ -26,6 +26,12 @@ def plan(size: int, commit: str, job: str = "5") -> str:
 
 
 SAYS, SAYS2 = AT + "vendor.toml", AT2 + "vendor.toml"
+MI210, H100 = "std/devices/mi210/Cargo.toml", "std/devices/h100/Cargo.toml"
+
+
+def crate(name: str, kind: str = "dependencies", **needs: str) -> str:
+    """The Cargo.toml of a crate that needs each of `needs`, a name and its path."""
+    return f'[package]\nname = "{name}"\n[{kind}]\n' + "".join(f'{n} = {{ path = "{p}" }}\n' for n, p in needs.items())
 
 
 def vendor(name: str, runtime: str) -> str:
@@ -38,7 +44,7 @@ class ReplaySources(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.d = Path(t.name)
         self.files = {GRAPH: "fn end() { hip_end() } // ends it\n", DEVICE: "fn go() {\n    launch()\n}\n", ROCM: "libamdhip64.so 0a\n",
-                      SAYS: vendor("hip", ROCM), SAYS2: vendor("cuda", CLOSURE),
+                      SAYS: vendor("hip", ROCM), SAYS2: vendor("cuda", CLOSURE), MI210: crate("dev-mi210"), H100: crate("dev-h100"),
                       AT + "one.txt": "# one\ngpus 1\n" + plan(1, A) + plan(8, A, "6")}
         self.was, self.runtime = self.now(self.files)
         self.files[AT + "programs.txt"] = f"# words\nprogram {A} sources {self.was} runtime {self.runtime}\n"
@@ -232,7 +238,7 @@ class ReplaySources(unittest.TestCase):
     def test_the_collectives_count_for_a_list_of_more_gpus_and_for_none_of_one(self):
         coll, bands = "std/backends/cuda/src/nccl.rs", "std/drivers/cuda/src/nccl/env.rs"
         base = {GRAPH: "fn hip() {}\n", CUDA: "fn end() {}\n", coll: "const TWO: u8 = 2;\n", bands: "const ENV: u8 = 0;\n", ROCM: "libamdhip64.so 0a\n", CLOSURE: "libcuda.so 0b\n",
-                SAYS: vendor("hip", ROCM), SAYS2: vendor("cuda", CLOSURE)}
+                SAYS: vendor("hip", ROCM), SAYS2: vendor("cuda", CLOSURE), MI210: crate("dev-mi210"), H100: crate("dev-h100")}
         sources, runtime = self.now(base, "h100")
         rows, two_gpus = "gpus 1\n" + plan(1, A), "gpus 2\n" + plan(1, A)
         kept = {AT2 + "programs.txt": f"program {A} sources {sources} runtime {runtime}\n", AT2 + f"compared/{sources}.txt": self.lines(base, "h100")}
@@ -702,9 +708,56 @@ class ReplaySources(unittest.TestCase):
         got = self.check(both)
         self.assertEqual([f"with coral/{CUDA} none, " in g for g in got], [True], got)
 
+    def test_control_a_driver_that_no_card_reaches_is_left_out_until_one_does(self):
+        new = "std/drivers/xla/src/calls.rs"
+        tree = {**self.files, new: "fn run() { xla_run() }\n", "std/drivers/xla/Cargo.toml": crate("drv-xla"), "std/drivers/hip/Cargo.toml": crate("drv-hip"), "server/shared/Cargo.toml": crate("shared"),
+                MI210: crate("dev-mi210", shared="../../../server/shared")}
+        self.assertEqual(self.check(tree), [])
+        xla = {"drv-xla": "../../drivers/xla"}
+        for case, more in (("a crate of the card needs it", {MI210: crate("dev-mi210", **xla)}), ("a shared crate between them", {"server/shared/Cargo.toml": crate("shared", **{"drv-xla": "../../std/drivers/xla"})}),
+                           ("the vendor's driver needs it", {"std/drivers/hip/Cargo.toml": crate("drv-hip", **{"drv-xla": "../xla"})}), ("another card needs it", {H100: crate("dev-h100", **xla)}),
+                           ("a test alone", {MI210: crate("dev-mi210", "dev-dependencies", **xla)}), ("a build alone", {MI210: crate("dev-mi210", "build-dependencies", **xla)}),
+                           ("one system alone", {MI210: crate("dev-mi210", "target.'cfg(unix)'.dependencies", **xla)}),
+                           ("an optional one under another name", {MI210: crate("dev-mi210") + 'x = { package = "drv-xla", path = "../../drivers/xla", optional = true }\n'}),
+                           ("by the workspace's list", {"Cargo.toml": '[workspace.dependencies]\ndrv-xla = { path = "std/drivers/xla" }\n', MI210: crate("dev-mi210") + "drv-xla.workspace = true\n"})):
+            with self.subTest(case):
+                got = self.check({**tree, **more})
+                self.assertEqual([f"with coral/{new} none, " in g for g in got], [True], got)
+                self.assertNotIn("names no crate", " ".join(got))  # red because the driver is reached, and not because a path leads nowhere
+
+    def test_control_what_the_manifests_do_not_say_is_refused(self):
+        new = "std/drivers/xla/src/calls.rs"
+        tree = {**self.files, new: "fn run() { xla_run() }\n", "std/drivers/xla/Cargo.toml": crate("drv-xla")}
+        self.assertEqual(self.check(tree), [])
+        for case, more, want in (("no TOML", {"std/drivers/xla/Cargo.toml": "no = toml = here\n"}, "no TOML"), ("a path to nothing", {MI210: crate("dev-mi210", gone="../../gone")}, "its dependency gone names no crate"),
+                                 ("a crate of another name there", {MI210: crate("dev-mi210", other="../../drivers/xla")}, "its dependency other names no crate"),
+                                 ("not on the workspace's list", {MI210: crate("dev-mi210") + "gone.workspace = true\n"}, "its dependency gone names no crate"),
+                                 ("a patch", {"Cargo.toml": "[patch.crates-io]\nlibc = { path = \"std/drivers/xla\" }\n"}, "its table [patch] can put another crate"),
+                                 ("a patch in Cargo's settings", {".cargo/config.toml": "[patch.crates-io]\nlibc = { path = \"std/drivers/xla\" }\n"}, "its `patch` can put another crate"),
+                                 ("paths there", {"std/.cargo/config": "paths = [\"drivers/xla\"]\n"}, "its `paths` can put another crate"),
+                                 ("settings that are no TOML", {".cargo/config.toml": "no = toml = here\n"}, "its `no TOML"),
+                                 ("a card without a crate", {H100: None}, "no crate of this tree is the card's")):
+            with self.subTest(case):
+                got = self.check({f: x for f, x in {**tree, **more}.items() if x is not None})
+                self.assertEqual([sum(want in g for g in got), sum(f"with coral/{new} none, " in g for g in got)], [1, 1], got)  # said once, and the driver counts
+        self.assertEqual(self.check({**tree, ".cargo/config.toml": "[build]\njobs = 4\n"}), [])
+
+    def test_control_the_real_tree_leaves_out_a_new_driver_until_a_card_needs_it(self):
+        given = r.on_disk(HERE.parent)
+        vendors = r.vendors_of(given)[0]
+        texts = {f: p.read_text() for f, p in given.items() if r.MANIFEST.fullmatch(f)}
+        self.assertEqual(r.unreached(texts, vendors), ((), []))  # all is resolved, and each driver of today is a card's
+        more = {**texts, "std/drivers/planted/Cargo.toml": crate("coral-driver-planted")}
+        self.assertEqual(r.unreached(more, vendors), (("coral/std/drivers/planted/",), []))
+        for card in sorted(vendors):  # planted: the card's device initialization needs it
+            at = f"std/devices/{card}/Cargo.toml"
+            needs = more[at].replace("\n[dependencies]\n", '\n[dependencies]\ncoral-driver-planted = { path = "../../drivers/planted" }\n', 1)
+            self.assertNotEqual(needs, more[at])
+            self.assertEqual(r.unreached({**more, at: needs}, vendors), ((), []), card)
+
     def test_two_targets_of_one_vendor_share_its_driver(self):
         """A second AMD GPU: its file edits no tool, and a change of the driver asks for the MI210's lists as before."""
-        second = {**self.files, "release/replays/mi300/vendor.toml": vendor("hip", "std/kernels/mi300/kernels/rocm/closure-files")}
+        second = {**self.files, "std/devices/mi300/Cargo.toml": crate("dev-mi300"), "release/replays/mi300/vendor.toml": vendor("hip", "std/kernels/mi300/kernels/rocm/closure-files")}
         self.assertEqual(self.check(second), [])
         got = self.check({**second, GRAPH: "fn end() { hip_end_other() }\n"})
         self.assertEqual([f"with coral/{GRAPH} " in g for g in got], [True], got)

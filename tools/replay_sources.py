@@ -7,7 +7,8 @@ A list names step plans that a card compared, each by the program of the commit 
                            `runtime`: the SHA-256 of the list of the vendor's runtime files (vendor.toml), whose bytes device initialization pins
   vendor.toml              which vendor's GPU the card is, by the word of its device initialization's `backend` (`vendor = "hip"`), and the list of the runtime files that it opens
                            (`runtime_files`). What only another card's vendor.toml claims, its drivers (HOMES) and its list, is no part of this card's digests: a
-                           change of one card's driver leaves the comparisons of the other good. What nobody claims counts for every card
+                           change of one card's driver leaves the comparisons of the other good. What nobody claims counts for every card,
+                           but for a driver that no card's crate reaches through the Cargo.toml files (unreached()): no compared graph can have come from it
   compared/<digest>.txt    what the `sources` digest is of: a line `<path> <digest>` for each file. The file's own SHA-256 is its name, so it can say nothing else
   judged/<path with / as __>.txt   a file for each source that is not the compared one, by the path that it had when it was compared (its own, if it is
       new): so two changes of one source, and a change and a move of it, meet as a conflict in git
@@ -40,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import posixpath
 import re
 import sys
 import tomllib
@@ -94,6 +96,11 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+MANIFEST = re.compile(r"(?:(?P<crate>.+)/)?Cargo\.toml")  # the workspace's own is the one without a folder
+CONFIG = re.compile(r"(?:.+/)?\.cargo/config(?:\.toml)?")  # Cargo's settings, which can put another crate in a dependency's place too
+DRIVER = re.compile(r"std/(drivers|backends)/(?P<name>[^/]+)")
+
+
 class Vendor(NamedTuple):
     """What a target's vendor.toml says: the vendor's word, where its crates stand, and the list of the runtime files (paths from the repository root)."""
 
@@ -137,16 +144,68 @@ def of_nobody(target: str, v: Vendor, given: Mapping[str, Path]) -> list[str]:
     return out
 
 
-def digests(target: str, files: Iterable[tuple[str, str]], vendors: Mapping[str, Vendor]) -> tuple[str, str, list[str]]:
+def unreached(given: Mapping[str, str], vendors: Mapping[str, Vendor]) -> tuple[tuple[str, ...], list[str]]:
+    """The folders (from the repository root) of the drivers that no vendor.toml claims and that no crate of a card reaches, by the text of each Cargo.toml, and of Cargo's own settings, in `given` (path from coral/);
+    and a line for each thing in those files that cannot be read or resolved. With such a line no driver is left out.
+    A card's crates are those in a folder of its name (`mi210`, `mi210-declarations`) and its vendor's. Every dependency counts as reached: a test's, a build's, an optional one
+    and one for another system."""
+    crates, out = {}, []
+    for rel in sorted(x for x in given if MANIFEST.fullmatch(x)):
+        try:
+            crates[MANIFEST.fullmatch(rel)["crate"] or ""] = tomllib.loads(given[rel])
+        except tomllib.TOMLDecodeError as e:
+            out.append(f"{rel}: replay-sources: no TOML ({e}), so nobody knows which drivers a card reaches")
+    out += [f"{c or '.'}/Cargo.toml: replay-sources: its table [{x}] can put another crate in a dependency's place, which this rule does not follow" for c, d in crates.items() for x in ("patch", "replace") if x in d]
+    for rel in sorted(x for x in given if CONFIG.fullmatch(x)):
+        try:
+            says = tomllib.loads(given[rel]).keys() & {"patch", "paths", "include"}
+        except tomllib.TOMLDecodeError as e:
+            says = {f"no TOML ({e})"}
+        out += [f"{rel}: replay-sources: its `{x}` can put another crate in a dependency's place, which this rule does not follow" for x in sorted(says)]
+    shared = crates.get("", {}).get("workspace", {}).get("dependencies", {})
+    names = {d.get("package", {}).get("name"): c for c, d in crates.items()}
+
+    def needed(crate: str) -> set[str]:
+        """The crates of this tree that `crate` names."""
+        found, d = set(), crates[crate]
+        for table in (d, *d.get("target", {}).values()):
+            for kind in ("dependencies", "dev-dependencies", "dev_dependencies", "build-dependencies", "build_dependencies"):
+                for name, spec in table.get(kind, {}).items():
+                    base = crate
+                    if isinstance(spec, dict) and spec.get("workspace"):
+                        base, spec = "", shared.get(name)
+                    at, real = (spec.get("path"), spec.get("package", name)) if isinstance(spec, dict) else (None, name)
+                    to = names.get(real) if at is None else posixpath.normpath(posixpath.join(base, at))
+                    if spec is None or at is not None and (to not in crates or crates[to].get("package", {}).get("name") != real):
+                        out.append(f"{crate}/Cargo.toml: replay-sources: its dependency {name} names no crate of this tree that is there, so nobody knows which drivers a card reaches")
+                    elif to is not None:
+                        found.add(to)
+        return found
+
+    homes, seen = tuple(x for v in vendors.values() for x in v.homes), set()
+    for card, v in sorted(vendors.items()):
+        named = re.compile(rf"(.+/)?{re.escape(card)}(-[^/]+)?(/.+)?")
+        todo = [c for c in crates if named.fullmatch(c) or f"coral/{c}/".startswith(v.homes)]
+        if not todo:
+            out.append(f"release/replays/{card}/vendor.toml: replay-sources: no crate of this tree is the card's, so nobody knows which drivers it reaches")
+        while todo:
+            if (c := todo.pop()) not in seen:
+                seen.add(c)
+                todo += needed(c)
+    left = (f"coral/{c}/" for c in crates if (m := DRIVER.fullmatch(c)) and m["name"] not in SHARED and c not in seen)
+    return () if out else tuple(sorted(x for x in left if not x.startswith(homes))), out
+
+
+def digests(target: str, files: Iterable[tuple[str, str]], vendors: Mapping[str, Vendor], apart: tuple[str, ...] = ()) -> tuple[str, str, list[str]]:
     """(digest of the sources, digest of the list of runtime files, a line `<path> <digest>` for each source) of `target` in `files`, (path from the
-    repository root, text). The digest of a list that is not there is empty."""
+    repository root, text), without the files in the folders `apart` (unreached()). The digest of a list that is not there is empty."""
     own = vendors[target]
     lines, runtime = [], ""
     others = tuple({x for v in vendors.values() for x in (*v.homes, v.runtime)} - {*own.homes, own.runtime})
     for path, text in sorted(files):
         if path == own.runtime:
             runtime = sha(text)
-        elif not path.startswith(others):
+        elif not path.startswith((*others, *apart)):
             lines.append(f"{path} {sha(needs_sign.code_of(path, text))}")
     return sha("".join(x + "\n" for x in lines)), runtime, lines
 
@@ -184,7 +243,9 @@ class Judged:
         d, out = f"release/replays/{target}", []
         read = lambda rel: given[rel].read_bytes().decode()  # noqa: E731  (read_text would lose a CR, which code_of asks for)
         restore = compared_names(read(RENAMES), out) if RENAMES in given else {}
-        sources, runtime, lines = digests(target, [("coral/" + rel, needs_sign.compared_source(rel, read(rel), restore, out)) for rel in given if needs_sign.REPLAY_PATHS.search("coral/" + rel)], vendors)
+        apart, unknown = unreached({rel: read(rel) for rel in given if MANIFEST.fullmatch(rel) or CONFIG.fullmatch(rel)}, vendors)
+        out += unknown
+        sources, runtime, lines = digests(target, [("coral/" + rel, needs_sign.compared_source(rel, read(rel), restore, out)) for rel in given if needs_sign.REPLAY_PATHS.search("coral/" + rel)], vendors, apart)
         tree, at, programs, compared = dict(x.split(" ") for x in lines), f"{d}/programs.txt", {}, {}
         for line in said(read(at)) if at in given else []:
             if not (m := PROGRAM.fullmatch(line)):
@@ -286,7 +347,7 @@ class Judged:
 
 def is_read(rel: str) -> bool:
     """Whether the rule reads the file `rel` (from coral/)."""
-    return bool(rel == RENAMES or LISTS.match(rel) or VENDOR.match(rel) or STRAY.match(rel) or COMMON.fullmatch(rel) or needs_sign.REPLAY_PATHS.search("coral/" + rel))
+    return bool(rel == RENAMES or MANIFEST.fullmatch(rel) or CONFIG.fullmatch(rel) or LISTS.match(rel) or VENDOR.match(rel) or STRAY.match(rel) or COMMON.fullmatch(rel) or needs_sign.REPLAY_PATHS.search("coral/" + rel))
 
 
 def on_no_list(files: Iterable[str]) -> list[str]:
@@ -309,7 +370,7 @@ def check_replay_sources(files: Iterable[tuple[str, Path]]) -> list[str]:
         if (target := d.split("/")[2]) in vendors:
             out += of_nobody(target, vendors[target], given)
             j = Judged(target, given, vendors)
-            out += j.faults
+            out += [x for x in j.faults if x not in out]  # what the manifests do not say is said once, not for each card
             if (n := len(j.needs - j.owed.keys())) >= NAMED_FROM:
                 print(f"note: replay-sources: {n} files changed since {d} was compared on a card and are judged, and at most {MOST_CHANGED} may be: a new comparison is due")
             if j.owed:
@@ -493,8 +554,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(write_owed(ws, a.target, a.why, git("merge-base", "HEAD", "origin/main").strip())) or "no file needs a line")
         return 0
     names = git("ls-tree", "-r", "-z", "--name-only", a.at) if a.at else git("ls-files", "-z")
+    text = lambda p: git("show", f"{a.at}:./{p}") if a.at else (ws / p).read_bytes().decode()  # noqa: E731
     paths = [p for p in names.split("\0") if needs_sign.REPLAY_PATHS.search("coral/" + p)]
-    sources, runtime, lines = digests(a.target, (("coral/" + p, git("show", f"{a.at}:./{p}") if a.at else (ws / p).read_bytes().decode()) for p in paths), vendors)
+    apart, unknown = unreached({p: text(p) for p in names.split("\0") if MANIFEST.fullmatch(p) or CONFIG.fullmatch(p)}, vendors)
+    if unknown:
+        ap.error("\n".join(unknown))
+    sources, runtime, lines = digests(a.target, (("coral/" + p, text(p)) for p in paths), vendors, apart)
     print("\n".join([*lines, f"sources {sources} runtime {runtime}", *([] if a.at else [since_compared(ws, a.target)])]))
     return 0
 
