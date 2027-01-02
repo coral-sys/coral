@@ -2,7 +2,8 @@
 //!
 //! An entry is one operation on single elements, at places given by digits ([`IndexForm`]), and its
 //! parts are earlier entries. A line of a program that only moves elements needs no entry: it
-//! changes the places alone. An entry that two others use stands in the table once.
+//! changes the places alone. A product, a reduction and a sum over the chips have none either. An
+//! entry that two others use stands in the table once.
 //!
 //! `worth` is the value of an entry in a run. It starts from the LEAVES, which are elements that
 //! the table does not work out, and uses the run's own rounding (`RunInputs`). The leaves are a
@@ -13,7 +14,7 @@
 use crate::lines::*;
 use crate::number::*;
 #[cfg(verus_keep_ghost)]
-use crate::steps::{all_read, chosen, terms_read, times};
+use crate::steps::chosen;
 use crate::places::IndexForm;
 #[cfg(verus_keep_ghost)]
 use crate::places::WordValues;
@@ -22,8 +23,6 @@ use crate::places::{in_digits, values};
 #[cfg(verus_keep_ghost)]
 use crate::value::*;
 use coral_tpu_words::shapes::Element;
-#[cfg(verus_keep_ghost)]
-use coral_tpu_words::shapes::inside;
 use vstd::prelude::*;
 
 verus! {
@@ -53,26 +52,6 @@ pub enum EntryOp {
     Compare(Comparison, usize, usize),
     /// The second part if the first is true, else the third.
     Select(usize, usize, usize),
-    /// The sum of `x` times `y` over new digits.
-    Product {
-        /// The range of each new digit.
-        sizes: Vec<u64>,
-        /// The first factor.
-        x: usize,
-        /// The second factor.
-        y: usize,
-    },
-    /// The sum, the largest or the smallest of `x` over new digits.
-    Reduction {
-        /// Which of the three.
-        by: Reduction,
-        /// The range of each new digit.
-        sizes: Vec<u64>,
-        /// The part.
-        x: usize,
-    },
-    /// The sum of the part over the chips; the chip is a new digit.
-    OverChips(usize),
 }
 
 /// One operation on single elements, for all places that its digits can have.
@@ -92,8 +71,7 @@ pub struct TableEntry {
     pub what: EntryOp,
 }
 
-/// **A word of a form**: the whole number that an entry has. It is read at the first digits alone,
-/// so digits that a sum adds later do not change it.
+/// **A word of a form**: the whole number that an entry has. It is read at the first digits alone.
 pub struct NamedWord {
     /// The number of the entry.
     pub entry: usize,
@@ -110,20 +88,6 @@ pub type LeafValues = spec_fn(int, int, Seq<int>) -> ElementValue;
 pub type PartValues = spec_fn(int, Seq<int>) -> ElementValue;
 
 // ---------------------------------------------------------------- One entry
-/// The value of part `x` as a function of the new digits of a sum.
-#[verifier::opaque]
-pub open spec fn summed_at(parts: PartValues, x: int, at: Seq<int>) -> spec_fn(
-    Seq<int>,
-) -> ElementValue {
-    |k: Seq<int>| parts(x, at + k)
-}
-
-/// The value of part `x` as a function of the chip.
-#[verifier::opaque]
-pub open spec fn chips_at(parts: PartValues, x: int, at: Seq<int>) -> spec_fn(int) -> ElementValue {
-    |p: int| parts(x, at.push(p))
-}
-
 /// **What its operation gives**, before anything is rounded.
 #[verifier::opaque]
 pub open spec fn exact_of(
@@ -150,32 +114,12 @@ pub open spec fn exact_of(
             parts(yes as int, at),
             parts(no as int, at),
         ),
-        EntryOp::Product { sizes, x, y } => gathered_over(
-            Reduction::Add,
-            to,
-            sizes@,
-            times(to, summed_at(parts, x as int, at), summed_at(parts, y as int, at)),
-        ),
-        EntryOp::Reduction { by, sizes, x } => gathered_over(
-            by,
-            to,
-            sizes@,
-            summed_at(parts, x as int, at),
-        ),
-        EntryOp::OverChips(x) => gathered(
-            Reduction::Add,
-            to,
-            s.chips,
-            chips_at(parts, x as int, at),
-        ),
     }
 }
 
 /// **The numbers that its rounding may depend on**, in the order of `value::entering`.
 #[verifier::opaque]
-pub open spec fn enters_of(chips: nat, e: TableEntry, parts: PartValues, at: Seq<int>) -> Seq<
-    ElementValue,
-> {
+pub open spec fn enters_of(e: TableEntry, parts: PartValues, at: Seq<int>) -> Seq<ElementValue> {
     match e.what {
         EntryOp::Convert(x) | EntryOp::Bits(_, x) | EntryOp::Unary(_, x) => seq![
             parts(x as int, at),
@@ -184,13 +128,6 @@ pub open spec fn enters_of(chips: nat, e: TableEntry, parts: PartValues, at: Seq
             parts(x as int, at),
             parts(y as int, at),
         ],
-        EntryOp::Product { sizes, x, y } => terms_read(
-            sizes@,
-            summed_at(parts, x as int, at),
-            summed_at(parts, y as int, at),
-        ),
-        EntryOp::Reduction { sizes, x, .. } => all_read(sizes@, summed_at(parts, x as int, at)),
-        EntryOp::OverChips(x) => Seq::new(chips, chips_at(parts, x as int, at)),
         _ => Seq::empty(),
     }
 }
@@ -221,7 +158,7 @@ pub open spec fn entry_worth(
         leaves(e.value as int, e.chip.value(words, at), i)
     } else {
         let n = exact_of(s, e, parts, words, at);
-        let enter = enters_of(s.chips, e, parts, at);
+        let enter = enters_of(e, parts, at);
         said(
             e.element,
             n,

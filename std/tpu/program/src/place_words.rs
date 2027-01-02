@@ -1,10 +1,10 @@
 //! **Whole numbers that a program reads, as parts of a place.**
 //!
 //! A take reads its operand at a place that stands in another value. So the number there is written
-//! out first, as a form (`word_out`): a number where the walk ends is a WORD of the table, a line
+//! out first, as a form (`word_once`): a number where the walk ends is a WORD of the table, a line
 //! that moves it or casts it between whole-number types keeps it, and a sum, a difference or a
 //! product with a constant is a form again, if its type has room for it. Then the take is a step to
-//! another place, as a move is ([`take_out`], [`along_out`]).
+//! another place, as a move is (`take_out`, `along_out`).
 //!
 //! The model clamps a place outside of the operand to its edge. Here such a take is refused, unless
 //! the known ranges show that the place is inside.
@@ -13,6 +13,7 @@ use crate::kept::same_sizes;
 use crate::kept::{place_alike, places_alike};
 use crate::known_numbers::*;
 use crate::lines::*;
+use crate::met::*;
 #[cfg(verus_keep_ghost)]
 use crate::number::*;
 #[cfg(verus_keep_ghost)]
@@ -40,14 +41,14 @@ verus! {
 
 /// **The element is the whole number that the form `p` is**, in every run of the context (`runs`),
 /// which has each word in its range.
-spec fn tells(w: WalkContext, x: ElementPlace, p: IndexForm) -> bool {
+pub(crate) open(crate) spec fn tells(w: WalkContext, x: ElementPlace, p: IndexForm) -> bool {
     &&& w.sees(x) && w.sees_one(p)
     &&& forall|s: RunInputs, at: Seq<int>| #[trigger]
         w.runs(s, at) ==> w.has(s, x, at) == ElementValue::Int(p.value(w.words(s), at))
 }
 
 /// It is so in a table that has grown too.
-proof fn lemma_tells_then(w: WalkContext, u: WalkContext, x: ElementPlace, p: IndexForm)
+pub(crate) proof fn lemma_tells_then(w: WalkContext, u: WalkContext, x: ElementPlace, p: IndexForm)
     requires
         w.then(u) && tells(w, x, p),
     ensures
@@ -278,7 +279,7 @@ proof fn lemma_named_tells(w: WalkContext, n: int, k: int, x: ElementPlace, p: I
 }
 
 /// The same lengths again.
-fn copied_sizes(a: &[u64]) -> (r: Vec<u64>)
+pub(crate) fn copied_sizes(a: &[u64]) -> (r: Vec<u64>)
     ensures
         r@ == a@,
 {
@@ -512,18 +513,20 @@ proof fn lemma_line_tells(
 
 /// The numbers of two values at one place.
 fn two_words(
-    t: &ProgramText,
-    ends: &WalkEnds,
+    (t, ends): (&ProgramText, &WalkEnds),
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     Ghost(v): Ghost<int>,
     (y, z): (usize, usize),
     (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<(IndexForm, IndexForm), DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && y < v && z < v && v < t.values@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(n) ==> {
             let w = asked(*t, *final(table), old(ranges).digits@);
             tells(w, spot(y as int, *chip, place@), n.0) && tells(
@@ -538,12 +541,12 @@ fn two_words(
     proof {
         lemma_walk_names();
     }
-    let a = word_out(t, ends, table, ranges, y, chip, place)?;
+    let a = word_once(t, ends, table, ranges, y, (chip, place), seen)?;
     let ghost t1 = *table;
     proof {
         lemma_in_order(t0, t1);
     }
-    let b = word_out(t, ends, table, ranges, z, chip, place);
+    let b = word_once(t, ends, table, ranges, z, (chip, place), seen);
     proof {
         lemma_grown(t0, t1, *table);
         let (w, u) = (asked(*t, t1, r0.digits@), asked(*t, *table, r0.digits@));
@@ -560,14 +563,16 @@ fn worked_word(
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     v: usize,
-    chip: &IndexForm,
-    place: &[IndexForm],
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<Option<IndexForm>, DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
         asked(*t, *old(table), old(ranges).digits@).sees(spot(v as int, *chip, place@)),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(Some(p)) ==> tells(
             asked(*t, *final(table), old(ranges).digits@),
             spot(v as int, *chip, place@),
@@ -606,7 +611,7 @@ fn worked_word(
         },
         Line::ChipIndex => (copied(chip), Ghost(None)),
         Line::Convert(y) => {
-            let p = word_out(t, ends, table, ranges, *y, chip, place)?;
+            let p = word_once(t, ends, table, ranges, *y, (chip, place), seen)?;
             (p, Ghost(None))
         },
         Line::BitcastConvert(y) => {
@@ -614,7 +619,7 @@ fn worked_word(
             if !is_of_32(from) || !is_of_32(own.element) {
                 return Ok(None);
             }
-            let p = word_out(t, ends, table, ranges, *y, chip, place)?;
+            let p = word_once(t, ends, table, ranges, *y, (chip, place), seen)?;
             if !has_room(&p, ranges, Element::I32) || !has_room(&p, ranges, Element::U32) {
                 return Err(DigitNeed::Refused);
             }
@@ -625,13 +630,13 @@ fn worked_word(
                 return Ok(None);
             }
             let (a, b) = two_words(
-                t,
-                ends,
+                (t, ends),
                 table,
                 ranges,
                 Ghost(v as int),
                 (*y, *z),
                 (chip, place),
+                seen,
             )?;
             let Some(p) = both_as(*op, &a, &b) else {
                 return Err(DigitNeed::Refused);
@@ -685,26 +690,70 @@ proof fn lemma_told_back(
     }
 }
 
-/// **The number at this place of value `v`, as a form.**
-fn word_out(
+/// **The number at this place of value `v`, as a form.** `seen` has those that are known already.
+fn word_once(
     t: &ProgramText,
     ends: &WalkEnds,
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     v: usize,
-    chip: &IndexForm,
-    place: &[IndexForm],
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<IndexForm, DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(p) ==> tells(
             asked(*t, *final(table), old(ranges).digits@),
             spot(v as int, *chip, place@),
             p,
         ),
-    decreases v, 3int,
+    decreases v, 5int,
+{
+    let ghost (t0, r0) = (*table, *ranges);
+    proof {
+        lemma_walk_names();
+        lemma_grown_self(t0);
+        lemma_asked_table(asked(*t, t0, r0.digits@));
+    }
+    if place.len() != t.values[v].shape.len() || !is_seen(chip, table) || !are_seen(place, table) {
+        return Err(DigitNeed::Refused);
+    }
+    if let Some(p) = told(Ghost((*t, t0)), seen, &ranges.digits, v, (chip, place)) {
+        return Ok(p);
+    }
+    let p = word_new(t, ends, table, ranges, v, (chip, place), seen)?;
+    note_told(Ghost((*t, *table)), seen, &ranges.digits, v, (chip, place), &p);
+    Ok(p)
+}
+
+/// The same of a number that is not known yet.
+fn word_new(
+    t: &ProgramText,
+    ends: &WalkEnds,
+    table: &mut EntryTable,
+    ranges: &mut KnownRanges,
+    v: usize,
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
+) -> (r: Result<IndexForm, DigitNeed>)
+    requires
+        all_seen(*t, *old(table), *old(seen)),
+        ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
+        place@.len() == t.values@[v as int].shape@.len(),
+        asked(*t, *old(table), old(ranges).digits@).sees(spot(v as int, *chip, place@)),
+    ensures
+        went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
+        r matches Ok(p) ==> tells(
+            asked(*t, *final(table), old(ranges).digits@),
+            spot(v as int, *chip, place@),
+            p,
+        ),
+    decreases v, 4int,
 {
     let ghost (t0, r0, x0) = (*table, *ranges, spot(v as int, *chip, place@));
     proof {
@@ -713,14 +762,11 @@ fn word_out(
         lemma_asked_table(asked(*t, t0, r0.digits@));
     }
     let own = &t.values[v];
-    if place.len() != own.shape.len() || !is_seen(chip, table) || !are_seen(place, table) {
-        return Err(DigitNeed::Refused);
-    }
     assert(asked(*t, t0, r0.digits@).sees(x0));
     let ends_here = ends.stops[v] || matches!(own.line, Line::Argument(_));
     if !ends_here {
         if let Some(b) = step_back(t, v, chip, place, ranges)? {
-            let p = word_out(t, ends, table, ranges, b.x, &b.chip, &b.place)?;
+            let p = word_once(t, ends, table, ranges, b.x, (&b.chip, &b.place), seen)?;
             proof {
                 let (w, u) = (asked(*t, t0, r0.digits@), asked(*t, *table, r0.digits@));
                 lemma_asked_table(w);
@@ -732,7 +778,7 @@ fn word_out(
             }
             return Ok(p);
         }
-        if let Some(p) = worked_word(t, ends, table, ranges, v, chip, place)? {
+        if let Some(p) = worked_word(t, ends, table, ranges, v, (chip, place), seen)? {
             return Ok(p);
         }
     }
@@ -740,7 +786,7 @@ fn word_out(
     proof {
         lemma_in_order(t0, t1);
     }
-    let n = write_out(t, ends, table, ranges, v, chip, place);
+    let n = write_once(t, ends, table, ranges, v, (chip, place), seen);
     let ghost t2 = *table;
     proof {
         lemma_grown(t0, t1, t2);
@@ -755,6 +801,7 @@ fn word_out(
     let p = named_at(Ghost(*t), table, ranges, n, range, Ghost(x0));
     proof {
         lemma_grown(t0, t2, *table);
+        lemma_seen_on(*t, t2, *table, *seen);
     }
     Ok(p)
 }
@@ -852,19 +899,21 @@ proof fn lemma_one_more_named(
 
 /// The first `k` numbers of a place that stands in value `list` at `at`, each inside its range.
 fn words_out(
-    t: &ProgramText,
-    ends: &WalkEnds,
+    (t, ends): (&ProgramText, &WalkEnds),
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     Ghost(v): Ghost<int>,
     (list, k): (usize, usize),
     (chip, at, rows): (&IndexForm, &[IndexForm], &[u64]),
+    seen: &mut Seen,
 ) -> (r: Result<Vec<IndexForm>, DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && list < v < t.values@.len(),
         k <= rows@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(ps) ==> ps@.len() == k && are_named(
             asked(*t, *final(table), old(ranges).digits@),
             spot(list as int, *chip, at@),
@@ -884,6 +933,7 @@ fn words_out(
         invariant
             a <= k <= rows@.len() && out@.len() == a && list < v < t.values@.len(),
             ready(*t, *ends, *table, *ranges) && went(t0, r0, *table, *ranges),
+            all_seen(*t, *table, *seen),
             t0 == *old(table) && r0 == *old(ranges) && in_order(t0.entries@, t0.named@),
             x0 == spot(list as int, *chip, at@),
             are_named(asked(*t, *table, r0.digits@), x0, out@, rows@),
@@ -901,7 +951,7 @@ fn words_out(
             lemma_is_entry(at@, index@, last, a as int);
         }
         index.push(last);
-        let p = word_out(t, ends, table, ranges, list, chip, &index);
+        let p = word_once(t, ends, table, ranges, list, (chip, &index), seen);
         proof {
             lemma_went(*t, *ends, (t1, r1), (*table, *ranges));
             lemma_grown(t0, t1, *table);
@@ -1151,19 +1201,21 @@ proof fn lemma_take_stands(
 
 /// **The step through a take of whole rows**: the numbers that it reads are written out first, as
 /// words, and then the operand's element at the place that they name.
-pub fn take_out(
+pub(crate) fn take_out(
     t: &ProgramText,
     ends: &WalkEnds,
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     v: usize,
-    chip: &IndexForm,
-    place: &[IndexForm],
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<usize, DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(n) ==> stands_for(
             *t,
             *final(table),
@@ -1201,14 +1253,14 @@ pub fn take_out(
     }
     let at = first_of(place, r);
     let of = (chip, at.as_slice(), from.shape.as_slice());
-    let ps = words_out(t, ends, table, ranges, Ghost(v as int), (list, k as usize), of);
+    let ps = words_out((t, ends), table, ranges, Ghost(v as int), (list, k as usize), of, seen);
     let ghost (t1, r1) = (*table, *ranges);
     let ps = ps?;
     let then = joined_places(&ps, place, r);
     proof {
         lemma_went(*t, *ends, (t0, r0), (t1, r1));
     }
-    let n = write_out(t, ends, table, ranges, x, chip, &then);
+    let n = write_once(t, ends, table, ranges, x, (chip, &then), seen);
     proof {
         lemma_grown(t0, t1, *table);
         if let Ok(n) = n {
@@ -1336,19 +1388,21 @@ fn along(place: &[IndexForm], p: &IndexForm) -> (then: Vec<IndexForm>)
 
 /// **The step through a take along the last dimension**: one number for each element, at the
 /// element's own place.
-pub fn along_out(
+pub(crate) fn along_out(
     t: &ProgramText,
     ends: &WalkEnds,
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     v: usize,
-    chip: &IndexForm,
-    place: &[IndexForm],
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<usize, DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(n) ==> stands_for(
             *t,
             *final(table),
@@ -1377,7 +1431,7 @@ pub fn along_out(
         return Err(DigitNeed::Refused);
     }
     let rows = from.shape[from.shape.len() - 1];
-    let p = word_out(t, ends, table, ranges, list, chip, place)?;
+    let p = word_once(t, ends, table, ranges, list, (chip, place), seen)?;
     let ghost (t1, r1) = (*table, *ranges);
     if !is_inside(&p, rows, ranges) {
         return Err(DigitNeed::Refused);
@@ -1386,7 +1440,7 @@ pub fn along_out(
     proof {
         lemma_went(*t, *ends, (t0, r0), (t1, r1));
     }
-    let n = write_out(t, ends, table, ranges, x, chip, &then);
+    let n = write_once(t, ends, table, ranges, x, (chip, &then), seen);
     proof {
         lemma_grown(t0, t1, *table);
         if let Ok(n) = n {

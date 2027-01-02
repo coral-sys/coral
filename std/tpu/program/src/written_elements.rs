@@ -211,7 +211,7 @@ pub proof fn lemma_bits_worth(t: ProgramText, table: EntryTable, n: int, s: RunI
         reveal(rounds);
         if fits(e.element, bits) {
             let i = values(e.place@, words, at);
-            let enters = enters_of(s.chips, e, parts, at);
+            let enters = enters_of(e, parts, at);
             lemma_run_gives(s, e.value as int, i, e.element, false, bits, enters);
         }
     }

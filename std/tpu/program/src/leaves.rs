@@ -1,18 +1,15 @@
 //! **What an element of a program depends on**, read from the table alone (`written`).
 //!
 //! [`leaves_of`] goes from an entry to its parts, and lists each with the ranges of the digits that
-//! it is read at: those outside, and those of the sums around it. The entries of kind `Held` in
-//! that list are the leaves. If two runs round alike and have the same value at every leaf near
-//! the same digits, they have the same element (`lemma_same_element`), where the digits and the
-//! words of the table are in their ranges.
+//! it is read at. The entries of kind `Held` in that list are the leaves. If two runs round alike
+//! and have the same value at every leaf near the same digits, they have the same element
+//! (`lemma_same_element`), where the digits and the words of the table are in their ranges.
 //!
 //! The list may have more than the element needs. For example, a leaf that is only multiplied by 0
 //! is in it too.
-use crate::lines::ProgramText;
-#[cfg(verus_keep_ghost)]
-use crate::lines::Reduction;
 #[cfg(verus_keep_ghost)]
 use crate::number::*;
+use crate::place_words::copied_sizes;
 use crate::places::{DigitNeed, IndexForm, KnownRanges};
 #[cfg(verus_keep_ghost)]
 use crate::places::WordValues;
@@ -21,15 +18,11 @@ use crate::places::{in_digits, values};
 #[cfg(verus_keep_ghost)]
 use crate::steps::*;
 #[cfg(verus_keep_ghost)]
-use crate::sums::*;
-#[cfg(verus_keep_ghost)]
 use crate::table::*;
 #[cfg(verus_keep_ghost)]
 use crate::value::*;
 use crate::walk::*;
 use crate::written::*;
-#[cfg(verus_keep_ghost)]
-use coral_tpu_words::shapes::{volume, inside, unflat};
 use vstd::prelude::*;
 
 verus! {
@@ -65,15 +58,12 @@ pub open spec fn all_stand_in(ps: Seq<IndexForm>, named: Seq<NamedWord>, digits:
 }
 
 /// The entry's parts are in the list, each at the digits that the entry reads it at, and its forms
-/// have words of these digits alone. The element that is asked about has `depth` digits, and a sum
-/// adds its own behind all of those.
+/// have words of these digits alone.
 #[verifier::opaque]
 pub open spec fn has_parts(
     list: Seq<ListedEntry>,
     e: TableEntry,
     named: Seq<NamedWord>,
-    chips: u64,
-    depth: int,
     digits: Seq<u64>,
 ) -> bool {
     &&& stands_in(e.chip, named, digits) && all_stand_in(e.place@, named, digits)
@@ -91,39 +81,17 @@ pub open spec fn has_parts(
             y as int,
             digits,
         ) && is_listed(list, z as int, digits),
-        EntryOp::Product { sizes, x, y } => depth <= digits.len() && is_listed(
-            list,
-            x as int,
-            digits + sizes@,
-        ) && is_listed(list, y as int, digits + sizes@),
-        EntryOp::Reduction { sizes, x, .. } => depth <= digits.len() && is_listed(
-            list,
-            x as int,
-            digits + sizes@,
-        ),
-        EntryOp::OverChips(x) => depth <= digits.len() && is_listed(
-            list,
-            x as int,
-            digits.push(chips),
-        ),
     }
 }
 
 /// With each entry of the list its parts are in it.
 #[verifier::opaque]
-pub open spec fn is_closed(
-    list: Seq<ListedEntry>,
-    table: EntryTable,
-    chips: u64,
-    depth: int,
-) -> bool {
+pub open spec fn is_closed(list: Seq<ListedEntry>, table: EntryTable) -> bool {
     forall|k: int|
         0 <= k < list.len() ==> (#[trigger] list[k]).entry < table.entries@.len() && has_parts(
             list,
             table.entries@[list[k].entry as int],
             table.named@,
-            chips,
-            depth,
             list[k].digits@,
         )
 }
@@ -154,14 +122,12 @@ proof fn lemma_parts_more(
     b: Seq<ListedEntry>,
     e: TableEntry,
     named: Seq<NamedWord>,
-    chips: u64,
-    depth: int,
     digits: Seq<u64>,
 )
     requires
-        begins(a, b) && has_parts(a, e, named, chips, depth, digits),
+        begins(a, b) && has_parts(a, e, named, digits),
     ensures
-        has_parts(b, e, named, chips, depth, digits),
+        has_parts(b, e, named, digits),
 {
     reveal(has_parts);
     assert forall|n: int, ds: Seq<u64>| #[trigger] is_listed(a, n, ds) implies is_listed(
@@ -173,50 +139,22 @@ proof fn lemma_parts_more(
     }
 }
 
-proof fn lemma_closed_more(
-    a: Seq<ListedEntry>,
-    b: Seq<ListedEntry>,
-    table: EntryTable,
-    chips: u64,
-    depth: int,
-)
+proof fn lemma_closed_more(a: Seq<ListedEntry>, b: Seq<ListedEntry>, table: EntryTable)
     requires
-        is_closed(a, table, chips, depth) && begins(a, b) && b.len() == a.len() + 1,
+        is_closed(a, table) && begins(a, b) && b.len() == a.len() + 1,
         b.last().entry < table.entries@.len(),
-        has_parts(
-            a,
-            table.entries@[b.last().entry as int],
-            table.named@,
-            chips,
-            depth,
-            b.last().digits@,
-        ),
+        has_parts(a, table.entries@[b.last().entry as int], table.named@, b.last().digits@),
     ensures
-        is_closed(b, table, chips, depth),
+        is_closed(b, table),
 {
     reveal(begins);
     reveal(is_closed);
     assert forall|k: int| 0 <= k < b.len() implies (#[trigger] b[k]).entry < table.entries@.len()
-        && has_parts(
-        b,
-        table.entries@[b[k].entry as int],
-        table.named@,
-        chips,
-        depth,
-        b[k].digits@,
-    ) by {
+        && has_parts(b, table.entries@[b[k].entry as int], table.named@, b[k].digits@) by {
         if k < a.len() {
             assert(b[k] == a[k]);
         }
-        lemma_parts_more(
-            a,
-            b,
-            table.entries@[b[k].entry as int],
-            table.named@,
-            chips,
-            depth,
-            b[k].digits@,
-        );
+        lemma_parts_more(a, b, table.entries@[b[k].entry as int], table.named@, b[k].digits@);
     }
 }
 
@@ -249,35 +187,6 @@ fn find(list: &[ListedEntry], n: usize, digits: &[u64]) -> (r: bool)
         }
     }
     false
-}
-
-/// The ranges `a` with `b` behind them.
-fn joined(a: &[u64], b: &[u64]) -> (r: Vec<u64>)
-    ensures
-        r@ == a@ + b@,
-{
-    let mut out: Vec<u64> = Vec::new();
-    while out.len() < a.len()
-        invariant
-            out.len() <= a.len(),
-            forall|i: int| 0 <= i < out.len() ==> out@[i] == a@[i],
-        decreases a.len() - out.len(),
-    {
-        out.push(a[out.len()]);
-    }
-    let mut k = 0;
-    while k < b.len()
-        invariant
-            k <= b.len() && out.len() == a.len() + k,
-            forall|i: int| 0 <= i < a.len() ==> out@[i] == a@[i],
-            forall|i: int| 0 <= i < k ==> out@[a.len() + i] == b@[i],
-        decreases b.len() - k,
-    {
-        out.push(b[k]);
-        k += 1;
-    }
-    assert(out@ =~= a@ + b@);
-    out
 }
 
 /// Whether `b` begins with `a`.
@@ -371,24 +280,18 @@ proof fn lemma_begins_then(a: Seq<ListedEntry>, b: Seq<ListedEntry>, c: Seq<List
 }
 
 /// An entry goes behind a list that has its parts.
-proof fn lemma_entry_listed(
-    a: Seq<ListedEntry>,
-    one: ListedEntry,
-    table: EntryTable,
-    chips: u64,
-    depth: int,
-)
+proof fn lemma_entry_listed(a: Seq<ListedEntry>, one: ListedEntry, table: EntryTable)
     requires
-        is_closed(a, table, chips, depth) && one.entry < table.entries@.len(),
-        has_parts(a, table.entries@[one.entry as int], table.named@, chips, depth, one.digits@),
+        is_closed(a, table) && one.entry < table.entries@.len(),
+        has_parts(a, table.entries@[one.entry as int], table.named@, one.digits@),
     ensures
-        begins(a, a.push(one)) && is_closed(a.push(one), table, chips, depth),
+        begins(a, a.push(one)) && is_closed(a.push(one), table),
         is_listed(a.push(one), one.entry as int, one.digits@),
 {
     reveal(begins);
     reveal(is_listed);
     let b = a.push(one);
-    lemma_closed_more(a, b, table, chips, depth);
+    lemma_closed_more(a, b, table);
     assert(b[a.len() as int].entry == one.entry);
 }
 
@@ -405,19 +308,13 @@ pub proof fn lemma_parts_before_it(table: EntryTable, n: int)
 }
 
 /// Writes entry `n` into the list, and before it all that it depends on.
-fn list_entry(
-    table: &EntryTable,
-    chips: u64,
-    depth: usize,
-    list: &mut Vec<ListedEntry>,
-    n: usize,
-    digits: &[u64],
-) -> (r: bool)
+fn list_entry(table: &EntryTable, list: &mut Vec<ListedEntry>, n: usize, digits: &[u64]) -> (r:
+    bool)
     requires
         in_order(table.entries@, table.named@) && n < table.entries@.len(),
-        is_closed(old(list)@, *table, chips, depth as int),
+        is_closed(old(list)@, *table),
     ensures
-        begins(old(list)@, final(list)@) && is_closed(final(list)@, *table, chips, depth as int),
+        begins(old(list)@, final(list)@) && is_closed(final(list)@, *table),
         r ==> is_listed(final(list)@, n as int, digits@),
     decreases n as int, 2int,
 {
@@ -427,14 +324,13 @@ fn list_entry(
     if find(list, n, digits) {
         return true;
     }
-    if !list_parts(table, chips, depth, list, n, digits) {
+    if !list_parts(table, list, n, digits) {
         return false;
     }
-    let own = joined(digits, &[]);
-    assert(own@ =~= digits@);
+    let own = copied_sizes(digits);
     let one = ListedEntry { entry: n, digits: own };
     proof {
-        lemma_entry_listed(list@, one, *table, chips, depth as int);
+        lemma_entry_listed(list@, one, *table);
         lemma_begins_then(old(list)@, list@, list@.push(one));
     }
     list.push(one);
@@ -442,27 +338,14 @@ fn list_entry(
 }
 
 /// Writes the parts of entry `n` into the list, each at the digits that the entry reads it at.
-fn list_parts(
-    table: &EntryTable,
-    chips: u64,
-    depth: usize,
-    list: &mut Vec<ListedEntry>,
-    n: usize,
-    digits: &[u64],
-) -> (r: bool)
+fn list_parts(table: &EntryTable, list: &mut Vec<ListedEntry>, n: usize, digits: &[u64]) -> (r:
+    bool)
     requires
         in_order(table.entries@, table.named@) && n < table.entries@.len(),
-        is_closed(old(list)@, *table, chips, depth as int),
+        is_closed(old(list)@, *table),
     ensures
-        begins(old(list)@, final(list)@) && is_closed(final(list)@, *table, chips, depth as int),
-        r ==> has_parts(
-            final(list)@,
-            table.entries@[n as int],
-            table.named@,
-            chips,
-            depth as int,
-            digits@,
-        ),
+        begins(old(list)@, final(list)@) && is_closed(final(list)@, *table),
+        r ==> has_parts(final(list)@, table.entries@[n as int], table.named@, digits@),
     decreases n as int, 1int,
 {
     reveal(has_parts);
@@ -475,32 +358,24 @@ fn list_parts(
     if !one_stands(&e.chip, named, digits) || !all_stand(&e.place, named, digits) {
         return false;
     }
-    let sums =
-        matches!(
-        e.what,
-        EntryOp::Product { .. } | EntryOp::Reduction { .. } | EntryOp::OverChips(_)
-    );
-    if sums && digits.len() < depth {
-        return false;
-    }
     match &e.what {
         EntryOp::Held | EntryOp::Constant(_) | EntryOp::Chip => true,
         EntryOp::Count(p) => one_stands(p, named, digits),
         EntryOp::Convert(x)
         | EntryOp::Bits(_, x)
         | EntryOp::Unary(_, x)
-        | EntryOp::IsFinite(x) => list_entry(table, chips, depth, list, *x, digits),
+        | EntryOp::IsFinite(x) => list_entry(table, list, *x, digits),
         EntryOp::Binary(_, x, y) | EntryOp::Compare(_, x, y) => list_two(
-            (table, chips, depth),
+            table,
             list,
             Ghost(n as int),
             (*x, *y),
             digits,
         ),
         EntryOp::Select(x, y, z) => {
-            let one = list_two((table, chips, depth), list, Ghost(n as int), (*x, *y), digits);
+            let one = list_two(table, list, Ghost(n as int), (*x, *y), digits);
             let ghost before = list@;
-            let two = list_entry(table, chips, depth, list, *z, digits);
+            let two = list_entry(table, list, *z, digits);
             proof {
                 lemma_begins_then(old(list)@, before, list@);
                 if one {
@@ -510,25 +385,12 @@ fn list_parts(
             }
             one && two
         },
-        EntryOp::Product { sizes, x, y } => {
-            let more = joined(digits, sizes);
-            list_two((table, chips, depth), list, Ghost(n as int), (*x, *y), &more)
-        },
-        EntryOp::Reduction { sizes, x, .. } => {
-            let more = joined(digits, sizes);
-            list_entry(table, chips, depth, list, *x, &more)
-        },
-        EntryOp::OverChips(x) => {
-            let more = joined(digits, &[chips]);
-            assert(more@ =~= digits@.push(chips));
-            list_entry(table, chips, depth, list, *x, &more)
-        },
     }
 }
 
 /// The same for two parts of entry `n`.
 fn list_two(
-    (table, chips, depth): (&EntryTable, u64, usize),
+    table: &EntryTable,
     list: &mut Vec<ListedEntry>,
     Ghost(n): Ghost<int>,
     (x, y): (usize, usize),
@@ -536,9 +398,9 @@ fn list_two(
 ) -> (r: bool)
     requires
         in_order(table.entries@, table.named@) && x < n && y < n && n < table.entries@.len(),
-        is_closed(old(list)@, *table, chips, depth as int),
+        is_closed(old(list)@, *table),
     ensures
-        begins(old(list)@, final(list)@) && is_closed(final(list)@, *table, chips, depth as int),
+        begins(old(list)@, final(list)@) && is_closed(final(list)@, *table),
         r ==> is_listed(final(list)@, x as int, digits@) && is_listed(
             final(list)@,
             y as int,
@@ -546,9 +408,9 @@ fn list_two(
         ),
     decreases n, 0int,
 {
-    let one = list_entry(table, chips, depth, list, x, digits);
+    let one = list_entry(table, list, x, digits);
     let ghost before = list@;
-    let two = list_entry(table, chips, depth, list, y, digits);
+    let two = list_entry(table, list, y, digits);
     proof {
         lemma_begins_then(old(list)@, before, list@);
         if one {
@@ -563,24 +425,23 @@ fn list_two(
 #[verifier::opaque]
 pub open spec fn is_found(
     list: Seq<ListedEntry>,
-    t: ProgramText,
     table: EntryTable,
     digits: Seq<u64>,
     n: int,
     chip: IndexForm,
     place: Seq<IndexForm>,
 ) -> bool {
-    &&& is_closed(list, table, t.chips, digits.len() as int)
+    &&& is_closed(list, table)
     &&& has_words(list, table.named@, table.named@.len() as int)
     &&& is_listed(list, n, digits)
     &&& stands_in(chip, table.named@, digits) && all_stand_in(place, table.named@, digits)
 }
 
-proof fn lemma_nothing_listed(list: Seq<ListedEntry>, table: EntryTable, chips: u64, depth: int)
+proof fn lemma_nothing_listed(list: Seq<ListedEntry>, table: EntryTable)
     requires
         list.len() == 0,
     ensures
-        is_closed(list, table, chips, depth) && has_words(list, table.named@, 0),
+        is_closed(list, table) && has_words(list, table.named@, 0),
 {
     reveal(has_words);
     reveal(is_closed);
@@ -600,7 +461,6 @@ proof fn lemma_word_listed(a: Seq<ListedEntry>, b: Seq<ListedEntry>, named: Seq<
 /// **Lists all that an element depends on** (`is_found`): entry `n`, and every word of the table.
 /// It refuses where a form has a word that is not read at the first of these digits.
 pub fn leaves_of(
-    t: &ProgramText,
     table: &EntryTable,
     digits: &[u64],
     n: usize,
@@ -610,25 +470,24 @@ pub fn leaves_of(
     requires
         in_order(table.entries@, table.named@) && n < table.entries@.len(),
     ensures
-        r matches Ok(list) ==> is_found(list@, *t, *table, digits@, n as int, *chip, place@),
+        r matches Ok(list) ==> is_found(list@, *table, digits@, n as int, *chip, place@),
 {
     let mut list: Vec<ListedEntry> = Vec::new();
-    let (chips, depth) = (t.chips, digits.len());
     proof {
-        lemma_nothing_listed(list@, *table, chips, depth as int);
+        lemma_nothing_listed(list@, *table);
     }
     let mut w = 0;
     while w < table.named.len()
         invariant
             w <= table.named.len() && in_order(table.entries@, table.named@),
-            chips == t.chips && is_closed(list@, *table, chips, depth as int),
+            is_closed(list@, *table),
             has_words(list@, table.named@, w as int),
         decreases table.named.len() - w,
     {
         reveal(in_order);
         let ghost before = list@;
         let one = &table.named[w];
-        if !list_entry(table, chips, depth, &mut list, one.entry, &one.digits) {
+        if !list_entry(table, &mut list, one.entry, &one.digits) {
             return Err(DigitNeed::Refused);
         }
         proof {
@@ -638,8 +497,11 @@ pub fn leaves_of(
     }
     let ghost before = list@;
     let named = &table.named;
-    if !list_entry(table, chips, depth, &mut list, n, digits) || !one_stands(chip, named, digits)
-        || !all_stand(place, named, digits) {
+    if !list_entry(table, &mut list, n, digits) || !one_stands(chip, named, digits) || !all_stand(
+        place,
+        named,
+        digits,
+    ) {
         return Err(DigitNeed::Refused);
     }
     proof {
@@ -690,7 +552,7 @@ pub open spec fn same_ends(
 
 /// The parts of an operation have the same values in both.
 #[verifier::opaque]
-spec fn same_parts(what: EntryOp, f: PartValues, g: PartValues, chips: nat, at: Seq<int>) -> bool {
+spec fn same_parts(what: EntryOp, f: PartValues, g: PartValues, at: Seq<int>) -> bool {
     match what {
         EntryOp::Held | EntryOp::Constant(_) | EntryOp::Count(_) | EntryOp::Chip => true,
         EntryOp::Convert(x)
@@ -703,13 +565,6 @@ spec fn same_parts(what: EntryOp, f: PartValues, g: PartValues, chips: nat, at: 
             y as int,
             at,
         ) && f(z as int, at) == g(z as int, at),
-        EntryOp::Product { sizes, x, y } => forall|k: Seq<int>| #[trigger]
-            inside(sizes@, k) ==> f(x as int, at + k) == g(x as int, at + k) && f(y as int, at + k)
-                == g(y as int, at + k),
-        EntryOp::Reduction { sizes, x, .. } => forall|k: Seq<int>| #[trigger]
-            inside(sizes@, k) ==> f(x as int, at + k) == g(x as int, at + k),
-        EntryOp::OverChips(x) => forall|p: int|
-            0 <= p < chips ==> f(x as int, #[trigger] at.push(p)) == g(x as int, at.push(p)),
     }
 }
 
@@ -727,7 +582,7 @@ proof fn lemma_entry_hangs(
     at: Seq<int>,
 )
     requires
-        rounds_alike(s, o) && !(e.what is Held) && same_parts(e.what, f, g, s.chips, at),
+        rounds_alike(s, o) && !(e.what is Held) && same_parts(e.what, f, g, at),
         e.chip.value(v, at) == e.chip.value(w, at) && values(e.place@, v, at) == values(
             e.place@,
             w,
@@ -737,58 +592,13 @@ proof fn lemma_entry_hangs(
     ensures
         entry_worth(s, e, f, v, ls, at) == entry_worth(o, e, g, w, lo, at),
 {
-    reveal(chips_at);
     reveal(enters_of);
     reveal(entry_worth);
     reveal(exact_of);
-    reveal(summed_at);
     reveal(rounds_alike);
     reveal(same_parts);
-    let to = e.element;
-    match e.what {
-        EntryOp::Product { sizes, x, y } => {
-            let (a, b) = (summed_at(f, x as int, at), summed_at(f, y as int, at));
-            let (p, q) = (summed_at(g, x as int, at), summed_at(g, y as int, at));
-            reveal(same_term);
-            lemma_terms_alike(to, sizes@, (a, b), (p, q));
-        },
-        EntryOp::Reduction { by, sizes, x } => {
-            let (a, p) = (summed_at(f, x as int, at), summed_at(g, x as int, at));
-            lemma_gathered_over((by, to), sizes@, a, p);
-            lemma_all_read_alike(sizes@, a, p);
-        },
-        EntryOp::OverChips(x) => {
-            let (a, p) = (chips_at(f, x as int, at), chips_at(g, x as int, at));
-            assert forall|k: int| 0 <= k < s.chips implies #[trigger] a(k) == p(k) by {
-                assert(f(x as int, at.push(k)) == g(x as int, at.push(k)));
-            }
-            lemma_gathered((Reduction::Add, to), s.chips, a, p);
-            assert(Seq::new(s.chips, a) =~= Seq::new(s.chips, p));
-        },
-        _ => {},
-    }
     assert(exact_of(s, e, f, v, at) == exact_of(o, e, g, w, at));
-    assert(enters_of(s.chips, e, f, at) == enters_of(o.chips, e, g, at));
-}
-
-proof fn lemma_all_read_alike(
-    sizes: Seq<u64>,
-    a: spec_fn(Seq<int>) -> ElementValue,
-    p: spec_fn(Seq<int>) -> ElementValue,
-)
-    requires
-        forall|k: Seq<int>| #[trigger] inside(sizes, k) ==> a(k) == p(k),
-    ensures
-        all_read(sizes, a) == all_read(sizes, p),
-{
-    reveal(all_read);
-    lemma_volume(sizes);
-    assert forall|l: int| 0 <= l < volume(sizes) implies #[trigger] all_read(sizes, a)[l]
-        == all_read(sizes, p)[l] by {
-        lemma_unflat_inside(sizes, l);
-        assert(inside(sizes, unflat(sizes, l)));
-    }
-    assert(all_read(sizes, a) =~= all_read(sizes, p));
+    assert(enters_of(e, f, at) == enters_of(e, g, at));
 }
 
 /// The list is whole, and the two runs agree in how they round and at the leaves.
@@ -799,7 +609,7 @@ spec fn agree(
     o: RunInputs,
     at: Seq<int>,
 ) -> bool {
-    &&& in_order(w.b.entries@, w.b.named@) && is_closed(list, w.b, w.t.chips, at.len() as int)
+    &&& in_order(w.b.entries@, w.b.named@) && is_closed(list, w.b)
     &&& has_words(list, w.b.named@, w.b.named@.len() as int)
     &&& rounds_alike(s, o) && s.chips == w.t.chips && same_ends(w, list, s, o, at)
 }
@@ -852,8 +662,8 @@ proof fn lemma_same_worth(
     assert(0 <= k < list.len() && list[k].entry == n && list[k].digits@ == digits) by {
         reveal(is_listed);
     }
-    let (e, depth) = (all[n], at.len() as int);
-    assert(0 <= n < all.len() && has_parts(list, e, named, w.t.chips, depth, digits)) by {
+    let e = all[n];
+    assert(0 <= n < all.len() && has_parts(list, e, named, digits)) by {
         reveal(is_closed);
         assert(list[k].entry < all.len());
     }
@@ -1003,29 +813,6 @@ proof fn lemma_same_index(
     assert(values(ps, v, a) =~= values(ps, x, a));
 }
 
-/// The digits of a sum, behind these.
-proof fn lemma_near_more(digits: Seq<u64>, sizes: Seq<u64>, a: Seq<int>, k: Seq<int>, at: Seq<int>)
-    requires
-        is_near(digits, a, at) && inside(sizes, k) && at.len() <= a.len(),
-    ensures
-        is_near(digits + sizes, a + k, at),
-{
-    reveal(in_digits);
-    reveal(inside);
-    reveal(near);
-    let (all, b) = (digits + sizes, a + k);
-    assert forall|i: int| 0 <= i < b.len() implies 0 <= #[trigger] b[i] < all[i] by {
-        if i < a.len() {
-            assert(b[i] == a[i]);
-        } else {
-            assert(b[i] == k[i - a.len()]);
-        }
-    }
-    assert forall|i: int| 0 <= i < b.len() && i < at.len() implies #[trigger] b[i] == at[i] by {
-        assert(a[i] == at[i]);
-    }
-}
-
 /// The parts of an entry have one value in both runs.
 proof fn lemma_same_parts(
     w: WalkContext,
@@ -1040,9 +827,9 @@ proof fn lemma_same_parts(
     requires
         agree(w, list, s, o, at) && is_near(digits, a, at),
         0 <= n < w.b.entries@.len() && entry_sees(w.b.entries@[n], w.b.named@, n),
-        has_parts(list, w.b.entries@[n], w.b.named@, w.t.chips, at.len() as int, digits),
+        has_parts(list, w.b.entries@[n], w.b.named@, digits),
     ensures
-        same_parts(w.b.entries@[n].what, parts_to(w, s, n), parts_to(w, o, n), s.chips, a),
+        same_parts(w.b.entries@[n].what, parts_to(w, s, n), parts_to(w, o, n), a),
     decreases n, 1int,
 {
     reveal(entry_sees);
@@ -1063,43 +850,6 @@ proof fn lemma_same_parts(
     }
     reveal(same_parts);
     reveal(has_parts);
-    match all[n].what {
-        EntryOp::Product { sizes, x, y } => {
-            let ds = digits + sizes@;
-            assert forall|k: Seq<int>| #[trigger] inside(sizes@, k) implies f(x as int, a + k) == g(
-                x as int,
-                a + k,
-            ) && f(y as int, a + k) == g(y as int, a + k) by {
-                lemma_near_more(digits, sizes@, a, k, at);
-                assert(is_listed(list, x as int, ds) && is_listed(list, y as int, ds));
-            }
-        },
-        EntryOp::Reduction { sizes, x, .. } => {
-            assert forall|k: Seq<int>| #[trigger] inside(sizes@, k) implies f(x as int, a + k) == g(
-                x as int,
-                a + k,
-            ) by {
-                lemma_near_more(digits, sizes@, a, k, at);
-                assert(is_listed(list, x as int, digits + sizes@));
-            }
-        },
-        EntryOp::OverChips(x) => {
-            assert forall|p: int| 0 <= p < s.chips implies f(x as int, #[trigger] a.push(p)) == g(
-                x as int,
-                a.push(p),
-            ) by {
-                let one = seq![w.t.chips];
-                assert(inside(one, seq![p])) by {
-                    reveal(inside);
-                }
-                lemma_near_more(digits, one, a, seq![p], at);
-                assert(a + seq![p] =~= a.push(p));
-                assert(digits + one =~= digits.push(w.t.chips));
-                assert(is_listed(list, x as int, digits.push(w.t.chips)));
-            }
-        },
-        _ => {},
-    }
 }
 
 // ---------------------------------------------------------------- What the element depends on
@@ -1148,7 +898,7 @@ pub proof fn lemma_same_element(
 )
     requires
         in_order(w.b.entries@, w.b.named@) && w.stands_for(n, x) && w.runs(s, at),
-        is_found(list, w.t, w.b, w.digits, n, x.chip, x.place),
+        is_found(list, w.b, w.digits, n, x.chip, x.place),
         rounds_alike(s, o) && same_ends(w, list, s, o, at),
     ensures
         x.value(w.t, o, w.words(s), at) == x.value(w.t, s, w.words(s), at),
@@ -1182,9 +932,7 @@ pub fn ranges_at(table: &EntryTable, digits: &[u64]) -> (r: KnownRanges)
         r.digits@ == digits@ && knows(r, table.named@),
 {
     reveal(knows);
-    let none: Vec<u64> = Vec::new();
-    let own = joined(digits, &none);
-    assert(own@ =~= digits@);
+    let own = copied_sizes(digits);
     let mut words: Vec<Option<(i64, i64)>> = Vec::new();
     while words.len() < table.named.len()
         invariant

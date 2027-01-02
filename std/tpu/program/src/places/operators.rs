@@ -2,8 +2,7 @@
 //!
 //! Each function takes the index of an element of the result and gives the index of the operand's
 //! element that it is, for all places at once, as the functions of `value` define it: `reshaped`,
-//! `transposed`, `stretched` and so on. The places that a product and a reduction read are here
-//! too.
+//! `transposed`, `stretched` and so on.
 #[cfg(verus_keep_ghost)]
 use super::{values, within, WordValues};
 use super::{
@@ -251,6 +250,38 @@ pub fn through_reshape(from: &[u64], to: &[u64], index: &[IndexForm], ranges: &K
         Some(place) => index_at(from, &place, ranges),
         None => Err(DigitNeed::Refused),
     }
+}
+
+/// Where `d` stands in the list, if at all; there is no answer if it stands there twice.
+fn found_in(list: &[u64], d: u64) -> (r: Option<Option<usize>>)
+    ensures
+        r matches Some(Some(p)) ==> p < list.len() && list@.contains(d) && list@.index_of(d) == p,
+        r matches Some(None) ==> !list@.contains(d),
+{
+    let (mut found, mut j): (Option<usize>, usize) = (None, 0);
+    while j < list.len()
+        invariant
+            j <= list.len(),
+            found matches Some(p) ==> p < j && list@[p as int] == d,
+            forall|i: int| 0 <= i < j && #[trigger] list@[i] == d ==> found == Some(i as usize),
+        decreases list.len() - j,
+    {
+        if list[j] == d {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(j);
+        }
+        j += 1;
+    }
+    proof {
+        if let Some(p) = found {
+            assert(list@[p as int] == d);
+            let i = list@.index_of(d);
+            assert(0 <= i < list@.len() && list@[i] == d);
+        }
+    }
+    Some(found)
 }
 
 /// **Transpose**: dimension `p` of the result is dimension `perm[p]` of the operand.
@@ -687,281 +718,7 @@ pub fn through_exchange(
     Ok((from, out))
 }
 
-// ---------------------------------------------------------------- Products, sums and takes
-/// Where `d` stands in the list, if at all; there is no answer if it stands there twice.
-fn found_in(list: &[u64], d: u64) -> (r: Option<Option<usize>>)
-    ensures
-        r matches Some(Some(p)) ==> p < list.len() && list@.contains(d) && list@.index_of(d) == p,
-        r matches Some(None) ==> !list@.contains(d),
-{
-    let (mut found, mut j): (Option<usize>, usize) = (None, 0);
-    while j < list.len()
-        invariant
-            j <= list.len(),
-            found matches Some(p) ==> p < j && list@[p as int] == d,
-            forall|i: int| 0 <= i < j && #[trigger] list@[i] == d ==> found == Some(i as usize),
-        decreases list.len() - j,
-    {
-        if list[j] == d {
-            if found.is_some() {
-                return None;
-            }
-            found = Some(j);
-        }
-        j += 1;
-    }
-    proof {
-        if let Some(p) = found {
-            assert(list@[p as int] == d);
-            let i = list@.index_of(d);
-            assert(0 <= i < list@.len() && list@[i] == d);
-        }
-    }
-    Some(found)
-}
-
-/// Which form dimension `d` of an operand of a product has, as `in_product` says: one of the
-/// result's index or of the summed dimensions'. None if there is no such number in the two.
-#[verifier::opaque]
-spec fn form_read(
-    (batch, sum): (Seq<u64>, Seq<u64>),
-    first: int,
-    (index, bound): (Seq<IndexForm>, Seq<IndexForm>),
-    d: nat,
-) -> Option<IndexForm> {
-    let (list, k) = if batch.contains(d as u64) {
-        (index, batch.index_of(d as u64))
-    } else if sum.contains(d as u64) {
-        (bound, sum.index_of(d as u64))
-    } else {
-        (index, first + free_below(batch + sum, d))
-    };
-    if 0 <= k < list.len() {
-        Some(list[k])
-    } else {
-        None
-    }
-}
-
-/// `out` has the first numbers of the operand's index.
-#[verifier::opaque]
-spec fn product_front(
-    axes: nat,
-    (batch, sum): (Seq<u64>, Seq<u64>),
-    first: int,
-    (index, bound): (Seq<IndexForm>, Seq<IndexForm>),
-    out: Seq<IndexForm>,
-) -> bool {
-    forall|j: int, words: WordValues, at: Seq<int>|
-        0 <= j < out.len() ==> #[trigger] out[j].value(words, at) == in_product(
-            axes,
-            (batch, sum),
-            first,
-            values(index, words, at),
-            values(bound, words, at),
-        )[j]
-}
-
-proof fn lemma_product_start(
-    axes: nat,
-    (batch, sum): (Seq<u64>, Seq<u64>),
-    first: int,
-    (index, bound): (Seq<IndexForm>, Seq<IndexForm>),
-    out: Seq<IndexForm>,
-)
-    requires
-        out.len() == 0,
-    ensures
-        product_front(axes, (batch, sum), first, (index, bound), out),
-{
-    reveal(product_front);
-}
-
-proof fn lemma_product_more(
-    axes: nat,
-    (batch, sum): (Seq<u64>, Seq<u64>),
-    first: int,
-    (index, bound): (Seq<IndexForm>, Seq<IndexForm>),
-    (out, one): (Seq<IndexForm>, IndexForm),
-)
-    requires
-        product_front(axes, (batch, sum), first, (index, bound), out) && out.len() < axes,
-        form_read((batch, sum), first, (index, bound), out.len()) matches Some(from) && forall|
-            words: WordValues,
-            at: Seq<int>,
-        | #[trigger]
-            one.value(words, at) == from.value(words, at),
-    ensures
-        product_front(axes, (batch, sum), first, (index, bound), out.push(one)),
-{
-    reveal(form_read);
-    reveal(in_product);
-    reveal(product_front);
-    reveal(values);
-}
-
-proof fn lemma_product_end(
-    axes: nat,
-    (batch, sum): (Seq<u64>, Seq<u64>),
-    first: int,
-    (index, bound): (Seq<IndexForm>, Seq<IndexForm>),
-    out: Seq<IndexForm>,
-)
-    requires
-        product_front(axes, (batch, sum), first, (index, bound), out) && out.len() == axes,
-    ensures
-        forall|words: WordValues, at: Seq<int>| #[trigger]
-            values(out, words, at) == in_product(
-                axes,
-                (batch, sum),
-                first,
-                values(index, words, at),
-                values(bound, words, at),
-            ),
-{
-    reveal(in_product);
-    reveal(product_front);
-    reveal(values);
-    assert forall|words: WordValues, at: Seq<int>| #[trigger]
-        values(out, words, at) == in_product(
-            axes,
-            (batch, sum),
-            first,
-            values(index, words, at),
-            values(bound, words, at),
-        ) by {
-        assert(values(out, words, at) =~= in_product(
-            axes,
-            (batch, sum),
-            first,
-            values(index, words, at),
-            values(bound, words, at),
-        ));
-    }
-}
-
-/// Dimension `d` is free if it is in neither list.
-proof fn lemma_free_more(batch: Seq<u64>, sum: Seq<u64>, d: nat)
-    ensures
-        free_below(batch + sum, d + 1) == free_below(batch + sum, d) + if batch.contains(d as u64)
-            || sum.contains(d as u64) {
-            0nat
-        } else {
-            1
-        },
-{
-    reveal(free_below);
-    let (all, x) = (batch + sum, d as u64);
-    if batch.contains(x) {
-        assert(all[batch.index_of(x)] == x);
-    }
-    if sum.contains(x) {
-        assert(all[batch.len() + sum.index_of(x)] == x);
-    }
-    if all.contains(x) {
-        let p = all.index_of(x);
-        if p < batch.len() {
-            assert(batch[p] == x);
-        } else {
-            assert(sum[p - batch.len()] == x);
-        }
-    }
-}
-
-/// **The index in an operand of `axes` dimensions of a product**, as `in_product` has it. `bound`
-/// are the places in the summed dimensions, in the order of `sum`. None if a dimension is named
-/// twice, or if one of the two indices is too short.
-pub fn through_product(
-    axes: usize,
-    (batch, sum): (&[u64], &[u64]),
-    first: usize,
-    index: &[IndexForm],
-    bound: &[IndexForm],
-) -> (r: Option<Vec<IndexForm>>)
-    ensures
-        r matches Some(out) ==> out.len() == axes && forall|words: WordValues, at: Seq<int>|
-         #[trigger]
-            values(out@, words, at) == in_product(
-                axes as nat,
-                (batch@, sum@),
-                first as int,
-                values(index@, words, at),
-                values(bound@, words, at),
-            ),
-{
-    proof {
-        reveal(free_below);
-    }
-    let (mut out, mut free): (Vec<IndexForm>, usize) = (Vec::new(), 0);
-    let ghost (lists, from) = ((batch@, sum@), (index@, bound@));
-    proof {
-        lemma_product_start(axes as nat, lists, first as int, from, out@);
-    }
-    while out.len() < axes
-        invariant
-            out.len() <= axes && free <= out.len(),
-            lists == (batch@, sum@) && from == (index@, bound@),
-            free == free_below(batch@ + sum@, out.len() as nat),
-            product_front(axes as nat, lists, first as int, from, out@),
-        decreases axes - out.len(),
-    {
-        reveal(form_read);
-        let d = out.len();
-        let (in_batch, in_sum) = (found_in(batch, d as u64)?, found_in(sum, d as u64)?);
-        let one = if let Some(p) = in_batch {
-            if p >= index.len() {
-                return None;
-            }
-            copied(&index[p])
-        } else if let Some(p) = in_sum {
-            if p >= bound.len() {
-                return None;
-            }
-            copied(&bound[p])
-        } else {
-            let p = first.checked_add(free)?;
-            if p >= index.len() {
-                return None;
-            }
-            copied(&index[p])
-        };
-        proof {
-            lemma_free_more(batch@, sum@, d as nat);
-            lemma_product_more(axes as nat, lists, first as int, from, (out@, one));
-        }
-        if in_batch.is_none() && in_sum.is_none() {
-            free += 1;
-        }
-        out.push(one);
-    }
-    proof {
-        lemma_product_end(axes as nat, lists, first as int, from, out@);
-    }
-    Some(out)
-}
-
-/// **The index in the operand of a reduction** over `dims`, which are at `bound`.
-pub fn through_reduction(axes: usize, dims: &[u64], index: &[IndexForm], bound: &[IndexForm]) -> (r:
-    Option<Vec<IndexForm>>)
-    ensures
-        r matches Some(out) ==> out.len() == axes && forall|words: WordValues, at: Seq<int>|
-         #[trigger]
-            values(out@, words, at) == in_reduction(
-                axes as nat,
-                dims@,
-                values(index@, words, at),
-                values(bound@, words, at),
-            ),
-{
-    proof {
-        reveal(in_reduction);
-    }
-    let none: Vec<u64> = Vec::new();
-    let out = through_product(axes, (&none, dims), 0, index, bound)?;
-    assert(none@ =~= Seq::<u64>::empty());
-    Some(out)
-}
-
+// ---------------------------------------------------------------- Takes
 /// **A take of whole rows**: the index of the operand is the row `at`, then the result's index from
 /// number `skip` on. None unless `at` is known to be one of the operand's `rows`.
 pub fn through_take(

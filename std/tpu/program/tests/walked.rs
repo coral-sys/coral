@@ -56,6 +56,7 @@ fn back(t: &ProgramText, digits: &[u64]) -> Result<(Form, Vec<Form>), String> {
         Ok(None) => Err("no move".into()),
         Err(DigitNeed::Split { digit, inner }) => Err(format!("digit {digit} in two by {inner}")),
         Err(DigitNeed::Cut { digit, at }) => Err(format!("digit {digit} cut at {at}")),
+        Err(DigitNeed::Sum(v)) => Err(format!("value {v} is a sum")),
         Err(DigitNeed::Refused) => Err("refused".into()),
     }
 }
@@ -102,22 +103,13 @@ fn an_entry_depends_on_its_parts() {
         place: vec![digit(0)],
         what,
     };
-    let sum = EntryOp::Product {
-        sizes: vec![3],
-        x: 0,
-        y: 1,
-    };
+    let sum = EntryOp::Binary(BinaryOp::Add, 0, 1);
     let table = EntryTable {
         entries: vec![entry(EntryOp::Held), entry(EntryOp::Held), entry(sum)],
         named: vec![],
     };
-    let t = program(&[4, 6], Line::Barrier(0));
-    let list = leaves_of(&t, &table, &[4, 8], 2, &digit(1), &[digit(0)]);
+    let list = leaves_of(&table, &[4, 8], 2, &digit(1), &[digit(0)]);
     let list = list.unwrap_or_else(|_| panic!("a list"));
     let listed: Vec<_> = list.iter().map(|l| (l.entry, l.digits.clone())).collect();
-    // The two factors are read at each of the 3 places of the sum.
-    assert_eq!(
-        listed,
-        [(0, vec![4, 8, 3]), (1, vec![4, 8, 3]), (2, vec![4, 8])]
-    );
+    assert_eq!(listed, [(0, vec![4, 8]), (1, vec![4, 8]), (2, vec![4, 8])]);
 }

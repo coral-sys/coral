@@ -7,24 +7,26 @@
 //!
 //! It goes back from the element. It ends at the program's arguments and at the values that
 //! [`WalkEnds`] names. A line that moves elements changes the place (`walk::step_back`), a line
-//! that works on single elements is one entry over its operands (`is_line`), and a sum is one over
-//! new digits (`is_sum`). A take reads its place from another value (`place_words`).
+//! that works on single elements is one entry over its operands (`is_line`). A take reads its place
+//! from another value (`place_words`).
+//!
+//! It goes back from each element once, however many lines read it: what is written already is
+//! remembered (`met`).
 //!
 //! It refuses a sort, a put, a call of an external kernel, and a choice by a value that is not
-//! surely a truth value.
+//! surely a truth value. A product, a reduction and a sum over the chips have no entry: the walk
+//! refuses them too, and names the value (`DigitNeed::Sum`).
 #[cfg(verus_keep_ghost)]
 use crate::kept::*;
-#[cfg(verus_keep_ghost)]
-use crate::leaves::lemma_parts_before_it;
 use crate::known_numbers::*;
 use crate::lines::*;
 #[cfg(verus_keep_ghost)]
 use crate::number::*;
 #[cfg(verus_keep_ghost)]
 use crate::number_laws::*;
+use crate::met::*;
 use crate::place_words::*;
-use crate::places::operators::{through_product, through_reduction};
-use crate::places::{copied, digit, DigitNeed, IndexForm, KnownRanges};
+use crate::places::{copied, DigitNeed, IndexForm, KnownRanges};
 #[cfg(verus_keep_ghost)]
 use crate::places::WordValues;
 #[cfg(verus_keep_ghost)]
@@ -34,12 +36,13 @@ use crate::steps::*;
 #[cfg(verus_keep_ghost)]
 use crate::table::*;
 #[cfg(verus_keep_ghost)]
+use crate::truths::{is_truth, lemma_truth};
+use crate::truths::is_sure;
+#[cfg(verus_keep_ghost)]
 use crate::value::*;
 use crate::walk::*;
 use crate::written::*;
 use coral_tpu_words::shapes::Element;
-#[cfg(verus_keep_ghost)]
-use coral_tpu_words::shapes::inside;
 use vstd::prelude::*;
 
 verus! {
@@ -110,18 +113,6 @@ pub proof fn lemma_ready(t: ProgramText, ends: WalkEnds, table: EntryTable, rang
     reveal(knows);
 }
 
-/// Two steps of a walk are one: the table has grown by both, and the ranges stay known.
-proof fn lemma_grown_twice(ranges: KnownRanges, a: EntryTable, b: EntryTable, c: EntryTable)
-    requires
-        knows(ranges, a.named@) && grown(a, b) && grown(b, c),
-    ensures
-        knows(ranges, c.named@) && in_order(c.entries@, c.named@) && grown(a, c),
-{
-    lemma_grown(a, b, c);
-    lemma_in_order(a, c);
-    lemma_knows_grown(ranges, a, c);
-}
-
 /// What a step leaves is a place to go on from.
 pub proof fn lemma_went(
     t: ProgramText,
@@ -166,143 +157,6 @@ spec fn has_number(w: WalkContext, p: IndexForm, e: Element) -> bool {
         w.runs(s, at) ==> in_range(e, p.value(w.words(s), at))
 }
 
-/// **Entry `n` is surely a whole number**, and no float's bits, so that a choice by it is known.
-/// Every operation gives one but a sum and a cast of bits; a choice does if both of its sides do.
-/// Of a leaf nothing is known.
-spec fn is_truth(all: Seq<TableEntry>, n: int) -> bool
-    decreases n,
-{
-    &&& 0 <= n < all.len() && all[n].element is Bool
-    &&& match all[n].what {
-        EntryOp::Select(_, y, z) => y < n && z < n && is_truth(all, y as int) && is_truth(
-            all,
-            z as int,
-        ),
-        EntryOp::Binary(op, _, _) => !(op is Add),
-        EntryOp::Reduction { by, sizes, .. } => !(by is Add) && sizes@.len() > 0,
-        EntryOp::Compare(..)
-        | EntryOp::IsFinite(_)
-        | EntryOp::Constant(_)
-        | EntryOp::Count(_)
-        | EntryOp::Chip
-        | EntryOp::Convert(_)
-        | EntryOp::Unary(..) => true,
-        _ => false,
-    }
-}
-
-/// Then it is one in every run.
-proof fn lemma_truth(w: WalkContext, n: int, s: RunInputs, at: Seq<int>)
-    requires
-        w.ok() && is_truth(w.b.entries@, n),
-    ensures
-        w.parts(s)(n, at) is Int,
-    decreases n,
-{
-    reveal(entry_worth);
-    reveal(exact_of);
-    reveal(full);
-    lemma_asked_runs(w);
-    let (all, named, ls) = (w.b.entries@, w.b.named@, own_leaves(w.t, s));
-    let (e, f) = (all[n], parts_before(all, named, s, ls, n));
-    lemma_worth(all, named, s, ls, n, at);
-    lemma_types();
-    reveal(said);
-    reveal(crate::number::is_of_type);
-    reveal(truth);
-    match e.what {
-        EntryOp::Select(_, y, z) => {
-            lemma_truth(w, y as int, s, at);
-            lemma_truth(w, z as int, s, at);
-            lemma_part(all, named, s, ls, n, y as int, at);
-            lemma_part(all, named, s, ls, n, z as int, at);
-            reveal(chosen);
-        },
-        EntryOp::Binary(..) => {
-            reveal(two);
-            reveal(two_wholes);
-            reveal(two_reals);
-            reveal(bits_and_whole);
-            reveal(whole);
-        },
-        EntryOp::Reduction { by, sizes, x } => {
-            lemma_fold_truth(by, e.element, sizes@, summed_at(f, x as int, at));
-        },
-        EntryOp::Unary(..) => {
-            reveal(one);
-            reveal(whole);
-            reveal(logarithm);
-        },
-        EntryOp::Convert(_) | EntryOp::Count(_) => {
-            reveal(converted);
-        },
-        EntryOp::Constant(_) => {
-            reveal(constant);
-            reveal(whole);
-        },
-        _ => {
-            reveal(compared);
-        },
-    }
-}
-
-/// The largest and the smallest of some numbers are no float's bits.
-proof fn lemma_fold_truth(
-    by: Reduction,
-    e: Element,
-    sizes: Seq<u64>,
-    f: spec_fn(Seq<int>) -> ElementValue,
-)
-    requires
-        !(by is Add) && sizes.len() > 0,
-    ensures
-        !(gathered_over(by, e, sizes, f) is Held) && !(gathered_over(by, e, sizes, f) is HeldLost),
-{
-    let row = |k: int| gathered_over(by, e, sizes.drop_first(), |rest: Seq<int>| f(seq![k] + rest));
-    let n = sizes[0] as nat;
-    lemma_over_more(by, e, sizes, f, row);
-    if n == 0 {
-        lemma_fold_none(e, row);
-    } else {
-        lemma_fold_more(by, e, (n - 1) as nat, row);
-        reveal(two);
-        reveal(two_wholes);
-        reveal(two_reals);
-        reveal(bits_and_whole);
-    }
-}
-
-/// Whether entry `n` is surely a truth value (`is_truth`), asked of the table.
-fn is_sure(table: &EntryTable, n: usize) -> (r: bool)
-    requires
-        in_order(table.entries@, table.named@) && n < table.entries@.len(),
-    ensures
-        r ==> is_truth(table.entries@, n as int),
-    decreases n,
-{
-    reveal(parts_stand);
-    proof {
-        lemma_parts_before_it(*table, n as int);
-    }
-    let e = &table.entries[n];
-    if e.element != Element::Bool {
-        return false;
-    }
-    match &e.what {
-        EntryOp::Select(_, y, z) => is_sure(table, *y) && is_sure(table, *z),
-        EntryOp::Binary(op, _, _) => !matches!(op, BinaryOp::Add),
-        EntryOp::Reduction { by, sizes, .. } => !matches!(by, Reduction::Add) && !sizes.is_empty(),
-        EntryOp::Compare(..)
-        | EntryOp::IsFinite(_)
-        | EntryOp::Constant(_)
-        | EntryOp::Count(_)
-        | EntryOp::Chip
-        | EntryOp::Convert(_)
-        | EntryOp::Unary(..) => true,
-        _ => false,
-    }
-}
-
 /// The entry's operation is that of its line, and its parts stand for the elements that the line
 /// reads, at the entry's own place.
 #[verifier::opaque]
@@ -341,98 +195,6 @@ spec fn is_line(w: WalkContext, e: TableEntry) -> bool {
     }
 }
 
-/// Where a product reads its first factor, by the result's place and the place in the summed
-/// dimensions.
-spec fn goes_x(axes: nat, batch: Seq<u64>, sum: Seq<u64>) -> spec_fn(Seq<int>, Seq<int>) -> Seq<
-    int,
-> {
-    |i: Seq<int>, k: Seq<int>| in_product(axes, (batch, sum), batch.len() as int, i, k)
-}
-
-/// The same for its second factor.
-spec fn goes_y(axes: nat, batch: Seq<u64>, sum: Seq<u64>, first: int) -> spec_fn(
-    Seq<int>,
-    Seq<int>,
-) -> Seq<int> {
-    |i: Seq<int>, k: Seq<int>| in_product(axes, (batch, sum), first, i, k)
-}
-
-/// Where a reduction reads its operand.
-spec fn goes_through(axes: nat, dims: Seq<u64>) -> spec_fn(Seq<int>, Seq<int>) -> Seq<int> {
-    |i: Seq<int>, k: Seq<int>| in_reduction(axes, dims, i, k)
-}
-
-/// The entry is the sum of its line: its parts are the elements that the line reads, where the new
-/// digits are the place in the summed dimensions, or the chip in a sum over the chips.
-#[verifier::opaque]
-spec fn is_sum(w: WalkContext, e: TableEntry) -> bool {
-    let (t, v) = (w.t, e.value as int);
-    &&& v < t.values@.len() && e.element == t.values@[v].element
-    &&& match (t.values@[v].line, e.what) {
-        (
-            Line::Dot { x, y, batch_x, batch_y, sum_x, sum_y },
-            EntryOp::Product { sizes, x: a, y: b },
-        ) => {
-            let (p, q) = (spot(x as int, e.chip, e.place@), spot(y as int, e.chip, e.place@));
-            let (from, other) = (t.values@[x as int].shape@, t.values@[y as int].shape@);
-            let rest = from.len() - sum_x@.len();
-            &&& e.works && sizes@ == lengths_of(from, sum_x@)
-            &&& reads_at(w, sizes@, a as int, p, goes_x(from.len(), batch_x@, sum_x@))
-            &&& reads_at(w, sizes@, b as int, q, goes_y(other.len(), batch_y@, sum_y@, rest))
-        },
-        (Line::Reduce { x, by, dims }, EntryOp::Reduction { by: o, sizes, x: a }) => {
-            let (p, from) = (spot(x as int, e.chip, e.place@), t.values@[x as int].shape@);
-            &&& o == by && e.works == (by is Add) && sizes@ == lengths_of(from, dims@)
-            &&& reads_at(w, sizes@, a as int, p, goes_through(from.len(), dims@))
-        },
-        (Line::AllReduce(x), EntryOp::OverChips(a)) => e.works && reads_chips(
-            w,
-            a as int,
-            spot(x as int, e.chip, e.place@),
-        ),
-        _ => false,
-    }
-}
-
-/// Entry `a` has the value of the element of `x` at the place that `goes` gives for the sum's
-/// digits `k`.
-#[verifier::opaque]
-spec fn reads_at(
-    w: WalkContext,
-    sizes: Seq<u64>,
-    a: int,
-    x: ElementPlace,
-    goes: spec_fn(Seq<int>, Seq<int>) -> Seq<int>,
-) -> bool {
-    &&& 0 <= a < w.b.entries@.len()
-    &&& forall|s: RunInputs, at: Seq<int>, k: Seq<int>|
-        #![trigger w.runs(s, at), inside(sizes, k)]
-        w.runs(s, at) && inside(sizes, k) ==> w.parts(s)(a, at + k) == value(
-            w.t.values@,
-            w.t.kernels@,
-            s,
-            x.v,
-            x.chip.value(w.words(s), at),
-            goes(values(x.place, w.words(s), at), k),
-        )
-}
-
-/// The same where the new digit is the chip.
-#[verifier::opaque]
-spec fn reads_chips(w: WalkContext, a: int, x: ElementPlace) -> bool {
-    &&& 0 <= a < w.b.entries@.len()
-    &&& forall|s: RunInputs, at: Seq<int>, p: int|
-        #![trigger w.runs(s, at), at.push(p)]
-        w.runs(s, at) && 0 <= p < s.chips ==> w.parts(s)(a, at.push(p)) == value(
-            w.t.values@,
-            w.t.kernels@,
-            s,
-            x.v,
-            p,
-            values(x.place, w.words(s), at),
-        )
-}
-
 // ---------------------------------------------------------------- Such an entry has its element's
 // value
 /// The value of an entry that is no leaf is what the run gives for its operation.
@@ -454,7 +216,7 @@ pub proof fn lemma_entry_gives(
             e.element,
             rounds(e, exact_of(s, e, parts, words, at)),
             exact_of(s, e, parts, words, at),
-            enters_of(s.chips, e, parts, at),
+            enters_of(e, parts, at),
         ),
 {
     reveal(entry_worth);
@@ -546,73 +308,10 @@ proof fn lemma_line_says(w: WalkContext, e: TableEntry)
     lemma_says_by(w, e);
 }
 
-/// **The entry of a sum has the value of the sum's element.**
-proof fn lemma_sum_says(w: WalkContext, e: TableEntry)
-    requires
-        ordered(w.t) && is_sum(w, e),
-    ensures
-        w.says(e),
-{
-    reveal(chips_at);
-    reveal(enters_of);
-    reveal(exact_of);
-    reveal(of_entry);
-    reveal(spot);
-    reveal(summed_at);
-    reveal(is_sum);
-    reveal(rounds);
-    reveal(reads_at);
-    reveal(reads_chips);
-    lemma_asked_runs(w);
-    let (t, v) = (w.t, e.value as int);
-    assert forall|s: RunInputs, at: Seq<int>| #[trigger] w.runs(s, at) implies entry_worth(
-        s,
-        e,
-        w.parts(s),
-        w.words(s),
-        own_leaves(t, s),
-        at,
-    ) == w.has(s, of_entry(e), at) by {
-        let (parts, words) = (w.parts(s), w.words(s));
-        let (c, i) = (e.chip.value(words, at), values(e.place@, words, at));
-        lemma_entry_gives(s, e, parts, words, own_leaves(t, s), at);
-        lemma_spot(of_entry(e), t, s, words, at);
-        match (t.values@[v].line, e.what) {
-            (
-                Line::Dot { x, y, batch_x, batch_y, sum_x, sum_y },
-                EntryOp::Product { sizes, x: a, y: b },
-            ) => {
-                let f = (summed_at(parts, a as int, at), summed_at(parts, b as int, at));
-                lemma_dot(t, s, v, (x, y), (batch_x, batch_y), (sum_x, sum_y), f, c, i);
-            },
-            (Line::Reduce { x, by, dims }, EntryOp::Reduction { sizes, x: a, .. }) => {
-                lemma_reduce(t, s, v, x, by, dims, summed_at(parts, a as int, at), c, i);
-            },
-            (Line::AllReduce(x), EntryOp::OverChips(a)) => {
-                let f = chips_at(parts, a as int, at);
-                assert forall|p: int| 0 <= p < s.chips implies #[trigger] f(p) == value(
-                    t.values@,
-                    t.kernels@,
-                    s,
-                    x as int,
-                    p,
-                    i,
-                ) by {
-                    assert(f(p) == parts(a as int, at.push(p)));
-                }
-                lemma_all_reduce(t, s, v, x, f, c, i);
-            },
-            _ => {},
-        }
-    }
-    lemma_says_by(w, e);
-}
-
 /// The parts and the words of such an entry are in the table.
 proof fn lemma_line_sees(w: WalkContext, e: TableEntry)
     requires
-        is_line(w, e) || is_sum(w, e),
-        w.sees(of_entry(e)),
+        is_line(w, e) && w.sees(of_entry(e)),
     ensures
         entry_sees(e, w.b.named@, w.b.entries@.len() as int),
 {
@@ -624,32 +323,29 @@ proof fn lemma_line_sees(w: WalkContext, e: TableEntry)
     reveal(sees);
     reveal(spot);
     reveal(is_line);
-    reveal(is_sum);
-    reveal(reads_at);
-    reveal(reads_chips);
     lemma_asked_table(w);
     if let (Line::Iota { dim }, EntryOp::Count(p)) = (w.t.values@[e.value as int].line, e.what) {
-        if is_line(w, e) {
-            assert(sees(e.place@[dim as int], w.b.named@, w.b.entries@.len() as int));
-        }
+        assert(sees(e.place@[dim as int], w.b.named@, w.b.entries@.len() as int));
     }
 }
 
 // ---------------------------------------------------------------- The walk
 /// The entries of two values at one place.
 fn both_out(
-    t: &ProgramText,
-    ends: &WalkEnds,
+    (t, ends): (&ProgramText, &WalkEnds),
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     Ghost(v): Ghost<int>,
     (x, y): (usize, usize),
     (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<(usize, usize), DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && x < v && y < v && v < t.values@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(n) ==> {
             let w = asked(*t, *final(table), old(ranges).digits@);
             w.stands_for(n.0 as int, spot(x as int, *chip, place@)) && w.stands_for(
@@ -663,12 +359,12 @@ fn both_out(
     proof {
         lemma_walk_names();
     }
-    let a = write_out(t, ends, table, ranges, x, chip, place)?;
+    let a = write_once(t, ends, table, ranges, x, (chip, place), seen)?;
     let ghost t1 = *table;
     proof {
         lemma_in_order(t0, t1);
     }
-    let b = write_out(t, ends, table, ranges, y, chip, place);
+    let b = write_once(t, ends, table, ranges, y, (chip, place), seen);
     proof {
         lemma_grown(t0, t1, *table);
         let (w, u) = (asked(*t, t1, digits), asked(*t, *table, digits));
@@ -718,13 +414,15 @@ fn plain_line(
     table: &mut EntryTable,
     ranges: &mut KnownRanges,
     v: usize,
-    chip: &IndexForm,
-    place: &[IndexForm],
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
 ) -> (r: Result<(EntryOp, bool), DigitNeed>)
     requires
+        all_seen(*t, *old(table), *old(seen)),
         ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
     ensures
         went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
         r matches Ok(w) ==> forall|e: TableEntry|
             is_entry_of(e, *t, v, w, *chip, place@) ==> #[trigger] is_line(
                 asked(*t, *final(table), old(ranges).digits@),
@@ -771,37 +469,61 @@ fn plain_line(
         },
         Line::ChipIndex => Ok((EntryOp::Chip, false)),
         Line::Convert(x) => {
-            let a = write_out(t, ends, table, ranges, *x, chip, place)?;
+            let a = write_once(t, ends, table, ranges, *x, (chip, place), seen)?;
             Ok((EntryOp::Convert(a), !is_wider(t.values[*x].element, own.element)))
         },
         Line::BitcastConvert(x) => {
-            let a = write_out(t, ends, table, ranges, *x, chip, place)?;
+            let a = write_once(t, ends, table, ranges, *x, (chip, place), seen)?;
             Ok((EntryOp::Bits(t.values[*x].element, a), false))
         },
         Line::IsFinite(x) => {
-            let a = write_out(t, ends, table, ranges, *x, chip, place)?;
+            let a = write_once(t, ends, table, ranges, *x, (chip, place), seen)?;
             Ok((EntryOp::IsFinite(a), false))
         },
         Line::Unary(op, x) => {
-            let a = write_out(t, ends, table, ranges, *x, chip, place)?;
+            let a = write_once(t, ends, table, ranges, *x, (chip, place), seen)?;
             Ok((EntryOp::Unary(*op, a), !matches!(op, UnaryOp::Negate)))
         },
         Line::Binary(op, x, y) => {
-            let n = both_out(t, ends, table, ranges, Ghost(v as int), (*x, *y), (chip, place))?;
+            let n = both_out(
+                (t, ends),
+                table,
+                ranges,
+                Ghost(v as int),
+                (*x, *y),
+                (chip, place),
+                seen,
+            )?;
             let works = !matches!(op, BinaryOp::Maximum | BinaryOp::Minimum);
             Ok((EntryOp::Binary(*op, n.0, n.1), works))
         },
         Line::Compare(order, x, y) => {
-            let n = both_out(t, ends, table, ranges, Ghost(v as int), (*x, *y), (chip, place))?;
+            let n = both_out(
+                (t, ends),
+                table,
+                ranges,
+                Ghost(v as int),
+                (*x, *y),
+                (chip, place),
+                seen,
+            )?;
             Ok((EntryOp::Compare(*order, n.0, n.1), false))
         },
         Line::Select(on, yes, no) => {
-            let n = both_out(t, ends, table, ranges, Ghost(v as int), (*on, *yes), (chip, place))?;
+            let n = both_out(
+                (t, ends),
+                table,
+                ranges,
+                Ghost(v as int),
+                (*on, *yes),
+                (chip, place),
+                seen,
+            )?;
             let ghost t1 = *table;
             proof {
                 lemma_in_order(t0, t1);
             }
-            let m = write_out(t, ends, table, ranges, *no, chip, place);
+            let m = write_once(t, ends, table, ranges, *no, (chip, place), seen);
             proof {
                 lemma_grown(t0, t1, *table);
                 let (w, u) = (asked(*t, t1, digits), asked(*t, *table, digits));
@@ -836,256 +558,8 @@ fn is_wider(from: Element, to: Element) -> (r: bool)
         && matches!(to, Element::F32)
 }
 
-/// An operand of a sum, written out at the place that goes with the new digits.
-proof fn lemma_reads_at(
-    w: WalkContext,
-    sizes: Seq<u64>,
-    a: int,
-    x: ElementPlace,
-    inner: Seq<IndexForm>,
-    bound: Seq<IndexForm>,
-    goes: spec_fn(Seq<int>, Seq<int>) -> Seq<int>,
-)
-    requires
-        w.ok() && all_still(x, w.b.named@, w.digits.len() as int),
-        asked(w.t, w.b, w.digits + sizes).stands_for(a, spot(x.v, x.chip, inner)),
-        forall|words: WordValues, at: Seq<int>| #[trigger]
-            values(inner, words, at) == goes(values(x.place, words, at), values(bound, words, at)),
-        forall|words: WordValues, at: Seq<int>, k: Seq<int>|
-            at.len() == w.digits.len() && k.len() == sizes.len() ==> #[trigger] values(
-                bound,
-                words,
-                at + k,
-            ) == k,
-    ensures
-        reads_at(w, sizes, a, x, goes),
-{
-    reveal(asked);
-    reveal(spot);
-    reveal(reads_at);
-    let (u, y) = (asked(w.t, w.b, w.digits + sizes), spot(x.v, x.chip, inner));
-    lemma_asked_runs(w);
-    lemma_asked_runs(u);
-    lemma_asked_table(u);
-    assert forall|s: RunInputs, at: Seq<int>, k: Seq<int>|
-        #![trigger w.runs(s, at), inside(sizes, k)]
-        w.runs(s, at) && inside(sizes, k) implies w.parts(s)(a, at + k) == value(
-        w.t.values@,
-        w.t.kernels@,
-        s,
-        x.v,
-        x.chip.value(w.words(s), at),
-        goes(values(x.place, w.words(s), at), k),
-    ) by {
-        let words = w.words(s);
-        lemma_opened_runs(w, u, sizes, s, at, k);
-        lemma_stands_for(u, a, y, s, at + k);
-        lemma_spot(y, w.t, s, words, at + k);
-        lemma_all_still(w, s, x, at, k);
-        assert(values(bound, words, at + k) == k);
-        assert(values(inner, words, at + k) == goes(
-            values(x.place, words, at + k),
-            values(bound, words, at + k),
-        ));
-    }
-}
-
-/// The operand of a sum over the chips, with the chip as the new digit.
-proof fn lemma_reads_chips(w: WalkContext, a: int, x: ElementPlace, there: IndexForm)
-    requires
-        w.ok() && all_still(x, w.b.named@, w.digits.len() as int),
-        asked(w.t, w.b, w.digits + seq![w.t.chips]).stands_for(a, spot(x.v, there, x.place)),
-        forall|words: WordValues, at: Seq<int>|
-            w.digits.len() < at.len() ==> #[trigger] there.value(words, at)
-                == at[w.digits.len() as int],
-    ensures
-        reads_chips(w, a, x),
-{
-    reveal(asked);
-    reveal(in_run);
-    reveal(spot);
-    reveal(reads_chips);
-    let sizes = seq![w.t.chips];
-    let (u, y) = (asked(w.t, w.b, w.digits + sizes), spot(x.v, there, x.place));
-    lemma_asked_runs(w);
-    lemma_asked_runs(u);
-    lemma_asked_table(u);
-    assert forall|s: RunInputs, at: Seq<int>, p: int|
-        #![trigger w.runs(s, at), at.push(p)]
-        w.runs(s, at) && 0 <= p < s.chips implies w.parts(s)(a, at.push(p)) == value(
-        w.t.values@,
-        w.t.kernels@,
-        s,
-        x.v,
-        p,
-        values(x.place, w.words(s), at),
-    ) by {
-        let (words, k) = (w.words(s), seq![p]);
-        assert(inside(sizes, k)) by {
-            reveal(inside);
-        }
-        lemma_opened_runs(w, u, sizes, s, at, k);
-        assert(at + k =~= at.push(p));
-        lemma_stands_for(u, a, y, s, at + k);
-        lemma_spot(y, w.t, s, words, at + k);
-        lemma_all_still(w, s, x, at, k);
-        assert(there.value(words, at + k) == p);
-    }
-}
-
-/// The same for every value at one place.
-proof fn lemma_still_places(
-    chip: IndexForm,
-    place: Seq<IndexForm>,
-    named: Seq<NamedWord>,
-    depth: int,
-)
-    requires
-        is_still(chip, named, depth),
-        forall|d: int| 0 <= d < place.len() ==> is_still(#[trigger] place[d], named, depth),
-    ensures
-        forall|v: int| all_still(#[trigger] spot(v, chip, place), named, depth),
-{
-    reveal(all_still);
-    reveal(spot);
-}
-
-/// A product or a reduction, as an entry over new digits.
-fn sum_line(
-    t: &ProgramText,
-    ends: &WalkEnds,
-    table: &mut EntryTable,
-    ranges: &mut KnownRanges,
-    v: usize,
-    chip: &IndexForm,
-    place: &[IndexForm],
-) -> (r: Result<(EntryOp, bool), DigitNeed>)
-    requires
-        ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
-    ensures
-        went(*old(table), *old(ranges), *final(table), *final(ranges)),
-        r matches Ok(w) ==> forall|e: TableEntry|
-            is_entry_of(e, *t, v, w, *chip, place@) ==> #[trigger] is_sum(
-                asked(*t, *final(table), old(ranges).digits@),
-                e,
-            ),
-    decreases v, 1int,
-{
-    reveal(is_sum);
-    let ghost (t0, digits) = (*table, ranges.digits@);
-    proof {
-        lemma_walk_names();
-        lemma_before(*t, v as int);
-        lemma_grown_self(*table);
-    }
-    let depth = ranges.digits.len();
-    if !stays(chip, table, depth) || !all_stay(place, table, depth) {
-        return Err(DigitNeed::Refused);
-    }
-    proof {
-        lemma_still_places(*chip, place@, t0.named@, depth as int);
-    }
-    match &t.values[v].line {
-        Line::Dot { x, y, batch_x, batch_y, sum_x, sum_y } => {
-            let (from, other) = (&t.values[*x].shape, &t.values[*y].shape);
-            let sizes = refuse(lengths_there(from, sum_x))?;
-            if sum_x.len() > from.len() || depth >= usize::MAX - sizes.len() {
-                return Err(DigitNeed::Refused);
-            }
-            let (mut inner, bound) = opened(ranges, &sizes);
-            proof {
-                lemma_opened_knows(*ranges, inner, sizes@, table.named@);
-            }
-            let (first, rest) = (batch_x.len(), from.len() - sum_x.len());
-            let px = refuse(through_product(from.len(), (batch_x, sum_x), first, place, &bound))?;
-            let py = refuse(through_product(other.len(), (batch_y, sum_y), rest, place, &bound))?;
-            let a = write_out(t, ends, table, &mut inner, *x, chip, &px);
-            let ghost t1 = *table;
-            proof {
-                lemma_knows_grown(*ranges, t0, t1);
-                lemma_in_order(t0, t1);
-            }
-            let a = a?;
-            let b = write_out(t, ends, table, &mut inner, *y, chip, &py);
-            let ghost u = asked(*t, *table, digits);
-            proof {
-                lemma_grown_twice(*ranges, t0, t1, *table);
-                let more = digits + sizes@;
-                lemma_asked_table(asked(*t, t1, more));
-                lemma_then_sees(asked(*t, t1, more), asked(*t, *table, more));
-                lemma_asked_table(u);
-                assert(asked(*t, *table, more).stands_for(a as int, spot(*x as int, *chip, px@)));
-            }
-            let b = b?;
-            proof {
-                let (p, q) = (spot(*x as int, *chip, place@), spot(*y as int, *chip, place@));
-                lemma_still_grown(p, t0, *table, depth as int);
-                lemma_still_grown(q, t0, *table, depth as int);
-                let gx = goes_x(from@.len(), batch_x@, sum_x@);
-                let gy = goes_y(other@.len(), batch_y@, sum_y@, rest as int);
-                lemma_reads_at(u, sizes@, a as int, p, px@, bound@, gx);
-                lemma_reads_at(u, sizes@, b as int, q, py@, bound@, gy);
-            }
-            Ok((EntryOp::Product { sizes, x: a, y: b }, true))
-        },
-        Line::Reduce { x, by, dims } => {
-            let from = &t.values[*x].shape;
-            let sizes = refuse(lengths_there(from, dims))?;
-            if depth >= usize::MAX - sizes.len() {
-                return Err(DigitNeed::Refused);
-            }
-            let (mut inner, bound) = opened(ranges, &sizes);
-            proof {
-                lemma_opened_knows(*ranges, inner, sizes@, table.named@);
-            }
-            let px = refuse(through_reduction(from.len(), dims, place, &bound))?;
-            let a = write_out(t, ends, table, &mut inner, *x, chip, &px);
-            let ghost u = asked(*t, *table, digits);
-            proof {
-                lemma_knows_grown(*ranges, t0, *table);
-                lemma_in_order(t0, *table);
-                lemma_asked_table(u);
-            }
-            let a = a?;
-            proof {
-                let (p, g) = (spot(*x as int, *chip, place@), goes_through(from@.len(), dims@));
-                lemma_still_grown(p, t0, *table, depth as int);
-                lemma_reads_at(u, sizes@, a as int, p, px@, bound@, g);
-            }
-            Ok((EntryOp::Reduction { by: *by, sizes, x: a }, matches!(by, Reduction::Add)))
-        },
-        Line::AllReduce(x) => {
-            let sizes = vec![t.chips];
-            if depth >= usize::MAX - 1 {
-                return Err(DigitNeed::Refused);
-            }
-            let (mut inner, _) = opened(ranges, &sizes);
-            proof {
-                lemma_opened_knows(*ranges, inner, sizes@, table.named@);
-            }
-            let there = digit(depth);
-            let a = write_out(t, ends, table, &mut inner, *x, &there, place);
-            let ghost u = asked(*t, *table, digits);
-            proof {
-                lemma_knows_grown(*ranges, t0, *table);
-                lemma_in_order(t0, *table);
-                lemma_asked_table(u);
-            }
-            let a = a?;
-            proof {
-                let p = spot(*x as int, *chip, place@);
-                lemma_still_grown(p, t0, *table, depth as int);
-                assert(sizes@ =~= seq![t.chips]);
-                lemma_reads_chips(u, a as int, p, there);
-            }
-            Ok((EntryOp::OverChips(a), true))
-        },
-        _ => Err(DigitNeed::Refused),
-    }
-}
-
 /// An entry for an element at a copied place is one for the place itself.
-proof fn lemma_alike_spots(w: WalkContext, x: ElementPlace, y: ElementPlace)
+pub(crate) proof fn lemma_alike_spots(w: WalkContext, x: ElementPlace, y: ElementPlace)
     requires
         x.v == y.v && place_alike(x.chip, y.chip) && places_alike(x.place, y.place),
     ensures
@@ -1266,7 +740,7 @@ proof fn lemma_line_kept(
         ordered(t) && in_order(was.entries@, was.named@) && grown(was, now),
         asked(t, was, digits).sees(x) && e.value == x.v,
         place_alike(e.chip, x.chip) && places_alike(e.place@, x.place),
-        is_line(asked(t, now, digits), e) || is_sum(asked(t, now, digits), e),
+        is_line(asked(t, now, digits), e),
     ensures
         entry_sees(e, now.named@, now.entries@.len() as int) && asked(t, now, digits).says(e),
 {
@@ -1280,11 +754,7 @@ proof fn lemma_line_kept(
     lemma_then_sees(w, u);
     lemma_asked_table(u);
     assert(u.sees(of_entry(e)));
-    if is_sum(u, e) {
-        lemma_sum_says(u, e);
-    } else {
-        lemma_line_says(u, e);
-    }
+    lemma_line_says(u, e);
     lemma_line_sees(u, e);
 }
 
@@ -1293,6 +763,9 @@ proof fn lemma_line_kept(
 /// read is a whole number, in the range that the caller gave for it if there is one (`stands_for`).
 /// The walk does not check those ranges. Or the answer is what the walk needs: finer digits, or a
 /// refusal.
+///
+/// It goes back from each element once, however many lines read it. At a product, a reduction or a
+/// sum over the chips the answer is the value of that line (`DigitNeed::Sum`).
 pub fn write_out(
     t: &ProgramText,
     ends: &WalkEnds,
@@ -1315,6 +788,82 @@ pub fn write_out(
             *chip,
             place@,
         ),
+{
+    let mut seen = nothing_seen();
+    write_once(t, ends, table, ranges, v, (chip, place), &mut seen)
+}
+
+/// The same, where `seen` has what the walk wrote before.
+pub(crate) fn write_once(
+    t: &ProgramText,
+    ends: &WalkEnds,
+    table: &mut EntryTable,
+    ranges: &mut KnownRanges,
+    v: usize,
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
+) -> (r: Result<usize, DigitNeed>)
+    requires
+        all_seen(*t, *old(table), *old(seen)),
+        ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
+    ensures
+        went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
+        r matches Ok(n) ==> stands_for(
+            *t,
+            *final(table),
+            old(ranges).digits@,
+            n as int,
+            v as int,
+            *chip,
+            place@,
+        ),
+    decreases v, 3int,
+{
+    let ghost (t0, r0, x) = (*table, *ranges, spot(v as int, *chip, place@));
+    proof {
+        lemma_walk_names();
+        lemma_grown_self(t0);
+        lemma_asked_table(asked(*t, t0, r0.digits@));
+    }
+    if place.len() != t.values[v].shape.len() || !is_seen(chip, table) || !are_seen(place, table) {
+        return Err(DigitNeed::Refused);
+    }
+    if let Some(n) = written(Ghost((*t, t0)), seen, &ranges.digits, v, (chip, place)) {
+        return Ok(n);
+    }
+    let n = write_new(t, ends, table, ranges, v, (chip, place), seen)?;
+    note_written(Ghost((*t, *table)), seen, &ranges.digits, v, (chip, place), n);
+    Ok(n)
+}
+
+/// The same of an element that is not written out yet.
+fn write_new(
+    t: &ProgramText,
+    ends: &WalkEnds,
+    table: &mut EntryTable,
+    ranges: &mut KnownRanges,
+    v: usize,
+    (chip, place): (&IndexForm, &[IndexForm]),
+    seen: &mut Seen,
+) -> (r: Result<usize, DigitNeed>)
+    requires
+        all_seen(*t, *old(table), *old(seen)),
+        ready(*t, *ends, *old(table), *old(ranges)) && v < t.values@.len(),
+        place@.len() == t.values@[v as int].shape@.len(),
+        asked(*t, *old(table), old(ranges).digits@).sees(spot(v as int, *chip, place@)),
+    ensures
+        went(*old(table), *old(ranges), *final(table), *final(ranges)),
+        r is Ok ==> all_seen(*t, *final(table), *final(seen)),
+        r matches Ok(n) ==> stands_for(
+            *t,
+            *final(table),
+            old(ranges).digits@,
+            n as int,
+            v as int,
+            *chip,
+            place@,
+        ),
     decreases v, 2int,
 {
     reveal(place_alike);
@@ -1325,18 +874,16 @@ pub fn write_out(
         lemma_asked_table(asked(*t, t0, r0.digits@));
     }
     let own = &t.values[v];
-    if place.len() != own.shape.len() || !is_seen(chip, table) || !are_seen(place, table) {
-        return Err(DigitNeed::Refused);
-    }
     if ends.stops[v] || matches!(own.line, Line::Argument(_)) {
         let n = end_here(t, table, Ghost(r0.digits@), v, chip, place);
         proof {
             lemma_knows_grown(r0, t0, *table);
+            lemma_seen_on(*t, t0, *table, *seen);
         }
         return Ok(n);
     }
     if let Some(b) = step_back(t, v, chip, place, ranges)? {
-        let n = write_out(t, ends, table, ranges, b.x, &b.chip, &b.place)?;
+        let n = write_once(t, ends, table, ranges, b.x, (&b.chip, &b.place), seen)?;
         proof {
             let y = spot(b.x as int, b.chip, b.place@);
             lemma_back_stands(*t, (t0, *table), r0, (x, y), n as int);
@@ -1344,25 +891,23 @@ pub fn write_out(
         return Ok(n);
     }
     if let Line::TakeRows { .. } = &own.line {
-        return take_out(t, ends, table, ranges, v, chip, place);
+        return take_out(t, ends, table, ranges, v, (chip, place), seen);
     }
     if let Line::TakeAlong { .. } = &own.line {
-        return along_out(t, ends, table, ranges, v, chip, place);
+        return along_out(t, ends, table, ranges, v, (chip, place), seen);
     }
-    let sum = matches!(own.line, Line::Dot { .. } | Line::Reduce { .. } | Line::AllReduce(_));
+    if matches!(own.line, Line::Dot { .. } | Line::Reduce { .. } | Line::AllReduce(_)) {
+        return Err(DigitNeed::Sum(v));
+    }
     let (c, p) = (copied(chip), copied_all(place));
-    let made = if sum {
-        sum_line(t, ends, table, ranges, v, &c, &p)?
-    } else {
-        plain_line(t, ends, table, ranges, v, &c, &p)?
-    };
+    let made = plain_line(t, ends, table, ranges, v, (&c, &p), seen)?;
     let (what, works) = made;
     let ghost t1 = *table;
     let e = TableEntry { value: v, element: own.element, works, chip: c, place: p, what };
     proof {
         assert(is_entry_of(e, *t, v, made, c, p@));
         let u = asked(*t, t1, r0.digits@);
-        assert(is_line(u, e) || is_sum(u, e));
+        assert(is_line(u, e));
         lemma_line_kept((*t, r0.digits@), (t0, t1), e, x);
         lemma_in_order(t0, t1);
     }
@@ -1370,6 +915,7 @@ pub fn write_out(
     proof {
         lemma_grown(t0, t1, *table);
         lemma_knows_grown(*ranges, t1, *table);
+        lemma_seen_on(*t, t1, *table, *seen);
         lemma_kept_stands((*t, r0.digits@), (t0, *table), e, x, n as int);
     }
     Ok(n)
