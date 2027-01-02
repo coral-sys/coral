@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The workflow Verify (verify.yml, verify-crates.yml): every crate and every outside part, proved in full behind a push to main. (Python 3.11 standard library; git, and cargo for `plan`.)
+"""The workflow Verify (verify.yml, verify-crates.yml): every crate and every outside part, proved in full behind a push to main or dev. (Python 3.11 standard library; git, and cargo for `plan`.)
 
   verify_main.py classify --github-output FILE               whether this push brings more than pages: code=true, or code=false. What is not known is code
   verify_main.py plan --out FILE [--github-output FILE]      every crate that asks for Verus and every part of tests/external, found in the tree, in SHARDS shards; the commit that is checked out is the one proved
-  verify_main.py since --commit SHA [--summary FILE]         prints commits since the last full green Verify and whether Nightly is overdue; never fails
+  verify_main.py since --commit SHA [--summary FILE]         prints commits since the last full green Verify on that branch and whether Nightly is overdue; never fails
 
-One run of code proves at a time. GitHub keeps one more waiting, the one that came last, and it promises no order. So a run reads main's head when its turn has come and proves that: whatever took the place of
+One run of code proves at a time per branch. GitHub keeps one more waiting per branch, the one that came last, and it promises no order. So a run reads that branch's head when its turn has come and proves that: whatever took the place of
 a push that waited has that push in it. The proved commit is in the name of an artifact of the last job, `verified-<commit>`."""
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -90,22 +91,25 @@ def deal(tree: verify_plan.Tree, crates_of: dict[str, list[str]], cost: dict, sh
     return best
 
 
-def plan(tree: verify_plan.Tree, crates_of: dict[str, list[str]], commit: str, cost: dict) -> dict:
+def plan(tree: verify_plan.Tree, crates_of: dict[str, list[str]], commit: str, cost: dict, branch: str = "main") -> dict:
     """In the form that verify_prove.py and verify_verdict.py read."""
     if not tree.proved or not tree.outside or set(crates_of) != set(tree.outside):
         raise SystemExit("verify_main: no crate to prove, no outside part, or parts that two ways of looking do not agree on")
     made = [{"name": f"verify-{k}", "crates": c, "strict": [x for x in c if x in tree.strict], "outside": p, "outside_crates": sorted(x for q in p for x in crates_of[q]), "reckoned": round(s)}
             for k, (c, p, s) in enumerate(deal(tree, crates_of, cost), 1)]
-    return {"commit": commit, "why": ["a push to main: every crate, whatever it changes"], "crates": sorted(tree.proved), "outside": sorted(tree.outside), "left_out": [], "shards": made}
+    return {"commit": commit, "why": [f"a push to {branch}: every crate, whatever it changes"], "crates": sorted(tree.proved), "outside": sorted(tree.outside), "left_out": [], "shards": made}
 
 
-def last_verified(head: str, ask=asked) -> str | None:
-    """The newest commit before HEAD that a full Verify proved. Whoever opens a pull request can upload an artifact of any name: so one counts only from a green run of this very workflow, for a push to main of this
+def last_verified(head: str, ask=asked, branch: str = "main") -> str | None:
+    """The newest commit before HEAD that a full Verify proved on BRANCH. Whoever opens a pull request can upload an artifact of any name: so one counts only from a green run of this very workflow, for a push to BRANCH of this
     repository, and only when its commit stands before HEAD."""
+    if not branch:
+        return None
     here = os.environ["GITHUB_REPOSITORY"]
     known: list[str] = []
-    for r in ask(f"workflows/{WORKFLOW}/runs?branch=main&event=push&status=success&per_page={RUNS}")["workflow_runs"][:RUNS]:
-        if (r["conclusion"], r["event"], r["head_branch"], r["path"].split("@")[0]) != ("success", "push", "main", f".github/workflows/{WORKFLOW}") or {r["repository"]["full_name"], r["head_repository"]["full_name"]} != {here}:
+    q = urllib.parse.quote(branch, safe="")
+    for r in ask(f"workflows/{WORKFLOW}/runs?branch={q}&event=push&status=success&per_page={RUNS}")["workflow_runs"][:RUNS]:
+        if (r["conclusion"], r["event"], r["head_branch"], r["path"].split("@")[0]) != ("success", "push", branch, f".github/workflows/{WORKFLOW}") or {r["repository"]["full_name"], r["head_repository"]["full_name"]} != {here}:
             continue
         names = {m[1] for a in ask(f"runs/{r['id']}/artifacts?per_page=100")["artifacts"] if a["workflow_run"]["id"] == r["id"] and (m := VERIFIED.fullmatch(a["name"]))}
         # Two such names are no answer, and a push of pages alone has none.
@@ -118,11 +122,15 @@ def last_verified(head: str, ask=asked) -> str | None:
 
 def since(head: str, event: dict, ask=asked) -> list[str]:
     """What the last job says of the commits that no full green Verify has proved before."""
+    branch = ci_base.branch_of(event)
     why = ""
-    try:
-        last = last_verified(head, ask)
-    except CANNOT as e:
-        last, why = None, f" (GitHub's list of runs cannot be read: {type(e).__name__})"
+    if branch is None:
+        last, why = None, " (push ref is not a branch)"
+    else:
+        try:
+            last = last_verified(head, ask, branch=branch)
+        except CANNOT as e:
+            last, why = None, f" (GitHub's list of runs cannot be read: {type(e).__name__})"
     try:
         if last:
             said, base = f"since the last full green Verify, of {last[:12]}", last
@@ -157,7 +165,7 @@ def main(argv: list[str]) -> int:
             return 1
         meta = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", str(WS / "Cargo.toml")], capture_output=True, text=True, check=True)
         commit = ci_base.git("rev-parse", "HEAD").strip()
-        made = plan(verify_plan.Tree(WS, json.loads(meta.stdout)), outside_crates(WS), commit, verify_plan.costs(verify_plan.COSTS))
+        made = plan(verify_plan.Tree(WS, json.loads(meta.stdout)), outside_crates(WS), commit, verify_plan.costs(verify_plan.COSTS), branch=ci_base.branch_of() or "branch")
         a.out.write_text(json.dumps(made, indent=1) + "\n")
         out(a.github_output, f"commit={commit}")
         print(f"proved is {commit}: {len(made['crates'])} crates of the workspace, {len(made['outside'])} parts of {verify_plan.OUTSIDE} with {sum(len(s['outside_crates']) for s in made['shards'])} crates")

@@ -49,6 +49,40 @@ class Files(unittest.TestCase):
     def test_the_release_form_is_allowed(self):
         self.assertEqual(rules.faults({"release.yml": RELEASE}, {}), [])
 
+    def test_dev_post_merge_triggers_disjoint_concurrency_and_no_release_triggers(self):
+        workflows, actions = rules.files(HERE.parents[1])
+        parsed = {name: rules.read(text) for name, text in workflows.items()}
+        push_dev = []
+        for name, flow in parsed.items():
+            on = flow.get("on")
+            if isinstance(on, dict) and isinstance(on.get("push"), dict) and "dev" in (on["push"].get("branches") or []):
+                push_dev.append(name)
+        self.assertEqual(sorted(push_dev), ["main.yml", "verify.yml"])
+        self.assertEqual(set(parsed["release.yml"]["on"]), {"workflow_dispatch"})
+        self.assertNotIn("push", parsed["nightly.yml"]["on"])
+        self.assertEqual(parsed["folder.yml"]["on"], {"push": {"branches": ["main"]}})
+        self.assertEqual(set(parsed["ci.yml"]["on"]), {"pull_request"})
+        self.assertEqual(set(parsed["pr-title.yml"]["on"]), {"pull_request"})
+        self.assertEqual(set(parsed["verify-crates.yml"]["on"]), {"workflow_call"})
+
+        main_c = parsed["main.yml"]["concurrency"]
+        self.assertEqual(main_c["cancel-in-progress"], "false")
+        self.assertEqual(main_c["group"], "main-${{ github.ref }}-${{ github.run_id }}")
+        eval_main = lambda ref, run_id: main_c["group"].replace("${{ github.ref }}", ref).replace("${{ github.run_id }}", str(run_id))  # noqa: E731
+        self.assertNotEqual(eval_main("refs/heads/main", 42), eval_main("refs/heads/dev", 42))
+
+        verify_c = parsed["verify.yml"]["jobs"]["verify"]["concurrency"]
+        self.assertEqual(verify_c["cancel-in-progress"], "false")
+        self.assertEqual(verify_c, rules.VERIFY_GROUP)
+        eval_verify = lambda code, ref, run_id: f"verify-pages-{ref}-{run_id}" if not code else f"verify-{ref}"  # noqa: E731
+        self.assertNotEqual(eval_verify(True, "refs/heads/main", 42), eval_verify(True, "refs/heads/dev", 42))
+        self.assertNotEqual(eval_verify(False, "refs/heads/main", 42), eval_verify(False, "refs/heads/dev", 42))
+        self.assertNotEqual(eval_verify(False, "refs/heads/dev", 42), eval_verify(True, "refs/heads/dev", 42))
+
+        self.assertEqual(set(parsed["main.yml"]["jobs"]), {"plan", "style", "build", "tests", "main"})
+        self.assertEqual(parsed["verify-crates.yml"]["jobs"]["plan"]["steps"][0]["with"]["ref"], "${{ github.ref }}")
+        self.assertIn(rules.ON_MAIN, actions["actions/setup/action.yml"])
+
 
 class Planted(unittest.TestCase):
     """Each case: one text of ci.yml, the setup or the release changed, and the words of the refusal."""
@@ -68,11 +102,14 @@ class Planted(unittest.TestCase):
         self.assertTrue(any(words in b for b in bad), f"{words!r} not in {bad}")
 
     def test_main_runs_for_every_push_and_is_never_cancelled_or_dropped(self):
-        self.refused_main("without any filter", "    branches: [main]\n", "    branches: [main]\n    paths: [core]\n")
+        self.refused_main("without any filter", "    branches: [main, dev]\n", "    branches: [main, dev]\n    paths: [core]\n")
+        self.refused_main("without any filter", "    branches: [main, dev]\n", "    branches: [main]\n")
         self.refused_main("without any filter", "  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n")
         self.refused_main("only ci.yml and the title's check do", "  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n")
         self.refused_main("no run of main is cancelled or dropped", "cancel-in-progress: false", "cancel-in-progress: true")
-        self.refused_main("no run of main is cancelled or dropped", "group: main-${{ github.run_id }}", "group: main")
+        self.refused_main("no run of main is cancelled or dropped", "group: main-${{ github.ref }}-${{ github.run_id }}", "group: main")
+        self.refused_main("no run of main is cancelled or dropped", "group: main-${{ github.ref }}-${{ github.run_id }}", "group: main-${{ github.run_id }}")
+        self.refused_main("no run of main is cancelled or dropped", "group: main-${{ github.ref }}-${{ github.run_id }}", "group: main-${{ github.ref }}")
         self.refused_main("jobs run at once", "  style:\n    needs: [plan]\n", "  style:\n    needs: [plan]\n    strategy:\n      max-parallel: 2\n")
         self.refused_main("jobs run at once", "  style:\n    needs: [plan]\n", "  style:\n    needs: [plan]\n    strategy:\n      fail-fast: false\n")
         self.refused_main("does not hold the plan against the answers", "ci_stages.py verdict", "ci_stages.py plan")

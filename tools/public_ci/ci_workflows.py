@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """ci_workflows.py: the rules that every file of .github/workflows and .github/actions keeps. Exit 1 names each breach.
 
-  - ci.yml runs for every pull request and nothing else, main.yml for every push to main and by hand: no filter, no job with an `if`, no failure that is let through. No other file but the title's runs for a pull request.
+  - ci.yml runs for every pull request and nothing else, main.yml for every push to main or dev and by hand: no filter, no job with an `if`, no failure that is let through. No other file but the title's runs for a pull request.
   - Each ends in one job, `CI` and `Main`: that name is one job's in all files, it needs every other job of its file, it always runs, and it holds the plan against the answers. `CI` is what a pull request needs.
-  - A run of main is never cancelled and never waits for another, and at most MAIN_PLACES of its jobs run at once, so that pull requests find a machine. What else a push to main starts runs one at a time, all pushes together.
-  - verify.yml proves everything behind a push to main and calls verify-crates.yml for it, which nothing else calls or starts. One job holds the one fixed group, pages alone get a group of their own, a run is never cut,
+  - A run of main is branch-scoped, never cancelled and never waits for another, and at most MAIN_PLACES of its jobs run at once, so that pull requests find a machine. What else a push to main starts runs one at a time, all pushes together.
+  - verify.yml proves everything behind a push to main or dev and calls verify-crates.yml for it, which nothing else calls or starts. One job holds a branch-scoped group, pages alone get a group of their own, a run is never cut,
     at most VERIFY_PLACES shards run at once, each job reads alone, and the last one holds the results against what was found.
   - Rights: `contents: read`; a job may add rights to read. No pull_request_target or workflow_run. Machines of GitHub's alone.
   - Actions of github.com/actions alone, each by its full commit with the version behind it; a checkout leaves no credentials.
@@ -19,17 +19,18 @@ import re
 import sys
 from pathlib import Path
 
+POST_MERGE_BRANCHES = ["main", "dev"]
 REQUIRED = {"ci.yml": "CI", "main.yml": "Main"}
 FOR_REQUESTS = ("ci.yml", "pr-title.yml")
 MAIN_PLACES, VERIFY_PLACES = 3, 4  # of the 20 that GitHub runs at once for us: two pushes' 6, verify's 4, the nightly's 6, folder.yml's 1 and a request's 3 fit
 VERIFY, VERIFY_CRATES = "verify.yml", "verify-crates.yml"
 VERIFY_IF = "${{ !cancelled() && needs.classify.outputs.code != 'false' }}"
-VERIFY_GROUP = {"group": "${{ needs.classify.outputs.code == 'false' && format('verify-pages-{0}', github.run_id) || 'verify' }}", "cancel-in-progress": "false"}
+VERIFY_GROUP = {"group": "${{ needs.classify.outputs.code == 'false' && format('verify-pages-{0}-{1}', github.ref, github.run_id) || format('verify-{0}', github.ref) }}", "cancel-in-progress": "false"}
 SECRET, SECRET_FILE, SECRET_ENVIRONMENT = "CARGO_REGISTRY_TOKEN", "release.yml", "crates-io"
 MACHINE = "ubuntu-24.04"
 ON_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 # By file: what starts it, the end of its group's name, and whether a new run ends an older one.
-STARTS = {"ci.yml": ({"pull_request": ""}, "${{ github.ref }}", "true"), "main.yml": ({"push": {"branches": ["main"]}, "workflow_dispatch": ""}, "${{ github.run_id }}", "false")}
+STARTS = {"ci.yml": ({"pull_request": ""}, "${{ github.ref }}", "true"), "main.yml": ({"push": {"branches": POST_MERGE_BRANCHES}, "workflow_dispatch": ""}, "${{ github.ref }}-${{ github.run_id }}", "false")}
 VERDICT = "python3 tools/public_ci/ci_stages.py verdict --plan \"$RUNNER_TEMP/plan.json\" --answers \"$RUNNER_TEMP/answers\""
 NOT_PUBLIC = ("self-hosted",)
 
@@ -221,7 +222,7 @@ def of_required(file: str, flow: dict, on: dict) -> list[str]:
 TREE = {"persist-credentials": "false"}
 VERIFY_STEPS = {
     "classify": ([{"id": "push", "run": 'python3 tools/public_ci/verify_main.py classify --github-output "$GITHUB_OUTPUT"'}], {**TREE, "fetch-depth": "0"}),
-    "plan": ([{"id": "plan", "run": 'python3 tools/public_ci/verify_main.py plan --out "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"'}], {**TREE, "ref": "refs/heads/main"}),
+    "plan": ([{"id": "plan", "run": 'python3 tools/public_ci/verify_main.py plan --out "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"'}], {**TREE, "ref": "${{ github.ref }}"}),
     "prove": ([{"env": {"SHARD": "${{ matrix.shard }}", "BUILT": "${{ steps.folder.outputs.built }}"},
                 "run": 'mkdir -p "$RUNNER_TEMP/answers"\napart=()\n[ "$BUILT" != true ] || apart=(--apart)\n'
                        'python3 tools/public_ci/verify_prove.py --plan "$RUNNER_TEMP/plan.json" --shard "$SHARD" --answer "$RUNNER_TEMP/answers/$SHARD.json" "${apart[@]}"'}],
@@ -256,8 +257,8 @@ def of_verify_steps(flow: dict) -> list[str]:
 def of_verify(flow: dict, on: dict) -> list[str]:
     """verify.yml: `classify` outside every group, and one job that holds the group and calls the proofs."""
     bad, jobs = of_verify_steps(flow), table(flow.get("jobs"))
-    if on != {"push": {"branches": ["main"]}}:
-        bad.append("a push to main starts it, without a filter of paths, and nothing else does")
+    if on != {"push": {"branches": POST_MERGE_BRANCHES}}:
+        bad.append("a push to main or dev starts it, without a filter of paths, and nothing else does")
     if "concurrency" in flow or set(jobs) != {"classify", "verify"}:
         return [*bad, "it has the jobs classify and verify, and no group of its own: a push of pages alone would take the place of code that waits"]
     classify, verify = table(jobs["classify"]), table(jobs["verify"])
@@ -266,7 +267,7 @@ def of_verify(flow: dict, on: dict) -> list[str]:
     if verify.get("uses") != f"./.github/workflows/{VERIFY_CRATES}" or verify.get("needs") != ["classify"] or verify.get("if") != VERIFY_IF or "strategy" in verify:
         bad.append(f"verify calls {VERIFY_CRATES} once, and for every push that is not known to change pages alone")
     if verify.get("concurrency") != VERIFY_GROUP:
-        bad.append("verify holds the one fixed group with cancel-in-progress `false`, and for pages alone a group of its own run")
+        bad.append("verify holds a branch-scoped group with cancel-in-progress `false`, and for pages alone a group of its own run")
     if verify.get("permissions") != {"contents": "read", "actions": "read"}:
         bad.append("verify hands on the rights to read contents and actions, and no other")
     return bad

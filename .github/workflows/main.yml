@@ -1,18 +1,18 @@
-# Runs on every push to main (5 to 8 minutes): changed-file format, lint, workspace clippy and cargo doc, and tests of reached crates as many as fit. Verus proofs run in verify.yml.
-# tools/public_ci/ci_stages.py plans each run from the last green Main commit (ci_base.py) and lists any deferred crates or suites as going to nightly. Failed checks stay in the range until green; deferred items run only in nightly.
-# Every push gets its own run (none cancelled or dropped). At most 3 jobs run in parallel out of GitHub's 20-job concurrency limit (nightly takes 6, verify.yml 4, a PR 3, folder.yml 1); excess jobs queue.
+# Runs on every push to main or dev (5 to 8 minutes): changed-file format, lint, workspace clippy and cargo doc, and tests of reached crates as many as fit. Verus proofs run in verify.yml.
+# tools/public_ci/ci_stages.py plans each run from the last green Main commit on that branch (ci_base.py) and lists any deferred crates or suites as going to nightly. Failed checks stay in the range until green; deferred items run only in nightly.
+# Every push gets its own branch-scoped run (none cancelled or dropped). At most 3 jobs run in parallel out of GitHub's 20-job concurrency limit (nightly takes 6, verify.yml 4, a PR 3, folder.yml 1); excess jobs queue.
 name: Main
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: main-${{ github.run_id }}
+  group: main-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 defaults:

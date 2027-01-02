@@ -7,6 +7,7 @@ import contextlib
 import copy
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -121,7 +122,8 @@ class Repository(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.c = [self.commit({"a/Cargo.toml": "[package]\n", "a/src/lib.rs": '#![doc = include_str!("../READ.md")]\n', "a/READ.md": "# A\n", "docs/x.md": "# X\n"}), self.commit({"docs/x.md": "# X 2\n", "docs/y.md": "# Y\n"}),
                   self.commit({"docs/x.md": "# X 3\n", "a/src/lib.rs": '#![doc = include_str!("../READ.md")]\n// x\n'}), self.commit({"a/src/lib.rs": "// y\n"})]
-        for p in (mock.patch.object(ci_base, "WS", self.at), mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": REPO, "GITHUB_TOKEN": "t"})):
+        env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REF", "GITHUB_REF_NAME", "GITHUB_REF_TYPE")} | {"GITHUB_REPOSITORY": REPO, "GITHUB_TOKEN": "t"}
+        for p in (mock.patch.object(ci_base, "WS", self.at), mock.patch.dict(os.environ, env, clear=True)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -139,10 +141,10 @@ class Repository(unittest.TestCase):
         self.git("commit", "-q", "-m", f"commit of {' '.join(files)}")
         return self.git("rev-parse", "HEAD")
 
-    def push(self, before: str, after: str, **more) -> dict:
+    def push(self, before: str, after: str, branch: str = "main", **more) -> dict:
         self.git("checkout", "-q", after)
         known = before in self.git("rev-list", "--all", "--reflog").split()
-        return {"before": before, "after": after, "forced": False, "commits": [{"id": x} for x in self.git("rev-list", f"{before}..{after}").split()] if known else [], **more}
+        return {"ref": f"refs/heads/{branch}", "before": before, "after": after, "forced": False, "commits": [{"id": x} for x in self.git("rev-list", f"{before}..{after}").split()] if known else [], **more}
 
     def why(self, *a, **k) -> str:
         return " ".join(main.why_code(self.push(*a, **k)))
@@ -267,6 +269,47 @@ class Since(Repository):
             self.assertEqual(main.main(["since", "--commit", self.c[3], "--summary", f"{d}/s"]), 0)
             self.assertIn("\nNightly: overdue\n", Path(d, "s").read_text())
 
+    def test_dev_and_main_verify_bases_are_isolated_and_superseded_dev_pushes_use_latest_head(self):
+        # dev branches off main at c[1], with commits d0 (verified on dev), d1 (queued push), d2 (superseded push head).
+        self.git("checkout", "-q", "-b", "dev", self.c[1])
+        d0 = self.commit({"a/src/dev.rs": "// d0\n"})
+        d1 = self.commit({"a/src/dev.rs": "// d1\n"})
+        d2 = self.commit({"a/src/dev.rs": "// d2\n"})
+        urls: list[str] = []
+        base_ask = self.ask(self.run_of(20, self.c[1], head_branch="main"), self.run_of(19, d0, head_branch="dev"))
+
+        def tracked_ask(url: str) -> dict:
+            urls.append(url)
+            return base_ask(url)
+
+        # dev query requests branch=dev and ignores main's verified ancestor c[1].
+        self.assertEqual(main.last_verified(d2, tracked_ask, branch="dev"), d0)
+        self.assertTrue(urls[0].startswith("workflows/verify.yml/runs?branch=dev&event=push&status=success&"))
+
+        # Superseded push on dev: event was push d0..d1, latest dev head checked out by plan is d2.
+        dev_push = self.push(d0, d1, branch="dev")
+        said = main.since(d2, dev_push, tracked_ask)
+        self.assertIn(f"since the last full green Verify, of {d0[:12]}, {d0[:12]}..{d2[:12]}, 2:", said[0])
+
+        # When dev has no green Verify yet, main's verified ancestor c[1] must never be used; falls back to dev push's before..latest_head.
+        main_only = self.ask(self.run_of(20, self.c[1], head_branch="main"))
+        self.assertIsNone(main.last_verified(d2, main_only, branch="dev"))
+        said = main.since(d2, self.push(d0, d1, branch="dev"), main_only)
+        self.assertIn(f"no earlier full Verify known: from the push's own `before` {d0[:12]}, {d0[:12]}..{d2[:12]}, 2:", said[0])
+
+        # Conversely, after merging dev into main, main never reads dev's green Verify runs.
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge dev", "dev")
+        merged = self.git("rev-parse", "HEAD")
+        urls.clear()
+        self.assertEqual(main.last_verified(merged, tracked_ask, branch="main"), self.c[1])
+        self.assertTrue(urls[0].startswith("workflows/verify.yml/runs?branch=main&event=push&status=success&"))
+
+        # Non-branch ref never queries main.
+        urls.clear()
+        said = main.since(d2, {**dev_push, "ref": "refs/tags/v1.0.0"}, tracked_ask)
+        self.assertEqual((urls, "push ref is not a branch" in said[0]), ([], True))
+
 
 class Planted(unittest.TestCase):
     """Each case: one text of a workflow file changed, and the words of the refusal."""
@@ -293,7 +336,8 @@ class Planted(unittest.TestCase):
         self.refused(v, "job classify: its commands", "      - name: Classify docs-only vs code\n", "      - name: More\n        run: echo code=false >> x\n      - name: Classify docs-only vs code\n")
         self.refused(c, "job plan: its commands", 'plan.json" --github-output "$GITHUB_OUTPUT"\n', 'plan.json" --github-output "$GITHUB_OUTPUT"; sed -i s/a/b/ "$RUNNER_TEMP/plan.json"\n')
         self.refused(c, "job prove: its commands", '"${apart[@]}"\n', '"${apart[@]}" || true\n')
-        self.refused(c, "job plan: it checks out once", "          ref: refs/heads/main\n", "          ref: refs/heads/main\n          repository: x/y\n")
+        self.refused(c, "job plan: it checks out once", "          ref: ${{ github.ref }}\n", "          ref: ${{ github.ref }}\n          repository: x/y\n")
+        self.refused(c, "job plan: it checks out once", "          ref: ${{ github.ref }}\n", "          ref: refs/heads/main\n")
         self.refused(c, "job verified: it checks out once", "          fetch-depth: 0\n", "          fetch-depth: 0\n          path: x\n")
         self.refused(c, "bash and the jobs, and nothing else", "    shell: bash\n", "    shell: bash -c true {0}\n")
         self.refused(c, "bash and the jobs, and nothing else", "permissions:\n  contents: read\n", "permissions:\n  contents: read\n\nenv:\n  BASH_ENV: x\n")
@@ -304,19 +348,20 @@ class Planted(unittest.TestCase):
         self.assertEqual(rules.faults(self.flows, self.actions), [])
 
     def test_the_group(self):
-        at = "verify holds the one fixed group"
-        self.refused("verify.yml", at, "|| 'verify' }}", "|| github.sha }}")
+        at = "verify holds a branch-scoped group"
+        self.refused("verify.yml", at, "|| format('verify-{0}', github.ref) }}", "|| 'verify' }}")
+        self.refused("verify.yml", at, "|| format('verify-{0}', github.ref) }}", "|| github.sha }}")
         self.refused("verify.yml", at, "      cancel-in-progress: false\n", "      cancel-in-progress: true\n")
         self.refused("verify.yml", at, "      cancel-in-progress: false\n", "      cancel-in-progress: false\n      queue: max\n")
-        self.refused("verify.yml", at, "needs.classify.outputs.code == 'false' && format('verify-pages-{0}', github.run_id) || 'verify'", "'verify'")
+        self.refused("verify.yml", at, "needs.classify.outputs.code == 'false' && format('verify-pages-{0}-{1}', github.ref, github.run_id) || format('verify-{0}', github.ref)", "format('verify-{0}', github.ref)")
         self.refused("verify.yml", "no group of its own", "permissions:\n  contents: read\n", "permissions:\n  contents: read\n\nconcurrency:\n  group: verify\n  cancel-in-progress: false\n")
         self.refused("verify.yml", "in no group", "  classify:\n", "  classify:\n    concurrency:\n      group: verify\n")
         self.refused("verify-crates.yml", "the shards would cut each other", "    strategy:\n", "    concurrency:\n      group: verify\n    strategy:\n")
 
     def test_what_starts_it(self):
-        for new in ("    branches: [main]\n    paths-ignore:\n      - '**.md'\n", "    branches: [main]\n  schedule:\n    - cron: '0 * * * *'\n", "    branches: [main]\n  pull_request:\n", "    branches: [main]\n  workflow_dispatch:\n"):
-            self.refused("verify.yml", "without a filter of paths, and nothing else does", "    branches: [main]\n", new)
-        self.refused("verify.yml", "the nightly alone has a timer", "    branches: [main]\n", "    branches: [main]\n  schedule:\n    - cron: '0 * * * *'\n")
+        for new in ("    branches: [main]\n", "    branches: [main, dev]\n    paths-ignore:\n      - '**.md'\n", "    branches: [main, dev]\n  schedule:\n    - cron: '0 * * * *'\n", "    branches: [main, dev]\n  pull_request:\n", "    branches: [main, dev]\n  workflow_dispatch:\n"):
+            self.refused("verify.yml", "without a filter of paths, and nothing else does", "    branches: [main, dev]\n", new)
+        self.refused("verify.yml", "the nightly alone has a timer", "    branches: [main, dev]\n", "    branches: [main, dev]\n  schedule:\n    - cron: '0 * * * *'\n")
         self.refused("verify-crates.yml", "alone starts it, by a call", "  workflow_call:\n", "  workflow_call:\n  workflow_dispatch:\n")
         self.refused("main.yml", "only the job verify of verify.yml does", "  style:\n", "  proofs:\n    needs: [plan]\n    uses: ./.github/workflows/verify-crates.yml\n\n  style:\n")
 
@@ -334,8 +379,8 @@ class Planted(unittest.TestCase):
         self.refused("verify-crates.yml", "at most 4 at once", "      max-parallel: 4\n", "      max-parallel: 5\n")
         self.refused("verify-crates.yml", "at most 4 at once", "verify-3, verify-4]", "verify-3, verify-4, verify-5]")
         self.refused("verify-crates.yml", "ends no other", "      fail-fast: false\n", "      fail-fast: true\n")
-        self.refused("verify-crates.yml", "job plan: it checks out once", "          ref: refs/heads/main\n", "")
-        self.refused("verify-crates.yml", "job prove: it checks out once", "          ref: ${{ needs.plan.outputs.commit }}\n", "          ref: refs/heads/main\n")
+        self.refused("verify-crates.yml", "job plan: it checks out once", "          ref: ${{ github.ref }}\n", "")
+        self.refused("verify-crates.yml", "job prove: it checks out once", "          ref: ${{ needs.plan.outputs.commit }}\n", "          ref: ${{ github.ref }}\n")
         self.refused("verify-crates.yml", "plan hands on the commit", "      commit: ${{ steps.plan.outputs.commit }}\n", "      commit: ${{ github.sha }}\n")
 
     def test_the_last_job(self):

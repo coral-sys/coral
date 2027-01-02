@@ -101,14 +101,17 @@ def base_on_main(ws: Path, plan: dict, name: str, event: dict) -> tuple[str | No
         if base is None:
             raise NotJudged(f"{how}, so it is not known from which commit on this push is to be judged. A run by hand asks the whole tree")
     elif name == "workflow_dispatch":
+        branch = ci_base.branch_of(event)
+        if branch is None:
+            return None, "by hand, and the ref is not a branch"
         try:
-            known = [g for g in ci_base.green_runs(MAIN) if g != head and ci_base.ancestor(g, head)]
+            known = [g for g in ci_base.green_runs(MAIN, branch) if g != head and ci_base.ancestor(g, head)]
         except (OSError, KeyError, ValueError, TypeError) as e:
-            return None, f"by hand, and the green runs of main cannot be read ({type(e).__name__})"
+            return None, f"by hand, and the green runs of {branch} cannot be read ({type(e).__name__})"
         if not known:
-            return None, "by hand, and no green commit of main is known before this one"
+            return None, f"by hand, and no green commit of {branch} is known before this one"
         base = min(known, key=lambda g: int(git(ws, "rev-list", "--count", f"{g}..{head}")))
-        how = "by hand, from the last green commit of main on"
+        how = f"by hand, from the last green commit of {branch} on"
     else:
         raise NotJudged(f"the plan names no commit, and the event is {name or 'none'}")
     if not stands_before(ws, base, head):

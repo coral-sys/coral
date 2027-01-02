@@ -1,10 +1,10 @@
-# Runs all Verus proofs in full after each non-docs push to main. Non-blocking: a failed run is shown on its commit and lists all commits since the last full green Verify.
-# One run proves at a time and is never interrupted. GitHub keeps at most one queued push and marks earlier waiting pushes as cancelled; verify_main.py ensures the latest main head is always proved.
+# Runs all Verus proofs in full after each non-docs push to main or dev. Non-blocking: a failed run is shown on its commit and lists all commits since the last full green Verify on that branch.
+# One run proves at a time per branch and is never interrupted. GitHub keeps at most one queued push per branch and marks earlier waiting pushes on that branch as cancelled; verify-crates.yml checks out github.ref so the latest head of that branch is always proved.
 name: Verify
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
@@ -29,12 +29,12 @@ jobs:
         id: push
         run: python3 tools/public_ci/verify_main.py classify --github-output "$GITHUB_OUTPUT"
 
-  # Unknown changes (including a failed classify job) are treated as code. Docs-only pushes use a separate concurrency group because GitHub does not guarantee whether a skipped job enters a group.
+  # Unknown changes (including a failed classify job) are treated as code. Docs-only pushes use a separate per-run concurrency group because GitHub does not guarantee whether a skipped job enters a group.
   verify:
     needs: [classify]
     if: ${{ !cancelled() && needs.classify.outputs.code != 'false' }}
     concurrency:
-      group: ${{ needs.classify.outputs.code == 'false' && format('verify-pages-{0}', github.run_id) || 'verify' }}
+      group: ${{ needs.classify.outputs.code == 'false' && format('verify-pages-{0}-{1}', github.ref, github.run_id) || format('verify-{0}', github.ref) }}
       cancel-in-progress: false
     permissions:
       contents: read
