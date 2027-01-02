@@ -17,6 +17,8 @@ allow = [
   # softplus: the r with exp(r) = 1 + exp(x). `exp` is the real exponential (trust assumption real-functions), so there is
   # exactly one. Verus does not prove that r exists: if `exp` were something else, the operator could have an arbitrary value there.
   { file = "support/math/src/real.rs", item = "softplus" },
+  # stored: the row that is put at one place. It stands behind its `exists`; the old element without one. `made` first asks that one row at most is put there.
+  { file = "std/tpu/program/src/value.rs", item = "stored" },
   # Below, a spec name for the one value that a fact, by name, says exists.
   # step: the live token at a name's place. It stands behind its `exists`; the function gives None without one.
   { file = "runtime/session/src/execution_state/calls.rs", item = "step" },
