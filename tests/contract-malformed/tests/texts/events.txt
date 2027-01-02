@@ -11,6 +11,7 @@ pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F
 #[kernel_contract({ one: ONE, two: TWO, W: 8, ON: true, on: SOME },)]
 pub fn c<const W: usize, const ON: bool, rows: Live<ROWS>>(io: norm::Buffers<bf16, W, rows>, ws: Scratch![f32; W, 16], err: Flag![u32]) {
     let l = launch([ROWS, 1], one { x: &io.x, ws: &mut ws, err: both(err) });
+    changes_nothing![at l: all_of(err)];
     launch([1], two { y: &mut io.y, ws: &ws }).after(l);
     if ON {
         norm(io);

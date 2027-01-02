@@ -1447,9 +1447,9 @@ fn check<
     let model = model_of(model);
     let model: &'static ModelData = forever(model);
     let data: &'static DeploymentData = forever(deployment_of(plan));
-    let origins: &'static Vec<Option<OriginData>> = forever(origins_of(origins));
+    let origins: &'static [Option<OriginData>] = forever(origins_of(origins)).as_slice();
     let hands = Threaded { most: threads };
-    let checked = verify_deployment_by::<L, Threaded>(model, data, origins.as_slice(), &hands);
+    let checked = verify_deployment_by::<L, Threaded>(model, data, origins, &hands);
     // A file off its pin is told before a plan that is refused, whichever was found first.
     let weights = match summing.join() {
         Ok(Ok(x)) => x,
@@ -1473,7 +1473,7 @@ fn check<
     };
     let deployment = match checked {
         Ok(v) => v,
-        Err(why) => return Err(TargetNotOpened::before_any_gpu(plan_refused(why))),
+        Err(why) => return Err(TargetNotOpened::before_any_gpu(plan_refused(why, origins))),
     };
     // Before verified startup reads the weights, which takes long.
     if let Err(why) = fits_the_host(data, load as usize, has) {

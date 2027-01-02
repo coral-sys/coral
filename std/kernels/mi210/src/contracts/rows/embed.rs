@@ -23,6 +23,8 @@ pub fn embed<const VOCAB: usize, const WIDTH: usize, tokens: Live<ROWS>, ROWS_MO
             vocab: VOCAB,
         },
     );
+    // `embed.hip`, line 22: the one access is `atomicOr(err, 1u)`, whose old value it drops.
+    changes_nothing![at l: all_of(err)];
     lookup(l, io);
     in_ranges![];
     requires![ROWS <= ROWS_MOST];

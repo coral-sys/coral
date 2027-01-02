@@ -16,13 +16,13 @@ use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
 use coral_plan_ir::refusal::*;
 use coral_plan_ir::plugin::kernels::{
-    DeclaredKernel, DeclaredOp, KernelDeclarations, NamesKernels, RoleData,
+    DeclaredKernel, DeclaredOp, KernelDeclarations, NamesKernels, OwnRead, OwnReadWhy, RoleData,
 };
 use coral_plan_devices::contract_bytes::placed::{OriginData, RolePlace};
 use coral_plan_devices::declared::{
     buffers_meet, no_contract, no_origin, not_aligned, not_as_declared, not_made_for, other_card,
     masks_unread, other_meaning, other_ranks, other_target, past_its_buffer, past_its_length,
-    past_its_range, shows_unread, DeclarationCheck, DeclaredVerdict,
+    past_its_range, read_untold, shows_unread, DeclarationCheck, DeclaredVerdict,
 };
 
 /// The kernels of the made-up card.
@@ -44,6 +44,11 @@ const MASKS_BEHIND: &str = "one row, and what it masks behind it";
 const TWO_ITEMS: &str = "one row for two items";
 /// Its grid is a live count of 1 to 512.
 const COUNTED: &str = "counted";
+
+/// One launch that adds to its scratch, buffer 1: it reads a row there and is stated to write it.
+const ADDS: &str = "adds to its scratch";
+/// The same, with the read named.
+const ADDS_BY_NAME: &str = "adds to its scratch, and says so";
 
 /// The launches of a sum over two ranks, and after them a kernel on each, the first as rank
 /// `ranks[0]`: all on `device`.
@@ -70,6 +75,21 @@ fn two_buffers(device: u64, at: [i64; 2], buffers: [u64; 2]) -> ContractData {
         offset: aff(at[1]),
     };
     k.events[0].writes = vec![k.outputs[0].view.clone()];
+    k
+}
+
+/// A kernel that reads the first row of its scratch and writes it.
+fn adds(device: u64) -> ContractData {
+    let mut k = two_buffers(device, [0, 0], [0, 1]);
+    let e = &mut k.events[0];
+    let mut read = rows(0, 1);
+    read.cells[0].buffer = BufferIx(1);
+    let write = ViewData {
+        write_units: read.cells.clone(),
+        ..read.clone()
+    };
+    e.reads.push(read);
+    e.writes.push(write);
     k
 }
 
@@ -153,7 +173,7 @@ impl KernelDeclarations for Card {
             scratch: false,
         };
         let (mut params, mut roles, mut masked) = (vec![], vec![first], vec![]);
-        let mut for_value = vec![];
+        let (mut for_value, mut own_reads) = (vec![], vec![]);
         let contract = match (name, row, args) {
             (ADD, 0, [block @ 1..=4_096]) => contract_of(vec![LaunchData {
                 block: vec![aff(*block)],
@@ -187,6 +207,22 @@ impl KernelDeclarations for Card {
                     ..first
                 });
                 two_buffers(0, [0, 0], [0, 1])
+            }
+            (ADDS | ADDS_BY_NAME, 0, []) => {
+                roles.push(RoleData {
+                    bytes: Some(4),
+                    scratch: true,
+                    ..first
+                });
+                let k = adds(0);
+                if name == ADDS_BY_NAME {
+                    own_reads = vec![OwnRead {
+                        event: 0,
+                        view: k.events[0].reads[0].clone(),
+                        why: OwnReadWhy::WrittenInside,
+                    }];
+                }
+                k
             }
             (TOLD_SHORT, 0, []) => {
                 roles = vec![
@@ -230,6 +266,7 @@ impl KernelDeclarations for Card {
             roles,
             places: vec![],
             masked,
+            own_reads,
             for_value,
         })
     }
@@ -1005,6 +1042,44 @@ fn a_kernel_that_masks_or_shows_what_it_does_not_read_is_refused() {
     refused_for(asks(TWO_ITEMS, 2), shows_unread());
 }
 
+/// **A kernel that adds to its scratch is refused by its own declaration**, with the launch and the
+/// buffer, unless the declaration names the read. Another unit that writes the buffer first excuses
+/// it not.
+#[test]
+fn a_kernel_that_adds_to_its_scratch_is_refused_whoever_writes_it_first() {
+    let asks = |name: &str, filled_first: bool| {
+        let mut d = dep(adds(1), vec![row_of("t/add")]);
+        let mut origins = vec![Some(OriginData {
+            places: vec![place(0, 0), place(1, 0)],
+            ..origin(name, &[])
+        })];
+        if filled_first {
+            // A copy from the host into the scratch, in front of the kernel.
+            let mut copy = contract(1, Some(0));
+            copy.events[0].writes = vec![adds(1).events[0].writes[1].clone()];
+            d.contracts.push(copy);
+            d.plans[0].units.insert(0, unit(1));
+            origins.push(None);
+        }
+        asked(&d, &origins)
+    };
+    for filled_first in [false, true] {
+        assert_eq!(asks(ADDS_BY_NAME, filled_first), None);
+        let Some(Refusal::Failed {
+            rule,
+            cause,
+            site,
+            values,
+        }) = asks(ADDS, filled_first)
+        else {
+            panic!("it was taken")
+        };
+        assert!(matches!(rule, Rule::KernelDeclared));
+        assert_eq!((cause, site.contract), (read_untold(), Some(ContractIx(0))));
+        assert_eq!(values, [0, 1], "the launch and the buffer");
+    }
+}
+
 /// The kernel with two buffers, the second from byte `second` of the plan's buffer 1, which has 64.
 fn second_from(second: i64) -> Option<Refusal> {
     let d = dep(two_buffers(1, [0, second], [0, 1]), vec![row_of("t/add")]);
@@ -1135,6 +1210,67 @@ fn a_contracts_verdict_says_why() {
             DeclaredVerdict::NotThere
         );
     }
+}
+
+/// **A later layer is held to its own contract, though the card's answer is shared**: each layer
+/// has a contract of its own, all of one kernel at one size, and one plan each time differs in the
+/// last layer alone.
+#[test]
+fn a_later_layer_is_asked_for_itself() {
+    const LAYERS: u64 = 4;
+    let last = (LAYERS - 1, LAYERS - 1);
+    let layers = |k: ContractData, change: &dyn Fn(&mut ContractData)| {
+        let mut d = dep(k.clone(), vec![row_of("t/add")]);
+        d.contracts = vec![k; LAYERS as usize];
+        change(&mut d.contracts[LAYERS as usize - 1]);
+        d.plans[0].units = (0..LAYERS).map(unit).collect();
+        d
+    };
+    let all = |o: &dyn Fn() -> OriginData| (0..LAYERS).map(|_| Some(o())).collect::<Vec<_>>();
+    let asks_once = |d: &DeploymentData, origins: &[Option<OriginData>]| {
+        ASKED.set(0);
+        let said = asked(d, origins);
+        (said, ASKED.get())
+    };
+    let named = || OriginData {
+        places: vec![place(0, 0), place(1, 0)],
+        ..origin(ADDS_BY_NAME, &[])
+    };
+    let right = layers(adds(1), &|_| ());
+    assert_eq!(asks_once(&right, &all(&named)), (None, 1));
+    // The last layer reads four bytes more, which nobody wrote.
+    let more = layers(adds(1), &|k| {
+        let mut again = k.events[0].reads[0].clone();
+        again.cells[0].offset.linear.constant += 4;
+        k.events[0].reads.push(again);
+    });
+    let (said, times) = asks_once(&more, &all(&named));
+    refused_at(said, not_as_declared(), last);
+    assert_eq!(times, 1);
+    // Its contract is right, and it is that of a kernel which does not say why it reads there.
+    let mut origins = all(&named);
+    if let Some(Some(o)) = origins.last_mut() {
+        o.name = ADDS.into();
+    }
+    let (said, times) = asks_once(&right, &origins);
+    refused_at(said, read_untold(), last);
+    assert_eq!(times, 2);
+    // The last layer goes by another parameter, which the plan serves past the legal range.
+    let counts = |by: u64| {
+        let mut d = layers(counted(1, 0), &|k| *k = counted(1, by));
+        d.plans[0].frame.params = vec![(1, 512), (1, 513), (1, 64)];
+        let of = |p| OriginData {
+            params: vec![ParamIx(p)],
+            ..origin(COUNTED, &[])
+        };
+        let mut origins = all(&|| of(0));
+        origins[LAYERS as usize - 1] = Some(of(by));
+        asks_once(&d, &origins)
+    };
+    assert_eq!(counts(2), (None, 1));
+    let (said, times) = counts(1);
+    refused_at(said, past_its_range(), last);
+    assert_eq!(times, 1);
 }
 
 /// A unit more costs one step: a contract that many units run is compared once.

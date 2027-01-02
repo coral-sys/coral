@@ -9,6 +9,7 @@ use super::EventFacts;
 use coral_plan_analysis::copies::copy_affine;
 use coral_plan_ir::data::*;
 use coral_plan_schema::contract_data::{CellWire, ViewWire};
+use coral_plan_schema::declared::OwnReadWire;
 use vstd::prelude::*;
 #[allow(unused_imports)]
 use vstd::view::View as _;
@@ -452,6 +453,73 @@ pub fn masked_of(
             }
         }
     }
+    out
+}
+
+/// **The named reads of one half**: those whose event is among the first `n`, if `alone`, and else
+/// the others, each with the number that its event has in that half.
+pub closed spec fn its_names(all: Seq<OwnReadWire>, n: u64, alone: bool) -> Seq<OwnReadWire> {
+    if alone {
+        all.filter(|o: OwnReadWire| o.event < n)
+    } else {
+        all.filter(|o: OwnReadWire| o.event >= n).map_values(
+            |o: OwnReadWire| OwnReadWire { event: (o.event - n) as u64, ..o },
+        )
+    }
+}
+
+/// **A named read falls out of neither half.**
+pub proof fn lemma_named_by_one(all: Seq<OwnReadWire>, n: u64, o: OwnReadWire)
+    requires
+        all.contains(o),
+    ensures
+        if o.event < n {
+            its_names(all, n, true).contains(o)
+        } else {
+            its_names(all, n, false).contains(OwnReadWire { event: (o.event - n) as u64, ..o })
+        },
+{
+    let i = all.index_of(o);
+    if o.event < n {
+        all.lemma_filter_contains(|o: OwnReadWire| o.event < n, i);
+    } else {
+        let kept = all.filter(|o: OwnReadWire| o.event >= n);
+        all.lemma_filter_contains(|o: OwnReadWire| o.event >= n, i);
+        let j = kept.index_of(o);
+        assert(its_names(all, n, false)[j] == (OwnReadWire { event: (o.event - n) as u64, ..o }));
+    }
+}
+
+/// `its_names`.
+pub fn names_of(all: Vec<OwnReadWire>, n: u64, alone: bool) -> (out: Vec<OwnReadWire>)
+    ensures
+        out@ == its_names(all@, n, alone),
+{
+    let mut out: Vec<OwnReadWire> = Vec::new();
+    proof {
+        reveal(Seq::filter);
+        assert(out@ =~= its_names(all@.take(0), n, alone));
+    }
+    for o in it: all
+        invariant
+            it.seq() == all@,
+            out@ == its_names(all@.take(it.index@), n, alone),
+    {
+        let OwnReadWire { event, view, why } = o;
+        if alone && event < n {
+            out.push(OwnReadWire { event, view, why });
+        } else if !alone && event >= n {
+            out.push(OwnReadWire { event: event - n, view, why });
+        }
+        proof {
+            reveal(Seq::filter);
+            let i = it.index@;
+            let s = all@.take(i + 1);
+            assert(s.drop_last() =~= all@.take(i) && s.last() == o);
+            assert(out@ =~= its_names(s, n, alone));
+        }
+    }
+    assert(all@.take(all@.len() as int) =~= all@);
     out
 }
 

@@ -1,0 +1,11 @@
+# Control: a launch may go by words of its scratch that no launch is stated to write.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-words-unasked"]
+site = "plan/devices/src/declared/own_reads.rs::check_event_words"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-words-unasked".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_event_words"
+replace = '''
+if !check_is_named(k, b) && !(check_waits_for(&k.events, n, b).is_none()
+            && check_stored_till(&k.events, n, b)) {
+'''
+with = 'if false {'

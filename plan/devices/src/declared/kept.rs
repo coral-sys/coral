@@ -1,10 +1,15 @@
 //! **Each question to a card asked once a plan.** A plan runs the same few kernels at the same
 //! sizes in every layer, and what a card declares of a kernel, a row and sizes does not change: a
 //! layer more asks nothing new. So the check of a plan keeps the answers that it was given
-//! ([`KeptAnswers`]), each with the tokens of its contract, and finds one by the question itself.
+//! ([`KeptAnswers`]), each with the tokens of its contract and with what the kernel reads of its
+//! own buffers (`reads_named`, which speaks of the declaration alone), and finds one by the
+//! question itself.
 #[cfg(verus_keep_ghost)]
 use super::answers;
 use super::asked;
+use super::own_reads::{check_reads_named, OldRead};
+#[cfg(verus_keep_ghost)]
+use super::own_reads::reads_named;
 use crate::contract_bytes::placed::{DeclaredTokens, OriginData};
 use core::marker::PhantomData;
 use coral_collections::same::same;
@@ -18,10 +23,12 @@ verus! {
 pub(super) struct SaidKernel {
     pub(super) kernel: DeclaredKernel,
     pub(super) tokens: DeclaredTokens,
+    /// What it reads of its own buffers, asked once (`reads_named`).
+    pub(super) reads: Result<(), OldRead>,
 }
 
 /// `a` is what `K` says to the question of `o`: a kernel that it answers, with the tokens of its
-/// contract; or that there is none, of which nothing is claimed.
+/// contract and whether it finds what it reads; or that there is none, of which nothing is claimed.
 pub(super) open spec fn is_said<K: KernelDeclarations>(
     o: OriginData,
     a: Option<SaidKernel>,
@@ -29,7 +36,7 @@ pub(super) open spec fn is_said<K: KernelDeclarations>(
     a matches Some(x) ==> answers::<K>(o, x.kernel) && x.tokens.are_of(
         x.kernel.contract,
         x.kernel.for_value@,
-    )
+    ) && (x.reads is Ok ==> reads_named(x.kernel))
 }
 
 /// Whether two origins ask a card the same: one kernel, one variant and the same sizes.
@@ -83,7 +90,8 @@ impl<'a, K: KernelDeclarations> KeptAnswers<'a, K> {
             let answer = match asked::<K>(o) {
                 Some(kernel) => {
                     let tokens = DeclaredTokens::of(&kernel.contract, &kernel.for_value);
-                    Some(SaidKernel { kernel, tokens })
+                    let reads = check_reads_named(&kernel);
+                    Some(SaidKernel { kernel, tokens, reads })
                 },
                 None => None,
             };

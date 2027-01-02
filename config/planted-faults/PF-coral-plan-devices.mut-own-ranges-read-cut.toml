@@ -1,0 +1,8 @@
+# Control: the last item that is read is not asked.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-read-cut"]
+site = "plan/devices/src/declared/own_ranges.rs::check_written_together"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-read-cut".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "check_written_together"
+replace = 's.1.checked_add(c.width as i64)'
+with = 's.1.checked_add(0)'

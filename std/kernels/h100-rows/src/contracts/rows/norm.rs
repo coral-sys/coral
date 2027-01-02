@@ -51,7 +51,7 @@ pub fn norm_by_width<
     io: rms_norm::Buffers<bf16, WIDTH, EPS_NUM, EPS_DEN, rows>,
     err: Flag![u32],
 ) {
-    launch(
+    let l = launch(
         [ROWS],
         binary {
             input: &io.x,
@@ -65,6 +65,9 @@ pub fn norm_by_width<
             eps: bits(EPS_BITS),
         },
     );
+    // `fi_norm_nf.cu`, lines 69 and 165: the one access is `atomicOr(err, 16u)`, whose old value it
+    // drops.
+    changes_nothing![at l: all_of(err)];
     rms_norm(io);
     in_ranges![];
 }

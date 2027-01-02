@@ -1,0 +1,14 @@
+# Control: the cover of a read may stop at a hole.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-first-hole"]
+site = "plan/devices/src/declared/own_ranges.rs::check_covered"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-first-hole".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "check_covered"
+replace = '''
+if at == was {
+            return false;
+'''
+with = '''
+if at == was {
+            return true;
+'''

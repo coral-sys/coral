@@ -31,6 +31,27 @@ pub struct DeclaredOp {
     pub words: Vec<Option<u64>>,
 }
 
+/// Why a launch may read bytes that no launch before it is stated to write and that do not come
+/// from outside.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum OwnReadWhy {
+    /// It finds there only what it wrote itself in this call.
+    WrittenInside,
+    /// Whatever stands there changes no result.
+    ChangesNothing,
+}
+
+/// A read that a declaration names for itself: the launch, by its event, and the cell.
+#[derive(Clone)]
+pub struct OwnRead {
+    /// The event of the contract that reads.
+    pub event: u64,
+    /// The one cell that it reads, at each point of the view.
+    pub view: ViewData,
+    /// Why no result hangs on what stood there.
+    pub why: OwnReadWhy,
+}
+
 /// **What a target declares of one kernel, one row and sizes**: the whole contract, with numbers of
 /// its own. Buffers, parameters, operators, formats, and ranks with their devices are counted
 /// from 0.
@@ -51,6 +72,11 @@ pub struct DeclaredKernel {
     /// The cells that a launch of it loads and that count for nothing. Each has to be one that an
     /// event of the contract reads.
     pub masked: Vec<ViewData>,
+    /// The reads of its own scratch that a launch makes before any launch is stated to write there.
+    /// `own_reads` adds nothing to what is believed: it names reads of which the row above already
+    /// believes that no result hangs on them. The start's check and a reader use it; no theorem
+    /// does.
+    pub own_reads: Vec<OwnRead>,
     /// The facts that its launches ask for the value alone: with numbers of which they do not hold
     /// a launch still touches what the contract says and nothing else, and what it computes is not
     /// what the contract says. A plan that states a value of the contract has to ask them, and one

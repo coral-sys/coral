@@ -714,7 +714,7 @@ fn stores_of(d: &DeploymentData, c: &SessionConfig, shapes: &[StoreShape]) -> (r
     let mut steps: u64 = 0;
     let caches = match caches_of(d, &mut steps) {
         Ok(c) => c,
-        Err(why) => return Err(crate::refused::plan(why)),
+        Err(why) => return Err(crate::refused::plan(why, &[])),
     };
     if c.stores.len() == 0 && caches.len() != 0 {
         return Err(

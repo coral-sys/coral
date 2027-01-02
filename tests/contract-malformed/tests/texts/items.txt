@@ -13,6 +13,7 @@ pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F
 pub fn c<const W: usize, const ON: bool, rows: Live<ROWS>, slots: Param>(io: norm::Buffers<bf16, W, rows>, err: Flag![u32], #[when(ON)] ids: Facts![i32; rows]) {
     built(binary { IS_3D: 1, out_scale: "1.0" });
     let l = launch([1], binary { x: &io.x, err: both(err), y: &mut io.y });
+    changes_nothing![at l: all_of(err)];
     if ON {
         requires![at l: picks::<rows, rows>(ids)];
     }
@@ -51,8 +52,8 @@ for two clauses of one kind say together what they say: the second hides nothing
 right items/24f2aa of clauses
 -     masked![none];
 +     masked![none];
-+     requires![at l: 0 <= err[0]];
-+     requires![at l: 0 <= err[0]];
++     requires![at l: 0 <= rows];
++     requires![at l: 0 <= rows];
 for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
 right items/c31c57 of clauses
 -         requires![at l: picks::<rows, rows>(ids)];

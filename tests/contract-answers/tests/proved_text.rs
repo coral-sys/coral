@@ -175,7 +175,9 @@ fn told(k: BuiltContract) -> Told {
         (ix, b.bytes, b.most)
     });
     let bytes: Vec<_> = bytes.collect();
-    assert!(k.keys.is_empty() && k.together.is_none() && k.idle.is_empty());
+    assert!(
+        k.keys.is_empty() && k.together.is_none() && k.idle.is_empty() && k.own_reads.is_empty()
+    );
     let masked: Vec<_> = k.masked.into_iter().map(view_back).collect();
     let keyed = k.keyed.iter().map(|b| BufferIxWire(b.0));
     let keyed: Vec<_> = keyed.collect();

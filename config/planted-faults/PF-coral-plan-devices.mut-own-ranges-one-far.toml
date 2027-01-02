@@ -1,0 +1,8 @@
+# Control: a write counts as filling one byte more than it does.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-one-far"]
+site = "plan/devices/src/declared/own_ranges.rs::range_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-one-far".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "range_filled"
+replace = 'Some((l.constant, to))'
+with = 'Some((l.constant, if to < i64::MAX { to + 1 } else { to }))'

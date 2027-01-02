@@ -1,0 +1,11 @@
+# Control: what the first kernel was told of its reads is kept for every other one.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-kept-for-another"]
+site = "plan/devices/src/declared/kept.rs::answer"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-kept-for-another".edit]]
+file = "plan/devices/src/declared/kept.rs"
+fn = "answer"
+replace = 'Some(SaidKernel { kernel, tokens, reads })'
+with = '''
+let reads = if self.of.len() > 0 && self.of[0].1.is_some() { self.of[0].1.as_ref().unwrap().reads } else { reads };
+                    Some(SaidKernel { kernel, tokens, reads })
+'''

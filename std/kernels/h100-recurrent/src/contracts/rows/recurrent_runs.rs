@@ -335,6 +335,12 @@ pub fn gated_delta_prompt<
         },
     )
     .after(split_up);
+    // `fused_gdn_prefill_post_conv.py` stores through these five (lines 108, 116, 137, 160 and 161)
+    // and loads through none of them.
+    changes_nothing![at split_up: all_of(q), all_of(k), all_of(v), all_of(keep), all_of(move_by)];
+    // A block copies its maps into its processor's place and reads them from there:
+    // `collective_store_tma.py`, line 60, and `delta_rule_sm90.py`, lines 546, 547, 572 and 573.
+    written_inside![at ruled: all_of(maps), all_of(load_maps)];
     checks![
         // Two blocks of this launch never fit on one processor, so none finds another's maps in its
         // place there. `PROCESSOR_SHARED` is all that a processor of an H100 has, by NVIDIA; a GPU

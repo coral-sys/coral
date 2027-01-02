@@ -143,6 +143,9 @@ pub const FORMS: &[(&str, &str, &str)] = &[
     // Only a contract knows its build, so the name that stands here is in reach of no part.
     ("step", "masked ! [ none ] ;", "{ let () = only_a_contract_says_this_; b_.masked_none(); }"),
     ("step", "masked ! [ $read* ] ;", "{ let () = only_a_contract_says_this_; $masked(1) }"),
+    // A read of scratch that no launch before is stated to write, with the reason.
+    ("step", "written_inside ! [ at $given : $read* ] ;", "{ let () = only_a_contract_says_this_; let at_ = $1.clone(); $written_inside(2) }"),
+    ("step", "changes_nothing ! [ at $given : $read* ] ;", "{ let () = only_a_contract_says_this_; let at_ = $1.clone(); $changes_nothing(2) }"),
     ("step", "items ! [ $number ] ;", "b_.items($1);"),
     ("step", "built ( $name { $stated_all } ) ;", "{ let all_ = $2; b_.built(&$1, all_); }"),
     ("step", "let [ $coordinate* ] = ports ! [ $whole* ] ;", "#[deny(unused_variables)] let ($1) = ($2);"),
@@ -176,7 +179,8 @@ pub const FORMS: &[(&str, &str, &str)] = &[
     ("asked", "$fact", "let fact_ = $1; b_.requires_at(at_.clone(), fact_); @left let fact_ = $1; b_.ensures_at(at_.clone(), fact_);
         @once let fact_ = $1; b_.once(at_.clone(), fact_); @alone let fact_ = $1; b_.requires(fact_);
         @for_value let fact_ = $1; b_.requires_for_value_at(at_.clone(), fact_);"),
-    ("read", "$view", "b_.reads_at(at_.clone(), $1); @written b_.writes_at(at_.clone(), $1); @masked b_.masked($1);"),
+    ("read", "$view", "b_.reads_at(at_.clone(), $1); @written b_.writes_at(at_.clone(), $1); @masked b_.masked($1);
+        @written_inside b_.written_inside_at(at_.clone(), $1); @changes_nothing b_.changes_nothing_at(at_.clone(), $1);"),
     ("check", "$number", "b_.checks($1);"),
     ("whole", "$name ( $listed* )", "b_.port(k_::$1($2)),"),
     ("whole", "$plain", "b_.port(k_::in_port($1)),"),

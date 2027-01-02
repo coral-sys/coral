@@ -44,9 +44,9 @@ use coral_plan_dataflow::restore_params::restore_params;
 use coral_plan_dataflow::served_library::ServedLibrary;
 use coral_plan_dataflow::stores::StoreList;
 use coral_plan_dataflow::{
-    closed_block_reads, copied_facts, entry_kinds, host_copies, kept_cells_check, page_copies,
-    kept_named, kept_state_check, kept_states, kept_picks, kept_buffer_parts, kept_stated,
-    kept_whole, param_parts, proposals, reach_int, kept_cache_writes, values,
+    closed_block_reads, copied_facts, entry_kinds, filled_first, host_copies, kept_cells_check,
+    page_copies, kept_named, kept_state_check, kept_states, kept_picks, kept_buffer_parts,
+    kept_stated, kept_whole, param_parts, proposals, reach_int, kept_cache_writes, values,
 };
 use coral_plan_verifier::{
     accesses_in_frame, conflicts_ordered, int_carry, joints_ordered, only_upload,
@@ -735,6 +735,9 @@ fn checks_behind<'a, L: ServedLibrary>(d: &'a DeploymentData, r: &'a Rows) -> Ve
             })
         }),
         ask("check_outputs", move |n| said(outputs::check_outputs(d, n))),
+        ask("check_reads_filled", move |n| {
+            said(filled_first::check_reads_filled(d, n))
+        }),
         ask("check_aligned", move |n| said(aligned::check_aligned(d, n))),
         ask("check_staged_tables", move |n| {
             said(only_upload::check_staged_tables(
@@ -841,10 +844,10 @@ pub fn refusals_side_by_side<L: ServedLibrary>(
         .chain(checks_behind::<L>(d, r))
         .collect();
     let listed = all.len();
-    // One taken out of the lists would be missed by nobody else: 43 where the keys have their
+    // One taken out of the lists would be missed by nobody else: 44 where the keys have their
     // parts, which three of them read.
     assert!(
-        r.parts.is_err() || listed == 43,
+        r.parts.is_err() || listed == 44,
         "{listed} checks are listed"
     );
     all.retain(|(name, _)| *name != BY_ITSELF);

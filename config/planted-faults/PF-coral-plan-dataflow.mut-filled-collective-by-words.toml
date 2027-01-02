@@ -1,0 +1,8 @@
+# Control: a collective, or a plan that only proposes, may go by words that nothing filled.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-collective-by-words"]
+site = "plan/dataflow/src/filled_first.rs::check_let_through"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-collective-by-words".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_let_through"
+replace = 'if !check_cells_alone(e, b) {'
+with = 'if false {'

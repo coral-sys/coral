@@ -3,16 +3,21 @@
 //! `taken`, says each field.
 use coral_graph_ir::data::RegisteredSpec;
 use coral_plan_ir::data::*;
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, RoleData};
+use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, OwnRead, RoleData};
 use coral_plan_schema::binary::BinaryUse;
 use coral_plan_schema::contract_data::{AssertWire, ViewWire};
-use coral_plan_schema::declared::{DeclaredBuffer, DeclaredParam, DeclaredWire, DeclaredWords};
+use coral_plan_schema::declared::{
+    DeclaredBuffer, DeclaredParam, DeclaredWire, DeclaredWords, OwnReadWire,
+};
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::from_wire::{same_assert, same_view};
 use coral_plan_verifier::from_wire::{assert_of, view_of};
 use coral_plan_verifier::own_devices::contract_on_devices;
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::own_devices::contract_placed;
+use coral_plan_verifier::own_reads_wire::own_read_of;
+#[cfg(verus_keep_ghost)]
+use coral_plan_verifier::own_reads_wire::same_own_read;
 use vstd::prelude::*;
 #[allow(unused_imports)]
 use vstd::view::View as _;
@@ -209,7 +214,8 @@ pub closed spec fn codec_taken(x: (u64, DeclaredWords), k: (u64, RegisteredSpec)
 
 /// **`k` is the kernel that `x` declares**, as the plan checker reads it: the contract with each
 /// launch on the device of its rank, and beside it each operation, number format, range, buffer,
-/// placing input, masked view and fact asked for the value alone that `x` has, and no other.
+/// placing input, masked view, named read of its own scratch and fact asked for the value alone
+/// that `x` has, and no other.
 pub closed spec fn taken(x: DeclaredWire, k: DeclaredKernel) -> bool {
     &&& contract_placed(x.contract, k.contract)
     &&& k.ops@.len() == x.ops@.len()
@@ -231,6 +237,9 @@ pub closed spec fn taken(x: DeclaredWire, k: DeclaredKernel) -> bool {
     &&& k.places@ == x.placement_ports@
     &&& k.masked@.len() == x.masked@.len()
     &&& forall|i: int| 0 <= i < x.masked@.len() ==> same_view(x.masked@[i], #[trigger] k.masked@[i])
+    &&& k.own_reads@.len() == x.own_reads@.len()
+    &&& forall|i: int|
+        0 <= i < x.own_reads@.len() ==> same_own_read(x.own_reads@[i], #[trigger] k.own_reads@[i])
     &&& k.for_value@.len() == x.for_value@.len()
     &&& forall|i: int|
         0 <= i < x.for_value@.len() ==> same_assert(x.for_value@[i], #[trigger] k.for_value@[i])
@@ -360,6 +369,23 @@ fn views_of(all: Vec<ViewWire>) -> (r: Vec<ViewData>)
     r
 }
 
+fn own_reads_of(all: Vec<OwnReadWire>) -> (r: Vec<OwnRead>)
+    ensures
+        r@.len() == all@.len(),
+        forall|i: int| 0 <= i < all@.len() ==> same_own_read(all@[i], #[trigger] r@[i]),
+{
+    let mut r: Vec<OwnRead> = Vec::with_capacity(all.len());
+    for x in it: all
+        invariant
+            it.seq() == all@,
+            r@.len() == it.index@,
+            forall|i: int| 0 <= i < r@.len() ==> same_own_read(all@[i], #[trigger] r@[i]),
+    {
+        r.push(own_read_of(x));
+    }
+    r
+}
+
 fn asserts_of(all: Vec<AssertWire>) -> (r: Vec<AssertData>)
     ensures
         r@.len() == all@.len(),
@@ -394,6 +420,7 @@ pub fn kernel_of(x: DeclaredWire) -> (r: Option<DeclaredKernel>)
         buffers,
         placement_ports: places,
         masked,
+        own_reads,
         for_value,
         once_launches: _,
     } = x;
@@ -408,6 +435,7 @@ pub fn kernel_of(x: DeclaredWire) -> (r: Option<DeclaredKernel>)
             roles,
             places,
             masked: views_of(masked),
+            own_reads: own_reads_of(own_reads),
             for_value: asserts_of(for_value),
         },
     )

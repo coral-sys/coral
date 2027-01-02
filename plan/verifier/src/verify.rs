@@ -41,6 +41,10 @@ use coral_plan_devices::host_reads::host_reads_ok;
 use coral_plan_analysis::event_tiles::{list_events, EventTiles};
 #[cfg(verus_keep_ghost)]
 use coral_plan_analysis::event_tiles::plans_listed;
+use coral_plan_dataflow::filled_first::check_reads_filled;
+pub use coral_plan_dataflow::filled_first::{not_waited, nothing_filled};
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::filled_first::reads_filled;
 use coral_plan_analysis::hb::check_order_rule;
 use coral_plan_devices::host_one::check_host_launch_once;
 #[cfg(verus_keep_ghost)]
@@ -256,7 +260,9 @@ pub open spec fn readout_facts(d: DeploymentData) -> bool {
 /// order in the plan (`joints_ordered`). A plan whose calls only propose stores into no allocation
 /// that holds what a plan finds at its start (`proposals_apart`). And every list of whole numbers
 /// that a call over several devices copies keeps the range that its maker left
-/// (`copied_lists_kept`).
+/// (`copied_lists_kept`). Each launch of every unit that is no work of the host's own finds
+/// something only in buffers that it, a launch before it or the plan's entry filled
+/// (`reads_filled`).
 pub closed spec fn plan_rule_facts<L: ServedLibrary>(d: DeploymentData, keys: KeyForms) -> bool {
     &&& library_facts::<L>(d)
     &&& readout_facts(d)
@@ -276,6 +282,7 @@ pub closed spec fn plan_rule_facts<L: ServedLibrary>(d: DeploymentData, keys: Ke
     &&& proposals_apart(d)
     &&& cache_writes_at_slots(d) && kept_cells(d) && closed_blocks_stored(d)
     &&& copied_lists_kept(L::env(d).codecs, d)
+    &&& reads_filled(d)
 }
 
 /// What `plan_rule_facts` says, fact by fact: for a proof about an accepted deployment, after
@@ -302,6 +309,7 @@ pub proof fn lemma_plan_rule_facts<L: ServedLibrary>(d: DeploymentData, keys: Ke
         proposals_apart(d),
         cache_writes_at_slots(d) && kept_cells(d) && closed_blocks_stored(d),
         copied_lists_kept(L::env(d).codecs, d),
+        reads_filled(d),
 {
 }
 
@@ -911,6 +919,8 @@ pub fn verify_plan_by<'a, L: ServedLibrary, H: CheckExecutor<'a>>(
     // form. After the integers: a contract with a start fact that nothing gives is refused there,
     // by the fact.
     check_outputs(d, &mut steps)?;
+    // Rule::ReachingDefs, scratch: no launch finds anything in a buffer that nothing filled.
+    check_reads_filled(d, &mut steps)?;
     // Rules ExactLens and PadSlices.
     if let Err(e) = check_exact_lens::<L::Ops>(
         &d.reference_graph,

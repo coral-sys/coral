@@ -1,0 +1,12 @@
+# Control: what a unit stores counts before its first launch.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-later-unit"]
+site = "plan/dataflow/src/filled_first.rs::check_unit"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-later-unit".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_unit"
+replace = '    if !is_host_work(&d.devices, es) {'
+with = '''
+    let ghost early = |b: u64| filled_before(*d, q as int, u as int, b);
+    mark_stores(held, es, Ghost(early));
+    if !is_host_work(&d.devices, es) {
+'''

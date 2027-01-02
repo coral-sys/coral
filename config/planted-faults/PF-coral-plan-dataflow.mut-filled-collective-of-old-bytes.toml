@@ -1,0 +1,8 @@
+# Control: a collective may send old bytes alone.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-collective-of-old-bytes"]
+site = "plan/dataflow/src/filled_first.rs::check_let_through"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-collective-of-old-bytes".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_let_through"
+replace = ' && check_has_a_source(k, n, held, Ghost(p)) {'
+with = ' {'

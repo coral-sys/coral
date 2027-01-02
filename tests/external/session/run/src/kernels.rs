@@ -770,6 +770,7 @@ impl KernelDeclarations for Declared {
                 .collect(),
             places: vec![],
             masked: vec![],
+            own_reads: vec![],
             for_value: vec![],
         })
     }

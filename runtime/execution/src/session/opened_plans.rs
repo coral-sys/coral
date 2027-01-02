@@ -135,6 +135,7 @@ use {
     coral_runtime_runner::host_units::{
         bytes_proposed, host_units_match_policy, host_units_ok, lemma_moved_units, on_host,
     },
+    coral_plan_dataflow::filled_first::{lemma_reads_filled, plan_reads_filled, reads_filled},
     coral_plan_devices::devices::lemma_plan_den,
     coral_runtime_runner::runner::plan_events::{
         copies_alone, events_match, one_fill_owner, pairs_ok,
@@ -186,6 +187,8 @@ use given::give_plan;
 use given::lemma_units_more;
 #[cfg(verus_keep_ghost)]
 pub(super) use moved::lemma_plans_moved;
+#[cfg(verus_keep_ghost)]
+pub use hosts::hosts_idle;
 #[cfg(verus_keep_ghost)]
 pub use moved::{lemma_kept_apart, lemma_limits_opened, lemma_opened_pages_and_buffer_part};
 
@@ -702,6 +705,8 @@ pub open spec fn params_opened(
 /// (`output_opened`) and whole (`outputs_sized`). Every buffer that its events put in a staging
 /// slot or an outbox is alone in its allocation, starts at its first tile and is stated by no entry
 /// fact (`staged_alone`), so the slot can stand for the buffer's home.
+///
+/// What the kernels of its units take from outside is filled (`plan_reads_filled`).
 #[verifier::opaque]
 pub open spec fn plan_opened<'a, L: SessionLibrary, B: Backend, K: HostKernel<B>>(
     po: PlanOpened<K::Unit>,
@@ -796,6 +801,7 @@ pub open spec fn plan_opened<'a, L: SessionLibrary, B: Backend, K: HostKernel<B>
         v.keys().parts.token_count_param,
     )
     &&& staged_alone(v.raw().plans@[p], po.spec_events().events@)
+    &&& plan_reads_filled(v.raw(), p)
 }
 
 /// A record of the opened plan may have `n` readbacks: as many as the host reads in the same
@@ -808,12 +814,6 @@ pub open spec fn readback_count_matches_plan<U>(po: PlanOpened<U>, n: nat) -> bo
     } else {
         n == po.spec_plan_host_reads().len()
     }
-}
-
-/// No unit runs on any of the hosts `hs`.
-#[verifier::opaque]
-pub open spec fn hosts_idle<U>(hs: Seq<HostUnits<U>>) -> bool {
-    forall|i: int, u: int, w: HostWork<U>| 0 <= i < hs.len() ==> !(#[trigger] hs[i].has(u, w))
 }
 
 /// **The host reads what a record of the opened plan copies to it in the same record, unless the
@@ -1406,7 +1406,7 @@ fn check_names<'a, L: SessionLibrary>(
     requires
         old(cs).of(v.raw(), p as int),
         p < v.raw().plans@.len() && v.raw().den() == v.d() && readout_facts(v.raw())
-            && closed_blocks_stored(v.raw()),
+            && closed_blocks_stored(v.raw()) && reads_filled(v.raw()),
     ensures
         final(cs).of(v.raw(), p as int),
         r is Ok ==> copies || names_words(v.raw(), p as int, *places),
@@ -1464,7 +1464,7 @@ fn open_tables<'a, L: SessionLibrary>(
     requires
         old(cs).of(v.raw(), p as int),
         p < v.raw().plans@.len() && v.raw().den() == v.d() && readout_facts(v.raw())
-            && closed_blocks_stored(v.raw()),
+            && closed_blocks_stored(v.raw()) && reads_filled(v.raw()),
         cells@ == <L::Kinds as PlacedList>::cells(v.raw(), v.keys().parts),
     ensures
         final(cs).of(v.raw(), p as int),
@@ -1577,7 +1577,7 @@ impl<
     closed spec fn askable(&self) -> bool {
         let (v, d) = (*self.v, self.v.raw());
         &&& d.den() == v.d() && v.pe() == L::env(d) && readout_facts(d) && proposals_apart(d)
-            && closed_blocks_stored(d)
+            && closed_blocks_stored(d) && reads_filled(d)
         &&& coral_plan_ir::plugin::library::formats_ok(L::env(d).codecs, self.formats@)
         &&& self.cells@ == <L::Kinds as PlacedList>::cells(d, v.keys().parts)
         &&& self.pool == pool_read(d) && buffer_part_named(d, self.buffer_part)

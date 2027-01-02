@@ -1,0 +1,8 @@
+# Control: a name may be for bytes that the launch is not stated to write.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-not-written"]
+site = "plan/devices/src/declared/own_reads.rs::check_entry"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-not-written".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_entry"
+replace = 'if !check_written_here(ps, &k.events[event as usize], &o.view) {'
+with = 'if false {'

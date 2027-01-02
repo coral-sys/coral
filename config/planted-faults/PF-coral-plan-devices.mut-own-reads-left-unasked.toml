@@ -1,0 +1,8 @@
+# Control: a launch may leave a fact about words that no launch is stated to write.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-left-unasked"]
+site = "plan/devices/src/declared/own_reads.rs::check_event_words"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-left-unasked".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_event_words"
+replace = 'if !check_is_named(k, b) && !check_stored_till(&k.events, n + 1, b) {'
+with = 'if false {'

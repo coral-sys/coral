@@ -11,35 +11,19 @@
 )]
 use crate::buffer::Usage;
 use crate::contract::BufferSaid;
+pub use coral_plan_analysis::written_first::HeldBefore;
+#[cfg(verus_keep_ghost)]
+pub use coral_plan_analysis::written_first::{cells_written, is_dry, shown, spoken_of, waited};
+pub(crate) use coral_plan_analysis::written_first::{buffers_of, shows, shows_one};
+#[cfg(verus_keep_ghost)]
+pub(crate) use coral_plan_analysis::written_first::{lemma_shown, lemma_view_shows, view_shows};
+use coral_plan_analysis::written_first::{check_cells, dry, waits, NotWritten};
 use coral_plan_ir::data::*;
 use coral_plan_ir::terms::{affine_eq, affines_eq, linears_eq};
 use vstd::prelude::*;
 use vstd::view::View as _;
 
 verus! {
-
-// ---------------------------------------------------------------- What it holds a contract to
-/// View `v` has a cell of buffer `b`.
-// verus-lint: allow(no-new-open-spec): what a word means, which a reader of a contract reads
-pub(crate) open spec fn view_shows(v: ViewData, b: u64) -> bool {
-    ||| exists|c: int| 0 <= c < v.cells@.len() && (#[trigger] v.cells@[c]).buffer.0 == b
-    ||| exists|c: int| 0 <= c < v.write_units@.len() && (#[trigger] v.write_units@[c]).buffer.0 == b
-}
-
-/// A view of `all` has a cell of buffer `b`.
-pub closed spec fn shown(all: Seq<ViewData>, b: u64) -> bool {
-    exists|i: int| 0 <= i < all.len() && view_shows(#[trigger] all[i], b)
-}
-
-/// The view that has it.
-pub(crate) proof fn lemma_shown(all: Seq<ViewData>, b: u64) -> (i: int)
-    requires
-        shown(all, b),
-    ensures
-        0 <= i < all.len() && view_shows(all[i], b),
-{
-    choose|i: int| 0 <= i < all.len() && view_shows(#[trigger] all[i], b)
-}
 
 /// A launch of `e` is given buffer `b`.
 // verus-lint: allow(no-new-open-spec): what a word means, which a reader of a contract reads
@@ -57,39 +41,6 @@ pub(crate) open spec fn points_to(a: ArgData, b: u64) -> bool {
     a matches ArgData::Ptr { buffer, offset: _ } && buffer.0 == b
 }
 
-/// Event `e` waits for event `m`.
-pub closed spec fn waited(e: EventData, m: int) -> bool {
-    exists|i: int| 0 <= i < e.preds@.len() && #[trigger] e.preds@[i] == m
-}
-
-/// The buffers whose words `a` reads.
-spec fn words_of(a: AffineData) -> Seq<u64> {
-    a.words@.map_values(|w: (i64, WordData)| w.1.buffer.0)
-}
-
-/// Those of all of `all`.
-spec fn words_of_all(all: Seq<AffineData>) -> Seq<u64>
-    decreases all.len(),
-{
-    if all.len() == 0 {
-        Seq::empty()
-    } else {
-        words_of_all(all.drop_last()) + words_of(all.last())
-    }
-}
-
-/// The buffers that fact `f` speaks of.
-pub closed spec fn spoken_of(f: AssertData) -> Seq<u64> {
-    match f {
-        AssertData::Stores { .. } => Seq::empty(),
-        AssertData::AllHold { rank: _, bounds: _, guards, conclusion: last }
-        | AssertData::Distinct { rank: _, bounds: _, guards, value: last } => words_of_all(guards@)
-            + words_of(last),
-        AssertData::Apart { left, right } => words_of_all(left.guards@) + words_of(left.value)
-            + words_of_all(right.guards@) + words_of(right.value),
-    }
-}
-
 /// `all` has a fact that says what `f` says.
 pub closed spec fn has_fact(all: Seq<AssertData>, f: AssertData) -> bool {
     exists|i: int| 0 <= i < all.len() && (#[trigger] all[i]).den() == f.den()
@@ -98,11 +49,6 @@ pub closed spec fn has_fact(all: Seq<AssertData>, f: AssertData) -> bool {
 /// Event `e` writes one of the buffers `of`.
 pub closed spec fn writes_any(e: EventData, of: Seq<u64>) -> bool {
     exists|i: int| 0 <= i < of.len() && shown(e.writes@, #[trigger] of[i])
-}
-
-/// Nothing stands in buffer `b` before a launch wrote it.
-pub closed spec fn is_dry(held: Seq<HeldBefore>, b: u64) -> bool {
-    b < held.len() && held[b as int] is Nothing
 }
 
 /// One of `of` has no byte.
@@ -117,25 +63,6 @@ pub(crate) open spec fn tied_by(all: Seq<AssertData>, e: EventData, b: u64) -> b
     exists|i: int|
         0 <= i < all.len() && spoken_of(#[trigger] all[i]).contains(b) && exists|k: int|
             0 <= k < spoken_of(all[i]).len() && given_to(e, #[trigger] spoken_of(all[i])[k])
-}
-
-/// **What event `n` reads is written before**: it waits for each earlier event that writes a buffer
-/// that it reads, and scratch is written by itself or by one of these.
-pub closed spec fn reads_written(es: Seq<EventData>, n: int, held: Seq<HeldBefore>) -> bool {
-    forall|i: int, c: int|
-        0 <= i < es[n].reads@.len() && 0 <= c < es[n].reads@[i].cells@.len() ==> read_written(
-            es,
-            n,
-            held,
-            (#[trigger] es[n].reads@[i].cells@[c]).buffer.0,
-        )
-}
-
-/// The same of one buffer.
-spec fn read_written(es: Seq<EventData>, n: int, held: Seq<HeldBefore>, b: u64) -> bool {
-    &&& forall|m: int| 0 <= m < n && shown((#[trigger] es[m]).writes@, b) ==> waited(es[n], m)
-    &&& is_dry(held, b) ==> shown(es[n].writes@, b) || exists|m: int|
-        0 <= m < n && shown((#[trigger] es[m]).writes@, b)
 }
 
 /// **The fact `f` holds where event `n` asks for it**: `n` waits for each earlier event that writes
@@ -229,7 +156,7 @@ spec fn event_fits_in(
     held: Seq<HeldBefore>,
     step: Seq<(usize, usize)>,
 ) -> bool {
-    &&& reads_written(es, n, held)
+    &&& cells_written(es, n, held)
     &&& forall|i: int|
         0 <= i < es[n].int_pre@.len() ==> asked_fits(es, n, #[trigger] es[n].int_pre@[i], held)
     &&& forall|i: int|
@@ -240,51 +167,6 @@ spec fn event_fits_in(
             held,
             for_step(step, n, i),
         )
-}
-
-// ---------------------------------------------------------------- The check
-/// Whether view `v` has a cell of buffer `b`.
-pub(crate) fn shows_one(v: &ViewData, b: u64) -> (r: bool)
-    ensures
-        r == view_shows(*v, b),
-{
-    for c in 0..v.cells.len()
-        invariant
-            forall|x: int| 0 <= x < c ==> (#[trigger] v.cells@[x]).buffer.0 != b,
-    {
-        if v.cells[c].buffer.0 == b {
-            assert(v.cells@[c as int].buffer.0 == b);
-            return true;
-        }
-    }
-    for c in 0..v.write_units.len()
-        invariant
-            forall|x: int| 0 <= x < v.cells@.len() ==> (#[trigger] v.cells@[x]).buffer.0 != b,
-            forall|x: int| 0 <= x < c ==> (#[trigger] v.write_units@[x]).buffer.0 != b,
-    {
-        if v.write_units[c].buffer.0 == b {
-            assert(v.write_units@[c as int].buffer.0 == b);
-            return true;
-        }
-    }
-    false
-}
-
-/// Whether a view of `all` has a cell of buffer `b`.
-pub(crate) fn shows(all: &Vec<ViewData>, b: u64) -> (r: bool)
-    ensures
-        r == shown(all@, b),
-{
-    for i in 0..all.len()
-        invariant
-            forall|x: int| 0 <= x < i ==> !view_shows(#[trigger] all@[x], b),
-    {
-        if shows_one(&all[i], b) {
-            assert(view_shows(all@[i as int], b));
-            return true;
-        }
-    }
-    false
 }
 
 /// Whether a launch of `e` is given buffer `b`.
@@ -320,98 +202,6 @@ pub(crate) fn gives(e: &EventData, b: u64) -> (r: bool)
         }
     }
     false
-}
-
-/// Whether `e` waits for event `m`.
-fn waits(e: &EventData, m: usize) -> (r: bool)
-    ensures
-        r == waited(*e, m as int),
-{
-    for i in 0..e.preds.len()
-        invariant
-            forall|x: int| 0 <= x < i ==> #[trigger] e.preds@[x] != m,
-    {
-        if e.preds[i] == m as u64 {
-            assert(e.preds@[i as int] == m);
-            return true;
-        }
-    }
-    false
-}
-
-/// Adds the buffers whose words `a` reads.
-fn add_words(a: &AffineData, out: &mut Vec<u64>)
-    ensures
-        final(out)@ == old(out)@ + words_of(*a),
-{
-    let ghost had = out@;
-    for i in 0..a.words.len()
-        invariant
-            out@ == had + words_of(*a).take(i as int),
-    {
-        out.push(a.words[i].1.buffer.0);
-        assert(words_of(*a).take(i + 1) =~= words_of(*a).take(i as int).push(
-            words_of(*a)[i as int],
-        ));
-        assert(out@ =~= had + words_of(*a).take(i + 1));
-    }
-    assert(words_of(*a).take(a.words@.len() as int) =~= words_of(*a));
-}
-
-proof fn lemma_add(a: Seq<u64>, b: Seq<u64>, c: Seq<u64>)
-    ensures
-        a + b + c == a + (b + c),
-{
-    assert(a + b + c =~= a + (b + c));
-}
-
-/// Adds the buffers whose words `all` read.
-fn add_all(all: &Vec<AffineData>, out: &mut Vec<u64>)
-    ensures
-        final(out)@ == old(out)@ + words_of_all(all@),
-{
-    let ghost had = out@;
-    assert(out@ =~= had + words_of_all(all@.take(0)));
-    for i in 0..all.len()
-        invariant
-            out@ == had + words_of_all(all@.take(i as int)),
-    {
-        let ghost before = words_of_all(all@.take(i as int));
-        add_words(&all[i], out);
-        proof {
-            assert(words_of_all(all@.take(i + 1)) == before + words_of(all@[i as int])) by {
-                assert(all@.take(i + 1).drop_last() =~= all@.take(i as int));
-            }
-            lemma_add(had, before, words_of(all@[i as int]));
-        }
-    }
-    assert(all@.take(all@.len() as int) =~= all@);
-}
-
-/// The buffers that fact `f` speaks of; none for a fact that is not over words, which no launch
-/// asks or leaves.
-pub(crate) fn buffers_of(f: &AssertData) -> (r: Option<Vec<u64>>)
-    ensures
-        r matches Some(of) ==> of@ == spoken_of(*f),
-        r is None ==> spoken_of(*f).len() == 0,
-{
-    let mut out: Vec<u64> = Vec::new();
-    match f {
-        AssertData::Stores { .. } => return None,
-        AssertData::AllHold { rank: _, bounds: _, guards, conclusion: last }
-        | AssertData::Distinct { rank: _, bounds: _, guards, value: last } => {
-            add_all(guards, &mut out);
-            add_words(last, &mut out);
-        },
-        AssertData::Apart { left, right } => {
-            add_all(&left.guards, &mut out);
-            add_words(&left.value, &mut out);
-            add_all(&right.guards, &mut out);
-            add_words(&right.value, &mut out);
-        },
-    }
-    assert(out@ =~= spoken_of(*f));
-    Some(out)
 }
 
 /// Whether both families are written alike.
@@ -491,27 +281,6 @@ pub(crate) fn writes_one(e: &EventData, of: &Vec<u64>) -> (r: bool)
         }
     }
     false
-}
-
-/// What a buffer holds when the first launch starts.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum HeldBefore {
-    /// What the plan put there; or nothing that anybody asks for, as in what a GPU sends that has
-    /// nothing to send.
-    Given,
-    /// Nothing: a launch writes it before another one reads it.
-    Nothing,
-    /// It has no byte at the captured sizes, so there is no word to speak of and no launch is given
-    /// it.
-    Empty,
-}
-
-/// Whether nothing stands in buffer `b` before a launch wrote it.
-fn dry(held: &Vec<HeldBefore>, b: u64) -> (r: bool)
-    ensures
-        r == is_dry(held@, b),
-{
-    b < held.len() as u64 && matches!(held[b as usize], HeldBefore::Nothing)
 }
 
 /// Whether one of `of` has no byte: a fact about it speaks of no word.
@@ -902,107 +671,6 @@ fn left(
     Ok(())
 }
 
-/// Holds buffer `b`, which event `n` reads, against the events before it.
-fn read_one(events: &Vec<EventData>, n: usize, held: &Vec<HeldBefore>, b: u64) -> (r: Result<
-    (),
-    &'static str,
->)
-    requires
-        n < events@.len(),
-    ensures
-        r is Ok ==> read_written(events@, n as int, held@, b),
-{
-    let mut found = false;
-    for m in 0..n
-        invariant
-            n < events@.len(),
-            forall|x: int|
-                0 <= x < m && shown((#[trigger] events@[x]).writes@, b) ==> waited(
-                    events@[n as int],
-                    x,
-                ),
-            found ==> exists|x: int| 0 <= x < m && shown((#[trigger] events@[x]).writes@, b),
-    {
-        if shows(&events[m].writes, b) {
-            if !waits(&events[n], m) {
-                return Err(
-                    "a launch reads a buffer that an earlier one writes, and does not wait for it",
-                );
-            }
-            assert(shown(events@[m as int].writes@, b));
-            found = true;
-        }
-    }
-    if !found && dry(held, b) && !shows(&events[n].writes, b) {
-        return Err("a launch reads scratch that neither it nor a launch before it writes");
-    }
-    Ok(())
-}
-
-/// Holds each buffer that the view `v`, which event `n` reads, has a cell of against the events
-/// before it.
-fn cells_after_written(
-    events: &Vec<EventData>,
-    n: usize,
-    held: &Vec<HeldBefore>,
-    v: &ViewData,
-) -> (r: Result<(), &'static str>)
-    requires
-        n < events@.len(),
-    ensures
-        r is Ok ==> forall|c: int|
-            0 <= c < v.cells@.len() ==> read_written(
-                events@,
-                n as int,
-                held@,
-                (#[trigger] v.cells@[c]).buffer.0,
-            ),
-{
-    for c in 0..v.cells.len()
-        invariant
-            n < events@.len(),
-            forall|x: int|
-                0 <= x < c ==> read_written(
-                    events@,
-                    n as int,
-                    held@,
-                    (#[trigger] v.cells@[x]).buffer.0,
-                ),
-    {
-        read_one(events, n, held, v.cells[c].buffer.0)?;
-    }
-    Ok(())
-}
-
-/// Holds what event `n` reads against the events before it: `n` waits for each that writes a buffer
-/// of it, and of scratch that `n` does not write itself there is one.
-fn read_after_written(events: &Vec<EventData>, n: usize, held: &Vec<HeldBefore>) -> (r: Result<
-    (),
-    &'static str,
->)
-    requires
-        n < events@.len(),
-    ensures
-        r is Ok ==> reads_written(events@, n as int, held@),
-{
-    let e = &events[n];
-    for i in 0..e.reads.len()
-        invariant
-            n < events@.len(),
-            e == events@[n as int],
-            forall|x: int, c: int|
-                0 <= x < i && 0 <= c < e.reads@[x].cells@.len() ==> read_written(
-                    events@,
-                    n as int,
-                    held@,
-                    (#[trigger] e.reads@[x].cells@[c]).buffer.0,
-                ),
-    {
-        cells_after_written(events, n, held, &e.reads[i])?;
-    }
-    Ok(())
-}
-
 /// Computes `for_step`.
 fn is_for_step(step: &Vec<(usize, usize)>, n: usize, i: usize) -> (r: bool)
     ensures
@@ -1086,6 +754,14 @@ fn all_left(
     Ok(())
 }
 
+/// Why a contract is refused in which an event reads a buffer that was not written before.
+fn unwritten(why: NotWritten) -> &'static str {
+    match why.not_waited {
+        Some(_) => "a launch reads a buffer that an earlier one writes, and does not wait for it",
+        None => "a launch reads scratch that neither it nor a launch before it writes",
+    }
+}
+
 /// Refuses events that do not fit together. `held` says of each buffer what it holds before the
 /// first launch, and `step` which facts are said for the whole step.
 pub fn check_across(
@@ -1100,7 +776,9 @@ pub fn check_across(
         invariant
             forall|x: int| 0 <= x < n ==> #[trigger] event_fits_in(events@, x, held@, step@),
     {
-        read_after_written(events, n, held)?;
+        if let Err(why) = check_cells(events, n, held) {
+            return Err(unwritten(why));
+        }
         all_asked(events, n, held)?;
         all_left(events, n, held, step)?;
         assert(event_fits_in(events@, n as int, held@, step@));
