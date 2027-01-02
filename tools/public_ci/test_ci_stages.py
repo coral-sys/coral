@@ -6,6 +6,7 @@ import contextlib
 import copy
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -255,23 +256,24 @@ class Range(unittest.TestCase):
         self.at = Path(d.name)
         self.git("init", "-q", "-b", "main")
         self.c = [self.commit(k) for k in range(6)]
-        p = mock.patch.object(ci_base, "WS", self.at)
-        p.start()
-        self.addCleanup(p.stop)
+        env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_REF", "GITHUB_REF_NAME", "GITHUB_REF_TYPE")}
+        for p in (mock.patch.object(ci_base, "WS", self.at), mock.patch.dict(os.environ, env, clear=True)):
+            p.start()
+            self.addCleanup(p.stop)
 
     def git(self, *a: str) -> str:
         return subprocess.run(["git", "-C", str(self.at), "-c", "user.name=t", "-c", "user.email=t@invalid", *a], check=True, capture_output=True, text=True).stdout.strip()
 
-    def commit(self, k: int) -> str:
+    def commit(self, k: int | str) -> str:
         (self.at / f"f{k}").write_text(str(k))
         self.git("add", "-A")
         self.git("commit", "-q", "-m", str(k))
         return self.git("rev-parse", "HEAD")
 
-    def push(self, before: str, n: int, green: tuple[int, ...] = (), **more) -> tuple[list[str] | str, str]:
+    def push(self, before: str, n: int, green: tuple[int, ...] = (), branch: str = "main", **more) -> tuple[list[str] | str, str]:
         """The last N commits pushed onto BEFORE, with green runs on these commits."""
-        event = {"before": before, "after": self.c[-1], "forced": False, "commits": [{"id": x} for x in self.c[-n:]], **more}
-        return ci_base.of_push(event, "main.yml", lambda w: [self.c[g] for g in green])
+        event = {"ref": f"refs/heads/{branch}", "before": before, "after": self.c[-1], "forced": False, "commits": [{"id": x} for x in self.c[-n:]], **more}
+        return ci_base.of_push(event, "main.yml", lambda w, b: [self.c[g] for g in green])
 
     def test_the_push_itself_when_the_one_before_was_green(self):
         self.assertEqual(self.push(self.c[4], 1, (4, 3))[0], ["f5"])
@@ -294,19 +296,69 @@ class Range(unittest.TestCase):
     def test_no_green_one_known_or_readable(self):
         self.assertEqual(self.push(self.c[3], 2)[0], ["f4", "f5"])
 
-        def broken(_):
+        def broken(*_):
             raise OSError("no way there")
-        event = {"before": self.c[3], "after": self.c[5], "forced": False, "commits": []}
+        event = {"ref": "refs/heads/main", "before": self.c[3], "after": self.c[5], "forced": False, "commits": []}
         paths, said = ci_base.of_push(event, "main.yml", broken)
         self.assertEqual((paths, "cannot be read (OSError)" in said), (["f4", "f5"], True))
-        self.assertEqual(ci_base.of_push(event, "main.yml", lambda w: [GONE])[0], ["f4", "f5"])  # a green commit that is not here
+        self.assertEqual(ci_base.of_push(event, "main.yml", lambda w, b: [GONE])[0], ["f4", "f5"])  # a green commit that is not here
 
-    def test_only_greens_of_this_workflow_on_main_count(self):
-        good = {"head_sha": "a", "conclusion": "success", "head_branch": "main", "event": "push", "path": ".github/workflows/main.yml"}
-        runs = [good, {**good, "head_sha": "b", "event": "pull_request"}, {**good, "head_sha": "c", "path": ".github/workflows/ci.yml"}, {**good, "head_sha": "d", "head_branch": "x"}, {**good, "head_sha": "e", "conclusion": "failure"}]
-        said = [OSError("once"), io.BytesIO(json.dumps({"workflow_runs": runs}).encode())]
-        with mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t"}), mock.patch.object(ci_base.urllib.request, "urlopen", side_effect=said), mock.patch.object(ci_base.time, "sleep"):
-            self.assertEqual(ci_base.green_runs("main.yml"), ["a"])
+    def test_only_greens_of_this_workflow_on_the_requested_branch_count(self):
+        good_main = {"head_sha": "a", "conclusion": "success", "head_branch": "main", "event": "push", "path": ".github/workflows/main.yml"}
+        good_dev = {**good_main, "head_sha": "dev_sha", "head_branch": "dev"}
+        runs = [good_main, good_dev, {**good_main, "head_sha": "b", "event": "pull_request"}, {**good_main, "head_sha": "c", "path": ".github/workflows/ci.yml"}, {**good_main, "head_sha": "d", "head_branch": "x"}, {**good_main, "head_sha": "e", "conclusion": "failure"}]
+        seen_urls: list[str] = []
+
+        def fake_open(req, timeout=30):
+            seen_urls.append(req.full_url)
+            if len(seen_urls) == 1:
+                raise OSError("once")
+            return io.BytesIO(json.dumps({"workflow_runs": runs}).encode())
+
+        with mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t"}), mock.patch.object(ci_base.urllib.request, "urlopen", side_effect=fake_open), mock.patch.object(ci_base.time, "sleep"):
+            self.assertEqual(ci_base.green_runs("main.yml", "main"), ["a"])
+            self.assertEqual(ci_base.green_runs("main.yml", "dev"), ["dev_sha"])
+        self.assertIn("branch=main&status=success", seen_urls[1])
+        self.assertIn("branch=dev&status=success", seen_urls[2])
+
+    def test_dev_and_main_green_bases_cannot_contaminate_each_other(self):
+        # dev branches off main at c[2] (an ancestor of both branches), with its own commits d1, d2, d3.
+        self.git("checkout", "-q", "-b", "dev", self.c[2])
+        d1 = self.commit("d1")
+        d2 = self.commit("d2")
+        d3 = self.commit("d3")
+        seen: list[tuple[str, str]] = []
+        by_branch = {"main": [self.c[2], self.c[4]], "dev": [d1]}
+
+        def greens(workflow: str, branch: str) -> list[str]:
+            seen.append((workflow, branch))
+            return by_branch[branch]
+
+        dev_event = {"ref": "refs/heads/dev", "before": d2, "after": d3, "forced": False, "commits": [{"id": d3}]}
+        paths, said = ci_base.of_push(dev_event, "main.yml", greens)
+        self.assertEqual((paths, "the last green commit of dev" in said, seen[-1]), (["fd2", "fd3"], True, ("main.yml", "dev")))
+
+        # Even when dev has no green run yet, main's green ancestor c[2] is never read.
+        by_branch["dev"] = []
+        paths, said = ci_base.of_push(dev_event, "main.yml", greens)
+        self.assertEqual((paths, "no green commit is known" in said, seen[-1]), (["fd3"], True, ("main.yml", "dev")))
+
+        # Merging dev into main must not let dev's green runs contaminate main's base.
+        by_branch["dev"] = [d3]
+        by_branch["main"] = [self.c[4]]
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge dev", "dev")
+        merged = self.git("rev-parse", "HEAD")
+        main_event = {"ref": "refs/heads/main", "before": self.c[5], "after": merged, "forced": False, "commits": [{"id": merged}]}
+        paths, said = ci_base.of_push(main_event, "main.yml", greens)
+        self.assertEqual((sorted(paths), "the last green commit of main" in said, seen[-1]), (["f5", "fd1", "fd2", "fd3"], True, ("main.yml", "main")))
+
+        # Non-branch refs (tags, PR refs) never fall back to main.
+        for bad_ref in ("refs/tags/v1.0.0", "refs/pull/42/merge", "refs/heads/"):
+            self.assertIsNone(ci_base.branch_of({"ref": bad_ref}))
+        called = []
+        paths, said = ci_base.of_push({**main_event, "ref": "refs/tags/v1.0.0"}, "main.yml", lambda w, b: called.append((w, b)) or [self.c[4]])
+        self.assertEqual((called, "push ref is not a branch" in said), ([], True))
 
     def test_one_commit_with_an_unusable_before_takes_its_parent(self):
         for before in ("", "0" * 40, GONE):

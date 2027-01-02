@@ -463,6 +463,23 @@ class APushWhosePlanNamesNoCommit(Strict):
         code, said = self.push("workflow_dispatch", greens=[self.before, self.first])
         self.assertEqual((code, f"from {self.first[:12]} on" in said), (0, True), said)
 
+    def test_a_run_by_hand_on_dev_uses_dev_greens_alone(self):
+        ask = mock.Mock(return_value=[self.before])
+        self.git("switch", "-q", "--detach", self.head)
+        self.plan(self.head, f"everything at {self.head[:12]}")
+        with mock.patch.object(ci_strict.ci_base, "green_runs", ask):
+            code, said = self.ask("main", "--plan", str(self.d / "plan.json"), event={"ref": "refs/heads/dev"}, name="workflow_dispatch")
+        ask.assert_called_once_with(ci_strict.MAIN, "dev")
+        self.assertEqual((code, "error[tuple-as-data]" in said), (1, True), said)
+        self.assertIn(f"by hand, from the last green commit of dev on: from {self.before[:12]} on", said)
+
+        ask.reset_mock()
+        with mock.patch.object(ci_strict.ci_base, "green_runs", ask):
+            code, said = self.ask("main", "--plan", str(self.d / "plan.json"), event={"ref": "refs/tags/v1.0.0"}, name="workflow_dispatch")
+        ask.assert_not_called()
+        self.assertEqual(code, 0, said)
+        self.assertIn("by hand, and the ref is not a branch: the whole tree", said)
+
     def test_a_run_by_hand_without_a_green_commit_asks_the_whole_tree(self):
         for greens, why in (([], "no green commit"), (["f" * 40], "no green commit"), ([self.head], "no green commit"), (OSError("no net"), "cannot be read")):
             with self.subTest(why):

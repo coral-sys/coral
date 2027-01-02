@@ -13,7 +13,7 @@ defaults:
     shell: bash
 
 jobs:
-  # Checks out the current head of main rather than the queued push commit, so every Verify run proves the latest code.
+  # Checks out the current head of the pushed branch rather than the queued push commit, so every Verify run proves the latest code on that branch.
   plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: refs/heads/main
+          ref: ${{ github.ref }}
       - uses: ./.github/actions/setup
       - name: Plan workspace and external proof shards
         id: plan
