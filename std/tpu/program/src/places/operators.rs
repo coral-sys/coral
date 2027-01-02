@@ -383,7 +383,7 @@ pub fn through_slice(starts: &[u64], index: &[IndexForm]) -> (r: Option<Vec<Inde
 }
 
 /// The same index again.
-fn copied_index(index: &[IndexForm]) -> (r: Vec<IndexForm>)
+pub fn copied_index(index: &[IndexForm]) -> (r: Vec<IndexForm>)
     ensures
         r.len() == index.len(),
         forall|words: WordValues, at: Seq<int>| #[trigger]
