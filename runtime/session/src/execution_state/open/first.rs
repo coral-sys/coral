@@ -76,7 +76,7 @@ proof fn lemma_first_followed<S: RequestStores>(
 }
 
 /// What `note_collected` asks of such an engine.
-pub(super) proof fn lemma_engine_inv<P: PageReusePolicy, O: OpList, R: StepRule<O>, W>(
+pub(super) proof fn lemma_engine_inv<P: EvictionPolicy, O: OpList, R: StepRule<O>, W>(
     h: EngineHandle<O, R>,
     policy: Decides<P>,
     d: Delivery<R::ReqState, W>,
@@ -91,7 +91,7 @@ pub(super) proof fn lemma_engine_inv<P: PageReusePolicy, O: OpList, R: StepRule<
 
 /// **The load was waited for**: the engine is as it was, with one record finished. `h`: before
 /// `note_collected` and after it.
-pub(super) proof fn lemma_engine_noted<P: PageReusePolicy, O: OpList, R: StepRule<O>, W>(
+pub(super) proof fn lemma_engine_noted<P: EvictionPolicy, O: OpList, R: StepRule<O>, W>(
     h: (EngineHandle<O, R>, EngineHandle<O, R>),
     policy: Decides<P>,
     d: Delivery<R::ReqState, W>,
@@ -159,7 +159,7 @@ proof fn lemma_own_opened<'a, L: SessionLibrary, F: CheckpointFormat, B: Backend
 /// nothing.
 proof fn lemma_first_own<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -222,7 +222,7 @@ proof fn lemma_first_own<
 /// without a step.
 proof fn lemma_opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -305,7 +305,7 @@ proof fn lemma_first_served<
 /// for the plans.
 proof fn lemma_first_stores<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -348,7 +348,7 @@ proof fn lemma_first_stores<
 /// were before the load, `own0`.
 pub(super) proof fn lemma_first_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -394,7 +394,7 @@ pub(super) proof fn lemma_first_holds<
 /// solver: two large definitions are revealed in it, and not in the body of the open.
 pub(super) proof fn lemma_open_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

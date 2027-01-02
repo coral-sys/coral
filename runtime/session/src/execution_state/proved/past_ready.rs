@@ -49,7 +49,7 @@ verus! {
 /// Op `at.0` as a reader, seen from op `at.1`. `e` is its GPU and its entry in that GPU's log.
 pub(in crate::execution_state) open spec fn reader_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -70,7 +70,7 @@ pub(in crate::execution_state) open spec fn reader_of<
 /// **The logs of the session's run can be read**, once for all its ops.
 pub(in crate::execution_state) proof fn lemma_logs_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -105,7 +105,7 @@ pub(in crate::execution_state) proof fn lemma_logs_read<
 /// The last record that was read is one of the run's.
 proof fn lemma_read_counted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -141,7 +141,7 @@ proof fn lemma_read_counted<
 /// on the steps' queue.
 pub(in crate::execution_state) proof fn lemma_reads_log<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

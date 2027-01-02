@@ -68,7 +68,7 @@ verus! {
 /// everything else but the trace.
 pub(in crate::execution_state) proof fn lemma_two_alike<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -97,7 +97,7 @@ pub(in crate::execution_state) proof fn lemma_two_alike<
 /// The engine is still the one of verified startup.
 pub(in crate::execution_state) proof fn lemma_quiet_engine<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -136,7 +136,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_engine<
 /// Every linked step is still in a record.
 pub(in crate::execution_state) proof fn lemma_quiet_caught_up<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -160,7 +160,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_caught_up<
 /// A call of the engine submits nothing and takes nothing back.
 proof fn lemma_engine_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -209,7 +209,7 @@ proof fn lemma_engine_quiet<
 /// The clauses that a call shows by itself: each reads only what the engine's calls keep.
 proof fn lemma_engine_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -284,7 +284,7 @@ proof fn lemma_emitted_same<'a, B: Backend, K: HostKernel<B>>(
 /// of it still holds.
 proof fn lemma_engine_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -345,7 +345,7 @@ proof fn lemma_engine_runs<
 /// **A call of the engine keeps every clause.**
 pub(in crate::execution_state) proof fn lemma_engine_all<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -383,7 +383,7 @@ pub(in crate::execution_state) proof fn lemma_engine_all<
 /// The one record runs the one linked step, and it was collected.
 proof fn lemma_opened_numbers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -420,7 +420,7 @@ proof fn lemma_opened_numbers<
 /// The readouts have nothing in flight, and the engine is new.
 proof fn lemma_opened_engine<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -470,7 +470,7 @@ proof fn lemma_opened_engine<
 /// Nobody has asked for anything.
 proof fn lemma_opened_clients<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -516,7 +516,7 @@ proof fn lemma_opened_clients<
 /// The load took no cell, no buffer part and no word of the block table.
 proof fn lemma_opened_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -556,7 +556,7 @@ proof fn lemma_opened_records<
 /// **Every clause that does not speak of a run holds of the first state.**
 pub(in crate::execution_state) proof fn lemma_open_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

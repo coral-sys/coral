@@ -258,7 +258,7 @@ pub(in crate::execution_state) proof fn lemma_found_stays<L: SessionLibrary, R: 
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

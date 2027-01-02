@@ -70,7 +70,7 @@ proof fn lemma_one_value_more(kinds: Seq<SubmittedAs>, more: SubmittedAs)
 /// `lemma_values_units`.
 pub(super) proof fn lemma_values_units_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -122,7 +122,7 @@ pub(in crate::execution_state) open spec fn load_alone_read(x: Readouts) -> bool
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -271,7 +271,7 @@ pub(in crate::execution_state) open spec fn opened<
 /// **The first state holds the invariant.**
 pub(in crate::execution_state) proof fn lemma_open_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

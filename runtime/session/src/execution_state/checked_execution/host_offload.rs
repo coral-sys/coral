@@ -58,7 +58,7 @@ const fn no_copy_contents() -> (n: ExecutionTransferCounts) {
 /// went or ended.
 proof fn lemma_copies_twice<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -88,7 +88,7 @@ proof fn lemma_copies_twice<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -440,7 +440,7 @@ impl<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

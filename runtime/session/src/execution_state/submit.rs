@@ -271,12 +271,12 @@ enum Found<'s> {
     /// All that is looked up: this was done while their tokens were in flight.
     Early(ResolvedBatchedRequests, Vec<bool>),
     /// The request slot of each.
-    RequestSlots(&'s [u16]),
+    RequestSlotIds(&'s [u16]),
 }
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1100,7 +1100,7 @@ impl<
                 x,
                 fed@,
             ),
-            found matches Found::RequestSlots(s) ==> no_request_slot_twice(s@),
+            found matches Found::RequestSlotIds(s) ==> no_request_slot_twice(s@),
             half matches Some(h) ==> found matches Found::Early(x, fed) && old(self).half_found(
                 asked.0,
                 *named.parents,
@@ -1140,7 +1140,7 @@ impl<
                 Ghost(requests),
                 Ghost((v, asked.1)),
             ),
-            Found::RequestSlots(s) => self.resolve_batched_requests(
+            Found::RequestSlotIds(s) => self.resolve_batched_requests(
                 plan as usize,
                 tokens,
                 parts.as_slice(),
@@ -1821,7 +1821,7 @@ impl<
             Some(e) => (Ok(e.parents), Found::Early(e.x, e.fed)),
             None => (
                 self.parents_of_batched_requests(requests),
-                Found::RequestSlots(request_slots),
+                Found::RequestSlotIds(request_slots),
             ),
         };
         let parents = match known {
@@ -1867,7 +1867,7 @@ impl<
                     x,
                     fed@,
                 ),
-                found matches Found::RequestSlots(s) ==> no_request_slot_twice(s@),
+                found matches Found::RequestSlotIds(s) ==> no_request_slot_twice(s@),
                 *half == *old(half),
                 (*half) matches Some(h) ==> found matches Found::Early(x, fed) && self.half_found(
                     all,

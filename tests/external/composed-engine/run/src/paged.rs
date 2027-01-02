@@ -9,7 +9,7 @@ use crate::card::OneCpu;
 use crate::config::{open_config, session_config, sizes, Opens};
 use crate::tiny::Case;
 use crate::{drive, open, Order, Pages, Ran, Session, Wave};
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_plan_schema::open::{StoreConfigWire, TableConfigWire};
 use coral_planner_lm::plan::PlanRole;
 use coral_policy_prefix_cache::{RadixCache, RadixConfig};
@@ -135,7 +135,7 @@ pub fn run(order: Order, cache: Cache, waves: &[Wave]) -> Ran {
     }
 }
 
-fn run_with<P: PageReusePolicy + 'static>(
+fn run_with<P: EvictionPolicy + 'static>(
     order: Order,
     cache: P::Config,
     shares: bool,

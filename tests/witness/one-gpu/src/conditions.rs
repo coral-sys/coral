@@ -16,7 +16,7 @@ use super::stated::lemma_decides_in_past;
 use super::world::*;
 #[cfg(verus_keep_ghost)]
 use {
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_execution::session::concurrent_copies::{
         lemma_pages_waited_on_one_stream, lemma_pages_waited, pages_waited,
     },
@@ -196,7 +196,7 @@ pub proof fn lemma_ints_met(d: Deployment, r: Run)
 /// **The session `x` was opened by `o`**, a startup of this deployment: its plans were opened with
 /// what `o` was, it has `o`'s rule, row shape and load plan, and the declared contracts are the
 /// ones that the library's kernels and the copies give.
-pub open spec fn opened_by<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub open spec fn opened_by<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     x: OneParts<P, B, W>,
     o: Opens<'a, F, B>,
 ) -> bool {
@@ -318,7 +318,7 @@ proof fn lemma_in_turn(r: Run)
 }
 
 /// **The run has the session's structure**, and each host read waited for its plan's readback.
-proof fn lemma_structure<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+proof fn lemma_structure<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     x: OneParts<P, B, W>,
     o: Opens<'a, F, B>,
     w: Served,
@@ -346,7 +346,7 @@ proof fn lemma_structure<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 
 /// **No entry of the example's run stands beside the steps**: none of its records is of a plan that
 /// copies, so each entry is on the steps' queue.
-proof fn lemma_none_off_step_stream<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_none_off_step_stream<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
 )
@@ -376,7 +376,7 @@ proof fn lemma_none_off_step_stream<P: PageReusePolicy, B: Backend, W>(
 /// **The conditions hold of the session's run**, by the engine's own lemma about its rules
 /// (`producer::lemma_duties_met`): the rows are shown first, whatever the conditions, and from
 /// them, the path's invariant and verified startup the engine shows that it kept its rules.
-pub proof fn lemma_conditions<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub proof fn lemma_conditions<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     x: OneParts<P, B, W>,
     o: Opens<'a, F, B>,
     w: Served,

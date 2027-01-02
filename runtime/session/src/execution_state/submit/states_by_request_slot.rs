@@ -976,7 +976,7 @@ fn rows_in_place<S: RequestStores, O: OpList, R: StepRule<O>>(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1483,7 +1483,7 @@ pub(in crate::execution_state) open spec fn states_linked<O: OpList, R: StepRule
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

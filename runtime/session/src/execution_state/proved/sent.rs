@@ -49,7 +49,7 @@ verus! {
 proof fn lemma_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -128,7 +128,7 @@ proof fn lemma_sent<
 pub(in crate::execution_state) proof fn lemma_submit_numbers<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -177,7 +177,7 @@ proof fn lemma_stores_kept<O: OpList, R: StepRule<O>, U>(
 pub(in crate::execution_state) proof fn lemma_submit_engine<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -229,7 +229,7 @@ pub(in crate::execution_state) proof fn lemma_submit_engine<
 pub(in crate::execution_state) proof fn lemma_submit_watermark<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -262,7 +262,7 @@ pub(in crate::execution_state) proof fn lemma_submit_watermark<
 pub(in crate::execution_state) proof fn lemma_submit_caught_up<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -289,7 +289,7 @@ pub(in crate::execution_state) proof fn lemma_submit_caught_up<
 pub(in crate::execution_state) proof fn lemma_submit_gave<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -364,7 +364,7 @@ pub(in crate::execution_state) proof fn lemma_table_grew(
 proof fn lemma_sent_took<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -435,7 +435,7 @@ proof fn lemma_sent_took<
 pub(in crate::execution_state) proof fn lemma_submit_grew<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -475,7 +475,7 @@ pub(in crate::execution_state) proof fn lemma_submit_grew<
 pub(in crate::execution_state) proof fn lemma_submit_run<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

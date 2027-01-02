@@ -28,7 +28,7 @@
 use coral_runtime_execution::session::control::deliver::Delivery;
 use coral_runtime_execution::session::control::intake::SubmissionReceiver;
 use coral_runtime_execution::session::control::{
-    EngineHandle, SessionFault, RequestBuffers, StepRule, PageReusePolicy,
+    EngineHandle, SessionFault, RequestBuffers, StepRule, EvictionPolicy,
 };
 use coral_runtime_execution::session::names::SubmittedAs;
 use coral_runtime_execution::session::path::PathParts;
@@ -163,7 +163,7 @@ verus! {
 #[verifier::reject_recursive_types(W)]
 pub struct ExecutionState<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -250,7 +250,7 @@ pub(crate) open spec fn took_later(a: TookIn, b: TookIn, n: nat) -> bool {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

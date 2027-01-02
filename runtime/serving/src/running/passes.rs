@@ -9,7 +9,7 @@ use crate::names::{err_as, execution_of, step_of};
 use super::RunningSession;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::control::CallErr;
-use coral_runtime_execution::session::control::{PageReusePolicy};
+use coral_runtime_execution::session::control::{EvictionPolicy};
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_table_checks::staged_facts::record_check::plain_pages::PassPositions;
 use coral_runtime_table_checks::staged_facts::FactScratch;
@@ -255,7 +255,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// **Sends a pass** (`CheckedExecution::propose`). It names the words that it wants; the
     /// session puts them in.

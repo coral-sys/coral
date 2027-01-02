@@ -45,7 +45,7 @@ use coral_runtime_execution::session::{
     control::{
         inbox_given::{inbox_given, part_item, part_taken},
         item_lines::lemma_item_lines,
-        PageReusePolicy,
+        EvictionPolicy,
     },
     opened_ok::{lemma_opened_plan, opened_ok, plan_ok, OpenCtx},
     opened_plans::OpenedPlans,
@@ -840,7 +840,7 @@ proof fn lemma_one_fill<B: Backend>(p: PathView<B, FillKernel>, k: nat, i: int, 
 /// **What the state holds that its fills' bytes are read from**: its records, token records after
 /// the load, the values that its steps took in, the token plan's one inbox, what the state says of
 /// the words past the settings, and the table's bytes as verified startup has them.
-pub open spec fn blocks_values<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn blocks_values<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
 ) -> bool {
@@ -949,7 +949,7 @@ proof fn lemma_step_there(k: nat, r: nat)
 }
 
 /// A token record's fill read the record's block.
-proof fn lemma_token_fill<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_token_fill<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     k: nat,
@@ -1002,7 +1002,7 @@ proof fn lemma_token_fill<P: PageReusePolicy, B: Backend, W>(
 
 /// **Each record went out whole, and its fill read the example's bytes**: the middle line of
 /// `fit::state_like`.
-pub proof fn lemma_records_like<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
+pub proof fn lemma_records_like<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, c: OpenCtx)
     requires
         x.state_holds() && path_state(x.path, one_d()),
         blocks_values(x, c),

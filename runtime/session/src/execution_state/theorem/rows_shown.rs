@@ -44,7 +44,7 @@ verus! {
 /// its arguments count them (`names_right`), and each plan opened to the kind of its records.
 pub(super) proof fn lemma_rows_one_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

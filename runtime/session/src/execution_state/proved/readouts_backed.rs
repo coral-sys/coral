@@ -1085,7 +1085,7 @@ proof fn lemma_one_backed<B: Backend, K: HostKernel<B>>(z: OutputProofInputs<B, 
 /// (`notes_right`).
 pub(in crate::execution_state) proof fn lemma_backed_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

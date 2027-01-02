@@ -14,7 +14,7 @@ Two kinds of plugin follow:
   rules use Core; models, planners and frontends use the plain data of `plan/schema` and `runtime/requests` alone.
 - An **engine-adapter plugin** implements a serving block's trait for one instance, so it uses serving blocks too:
   a device backend (`Backend`), a decode rule (`StepRule`), a weight format (`CheckpointFormat`), a host kernel (`HostKernel`) and a
-  device's verified startup (`ServedTarget`) implement traits of `runtime/plugin`, and a cache policy (`PageReusePolicy`) one of `runtime/execution`.
+  device's verified startup (`ServedTarget`) implement traits of `runtime/plugin`, and a cache policy (`EvictionPolicy`) one of `runtime/execution`.
   A kind of state that requests keep between plan invocations (a page pool, a request's part of a buffer, outputs kept on the GPU) implements
   `StoreSpec` of `plan/dataflow`, and a library lists its kinds as it lists its operators. The plan verifier takes any list.
   A kernel that wants to be told in a form of its own where the batched requests of a plan invocation leave their states has a writer of tables (`TableWriter` of `plan/dataflow`; the tree has none but a stand-in of a test), which its library names beside the kinds of

@@ -101,7 +101,7 @@ verus! {
 pub(in crate::execution_state) open(in crate::execution_state) spec fn linked_as<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -149,7 +149,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn linked_as
 #[verifier::opaque]
 pub(in crate::execution_state) open(in crate::execution_state) spec fn path_submission_applied<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -183,7 +183,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn path_subm
 pub(in crate::execution_state) open(in crate::execution_state) spec fn answered<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -247,7 +247,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn answered<
 pub(in crate::execution_state) open(in crate::execution_state) spec fn buffer_use_noted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -339,7 +339,7 @@ pub(in crate::execution_state) open spec fn parts_linked_in_engine<O: OpList, R:
 #[verifier::opaque]
 pub(in crate::execution_state) open(in crate::execution_state) spec fn request_notes_valid<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -377,7 +377,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn request_n
 pub(in crate::execution_state) open(in crate::execution_state) spec fn posted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -453,7 +453,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn posted<
 pub(in crate::execution_state) proof fn lemma_made_linked<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -488,7 +488,7 @@ pub(in crate::execution_state) proof fn lemma_made_linked<
 pub(in crate::execution_state) proof fn lemma_in_hand<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -528,7 +528,7 @@ pub(in crate::execution_state) proof fn lemma_in_hand<
 proof fn lemma_path_answered<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -607,7 +607,7 @@ proof fn lemma_begins_has(notes: Seq<(StepNote, u32)>, i: int)
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

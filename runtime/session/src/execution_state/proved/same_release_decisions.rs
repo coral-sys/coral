@@ -152,7 +152,7 @@ proof fn lemma_record_decided(raw: DeploymentData, pe: SemanticsEnv, sem: Sem, s
 /// record that was collected.
 pub(in crate::execution_state) proof fn lemma_decided_alike<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

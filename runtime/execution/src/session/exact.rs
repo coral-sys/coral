@@ -18,7 +18,7 @@
 //!   (B), `reference_names_full`, under `exact_lens_all` and `pad_slices_all`.
 //! - No run is shown yet that meets these conditions together.
 #[cfg(verus_keep_ghost)]
-use super::control::PageReusePolicy;
+use super::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::checkpoint::served::Checkpoint;
 #[cfg(verus_keep_ghost)]
@@ -87,7 +87,7 @@ proof fn lemma_clean_of_both(w: Served, k: nat, v: ValueId)
 /// format `F` and the others name `theorem_e2e`'s instance; no conclusion this reads depends on
 /// them.
 pub proof fn corollary_exact<
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     O: OpList,
     R: StepRule<O>,
     F: CheckpointFormat,

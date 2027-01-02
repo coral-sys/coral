@@ -402,7 +402,7 @@ proof fn lemma_between_apart(n0: nat, n1: nat)
 proof fn lemma_token_named<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -440,7 +440,7 @@ proof fn lemma_token_named<
 proof fn lemma_token_planned<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -503,7 +503,7 @@ proof fn lemma_token_planned<
 /// has a kind, and every linked step ran.
 proof fn lemma_names_before<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -544,7 +544,7 @@ proof fn lemma_names_before<
 proof fn lemma_names_listed<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -588,7 +588,7 @@ proof fn lemma_names_listed<
 proof fn lemma_names_ground<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -652,7 +652,7 @@ proof fn lemma_names_ground<
 pub(super) proof fn lemma_kept_listed<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -716,7 +716,7 @@ pub(super) proof fn lemma_kept_listed<
 proof fn lemma_names_new<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -785,7 +785,7 @@ proof fn lemma_names_new<
 pub(in crate::execution_state) proof fn lemma_submit_names<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -843,7 +843,7 @@ pub(in crate::execution_state) proof fn lemma_submit_names<
 /// it was known before it was submitted (`copy_named`).
 proof fn lemma_named_copy<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -902,7 +902,7 @@ proof fn lemma_named_copy<
 /// **A pass is named as a record that runs no step**, and the older names stay.
 pub(in crate::execution_state) proof fn lemma_passed_names<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -71,7 +71,7 @@ pub(super) open spec fn added(
 proof fn lemma_sent_from<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -118,7 +118,7 @@ proof fn lemma_sent_from<
 pub(super) proof fn lemma_sent_lists<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -242,7 +242,7 @@ pub(super) proof fn lemma_owed_kept<U>(
 pub(in crate::execution_state) proof fn lemma_submit_owed<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -421,7 +421,7 @@ proof fn lemma_owed_more<U>(
 proof fn lemma_submit_owed_new<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -510,7 +510,7 @@ proof fn lemma_submit_owed_new<
 pub(in crate::execution_state) proof fn lemma_submit_emitted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -561,7 +561,7 @@ pub(in crate::execution_state) proof fn lemma_submit_emitted<
 /// pass at its end.
 pub(in crate::execution_state) proof fn lemma_passed_emitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

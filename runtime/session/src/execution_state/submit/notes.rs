@@ -240,7 +240,7 @@ pub(in crate::execution_state) open spec fn has_note(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1212,7 +1212,7 @@ proof fn lemma_added_next(a: Seq<AddedSteps>, b: Seq<AddedSteps>, session: u64, 
 /// One more place is held, for an output of request `q`.
 proof fn lemma_place_more<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1275,7 +1275,7 @@ proof fn lemma_place_more<
 /// A place that was held for request `q` was given back.
 proof fn lemma_place_back<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1345,7 +1345,7 @@ proof fn lemma_place_back<
 /// A place was asked for and none is held for it.
 proof fn lemma_place_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -960,7 +960,7 @@ fn run_load<
 /// waited for. It has the load step alone, no request, no page taken and no output, and a policy
 /// and a delivery of its own, with nobody admitted.
 #[verifier::opaque]
-spec fn engine_ready<P: PageReusePolicy, O: OpList, R: StepRule<O>, W>(
+spec fn engine_ready<P: EvictionPolicy, O: OpList, R: StepRule<O>, W>(
     h: EngineHandle<O, R>,
     policy: Decides<P>,
     d: Delivery<R::ReqState, W>,
@@ -1000,7 +1000,7 @@ type StoresOf = (Vec<StoreShape>, Vec<usize>);
 /// with their number, and how many steps the config says that each store keeps. `limits`: the live
 /// requests, the unread outputs, the most tokens of a request, and the salt.
 fn open_engine<
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     B: Backend,
@@ -1575,7 +1575,7 @@ spec fn startup_facts_hold<
 /// library's own stores. `none`: a run without a step.
 spec fn first_known<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1645,7 +1645,7 @@ type FirstState<'a, P, L, R, F, B, K, W> = (
 /// parts, the index of its rule and the rule's links.
 fn first_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1778,7 +1778,7 @@ fn first_state<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

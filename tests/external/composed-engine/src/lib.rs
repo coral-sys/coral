@@ -4,7 +4,7 @@
 //! checked entry points; [`root`] is a serving root of the author's own. [`claims`] proves what a
 //! user of the engine has from their results.
 //!
-//! Who runs next is not `PageReusePolicy`'s to say: that trait gives a session its prefix cache.
+//! Who runs next is not `EvictionPolicy`'s to say: that trait gives a session its prefix cache.
 //! The order is a scheduler's, and `run/` has one that asks [`shortest::ShortestFirst`].
 #![forbid(unsafe_code)]
 #![cfg_attr(
@@ -18,7 +18,7 @@ pub mod root;
 pub mod shortest;
 
 use coral_runtime_execution::session::control::marks::none::NoMarks;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_execution::session::{RuleRefusal, Session};
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_plan_ir::data::DeploymentData;
@@ -49,7 +49,7 @@ verus! {
 /// request runs its whole prompt.
 pub struct NoPrefixes;
 
-impl PageReusePolicy for NoPrefixes {
+impl EvictionPolicy for NoPrefixes {
     type Config = ();
 
     type CacheMarks = NoMarks;
@@ -121,7 +121,7 @@ pub fn start<
     F: CheckpointFormat + Send + 'static,
     T: ServedTarget,
     K: HostKernelIn<T::B, L::Ops, L::Codecs, J>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     I,
     J: 'static,
 >(c: OpenConfig, target: T, kernel: K, session: SessionConfig, cache: Option<P::Config>) -> (r:

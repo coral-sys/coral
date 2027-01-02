@@ -36,7 +36,7 @@ use {
     super::ops::lemma_kernel_computes,
     super::units::lemma_units_met,
     super::world::*,
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_execution::session::opened_ok::opened_ok,
     coral_runtime_execution::session::opened_ok::OpenCtx,
     coral_runtime_execution::session::path::groups::path_state,
@@ -182,7 +182,7 @@ pub proof fn lemma_real(r: Run)
 /// steps. Each other line is a value: what an ensures of the session's calls gives, or what a check
 /// in running code can compare. No line says what a log is, how its entries are numbered, or which
 /// completions a call held.
-pub open spec fn parts_hold<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub open spec fn parts_hold<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     o: Opens<'a, F, B>,
@@ -207,7 +207,7 @@ pub open spec fn parts_hold<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 
 /// **`w` is a run of the state `x` of which everything holds that the claim assumes**, and it
 /// serves.
-pub open spec fn all_of_one<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn all_of_one<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     w: Served,
 ) -> bool {
@@ -230,7 +230,7 @@ pub open spec fn all_of_one<P: PageReusePolicy, B: Backend, W>(
 
 /// **Every session that served the example's request has a run of which all the claim's assumptions
 /// hold**, and in it one block was filled over two rounds.
-pub proof fn lemma_one_run<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub proof fn lemma_one_run<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     x: OneParts<P, B, W>,
     c: OpenCtx,
     o: Opens<'a, F, B>,

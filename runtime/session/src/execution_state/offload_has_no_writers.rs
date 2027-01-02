@@ -113,7 +113,7 @@ pub(crate) open spec fn units_settled(x: RequestSlotPages, list: Seq<CopiedPage>
 /// those of the list. `list`: the store of the pages, the pages, and the record's integers.
 pub(super) proof fn lemma_offload_writers_seen<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -267,7 +267,7 @@ pub(crate) proof fn lemma_out_owes_none(
 /// The writer of a page that is settled was collected.
 proof fn lemma_writer_collected<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -328,7 +328,7 @@ proof fn lemma_no_rows_restore_none(z: CopiesKept, k: int, u: PageAt)
 /// nothing left nothing.
 pub(super) proof fn lemma_left_said<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -370,7 +370,7 @@ pub(super) proof fn lemma_left_said<
 /// before the copy's record, `now`: after it.
 pub(super) proof fn lemma_state_collected<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

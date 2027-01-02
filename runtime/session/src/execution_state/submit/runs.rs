@@ -1815,7 +1815,7 @@ fn token_numbers<'s, O: OpList, R: StepRule<O>, W>(
 /// the run takes in.
 proof fn lemma_numbers_match_plan<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1865,7 +1865,7 @@ proof fn lemma_numbers_match_plan<
 pub(super) fn numbers_for<
     's,
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

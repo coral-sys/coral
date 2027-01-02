@@ -116,7 +116,7 @@ pub open spec fn ints_of(v: TensorDataV) -> Tensor {
     Seq::new(v.count(), |i: int| v.words()[i] as real)
 }
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,
@@ -524,7 +524,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
 /// later state.
 pub proof fn lemma_asked_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -549,7 +549,7 @@ pub proof fn lemma_asked_kept<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -722,7 +722,7 @@ impl<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

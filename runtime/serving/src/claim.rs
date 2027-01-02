@@ -16,7 +16,7 @@
 //!   stream in hand, `RunningSession::answers` speaks, which says too that all have their answers
 //!   on one valuation.
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::path::open::same_devices;
 #[cfg(verus_keep_ghost)]
@@ -84,7 +84,7 @@ pub open spec fn claimed<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, c: OpenConfig) -> bool {
     let (t, o) = (s.trace(), s.execution_state().startup());
     &&& release_claim(t) && claimed_by_any(t) && read_from::<L, R, F>(
@@ -122,7 +122,7 @@ pub proof fn lemma_read_from_the_files<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, c: OpenConfig) -> (r: (
     VerifiedDeployment<'static, L>,
     (Seq<CheckpointFile<F>>, Seq<[u8; 32]>),
@@ -165,7 +165,7 @@ pub open spec fn deliver_tokens<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>) -> bool {
     forall|q: ReqId| #[trigger]
         s.given(q).len() > 0 ==> s.trace().asked.contains_key(q) && client_may_have_read(
@@ -184,7 +184,7 @@ pub open spec fn heard<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, x: RequestStream) -> bool {
     let t = s.trace();
     t.asked.contains_key(x.req()) && t.asked[x.req()] == x.request() && client_may_have_read(
@@ -208,7 +208,7 @@ pub open spec fn answered<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, x: RequestStream) -> bool {
     answered_by_any(s.trace(), x.req(), x.read())
 }
@@ -222,7 +222,7 @@ pub proof fn lemma_opened_fits<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, c: OpenConfig)
     requires
         claimed(s, c),
@@ -295,7 +295,7 @@ pub proof fn theorem_served<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, c: OpenConfig, x: RequestStream)
     requires
         s.whole() && s.opened_for(c),

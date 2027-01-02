@@ -22,5 +22,5 @@ pub mod session;
 /// with [`NoMarks`] in place of a tree. `tests/external/engine` is an example from outside. The
 /// session that runs is `CheckedExecution` of coral-runtime-session.
 pub use session::control::marks::none::{NoMarks, NoReuse};
-pub use session::control::{OpList, PageReusePolicy};
+pub use session::control::{OpList, EvictionPolicy};
 pub use session::Session;

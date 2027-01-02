@@ -34,7 +34,7 @@ pub mod out_row;
 pub mod resolve;
 pub mod spans;
 pub mod step_rule;
-pub mod step_state;
+pub mod device_state;
 pub mod kept_leaves;
 pub mod tensor;
 pub mod request_map;

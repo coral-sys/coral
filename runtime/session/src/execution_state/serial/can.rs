@@ -384,7 +384,7 @@ pub open spec fn none_sent_back(d: Deployment) -> bool {
 /// While nothing stopped the session, its last hand-over placed all of its events.
 pub(super) proof fn lemma_last_placed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -407,7 +407,7 @@ pub(super) proof fn lemma_last_placed<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -59,7 +59,7 @@ verus! {
 /// (`lemma_took`).
 proof fn lemma_value_took<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -111,7 +111,7 @@ proof fn lemma_value_took<
 /// The state after the record goes on from the one before it.
 pub(in crate::execution_state) proof fn lemma_value_goes_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -150,7 +150,7 @@ pub(in crate::execution_state) proof fn lemma_value_goes_on<
 /// updates none.
 proof fn lemma_value_notes<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -200,7 +200,7 @@ proof fn lemma_value_notes<
 /// half way through it.
 proof fn lemma_value_given<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -306,7 +306,7 @@ proof fn lemma_value_given<
 /// `lemma_values_written`.
 pub(in crate::execution_state) proof fn lemma_value_written<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

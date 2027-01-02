@@ -1634,7 +1634,7 @@ pub closed spec fn batched_requests_asked<W>(
 #[verifier::opaque]
 pub open spec fn submit_batch_ensures<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1668,7 +1668,7 @@ pub open spec fn submit_batch_ensures<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

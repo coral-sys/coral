@@ -369,7 +369,7 @@ pub(in crate::execution_state) open(in crate::execution_state) spec fn across_to
 /// its batched requests, `links` are the links that its launch will add to the lineage of `was`.
 pub(in crate::execution_state) open(in crate::execution_state) spec fn names_told<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -550,7 +550,7 @@ pub(crate) open spec fn new_owed_outputs(record: nat, notes: Seq<(StepNote, u32)
 pub(in crate::execution_state) open spec fn sent_links<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -597,7 +597,7 @@ pub(in crate::execution_state) open spec fn sent_links<
 pub(in crate::execution_state) open spec fn on_list<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -619,7 +619,7 @@ pub(in crate::execution_state) open spec fn on_list<
 pub(in crate::execution_state) open spec fn sent_record<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -699,7 +699,7 @@ pub(in crate::execution_state) open spec fn sent_record<
 pub(in crate::execution_state) open spec fn kind_served<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -721,7 +721,7 @@ pub(in crate::execution_state) open spec fn kind_served<
 pub(in crate::execution_state) open spec fn sent_path<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -746,7 +746,7 @@ pub(in crate::execution_state) open spec fn sent_path<
 pub(in crate::execution_state) open spec fn sent_notes<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -846,7 +846,7 @@ pub(crate) open spec fn output_of(kind: SubmittedAs, i: int, x: StepNote) -> boo
 pub(in crate::execution_state) open spec fn picks_after<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -869,7 +869,7 @@ pub(in crate::execution_state) open spec fn picks_after<
 pub(in crate::execution_state) open spec fn sent_ghosts<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -950,7 +950,7 @@ pub(in crate::execution_state) open spec fn sent_ghosts<
 /// that no other request needs (`RequestBuffers::place_for`).
 pub(in crate::execution_state) open spec fn buffer_part_was_request_owned<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -978,7 +978,7 @@ pub(in crate::execution_state) open spec fn buffer_part_was_request_owned<
 pub(in crate::execution_state) open spec fn submitted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -999,7 +999,7 @@ pub(in crate::execution_state) open spec fn submitted<
 pub(in crate::execution_state) open spec fn sent_begins<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1046,7 +1046,7 @@ pub(crate) open spec fn run_later(w: Served, w2: Served) -> bool {
 /// What each step that ran took in is right after the call.
 pub(in crate::execution_state) open spec fn took_in_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1067,7 +1067,7 @@ pub(in crate::execution_state) open spec fn took_in_right<
 pub(in crate::execution_state) open spec fn linked_ground<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1101,7 +1101,7 @@ pub(in crate::execution_state) open spec fn linked_ground<
 pub(in crate::execution_state) proof fn lemma_submit_requests<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1144,7 +1144,7 @@ pub(in crate::execution_state) proof fn lemma_submit_requests<
 pub(in crate::execution_state) proof fn lemma_submit_state<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1238,7 +1238,7 @@ pub(in crate::execution_state) proof fn lemma_submit_state<
 pub(in crate::execution_state) proof fn lemma_submit_held<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1283,7 +1283,7 @@ pub(in crate::execution_state) proof fn lemma_submit_held<
 proof fn lemma_submitted_same<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1322,7 +1322,7 @@ proof fn lemma_submitted_same<
 pub(in crate::execution_state) proof fn lemma_submit_holds<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

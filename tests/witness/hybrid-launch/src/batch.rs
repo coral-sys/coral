@@ -2,7 +2,7 @@
 //! the launch adds to it), and what a unit holds after a record, built from the plan's exit fact
 //! (`unit_after`), so that the store writes what the plan says and chooses nothing.
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::{events_store, unit_left, CellSteps, StoreRecord};
+use coral_runtime_plugin::plugin::device_state::{events_store, unit_left, CellSteps, StoreRecord};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::memory::ItemKey;
 #[cfg(verus_keep_ghost)]

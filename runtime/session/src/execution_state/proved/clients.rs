@@ -180,7 +180,7 @@ proof fn lemma_notes_owed(record: nat, notes: Seq<(StepNote, u32)>)
 pub(in crate::execution_state) proof fn lemma_submit_queue<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -229,7 +229,7 @@ pub(in crate::execution_state) proof fn lemma_submit_queue<
 pub(in crate::execution_state) proof fn lemma_submit_places<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -312,7 +312,7 @@ proof fn lemma_aux_inputs_stay(l: LinksV, t: LineageLog, t2: LineageLog)
 pub(in crate::execution_state) proof fn lemma_submit_admitted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -368,7 +368,7 @@ pub(in crate::execution_state) proof fn lemma_submit_admitted<
 pub(in crate::execution_state) proof fn lemma_submit_delivery<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -405,7 +405,7 @@ pub(in crate::execution_state) proof fn lemma_submit_delivery<
 /// The emitter's facts hold of the run with more outputs (`Delivery::lemma_later`).
 pub(in crate::execution_state) proof fn lemma_back_delivery<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -447,7 +447,7 @@ pub(in crate::execution_state) proof fn lemma_back_delivery<
 /// No output was written down, owed or delivered.
 pub(in crate::execution_state) proof fn lemma_open_clients<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -497,7 +497,7 @@ pub(in crate::execution_state) proof fn lemma_open_clients<
 /// **The load has nothing to compare**, and it is the one record that was taken in.
 proof fn lemma_load_agrees<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -532,7 +532,7 @@ proof fn lemma_load_agrees<
 /// step.
 proof fn lemma_opened_in_turn<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -585,7 +585,7 @@ proof fn lemma_opened_in_turn<
 /// (`Delivery::lemma_delivered`), whatever a device did; every delivered output ran.
 pub(in crate::execution_state) proof fn lemma_claim_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -645,7 +645,7 @@ pub(in crate::execution_state) proof fn lemma_claim_lines<
 /// The emitter keeps its own record, and the stitched table names only requests that it admitted.
 pub(in crate::execution_state) proof fn lemma_clients_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -681,7 +681,7 @@ pub(in crate::execution_state) proof fn lemma_clients_lines<
 /// The emitter is the old one, and its facts hold of the longer run.
 pub(in crate::execution_state) proof fn lemma_passed_delivery<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

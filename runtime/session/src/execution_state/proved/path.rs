@@ -50,7 +50,7 @@ pub(crate) proof fn lemma_path_of_run<B: Backend, K: HostKernel<B>>(
 /// The path's own lines: the homes, their memory and the logged names.
 pub(in crate::execution_state) proof fn lemma_path_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -63,7 +63,7 @@ verus! {
 /// still has every request that it had.
 spec fn calm<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -139,7 +139,7 @@ proof fn lemma_path_same<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, d: Dep
 /// The clauses that a call shows by itself held before it.
 pub(super) proof fn lemma_own_before<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -169,7 +169,7 @@ pub(super) proof fn lemma_own_before<
 /// Such a call submits nothing and takes nothing back.
 proof fn lemma_calm_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -255,7 +255,7 @@ proof fn lemma_fewer_right<B: Backend, K: HostKernel<B>>(
 /// session admits.
 proof fn lemma_calm_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -352,7 +352,7 @@ proof fn lemma_outputs_fewer(x: Readouts, y: Readouts, v: SeenOutputs)
 /// of it is there: the outputs written down, owed and back.
 proof fn lemma_run_before<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -403,7 +403,7 @@ proof fn lemma_run_before<
 /// was told of.
 proof fn lemma_calm_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -519,7 +519,7 @@ proof fn lemma_ends_kept<S, W>(
 /// and one that is over stays over.
 proof fn lemma_served_before<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -714,7 +714,7 @@ proof fn lemma_gave_kept<O: OpList, R: StepRule<O>>(
 /// one registered was admitted.
 proof fn lemma_admit_calm<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -759,7 +759,7 @@ proof fn lemma_admit_calm<
 /// It submits nothing, and no call takes anything back.
 pub(in crate::execution_state) proof fn lemma_admit_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -783,7 +783,7 @@ pub(in crate::execution_state) proof fn lemma_admit_quiet<
 /// The readouts are the same, the queue serves the same, and the new request holds no place.
 pub(in crate::execution_state) proof fn lemma_admit_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -865,7 +865,7 @@ pub(in crate::execution_state) proof fn lemma_admit_state<
 /// Nothing was delivered to the new request, and the table does not have it.
 pub(in crate::execution_state) proof fn lemma_admit_delivery<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -895,7 +895,7 @@ pub(in crate::execution_state) proof fn lemma_admit_delivery<
 /// A delivery leaves alone what `calm` says.
 proof fn lemma_handed_calm<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -921,7 +921,7 @@ proof fn lemma_handed_calm<
 /// A delivery submits nothing, and no call takes anything back.
 pub(in crate::execution_state) proof fn lemma_handed_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -945,7 +945,7 @@ pub(in crate::execution_state) proof fn lemma_handed_quiet<
 /// The places of the outputs that left are used or given back; the others' are still held.
 proof fn lemma_handed_places<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -972,7 +972,7 @@ proof fn lemma_handed_places<
 /// waits.
 proof fn lemma_handed_gave<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1010,7 +1010,7 @@ proof fn lemma_handed_gave<
 /// numbers of what the request may go on from name nothing that waits.
 pub(in crate::execution_state) proof fn lemma_handed_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1056,7 +1056,7 @@ pub(in crate::execution_state) proof fn lemma_handed_state<
 /// ones.
 pub(in crate::execution_state) proof fn lemma_handed_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1092,7 +1092,7 @@ pub(in crate::execution_state) proof fn lemma_handed_run<
 /// The end of a request leaves alone what `calm` says.
 proof fn lemma_left_calm<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1121,7 +1121,7 @@ proof fn lemma_left_calm<
 /// The clauses without a run after the end of a request.
 proof fn lemma_left_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1163,7 +1163,7 @@ proof fn lemma_left_state<
 /// **The end of a request keeps every clause.** It works after a stop too.
 pub(in crate::execution_state) proof fn lemma_left_all<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1193,7 +1193,7 @@ pub(in crate::execution_state) proof fn lemma_left_all<
 /// Putting outputs back leaves alone what `calm` says, and so does giving a name out.
 proof fn lemma_put_back_calm<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1222,7 +1222,7 @@ proof fn lemma_put_back_calm<
 /// The clauses without a run after outputs were put back.
 proof fn lemma_put_back_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1254,7 +1254,7 @@ proof fn lemma_put_back_state<
 /// **Outputs that were put back, or a name that was given out, keep every clause.**
 pub(in crate::execution_state) proof fn lemma_put_back_all<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

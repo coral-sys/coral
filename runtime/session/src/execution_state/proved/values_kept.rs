@@ -53,7 +53,7 @@ proof fn lemma_units_stay(
 /// After a call that submits nothing.
 pub(in crate::execution_state) proof fn lemma_quiet_values<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -77,7 +77,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_values<
 /// After a pass, and after a record that copies.
 pub(in crate::execution_state) proof fn lemma_passed_values<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -109,7 +109,7 @@ pub(in crate::execution_state) proof fn lemma_passed_values<
 pub(in crate::execution_state) proof fn lemma_submit_values<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -158,7 +158,7 @@ pub(in crate::execution_state) proof fn lemma_submit_values<
 /// In the first state no unit holds a value, and the load leaves none there.
 pub(super) proof fn lemma_opened_values<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

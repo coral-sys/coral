@@ -180,7 +180,7 @@ pub(crate) open spec fn copies_held(
 /// also for a record that failed while it was submitted.
 pub(in crate::execution_state) open(in crate::execution_state) spec fn holds_now<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -551,7 +551,7 @@ proof fn lemma_copy_reads_one_cache(
 /// that is the table of each cache that the fact fits (`pages_tabled`).
 pub(super) proof fn lemma_out_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

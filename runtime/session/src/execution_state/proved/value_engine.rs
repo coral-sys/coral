@@ -31,7 +31,7 @@ verus! {
 /// `lemma_values_engine`.
 pub(in crate::execution_state) proof fn lemma_value_engine<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

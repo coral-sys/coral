@@ -146,7 +146,7 @@ fn no_store_the_request_slots_and_the_stores_themselves_are_three_cases() {
     let plans: &[(bool, &[Option<u32>])] = &[(false, &[None]), (true, &[ONE]), (true, &[ONE])];
     assert_eq!(
         opened(one(states()), plans),
-        Ok(StateStorage::RequestSlots {
+        Ok(StateStorage::UnitsPerRequest {
             unit_count: 6,
             most_per_request: 1,
             spare: 2
@@ -178,7 +178,7 @@ fn a_kind_that_no_plan_has_does_not_count() {
     let nowhere = Kept::<Says<false>>::Nowhere { ended: 0 };
     assert!(matches!(
         opened(two(nowhere, states()), plans),
-        Ok(StateStorage::RequestSlots { .. })
+        Ok(StateStorage::UnitsPerRequest { .. })
     ));
     let nowhere = Kept::<StateStore>::Nowhere { ended: 0 };
     assert_eq!(
@@ -221,7 +221,7 @@ fn where_there_are_rounds_the_plan_of_the_prompts_has_no_store() {
     let prompts: &[(bool, &[Option<u32>])] = &[(true, &[None]), (true, &[ONE])];
     assert_eq!(
         opened_for(one(states()), prompts, true),
-        Ok(StateStorage::RequestSlots {
+        Ok(StateStorage::UnitsPerRequest {
             unit_count: 6,
             most_per_request: 1,
             spare: 2

@@ -558,7 +558,7 @@ proof fn lemma_no_faults(cx: CodecEnv, d: Deployment, r: Run)
 /// **The session gives the core's premises for its run up to the last collected record.**
 pub(super) proof fn lemma_cut_ready<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -631,7 +631,7 @@ proof fn lemma_units_finished(d: Deployment, r: Run, k: nat, q: int, u: int)
 /// proof, and numbers stay numbers in it.
 proof fn lemma_engine_units<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -709,7 +709,7 @@ proof fn lemma_engine_units<
 /// result was one that its contract accepts and numbers stayed numbers in it.
 pub(super) proof fn lemma_session_untainted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

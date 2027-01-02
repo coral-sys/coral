@@ -76,7 +76,7 @@ pub(crate) ghost struct Preemption {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn preempt_out<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -173,7 +173,7 @@ pub(in crate::execution_state) open spec fn preempt_out<
 /// **It keeps the invariant.**
 pub(in crate::execution_state) proof fn lemma_preempt_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -201,7 +201,7 @@ pub(in crate::execution_state) proof fn lemma_preempt_holds<
 /// drawn.
 proof fn lemma_preempt_grew<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -223,7 +223,7 @@ proof fn lemma_preempt_grew<
 /// **It is what the call promises** (`ExecutionState::preempt_right`).
 pub(in crate::execution_state) proof fn lemma_preempt_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -298,7 +298,7 @@ pub(in crate::execution_state) proof fn lemma_preempt_right<
 /// The call gave up, before or after it drew a number, and all requests have what they had.
 pub(in crate::execution_state) proof fn lemma_not_preempted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

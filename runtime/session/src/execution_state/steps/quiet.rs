@@ -100,7 +100,7 @@ pub(crate) open spec fn engine_same<O: OpList, R: StepRule<O>>(
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn quiet_beside<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -161,7 +161,7 @@ pub(in crate::execution_state) open spec fn quiet_beside<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -201,7 +201,7 @@ pub(crate) open spec fn same_steps_run(w: Served, w2: Served) -> bool {
 /// **What a call that submits nothing shows of its own clauses**, without a run.
 pub(in crate::execution_state) open spec fn own_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -227,7 +227,7 @@ pub(in crate::execution_state) open spec fn own_state<
 /// **The same, of every run of the state after the call.**
 pub(in crate::execution_state) open spec fn own_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -254,7 +254,7 @@ pub(in crate::execution_state) open spec fn own_runs<
 /// submits nothing.
 pub(in crate::execution_state) proof fn lemma_quiet_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -314,7 +314,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_state<
 /// `w2` of the state after it.
 pub(in crate::execution_state) proof fn lemma_quiet_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -368,7 +368,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_holds<
 /// end, a refused delivery, or a call of the engine.
 pub(in crate::execution_state) proof fn lemma_small_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -3,7 +3,7 @@
 //! prefixes.
 use crate::names::step;
 use super::RunningSession;
-use coral_runtime_execution::session::control::{marks::states::LookBack, PageReusePolicy};
+use coral_runtime_execution::session::control::{marks::states::LookBack, EvictionPolicy};
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_runtime_session::execution_state::marks::PrefixMade;
 #[cfg(verus_keep_ghost)]
@@ -43,7 +43,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// **The session gets its cache**, or says why it can have none
     /// (`CheckedExecution::enable_prefix_reuse`): asked before the first request. `how` it keeps

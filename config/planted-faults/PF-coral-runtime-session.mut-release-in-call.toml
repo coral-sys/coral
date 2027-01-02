@@ -6,7 +6,7 @@ site = "runtime/session/src/execution_state/session_gate.rs::control_open_in_cal
 file = "runtime/session/src/execution_state/session_gate.rs"
 after = "released_extends"
 with = '''
-fn control_open_in_call<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>, W>(
+fn control_open_in_call<'a, P: EvictionPolicy, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>, W>(
     s: &mut ExecutionState<'a, P, L, R, F, B, K, W>,
     d: &mut SessionGate,
     q: &ReqId,

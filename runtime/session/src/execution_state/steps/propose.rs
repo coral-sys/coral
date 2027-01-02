@@ -151,7 +151,7 @@ pub(crate) open spec fn restores_none(d: DeploymentData, plan: int) -> bool {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn copy_named<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -174,7 +174,7 @@ pub(in crate::execution_state) open spec fn copy_named<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn copy_ready<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -213,7 +213,7 @@ pub(in crate::execution_state) open spec fn copy_ready<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn restore_submitted_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -243,7 +243,7 @@ pub(in crate::execution_state) open spec fn restore_submitted_right<
 // verus-lint: allow(no-new-open-spec): one of two lists of equations, which each lemma of the turn takes by its case
 pub(in crate::execution_state) open spec fn engine_after_pass<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -275,7 +275,7 @@ pub(in crate::execution_state) open spec fn engine_after_pass<
 // verus-lint: allow(no-new-open-spec): equations of the stores' parts, which each lemma of the turn reads
 pub(in crate::execution_state) open spec fn library_stores_after_pass<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -305,7 +305,7 @@ pub(in crate::execution_state) open spec fn library_stores_after_pass<
 /// The pass is on the path's list, whole or in part.
 pub(in crate::execution_state) open spec fn pass_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -321,7 +321,7 @@ pub(in crate::execution_state) open spec fn pass_listed<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn pass_sent<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -365,7 +365,7 @@ pub(in crate::execution_state) open spec fn pass_sent<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn passed_out<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -428,7 +428,7 @@ pub(in crate::execution_state) open spec fn passed_out<
 /// the readouts.
 proof fn lemma_owing_pass_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -447,7 +447,7 @@ proof fn lemma_owing_pass_refused<
 /// Case: a pass that links a step is refused.
 proof fn lemma_linking_pass_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -22,7 +22,7 @@ pub open spec fn of_a_row<W>(js: Seq<BatchedRequestResult<W>>, q: ReqId) -> bool
 /// What the first `n` batched requests gave when they were delivered.
 proof fn lemma_batched_requests_give<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -79,7 +79,7 @@ proof fn lemma_batched_requests_give<
 /// entry is of the request of a batched request that was read.
 pub proof fn lemma_delivered_entries_of_batched_requests<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -122,7 +122,7 @@ pub open spec fn ends_one<W>(ks: Seq<BatchedRequestResult<W>>, q: ReqId) -> bool
 /// If a request is over after the first `n` batched requests, one of them says so.
 proof fn lemma_rows_end<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -165,7 +165,7 @@ proof fn lemma_rows_end<
 /// says which.
 pub proof fn lemma_delivered_batched_requests_have_ends<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

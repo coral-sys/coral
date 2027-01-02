@@ -6,7 +6,7 @@
 #[cfg(verus_keep_ghost)]
 use super::linked::{OneLinked, OneRule};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session::execution_state::{
     names::{
@@ -76,7 +76,7 @@ proof fn lemma_list_to(added_steps: Seq<AddedSteps>, n: int, session: u64, recor
 /// **What `submit_plan` promises of the rows gives the promise of one list**, where each fed row
 /// takes in one token and no draft token: at most one output for each row, and output `i` under the
 /// number `i`.
-pub proof fn lemma_one_list<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend, W>(
+pub proof fn lemma_one_list<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend, W>(
     old: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     new: ExecutionState<'a, P, OneLinked, OneRule, F, B, FillKernel, W>,
     plan: u32,

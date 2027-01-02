@@ -1,7 +1,7 @@
 //! **What a root picks for its server**, in one place: [`RootPicks`].
 use crate::refused::TargetNotOpened;
 use crate::session::ServingSession;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_table_checks::session_library::SessionStores;
 use coral_runtime_session::execution_state::several::MultiGpuLimits;
 use coral_plan_ir::plugin::codec::CodecList;
@@ -56,10 +56,10 @@ pub trait RootPicks: Sized {
     type Kernel: HostKernel<<Self::Target as ServedTarget>::B>;
 
     /// The prefix cache.
-    type Cache: PageReusePolicy;
+    type Cache: EvictionPolicy;
 
     /// The cache's sizes for a session with the settings `c`. `None`: it has none.
-    fn cache(c: &SessionConfig) -> Option<<Self::Cache as PageReusePolicy>::Config>;
+    fn cache(c: &SessionConfig) -> Option<<Self::Cache as EvictionPolicy>::Config>;
 
     /// The number format of one row of a request's input: for a language model, one 32-bit token
     /// ID.

@@ -196,7 +196,7 @@ verus! {
 #[verifier::opaque]
 spec fn lines_hold<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -231,7 +231,7 @@ spec fn lines_hold<
 /// They hold at a read whose copies go to the copy stream.
 proof fn lemma_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -592,7 +592,7 @@ proof fn lemma_none_named(
 /// **An entry of a record that does not copy is on the steps' queue.**
 proof fn lemma_on_steps<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -897,7 +897,7 @@ proof fn lemma_pools_read_by_tables<B: Backend, K: HostKernel<B>>(
 /// the pages.
 proof fn lemma_steps_kind<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -933,7 +933,7 @@ proof fn lemma_steps_kind<
 /// which it is asked; `e`: its GPU and its entry there.
 proof fn lemma_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1012,7 +1012,7 @@ proof fn lemma_runs<
 /// The opened plan of op `i`'s record.
 spec fn plan_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1030,7 +1030,7 @@ spec fn plan_of<
 #[verifier::opaque]
 spec fn row_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1067,7 +1067,7 @@ spec fn row_asked<
 /// was checked for; `e`: the store, by its block table.
 proof fn lemma_row_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1119,7 +1119,7 @@ proof fn lemma_row_noted<
 /// cached position of it and a byte of that position that the op consults.
 proof fn lemma_steps_named<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1249,7 +1249,7 @@ proof fn lemma_steps_named<
 /// where it has a part; asked at op `at.1`, up to which every op met its facts and no two race.
 pub(super) open spec fn op_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1279,7 +1279,7 @@ pub(super) open spec fn op_asked<
 /// The op's record is noted to name page `u`, and to write it if the op may store byte `x`.
 pub(super) open spec fn noted_so<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1300,7 +1300,7 @@ pub(super) open spec fn noted_so<
 /// are below 0, the caller shows it.
 pub(super) proof fn lemma_steps_in_pages<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1346,7 +1346,7 @@ pub(super) proof fn lemma_steps_in_pages<
 /// Each event is one launch where the copies go to the copy stream.
 proof fn lemma_one_launch<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1419,7 +1419,7 @@ proof fn lemma_row_here<S: coral_runtime_table_checks::served_list::PlacedList>(
 /// **An op whose plan has no tables of pages consults no byte of a cached position** (`row_asked`).
 proof fn lemma_tableless<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1497,7 +1497,7 @@ proof fn lemma_tableless<
 /// itself lies in no listed cache.
 proof fn lemma_proposing<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1618,7 +1618,7 @@ proof fn lemma_not_by_number<U>(raw: DeploymentData, opened: Seq<PlanOpened<U>>,
 /// which it is asked.
 proof fn lemma_tabled<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1683,7 +1683,7 @@ proof fn lemma_tabled<
 /// The record of an op is on the session's lists, with the plan that it ran.
 proof fn lemma_step_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1725,7 +1725,7 @@ proof fn lemma_step_listed<
 /// cache is read off a fact, and each pool has one address.
 pub(super) proof fn lemma_step_page<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

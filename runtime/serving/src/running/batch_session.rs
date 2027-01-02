@@ -14,7 +14,7 @@ use crate::seam::{end_is_reported, lemma_end_is_reported, request_results_as};
 use super::RunningSession;
 #[cfg(verus_keep_ghost)]
 use super::done_result_as;
-use coral_runtime_execution::session::control::{CallErr, CallRefusal, PageReusePolicy, SessionFault};
+use coral_runtime_execution::session::control::{CallErr, CallRefusal, EvictionPolicy, SessionFault};
 use coral_runtime_table_checks::session_library::SessionLibrary;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_session::execution_state::session_gate::released_extends;
@@ -194,7 +194,7 @@ impl<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 > RunningSession<L, R, F, T, K, P> {
     /// The request of `root` takes a request slot (`CheckedExecution::try_admit_request`). `room`:
     /// the tokens that its client can take.

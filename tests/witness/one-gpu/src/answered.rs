@@ -17,7 +17,7 @@ use {
     super::reached::One,
     super::together::parts_hold,
     coral_runtime_execution::session::{
-        control::{Stream, PageReusePolicy},
+        control::{Stream, EvictionPolicy},
         premises::lemma_graph_opened,
     },
     coral_runtime_session::execution_state::{
@@ -125,7 +125,7 @@ pub open spec fn explained_in_a_run(t: SessionTrace, q: ReqId, items: Seq<ItemV>
 /// two words and the end, and the session's trace tells exactly these to its request; and the
 /// answer that these items are the words of is explained (`explained_in_a_run`). It speaks of what
 /// the client read, and not only of what the trace says that somebody was told.
-pub open spec fn client_answered<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn client_answered<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     g: Gate,
     x: Stream<u64>,
@@ -182,7 +182,7 @@ proof fn lemma_every_output_clean(t: SessionTrace, w: Served, k: int, s: Seq<Ste
 /// `o`, whose client read its two words: the theorem's premises hold together, and each output of
 /// the client's answer is clean and explained, so all of the logical `y` is explained
 /// (`ISet::full()`).
-pub proof fn the_answer_is_explained<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub proof fn the_answer_is_explained<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     pins: PinnedFiles,
@@ -258,7 +258,7 @@ pub open spec fn model_opened<'a, F: CheckpointFormat, B: Backend>(
 /// client's two words and its end are an untainted answer of a run that is there
 /// (`answer_untainted`), so of one client's answer it is proved, and not of an empty set, that the
 /// served rewrite of the model allows it.
-pub proof fn the_answer_is_the_models<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub proof fn the_answer_is_the_models<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     pins: PinnedFiles,
@@ -335,7 +335,7 @@ pub proof fn the_answer_is_the_models<'a, P: PageReusePolicy, F: CheckpointForma
 
 /// What the session claims by its gate: the release claim of its trace, which is of what the gate
 /// was opened from.
-proof fn lemma_claimed_by<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_claimed_by<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     g: Gate,
 )
@@ -349,7 +349,7 @@ proof fn lemma_claimed_by<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// What was read from a stream of the gate is what the session's trace tells to its request.
-proof fn lemma_read_is_client_output<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_read_is_client_output<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     g: Gate,
     x: Stream<u64>,
@@ -375,7 +375,7 @@ proof fn lemma_in_a_run(t: SessionTrace, w: Served, q: ReqId, items: Seq<ItemV>)
 }
 
 /// The parts of `client_answered`, put together.
-proof fn lemma_client_answered<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_client_answered<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     g: Gate,
     x: Stream<u64>,
@@ -396,7 +396,7 @@ proof fn lemma_client_answered<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 /// **The client of a stream has its answer explained**, and the release claim is reached with it:
 /// of a session that served the example's request on verified startup `o`, by its gate `g`, whose
 /// client read its two words and the end from the stream `x` of that gate.
-pub proof fn the_client_is_answered<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub proof fn the_client_is_answered<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     g: Gate,
@@ -439,7 +439,7 @@ pub proof fn the_client_is_answered<'a, P: PageReusePolicy, F: CheckpointFormat,
 /// clean-set witness.
 pub proof fn caller_has_every_output_explained<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     F: CheckpointFormat,
     B: Backend,
 >(s: One<'a, P, F, B>, g: Gate, x: Stream<u64>)

@@ -255,7 +255,7 @@ proof fn lemma_named_at<'a, B: Backend, K: HostKernel<B>>(
 /// **What this file reads of the session at a finished record `k`**, clause by clause.
 pub(super) proof fn lemma_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -675,7 +675,7 @@ proof fn lemma_buffer_parts_opened<B: Backend, K: HostKernel<B>>(p: PathView<B, 
 /// a page (`lemma_table_at`).
 proof fn lemma_tables_hold<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -734,7 +734,7 @@ proof fn lemma_tables_hold<
 /// update (`updates_noted`), and the next noted update begins after `n`.
 proof fn lemma_noted_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -852,7 +852,7 @@ proof fn lemma_noted_ground<
 /// and no entry of the record writes the table (`lemma_own_spare`).
 proof fn lemma_table_at<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -978,7 +978,7 @@ proof fn lemma_table_landed(
 /// What the paged facts' parts read of the session, for the store of block table `e`.
 pub(super) open spec fn paging_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1001,7 +1001,7 @@ pub(super) open spec fn paging_of<
 /// (`pages_tabled`); and the engine takes the cache's pages from that store (`stores_right`).
 pub(super) proof fn lemma_cache_store<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1066,7 +1066,7 @@ pub(super) proof fn lemma_cache_store<
 /// **`paging_right` of the session**, for each of its stores of pages.
 pub(super) proof fn lemma_paging<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1176,7 +1176,7 @@ pub(super) proof fn lemma_paging<
 /// and which step each cell held when the record was linked.
 pub(super) proof fn lemma_page_join<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1254,7 +1254,7 @@ pub(super) proof fn lemma_page_join<
 /// position that it reads.**
 pub(super) proof fn lemma_page_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1297,7 +1297,7 @@ pub(super) proof fn lemma_page_lines<
 /// entry fact.
 pub(super) proof fn lemma_paged_word_arrives<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1374,7 +1374,7 @@ pub(super) proof fn lemma_paged_word_arrives<
 /// device for the next record.**
 pub(super) proof fn lemma_no_kept_outputs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1396,7 +1396,7 @@ pub(super) proof fn lemma_no_kept_outputs<
 /// record that wrote them. Under a rule without a feed edge no plan states one.
 proof fn lemma_kept_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1433,7 +1433,7 @@ proof fn lemma_kept_lines<
 /// **`weights_ready` of the session.**
 pub(super) proof fn lemma_loaded<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1462,7 +1462,7 @@ pub(super) proof fn lemma_loaded<
 /// (`leaves_there`): those of its block. An update or a pass has none to check.
 proof fn lemma_leaves<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1509,7 +1509,7 @@ proof fn lemma_leaves<
 /// **Every other stored entry fact arrives, or an earlier record left it.**
 pub(super) proof fn lemma_sourced_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

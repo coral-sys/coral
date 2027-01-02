@@ -163,7 +163,7 @@ proof fn lemma_works_now<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, d: Dep
 /// A host read is not a unit that reads a source, and it fits its event.
 pub(in crate::execution_state) proof fn lemma_quiet_sources<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

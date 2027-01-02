@@ -77,7 +77,7 @@ pub(super) fn rows_there<L: SessionLibrary>(
 /// that were looked up, and the request slots of these.
 pub(super) proof fn lemma_lent_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -146,7 +146,7 @@ pub(super) proof fn lemma_lent_asked<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -7,7 +7,7 @@
 //! knows: `words_like` says that they are the two words that the session read.
 #[cfg(verus_keep_ghost)]
 use {
-    coral_runtime_execution::session::control::PageReusePolicy,
+    coral_runtime_execution::session::control::EvictionPolicy,
     coral_runtime_execution::session::path::for_reader::{
         lemma_read_back_for_reader, lemma_unit_ran_for_reader,
     },
@@ -293,12 +293,12 @@ pub proof fn lemma_ran_fits<B: Backend>(p: PathView<B, FillKernel>, r: Run)
 
 /// **The values that the state's logs and host rows are read with**: what running code can compare,
 /// or a call of the path promises.
-pub open spec fn logs_values<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
+pub open spec fn logs_values<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>) -> bool {
     state_like(x.path) && words_like(x.path)
 }
 
 /// **The session's own run has logs that fit, and its host rows did the example's work.**
-pub proof fn lemma_session_fits<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+pub proof fn lemma_session_fits<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         path_state(x.path, one_d()),
         logs_values(x),

@@ -137,7 +137,7 @@ pub(super) open spec fn view_of(w: Served, a: LoadAt) -> View {
 /// numbers is not meant.
 pub(super) open spec fn loads_plainly<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -167,7 +167,7 @@ pub(super) open spec fn reads_cache(
 /// How many of the first pages of store `e` are reserved, as the session's own pages say.
 pub(super) open spec fn reserved_pages_at<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -226,7 +226,7 @@ pub(super) open spec fn reserved_pages_unwritten(
 /// - and no record up to the load's own stored a cached position there.
 pub(super) proof fn lemma_reserved_pages_are_nobodys<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -372,7 +372,7 @@ pub(super) proof fn lemma_reserved_pages_are_nobodys<
 /// finished record (`invocation_physical`): there the load stays in the buffer that it names.
 pub(super) proof fn lemma_other_buffer_is_nobodys<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -581,7 +581,7 @@ proof fn lemma_in_buffer(
 /// that the plan admits.
 proof fn lemma_plan_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -616,7 +616,7 @@ proof fn lemma_plan_there<
 /// cached positions. And its store has more pages than it sets aside.
 proof fn lemma_pool_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -670,7 +670,7 @@ proof fn lemma_pool_there<
 /// path's list have the same number.
 proof fn lemma_reserved_pages_of_store<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -707,7 +707,7 @@ proof fn lemma_reserved_pages_of_store<
 /// submitted.
 proof fn lemma_unlisted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -749,7 +749,7 @@ proof fn lemma_unlisted<
 /// reserved page: a record stores nothing into a cell that has none of its new steps.
 proof fn lemma_unwritten<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -858,7 +858,7 @@ proof fn lemma_unwritten<
 /// statement speaks of every store of pages that is read.
 pub(super) proof fn lemma_cache_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

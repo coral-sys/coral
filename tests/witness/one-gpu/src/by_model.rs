@@ -33,7 +33,7 @@ use {
         ReferenceModel, Rewriting,
     },
 };
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_plan_ir::data::DeploymentData;
 use coral_plan_ir::model::ModelData;
 use coral_plan_ir::plain_splits::AskedForm;
@@ -125,7 +125,7 @@ proof fn lemma_exact_alone_refuses(
 /// session answered that its plans only split, copy and join (`true`): by that model, over the
 /// rewrites of that form, and by a measure of its own, the answers of the session are answers of
 /// the model.
-pub fn by_the_callers_own_measure<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub fn by_the_callers_own_measure<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     owner: &OneExecution<'a, P, F, B>,
     model: &ModelData,
     data: &DeploymentData,

@@ -24,7 +24,7 @@ verus! {
 /// for the trust assumptions takes the trace that its device model makes.
 pub(crate) proof fn lemma_run_over<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -52,7 +52,7 @@ pub(crate) proof fn lemma_run_over<
 /// hold.
 pub(crate) proof fn lemma_has_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -71,7 +71,7 @@ pub(crate) proof fn lemma_has_run<
 /// Control: a session that has no run does not hold its invariant, so no call can return one.
 proof fn lemma_no_run_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

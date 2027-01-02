@@ -220,7 +220,7 @@ proof fn lemma_record_flagged<S: PlacedList>(
 /// A record that touched no store has a plan without any, so nothing is asked of its words.
 proof fn lemma_untouched_flagged<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -281,7 +281,7 @@ proof fn lemma_untouched_flagged<
 /// record `q`.
 proof fn lemma_told_flags<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -366,7 +366,7 @@ proof fn lemma_told_flags<
 /// none for a request's first step**, for records 0 to `k`.
 pub(super) proof fn lemma_back_words<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

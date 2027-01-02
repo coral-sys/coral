@@ -9,7 +9,7 @@ use super::plan_numbers::TOKEN_PLAN;
 use super::reached::{check_last_state, is_plan, is_token, is_u32_tensor, One, OneExecution, Seen};
 use super::replayed::slice_matches;
 use super::run::OUTBOXES;
-use coral_runtime_execution::session::control::{intake::SubmissionSender, Stream, PageReusePolicy};
+use coral_runtime_execution::session::control::{intake::SubmissionSender, Stream, EvictionPolicy};
 use coral_runtime_session::execution_state::{built_of::shown::ShownStep, look::SessionShown};
 use coral_runtime_session::execution_state::names::{
     InvocationId, NamedBatchedRequest, InputSource, HostOutputName, ReqName, StepName,
@@ -80,7 +80,7 @@ verus! {
 
 /// Records 0 to `k` were collected, nothing is on its way, and an output of record `k` waits: token
 /// `k - 1`.
-pub open spec fn came_back<P: PageReusePolicy, B: Backend, W>(
+pub open spec fn came_back<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     k: nat,
     n: u64,
@@ -95,7 +95,7 @@ pub open spec fn came_back<P: PageReusePolicy, B: Backend, W>(
 
 // ---------------------------------------------------------------- One record
 /// What a record left: the session, the step it ran and the name of its output.
-struct Ran<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+struct Ran<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     o: OneExecution<'a, P, F, B>,
     step: StepName,
     out: HostOutputName,
@@ -103,7 +103,7 @@ struct Ran<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
 }
 
 /// The states of one record.
-pub ghost struct States<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+pub ghost struct States<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     /// Before its submission.
     pub old: One<'a, P, F, B>,
     /// After it.
@@ -118,7 +118,7 @@ pub ghost struct States<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>
 
 /// **Record `k` went through these states**: submitted, seen finished, its output `n` named, then
 /// delivered.
-pub open spec fn record_went<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn record_went<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: States<'a, P, F, B>,
     k: nat,
     n: u64,
@@ -130,7 +130,7 @@ pub open spec fn record_went<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 
 /// **One record**: request `q` takes in one row after step `last`, the host waits for it and reads
 /// its output, and hands it over.
-fn one_record<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn one_record<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     o: OneExecution<'a, P, F, B>,
     k: u8,
     q: ReqName,
@@ -210,7 +210,7 @@ fn one_record<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 // ---------------------------------------------------------------- What it leaves
 /// The states of the two records, and the numbers of their outputs.
-pub ghost struct Track<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+pub ghost struct Track<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     /// The states of record 1, and those of record 2.
     pub t: (States<'a, P, F, B>, States<'a, P, F, B>),
     /// The number that each one's output waited under.
@@ -218,7 +218,7 @@ pub ghost struct Track<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> 
 }
 
 /// Both records went, the second from where the first ended, up to the last state of `z`.
-pub open spec fn trace_right<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn trace_right<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: Track<'a, P, F, B>,
     z: Seen<'a, P, F, B>,
 ) -> bool {
@@ -228,7 +228,7 @@ pub open spec fn trace_right<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 
 /// **How the records of state `s` were sent**: record 2 after the host had read record 1 and handed
 /// its token over.
-pub open spec fn sent_so<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn sent_so<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
 ) -> bool {
     exists|t: Track<'a, P, F, B>|
@@ -238,7 +238,7 @@ pub open spec fn sent_so<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 }
 
 /// The states after a record's submission go on to the one after its delivery.
-proof fn lemma_record_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_record_goes<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: States<'a, P, F, B>,
     k: nat,
     n: u64,
@@ -259,7 +259,7 @@ proof fn lemma_record_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backe
 
 /// The two states in which an output waited, and those right after the submissions, go on to the
 /// last.
-proof fn lemma_backs<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(t: Track<'a, P, F, B>)
+proof fn lemma_backs<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(t: Track<'a, P, F, B>)
     requires
         record_went(t.t.0, 1, t.n.0) && record_went(t.t.1, 2, t.n.1) && t.t.1.old == t.t.0.new,
     ensures
@@ -280,7 +280,7 @@ proof fn lemma_backs<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(t:
 }
 
 /// The state right after record `k` went out, and that the last one goes on from it.
-proof fn lemma_sent_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_sent_known<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     t: Track<'a, P, F, B>,
     k: nat,
@@ -303,7 +303,7 @@ proof fn lemma_sent_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 
 /// **Both records have the example's staging slot and outbox**: only one home is as long as a
 /// block, and the outbox is the one that was not free.
-pub(crate) proof fn lemma_slots_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_slots_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     t: Track<'a, P, F, B>,
@@ -341,7 +341,7 @@ pub(crate) type Ended<'a, P, F, B> = (
 );
 
 /// Both records of a session, the looks at its last state still to come.
-struct RanBoth<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+struct RanBoth<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     o: OneExecution<'a, P, F, B>,
     /// The names of the two steps.
     steps: (StepName, StepName),
@@ -352,7 +352,7 @@ struct RanBoth<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
 
 /// Record 1, a look at what the request asked for while it is served, and record 2 after it. `root`
 /// is the first step's parent.
-fn both_records<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn both_records<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: OneExecution<'a, P, F, B>,
     root: StepName,
 ) -> (r: Option<RanBoth<'a, P, F, B>>)
@@ -420,7 +420,7 @@ fn both_records<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// **The looks at the two steps**, which are live still, since nobody dropped one: `None` if one is
 /// not the run's, of request `asker`.
-fn both_steps<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn both_steps<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: &OneExecution<'a, P, F, B>,
     steps: (StepName, StepName),
     asker: u64,
@@ -465,7 +465,7 @@ fn both_steps<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// Two steps that are the run's, one by one, are all of its steps.
-proof fn lemma_two_right<P: PageReusePolicy, B: Backend, W>(
+proof fn lemma_two_right<P: EvictionPolicy, B: Backend, W>(
     x: OneParts<P, B, W>,
     a: ShownStep,
     b: ShownStep,
@@ -495,7 +495,7 @@ proof fn lemma_two_right<P: PageReusePolicy, B: Backend, W>(
 }
 
 /// **The looks at the last state itself**: what it shows of its memory and its plans.
-fn end_seen<'a, 'b, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn end_seen<'a, 'b, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: &'b OneExecution<'a, P, F, B>,
     Ghost(files): Ghost<Seq<CheckpointFile<F>>>,
 ) -> (r: Option<Ghost<SessionShown<'b>>>)
@@ -523,7 +523,7 @@ fn end_seen<'a, 'b, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// What the session shows after both records, all of it at one state: the two steps, the look at
 /// the end and the startup.
-fn both_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn both_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: &OneExecution<'a, P, F, B>,
     steps: (StepName, StepName),
     asker: u64,
@@ -563,7 +563,7 @@ fn both_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// The claim holds of the session that went through both records: the session shows it of its state
 /// (`serves`).
-fn claim_shown<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+fn claim_shown<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: &OneExecution<'a, P, F, B>,
 )
     ensures
@@ -574,7 +574,7 @@ fn claim_shown<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// **The two records of a session that let one request in**: `root` is its first step's parent.
 /// What the looks showed of all its states.
-pub(crate) fn two_records<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) fn two_records<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: OneExecution<'a, P, F, B>,
     root: StepName,
     Ghost(files): Ghost<Seq<CheckpointFile<F>>>,
@@ -603,7 +603,7 @@ pub(crate) fn two_records<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// **What the looks showed is what the proofs about the reached state ask for.**
-proof fn lemma_looks<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_looks<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: Track<'a, P, F, B>,
     z: Seen<'a, P, F, B>,
 )
@@ -637,7 +637,7 @@ proof fn lemma_looks<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 // ---------------------------------------------------------------- The client
 /// **What the client of stream `x` read, and that the session's trace tells it so**: two words and
 /// the end, from the gate `g` of the state `s`.
-pub open spec fn heard<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn heard<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     g: Gate,
     x: Stream<u64>,
@@ -648,7 +648,7 @@ pub open spec fn heard<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// Whether the client reads that.
-pub(crate) fn client_hears<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) fn client_hears<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: &OneExecution<'a, P, F, B>,
     stream: &mut Stream<u64>,
 ) -> (b: bool)
@@ -668,7 +668,7 @@ pub(crate) fn client_hears<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backe
 /// **How the session of state `s` came about and ended**: its records went one after the other
 /// (`sent_so`), and its client's answer is explained and the release claim of what the session did
 /// is reached, by the published files that a gate names.
-pub open spec fn ended_so<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn ended_so<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
 ) -> bool {
     &&& sent_so(s)
@@ -691,7 +691,7 @@ pub(crate) type Went<'a, P, F, B> = (
 
 /// **The whole run of an open session**: the client asks, the session lets it in, both records go
 /// out, and the client reads its answer to the end.
-pub(crate) fn runs<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) fn runs<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: OneExecution<'a, P, F, B>,
     front: SubmissionSender<u64>,
     ask: Asks,
@@ -740,7 +740,7 @@ pub(crate) fn runs<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// **A session whose records went out so and whose client heard its answer ended so** (`ended_so`).
-pub(crate) proof fn lemma_ended<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_ended<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     g: Gate,
@@ -765,7 +765,7 @@ proof fn lemma_reference_node_id()
 }
 
 /// A record leaves verified startup as it was.
-proof fn lemma_startup_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_startup_goes<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: States<'a, P, F, B>,
 )
     requires
@@ -780,7 +780,7 @@ proof fn lemma_startup_goes<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// A record also leaves what the request asked for as it was.
-proof fn lemma_settings_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_settings_kept<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     t: States<'a, P, F, B>,
     q: ReqId,
     v: TensorDataV,

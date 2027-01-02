@@ -24,7 +24,7 @@ use coral_spec::execution::host::HostWorkEntry;
 
 verus! {
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,
@@ -50,7 +50,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
 /// The parts that a look reads are the session's own fields.
 pub(in crate::execution_state) proof fn lemma_parts_seen<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -74,7 +74,7 @@ pub(in crate::execution_state) proof fn lemma_parts_seen<
 /// **What the parts of a session say of its startup** is what verified startup says of itself.
 pub proof fn lemma_startup_seen<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -108,7 +108,7 @@ pub proof fn lemma_startup_seen<
 /// together.
 pub proof fn lemma_later_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -132,7 +132,7 @@ pub proof fn lemma_later_on<
 /// and the host reads.
 pub proof fn lemma_grew_seen<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -154,7 +154,7 @@ pub proof fn lemma_grew_seen<
     lemma_later_lists(old.path.view(), new.path.view());
 }
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,

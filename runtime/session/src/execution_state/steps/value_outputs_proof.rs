@@ -54,7 +54,7 @@ verus! {
 /// The record runs the one new step, and all that it names is of that step or an older one.
 proof fn lemma_value_steps<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -89,7 +89,7 @@ proof fn lemma_value_steps<
 /// record is on the list.
 proof fn lemma_value_step_graphs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -123,7 +123,7 @@ proof fn lemma_value_step_graphs<
 /// **The records still take the run's steps in turn.**
 proof fn lemma_value_in_turn<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -178,7 +178,7 @@ proof fn lemma_value_in_turn<
 /// list.
 proof fn lemma_value_emitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -216,7 +216,7 @@ proof fn lemma_value_emitted<
 /// The record owes nobody an output, so the notes are the old ones, in a run that goes on.
 proof fn lemma_value_owed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -260,7 +260,7 @@ proof fn lemma_value_owed<
 /// admitted requests.
 proof fn lemma_value_delivery<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -298,7 +298,7 @@ proof fn lemma_value_delivery<
 /// `lemma_values_outputs`.
 pub(super) proof fn lemma_value_gives_none<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

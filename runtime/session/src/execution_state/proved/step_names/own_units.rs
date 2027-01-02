@@ -87,7 +87,7 @@ verus! {
 /// with.
 proof fn lemma_history_lists<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -202,7 +202,7 @@ proof fn lemma_said_noted(
 /// fact which reads such a state, and whose places in the plan are given by words. `k`: the record.
 proof fn lemma_own_buffer<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -302,7 +302,7 @@ proof fn lemma_own_buffer<
 /// `of`: the buffer, the unit, and whether it is among the units that the batched requests write.
 proof fn lemma_word_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -406,7 +406,7 @@ proof fn lemma_named_store(
 /// in `lemma_word_noted`.
 proof fn lemma_noted_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -554,7 +554,7 @@ proof fn lemma_noted_said<B: Backend, K: HostKernel<B>>(
 /// that verified startup found.
 proof fn lemma_store_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -610,7 +610,7 @@ proof fn lemma_store_records<
 /// A record whose plan is of kind `Tokens` is noted as a token record.
 proof fn lemma_tokens_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -644,7 +644,7 @@ proof fn lemma_tokens_noted<
 /// consults, of unit `u`.
 pub(in crate::execution_state::proved) proof fn lemma_step_own<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -695,7 +695,7 @@ pub(in crate::execution_state::proved) proof fn lemma_step_own<
 /// the op may store the byte. `at`, `x` and `u`: as in `lemma_step_own`.
 proof fn lemma_own_word<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

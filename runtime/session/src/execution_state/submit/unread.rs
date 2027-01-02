@@ -260,7 +260,7 @@ proof fn lemma_token_fed(
 // ---------------------------------------------------------------- The session
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -469,7 +469,7 @@ proof fn lemma_ready_come<O: OpList, R: StepRule<O>>(
 pub(in crate::execution_state) proof fn lemma_feed_linked<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

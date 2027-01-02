@@ -19,7 +19,7 @@ verus! {
 /// update sent.
 spec fn pass_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -41,7 +41,7 @@ spec fn pass_ground<
 /// record more, of a plan that updates nothing.
 proof fn lemma_pass_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -86,7 +86,7 @@ proof fn lemma_pass_ground<
 /// **A pass gives the ground of the walk over all noted updates**, up to the pass's copy.
 proof fn lemma_pass_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -156,7 +156,7 @@ proof fn lemma_pass_noted<
 // verus-lint: allow(bytes): the table's bytes, as the channel delivers them
 pub(in crate::execution_state) proof fn lemma_pass_channel<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

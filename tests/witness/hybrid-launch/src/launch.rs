@@ -8,9 +8,9 @@
 //! The engine carries each store's invariant across the other's moves (`lemma_inv_kept`): the two
 //! stores own regions apart. It names neither store.
 use coral_plan_dataflow::kept_cells::PlanStore;
-use coral_runtime_plugin::plugin::step_state::{StepOwnership, StepStateBinding};
+use coral_runtime_plugin::plugin::device_state::{StepOwnership, DeviceState};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::{
+use coral_runtime_plugin::plugin::device_state::{
     entry_fact_lent, exit_fact_written, stays_for, store_owns, tables_in, units_named_lent,
     StoreRecord,
 };
@@ -125,11 +125,7 @@ pub open spec fn upload_mem(
 
 /// **A store's record of the launch**: the plan's facts over the memory that the uploads of its
 /// batch's tables leave.
-pub open spec fn record_of<S: StepStateBinding>(
-    s: S,
-    batch: S::Batch,
-    p: RecordPlan,
-) -> StoreRecord {
+pub open spec fn record_of<S: DeviceState>(s: S, batch: S::Batch, p: RecordPlan) -> StoreRecord {
     StoreRecord {
         store: p.store,
         plan: p.plan,
@@ -146,12 +142,7 @@ pub open spec fn record_of<S: StepStateBinding>(
 
 /// The store's tables fit their places: each place's buffer is an argument, its stride holds each
 /// table, its block ends within the 32-bit word range, and the blocks are apart.
-pub open spec fn tables_fit<S: StepStateBinding>(
-    s: S,
-    batch: S::Batch,
-    plan: int,
-    args: Args,
-) -> bool {
+pub open spec fn tables_fit<S: DeviceState>(s: S, batch: S::Batch, plan: int, args: Args) -> bool {
     let (places, n) = (s.table_place(plan), S::requests(batch) as int);
     &&& blocks_apart(args, places, n)
     &&& forall|t: int|
@@ -311,7 +302,7 @@ proof fn lemma_upload_tables(
 }
 
 /// Writes and uploads every table of every batched request, at its place.
-fn upload_store<S: StepStateBinding, Q: LaunchQueue>(
+fn upload_store<S: DeviceState, Q: LaunchQueue>(
     s: &S,
     batch: &S::Batch,
     plan: u64,
@@ -455,7 +446,7 @@ proof fn lemma_commit_kept(
 }
 
 /// **Another store's own call leaves a store's invariant as it was**: the two own regions apart.
-pub proof fn lemma_other_kept<B: StepStateBinding>(
+pub proof fn lemma_other_kept<B: DeviceState>(
     b: B,
     place: (bool, int),
     was: StepOwnership,
@@ -479,7 +470,7 @@ pub proof fn lemma_other_kept<B: StepStateBinding>(
 }
 
 /// Two stores in one piece of memory, under one authority with one step clock and one log.
-pub struct HybridSession<A: StepStateBinding, B: StepStateBinding> {
+pub struct HybridSession<A: DeviceState, B: DeviceState> {
     /// The first store.
     pub first: A,
     /// The second store.
@@ -492,7 +483,7 @@ pub struct HybridSession<A: StepStateBinding, B: StepStateBinding> {
     pub broken: bool,
 }
 
-impl<A: StepStateBinding, B: StepStateBinding> HybridSession<A, B> {
+impl<A: DeviceState, B: DeviceState> HybridSession<A, B> {
     /// Both stores hold leases of the one authority, own regions apart, and no launch completed
     /// that was not recorded.
     pub open spec fn inv(self) -> bool {

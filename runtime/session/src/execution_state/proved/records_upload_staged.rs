@@ -573,7 +573,7 @@ pub(in crate::execution_state) proof fn lemma_ints_within(raw: DeploymentData, q
 pub(in crate::execution_state) open spec fn checked_of<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -598,7 +598,7 @@ pub(in crate::execution_state) open spec fn checked_of<
 proof fn lemma_judged<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -673,7 +673,7 @@ proof fn lemma_judged<
 pub(super) proof fn lemma_judged_table<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -711,7 +711,7 @@ pub(super) proof fn lemma_judged_table<
 pub(super) proof fn lemma_checked_for<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -856,7 +856,7 @@ proof fn lemma_table_reads<B: Backend, K: HostKernel<B>>(
 proof fn lemma_plan_there<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -913,7 +913,7 @@ pub(in crate::execution_state) proof fn lemma_planned_args<B: Backend, K: HostKe
 proof fn lemma_rows_new<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1227,7 +1227,7 @@ pub(in crate::execution_state) open spec fn written_page_tables_have_fact(
 spec fn block_copied<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1257,7 +1257,7 @@ spec fn block_copied<
 pub(in crate::execution_state) proof fn lemma_block_checked<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1330,7 +1330,7 @@ pub(in crate::execution_state) proof fn lemma_unit_uploads(
 spec fn grounded<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1393,7 +1393,7 @@ pub(in crate::execution_state) proof fn lemma_unit_integer(raw: DeploymentData, 
 proof fn lemma_grounded<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1444,7 +1444,7 @@ proof fn lemma_grounded<
 proof fn lemma_upload_passes<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1662,7 +1662,7 @@ pub(super) proof fn lemma_copies_ask_none<B: Backend, K: HostKernel<B>>(
 proof fn lemma_table_fact<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1847,7 +1847,7 @@ pub(super) open spec fn tables_there(
 /// fact.
 pub(super) proof fn lemma_tables_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

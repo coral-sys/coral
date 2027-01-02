@@ -20,7 +20,7 @@ verus! {
 /// The session's records, as far as the kept outputs go.
 pub(super) open spec fn kept_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -39,7 +39,7 @@ pub(super) open spec fn kept_run<
 /// **Each finished record of the session says it.**
 pub(super) proof fn lemma_writer_says<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

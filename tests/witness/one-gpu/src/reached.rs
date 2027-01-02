@@ -26,7 +26,7 @@ use super::linked::{Formats, OneLinked, OneRule};
 use super::opens::{opened, Opens};
 use super::plan_numbers::*;
 use super::told::{read_block_len, check_feed_opened, read_table_bytes, RECORDS};
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_execution::session::startup_rows::seal_of;
 use coral_runtime_session::execution_state::built_of::shown::ShownStep;
 use coral_runtime_session::execution_state::calls::SessionOptions;
@@ -355,7 +355,7 @@ pub open spec fn plan_seen<'a, F: CheckpointFormat, B: Backend>(
 // ---------------------------------------------------------------- What the last state says
 /// What was seen of a whole run: the state whose live steps were looked at, those in which each
 /// step's output waited, and the last one.
-pub ghost struct Seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
+pub ghost struct Seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend> {
     /// In this state each token record was sent, and the steps are live.
     pub looked: One<'a, P, F, B>,
     /// The run's steps there, from step 1 on.
@@ -373,7 +373,7 @@ pub ghost struct Seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend> {
 }
 
 /// In state `s` the output of step `k` waits under number `n`: its token.
-pub open spec fn output_waits<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn output_waits<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     k: nat,
     n: u64,
@@ -387,7 +387,7 @@ pub open spec fn output_waits<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// What the run's steps took in is the same in a later state.
-pub open spec fn leaves_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn leaves_kept<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 ) -> bool {
@@ -398,7 +398,7 @@ pub open spec fn leaves_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// The output of step `k` waited in its state, and the last state goes on from that one.
-pub open spec fn output_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn output_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     k: nat,
 ) -> bool {
@@ -406,7 +406,7 @@ pub open spec fn output_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// **What the looks showed of the session's states.**
-pub open spec fn looks_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn looks_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
 ) -> bool {
     &&& z.last.holds() && shows(parts_of(z.last), z.v) && shows_last_state(z.v) && plan_replays(
@@ -421,7 +421,7 @@ pub open spec fn looks_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 
 /// **The comparisons all passed.** Opaque: many lemmas here only hand it on.
 #[verifier::opaque]
-pub open spec fn all_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn all_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> bool {
@@ -436,7 +436,7 @@ pub open spec fn all_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// Verified startup of the last state, as `o` and the look at it say it.
-proof fn lemma_opened_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_opened_known<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -454,7 +454,7 @@ proof fn lemma_opened_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// The state whose steps were looked at, and that the last one came after it.
-proof fn lemma_looked_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_looked_known<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -470,7 +470,7 @@ proof fn lemma_looked_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// The state in which step `k`'s output waited, and its number.
-proof fn lemma_back_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_back_known<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     k: nat,
@@ -488,7 +488,7 @@ proof fn lemma_back_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// What the look at the last state showed: its rows are the devices 1, 0 and 2.
-proof fn lemma_last_look<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_last_look<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -504,7 +504,7 @@ proof fn lemma_last_look<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 }
 
 /// Parts that show these rows have these devices.
-proof fn lemma_rows_of<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, v: SessionShown<'_>)
+proof fn lemma_rows_of<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>, v: SessionShown<'_>)
     requires
         shows(x, v),
         v.devices_and_hosts.0@ == seq![1u64] && v.devices_and_hosts.1@ == seq![0u64, 2u64],
@@ -521,7 +521,7 @@ proof fn lemma_rows_of<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>, 
 }
 
 /// The devices of the last state's rows, as the look at it showed them.
-proof fn lemma_rows_shown<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_rows_shown<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -542,7 +542,7 @@ proof fn lemma_rows_shown<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 }
 
 /// The serving plan has a row that reads, and its host is device 2.
-proof fn lemma_reader_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_reader_seen<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -562,7 +562,7 @@ proof fn lemma_reader_seen<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backe
 }
 
 /// The host of the session's one GPU is a host of the deployment, and not the one that reads.
-proof fn lemma_fill_host<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_fill_host<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -586,7 +586,7 @@ proof fn lemma_fill_host<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 }
 
 /// The session's rows are the example's.
-pub(crate) proof fn lemma_rows_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_rows_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -602,7 +602,7 @@ pub(crate) proof fn lemma_rows_reached<'a, P: PageReusePolicy, F: CheckpointForm
 }
 
 /// The last state runs the example's deployment and was not stopped.
-pub(crate) proof fn lemma_last_known<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_last_known<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -618,7 +618,7 @@ pub(crate) proof fn lemma_last_known<'a, P: PageReusePolicy, F: CheckpointFormat
 
 /// Each token record has the run's staging slot and outbox. Which ones they have is seen while they
 /// are on their way: the drive shows it.
-pub open spec fn both_slots<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn both_slots<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
 ) -> bool {
     forall|k: nat|
@@ -627,7 +627,7 @@ pub open spec fn both_slots<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 
 /// Record `k` of the last state has the run's staging slot and outbox: `sent` is the state right
 /// after the record went out.
-pub(crate) proof fn lemma_slots_of<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_slots_of<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     sent: One<'a, P, F, B>,
     last: One<'a, P, F, B>,
     k: nat,
@@ -652,7 +652,7 @@ pub(crate) proof fn lemma_slots_of<'a, P: PageReusePolicy, F: CheckpointFormat, 
 }
 
 /// The last state has the run's records, on the example's plans.
-pub proof fn lemma_plans_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub proof fn lemma_plans_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -709,7 +709,7 @@ pub proof fn lemma_plans_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B:
 
 /// **The arguments of the records**: every buffer at its home, its name, its slot or its outbox,
 /// and the counts.
-proof fn lemma_args_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_args_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -737,7 +737,7 @@ proof fn lemma_args_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Back
 }
 
 /// The records are the run's.
-proof fn lemma_records_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_records_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -769,7 +769,7 @@ proof fn lemma_records_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 
 /// The rows of record `k` have the run's chains: the state whose steps were looked at has the same
 /// records.
-proof fn lemma_chain_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_chain_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     k: nat,
@@ -824,7 +824,7 @@ proof fn lemma_input_stage(rule: OneRule)
 }
 
 /// Each host read of an earlier state returned an outbox, as the last state's list has it.
-proof fn lemma_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_tells<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     s: One<'a, P, F, B>,
@@ -874,7 +874,7 @@ proof fn lemma_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 
 /// `new` is of the same startup as `old`, and has its records, reads and outputs first.
 #[verifier::opaque]
-pub open spec fn goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn goes_on<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 ) -> bool {
@@ -886,7 +886,7 @@ pub open spec fn goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 }
 
 /// A later state does.
-pub(crate) proof fn lemma_goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_goes_on<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 )
@@ -900,7 +900,7 @@ pub(crate) proof fn lemma_goes_on<'a, P: PageReusePolicy, F: CheckpointFormat, B
 }
 
 /// And so does a state after that one.
-pub(crate) proof fn lemma_goes_on_on<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_goes_on_on<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     a: One<'a, P, F, B>,
     b: One<'a, P, F, B>,
     c: One<'a, P, F, B>,
@@ -915,7 +915,7 @@ pub(crate) proof fn lemma_goes_on_on<'a, P: PageReusePolicy, F: CheckpointFormat
 
 /// **The output that waited in an earlier state is the run's**, output `i` of the last state's
 /// list.
-proof fn lemma_output_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_output_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     k: nat,
@@ -940,7 +940,7 @@ proof fn lemma_output_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// The last state is at rest, with all records collected, and is of this deployment.
-proof fn lemma_last_rests<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_last_rests<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -962,7 +962,7 @@ proof fn lemma_last_rests<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backen
 
 /// The host reads of a state are the run's: at its events, out of its outboxes.
 #[verifier::opaque]
-spec fn reads_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>) -> bool {
+spec fn reads_here<P: EvictionPolicy, B: Backend>(x: OneParts<P, B, u64>) -> bool {
     let l = x.path.lists.1;
     l.len() == n_reads() && forall|q: int|
         0 <= q < n_reads() ==> read_like(#[trigger] l[q], read_record(q)) && l[q].src == range_of(
@@ -971,7 +971,7 @@ spec fn reads_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>) -> bo
 }
 
 /// Those of the last state are.
-proof fn lemma_reads_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_reads_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -990,7 +990,7 @@ proof fn lemma_reads_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// The last state tells what its outputs are read with.
-proof fn lemma_last_tells<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_last_tells<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> (w: Served)
@@ -1016,7 +1016,7 @@ spec fn is_output(es: Seq<Emission>, i: int, k: nat) -> bool {
 }
 
 /// The outputs of the last state, which tells what they are read with.
-proof fn lemma_emitted_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_emitted_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> (w: Served)
@@ -1043,7 +1043,7 @@ proof fn lemma_emitted_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// The words that came back, of a state `x` with the run's outputs and its host reads.
-proof fn lemma_words_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>, w: Served)
+proof fn lemma_words_here<P: EvictionPolicy, B: Backend>(x: OneParts<P, B, u64>, w: Served)
     requires
         tells(x, w),
         outputs_here(x.own.ghost_readouts().emitted),
@@ -1058,7 +1058,7 @@ proof fn lemma_words_here<P: PageReusePolicy, B: Backend>(x: OneParts<P, B, u64>
 }
 
 /// The outputs, and the bytes that came back.
-proof fn lemma_outputs_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_outputs_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1076,7 +1076,7 @@ proof fn lemma_outputs_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// A later state has the records, reads and outputs of an earlier one first, and its startup.
-pub(crate) proof fn lemma_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub(crate) proof fn lemma_kept<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
 )
@@ -1102,7 +1102,7 @@ pub(crate) proof fn lemma_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 }
 
 /// Such a state is of the example's deployment and rule.
-proof fn lemma_looked_startup<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_looked_startup<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1122,7 +1122,7 @@ proof fn lemma_looked_startup<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// One value that a step took in is there in a later state.
-proof fn lemma_leaf_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_leaf_kept<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     old: One<'a, P, F, B>,
     new: One<'a, P, F, B>,
     k: nat,
@@ -1139,7 +1139,7 @@ proof fn lemma_leaf_kept<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend
 
 /// **What step `k` took in**, as the last state holds it: the state whose steps were looked at says
 /// it.
-proof fn lemma_leaves_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_leaves_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
     k: nat,
@@ -1163,7 +1163,7 @@ proof fn lemma_leaves_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// Each of the three records went out whole, and its fill read the example's bytes.
-proof fn lemma_fills_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_fills_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1198,7 +1198,7 @@ proof fn lemma_fills_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 }
 
 /// The last state's lists have the example's values, and so has what came back.
-proof fn lemma_values_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_values_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1224,7 +1224,7 @@ proof fn lemma_values_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Ba
 }
 
 /// **The last state is one that `parts_hold` speaks of.**
-proof fn lemma_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1245,7 +1245,7 @@ proof fn lemma_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
 }
 
 /// **Its token records went out as replays.**
-proof fn lemma_replays_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_replays_reached<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     z: Seen<'a, P, F, B>,
     o: Opens<'a, F, B>,
 )
@@ -1266,7 +1266,7 @@ proof fn lemma_replays_reached<'a, P: PageReusePolicy, F: CheckpointFormat, B: B
 // ---------------------------------------------------------------- The whole
 /// **The release claim holds of what the session `s` did**, under any names of the files that it
 /// was opened from.
-pub open spec fn claim_holds<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn claim_holds<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
 ) -> bool {
     forall|pins: PinnedFiles| release_claim(#[trigger] s.trace(pins))
@@ -1278,7 +1278,7 @@ pub open spec fn claim_holds<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 /// example has none, that is `true`), its parts have `parts_hold`, each of its token records went
 /// out as a replay of two launches or more, and its client's answer is explained and the claim
 /// reached (`drive::ended_so`).
-pub open spec fn shown_state<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+pub open spec fn shown_state<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
 ) -> bool {
@@ -1290,7 +1290,7 @@ pub open spec fn shown_state<'a, P: PageReusePolicy, F: CheckpointFormat, B: Bac
 /// **Opens the deployment, runs its three records on a real session and compares.** `true`: there
 /// is a state of a session with `shown_state`.
 pub fn one_reaches<
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     F: CheckpointFormat,
     B: Backend + Send + 'static,
     O: BackendOpener<B = B> + Send + 'static,
@@ -1325,7 +1325,7 @@ pub open spec fn startup_seen<'a, F: CheckpointFormat, B: Backend>(
 /// The same as `one_reaches`, of a startup.
 fn reaches<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     F: CheckpointFormat,
     B: Backend + Send + 'static,
     O: BackendOpener<B = B> + Send + 'static,
@@ -1412,7 +1412,7 @@ proof fn lemma_two_plans<'a, F: CheckpointFormat, B: Backend>(o: Opens<'a, F, B>
 }
 
 /// **A session that `o` opened is one that `opened_by` speaks of**, with what `is_plan` compared.
-proof fn lemma_opened_by<'a, P: PageReusePolicy, F: CheckpointFormat, B: Backend>(
+proof fn lemma_opened_by<'a, P: EvictionPolicy, F: CheckpointFormat, B: Backend>(
     s: One<'a, P, F, B>,
     o: Opens<'a, F, B>,
     files: Seq<CheckpointFile<F>>,

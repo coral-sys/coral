@@ -147,7 +147,7 @@ verus! {
 /// the one of whose request it is a later run.
 proof fn lemma_who_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -194,7 +194,7 @@ proof fn lemma_who_asked<
 /// The claim's later runs of request `q` are those that the session noted.
 proof fn lemma_runs_noted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -215,7 +215,7 @@ proof fn lemma_runs_noted<
 /// (`may_resume`).
 proof fn lemma_read_again<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -255,7 +255,7 @@ proof fn lemma_read_again<
 /// that was asked names the rule that the trace has.
 proof fn lemma_one_rule<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -290,7 +290,7 @@ proof fn lemma_one_rule<
 /// a later run of what a client asked, by the rule that it names, with the client's own seed.
 proof fn lemma_table_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -338,7 +338,7 @@ proof fn lemma_table_asked<
 /// gave (`resumption::client_output::lemma_collecting_keeps_runs`).
 proof fn lemma_session_output_valid_in_trace<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -457,7 +457,7 @@ proof fn lemma_input_whole(w: Served, l: LinksV, q: ReqId)
 /// about devices is asked.
 proof fn lemma_own_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -543,7 +543,7 @@ proof fn lemma_own_read<
 /// trust assumptions about the world and about kernels are asked after it.
 proof fn lemma_all_declared<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -570,7 +570,7 @@ proof fn lemma_all_declared<
 /// **What a session shows of every run that its trace can be.**
 pub(super) proof fn lemma_shown<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -687,7 +687,7 @@ proof fn lemma_load_apart(d: Deployment, l: LinksV)
 /// be: the records take the steps in turn.
 proof fn lemma_steps_one_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -777,7 +777,7 @@ proof fn lemma_steps_one_run<
 /// record, from any run `w` that the trace can be: the emitter admitted each of them.
 proof fn lemma_whole_table_asked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -809,7 +809,7 @@ proof fn lemma_whole_table_asked<
 /// own.
 proof fn lemma_steps_traced<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -878,7 +878,7 @@ proof fn lemma_steps_traced<
 /// the open collects the load's record, and every rule has the session's links.
 proof fn lemma_steps_weighted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -955,7 +955,7 @@ proof fn lemma_steps_weighted<
 /// submission rules rest on comes from the session's state alone.
 proof fn lemma_args_shown<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -987,7 +987,7 @@ proof fn lemma_args_shown<
 /// request. Each step that gives an output is noted with its one place among those written down.
 proof fn lemma_steps_apart<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1054,7 +1054,7 @@ proof fn lemma_steps_apart<
 /// tables say.
 pub(super) proof fn lemma_meanings_opened<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1090,7 +1090,7 @@ pub(super) proof fn lemma_meanings_opened<
 /// `shown`. `pins` is any: nothing here ties it to the files that the session was opened from.
 pub(in crate::execution_state) proof fn theorem_claim<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

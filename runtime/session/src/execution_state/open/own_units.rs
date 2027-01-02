@@ -23,7 +23,7 @@ pub(super) enum StateStorage {
     NoStore,
     /// In units that the request slots give: every store handed its units over
     /// (`StoresWithHistories::request_slot_units`).
-    RequestSlots {
+    UnitsPerRequest {
         /// How many units there are, unit 0 included.
         unit_count: usize,
         /// The most units that a plan writes for one batched request.
@@ -39,15 +39,15 @@ impl StateStorage {
     /// The units that the request slots have, for `EngineHandle::open`.
     pub(super) fn of_request_slots(self) -> (u: Option<(usize, usize, usize)>)
         ensures
-            u is Some == self is RequestSlots,
-            u matches Some(u) ==> self == (StateStorage::RequestSlots {
+            u is Some == self is UnitsPerRequest,
+            u matches Some(u) ==> self == (StateStorage::UnitsPerRequest {
                 unit_count: u.0,
                 most_per_request: u.1,
                 spare: u.2,
             }),
     {
         match self {
-            StateStorage::RequestSlots { unit_count, most_per_request, spare } => Some(
+            StateStorage::UnitsPerRequest { unit_count, most_per_request, spare } => Some(
                 (unit_count, most_per_request, spare),
             ),
             StateStorage::NoStore | StateStorage::StoreManaged => None,
@@ -65,7 +65,7 @@ pub(super) open spec fn storage_right<S: RequestStores>(
 ) -> bool {
     &&& request_slots > 0
     &&& (a is NoStore) == !own.some_plan_has_a_store()
-    &&& a matches StateStorage::RequestSlots { unit_count, .. } ==> unit_count > 0
+    &&& a matches StateStorage::UnitsPerRequest { unit_count, .. } ==> unit_count > 0
     &&& !(a is StoreManaged) ==> own.follows(|c: StoreCell| None)
 }
 
@@ -268,7 +268,7 @@ pub(super) fn assign_units_to_request_slots<S: RequestStores>(
             None => if rounds && most_per_request > 1 {
                 Err(SessionRefused::RoundsLeaveSeveral { units: most_per_request })
             } else {
-                Ok(StateStorage::RequestSlots { unit_count, most_per_request, spare })
+                Ok(StateStorage::UnitsPerRequest { unit_count, most_per_request, spare })
             },
         },
     }

@@ -123,7 +123,7 @@ pub(super) open spec fn name_of(
 /// `run[k + 1]` the one after output `k`.
 pub(super) open spec fn read_in_turn<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -148,7 +148,7 @@ pub(super) open spec fn read_in_turn<
 /// The outputs of the rule of session `s` are tokens, which its next steps take in.
 pub(super) open spec fn feeds_output_tokens<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -163,7 +163,7 @@ pub(super) open spec fn feeds_output_tokens<
 #[verifier::opaque]
 pub(super) open spec fn outputs_are_valid<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -181,7 +181,7 @@ pub(super) open spec fn outputs_are_valid<
 #[verifier::opaque]
 pub(super) open spec fn batched_request_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -236,7 +236,7 @@ pub(super) open spec fn batched_request_read<
 /// session after the wait, `run[i + 1]` the one after batched request `i`.
 pub(super) open spec fn rows_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -258,7 +258,7 @@ pub(super) open spec fn rows_read<
 /// Batched request `i` of the record was read, for the request that had its request slot.
 pub(super) open spec fn read_at<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -287,7 +287,7 @@ pub(super) open spec fn read_at<
 /// be false where it was true.
 pub(super) proof fn lemma_read_taken<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -353,7 +353,7 @@ pub(super) open spec fn pages_stay_reusable(ended: Option<End>, tokens: bool) ->
 #[verifier::opaque]
 pub(super) open spec fn batched_request_delivered<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -388,7 +388,7 @@ pub(super) open spec fn batched_request_delivered<
 /// `run[i + 1]` the one after batched request `i`.
 pub(super) open spec fn batched_requests_delivered<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -407,7 +407,7 @@ pub(super) open spec fn batched_requests_delivered<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

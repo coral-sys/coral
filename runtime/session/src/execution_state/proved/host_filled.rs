@@ -408,7 +408,7 @@ proof fn lemma_one_filled<B: Backend, K: HostKernel<B>>(
 /// trust assumptions about what ran. A caller that has the rules uses this one.
 pub(in crate::execution_state) proof fn lemma_filled_by_rules<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -451,7 +451,7 @@ pub(in crate::execution_state) proof fn lemma_filled_by_rules<
 /// `fill_ctx`, from the invariant, the submission rules and the trust assumptions.
 proof fn lemma_ctx<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -495,7 +495,7 @@ proof fn lemma_ctx<
 /// proved before this one.
 pub(in crate::execution_state) proof fn lemma_uploads_filled<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

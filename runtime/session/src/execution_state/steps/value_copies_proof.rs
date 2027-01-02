@@ -72,7 +72,7 @@ proof fn lemma_untouched_longer<S: StoreDrivers>(
 /// `lemma_values_copies`.
 pub(super) proof fn lemma_values_copies_stay<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

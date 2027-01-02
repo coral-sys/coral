@@ -8,7 +8,7 @@ with = '''
 /// Planted control: the same proof with the reference taken on other weights (`other`, any map) does not give the
 /// equality; Verus must refuse it. (An empty map would not do: a reference on no weights names only values that read
 /// no weight, and those agree whatever the weights.)
-proof fn control_exact_other_weights<P: PageReusePolicy, O: OpList, R: StepRule<O>, F: CheckpointFormat, C: CodecList>(
+proof fn control_exact_other_weights<P: EvictionPolicy, O: OpList, R: StepRule<O>, F: CheckpointFormat, C: CodecList>(
     pe: SemanticsEnv,
     w: Served,
     k: nat,

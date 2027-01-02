@@ -43,7 +43,7 @@ verus! {
 // verus-lint: allow(no-new-open-spec): three fields put together; whoever reads what a session has by the model opens it
 pub open spec fn served_model<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -62,7 +62,7 @@ pub open spec fn served_model<
 // verus-lint: allow(no-new-open-spec): one call; whoever narrows the rewrites that he accepts opens it
 pub open spec fn served_rewriting<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -77,7 +77,7 @@ pub open spec fn served_rewriting<
 /// linked library's own measure, and by every reader's measure that fits.
 proof fn lemma_answers_by_model<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -163,7 +163,7 @@ proof fn lemma_answers_by_model<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

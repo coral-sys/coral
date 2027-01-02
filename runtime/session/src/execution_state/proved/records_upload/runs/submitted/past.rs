@@ -1146,7 +1146,7 @@ pub(in crate::execution_state) proof fn lemma_slots_on_past<B: Backend, K: HostK
 pub(in crate::execution_state) proof fn lemma_submitted_logged<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1371,7 +1371,7 @@ pub(in crate::execution_state) proof fn lemma_tables_kept<B: Backend, K: HostKer
 pub(in crate::execution_state) proof fn lemma_submit_kept<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1403,7 +1403,7 @@ pub(in crate::execution_state) proof fn lemma_submit_kept<
 /// was seen to end, a pass, a copy, a record of values.
 pub(in crate::execution_state) proof fn lemma_turn_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1447,7 +1447,7 @@ pub(in crate::execution_state) proof fn lemma_turn_kept<
 /// The clause holds of a session that was just opened, which has only the load.
 pub(in crate::execution_state) proof fn lemma_open_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

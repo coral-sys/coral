@@ -29,7 +29,7 @@ use super::checkpoint::weights_loaded;
 #[cfg(verus_keep_ghost)]
 use coral_runtime_plugin::plugin::checkpoint::served::{Checkpoint, serves_checkpoint};
 #[cfg(verus_keep_ghost)]
-use super::control::PageReusePolicy;
+use super::control::EvictionPolicy;
 #[cfg(verus_keep_ghost)]
 use super::host_built::lemma_copies_checked;
 #[cfg(verus_keep_ghost)]
@@ -583,7 +583,7 @@ proof fn lemma_refuses_other_settings<O: OpList, R: StepRule<O>>(
 /// (`unseen_run_parts::run_with_unseen_parts`).
 pub proof fn lemma_session_serves<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     B: Backend,
@@ -673,7 +673,7 @@ pub proof fn lemma_session_serves<
 /// `physical_facts` alone.
 proof fn lemma_safe_with_other_values<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     B: Backend,

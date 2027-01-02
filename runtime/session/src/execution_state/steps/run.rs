@@ -51,7 +51,7 @@ verus! {
 #[verifier::reject_recursive_types(W)]
 pub(crate) ghost struct SessionTransition<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -73,7 +73,7 @@ pub(crate) ghost struct SessionTransition<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -130,7 +130,7 @@ pub(crate) open spec fn alike(a: Served, b: Served) -> bool {
 /// proof with this.
 pub(in crate::execution_state) proof fn lemma_holds_from_one<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

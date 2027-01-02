@@ -77,7 +77,7 @@ fn read_token_id(b: &[u8]) -> (w: Option<u32>)
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

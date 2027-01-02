@@ -109,7 +109,7 @@ pub use request_buffers::RequestBuffers;
 #[cfg(verus_keep_ghost)]
 pub use rows::reads_input_chains;
 pub use rows::InvocationPart;
-pub use policy::PageReusePolicy;
+pub use policy::EvictionPolicy;
 pub use outputs::Outputs;
 
 use coral_runtime_request_state::request_cells::states_seen::{StatesOwnerHalf, StatesStoreHalf};

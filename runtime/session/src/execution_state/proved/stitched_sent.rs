@@ -341,7 +341,7 @@ proof fn lemma_texts<O: OpList, R: StepRule<O>, W>(
 /// the one after it, and each later run is right.
 proof fn lemma_more_stitched<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -433,7 +433,7 @@ proof fn lemma_more_stitched<
 pub(in crate::execution_state) proof fn lemma_submit_stitched<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -476,7 +476,7 @@ pub(in crate::execution_state) proof fn lemma_submit_stitched<
 pub(in crate::execution_state) proof fn lemma_submit_later<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -556,7 +556,7 @@ pub(in crate::execution_state) proof fn lemma_submit_later<
 /// The same after a record that computes a value: its step is of no request.
 pub(in crate::execution_state) proof fn lemma_value_later<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -600,7 +600,7 @@ pub(in crate::execution_state) proof fn lemma_value_later<
 /// `lemma_more_stitched`, of such a record: no request begins with it.
 pub(in crate::execution_state) proof fn lemma_value_stitched<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -664,7 +664,7 @@ spec fn request_of_link(x: BatchedRequestNumbers) -> RequestAndLastStep {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

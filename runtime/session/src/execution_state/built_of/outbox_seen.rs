@@ -24,7 +24,7 @@ verus! {
 /// **A session that submitted a record goes on, and the record is on its way.**
 pub proof fn lemma_went_out<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -46,7 +46,7 @@ pub proof fn lemma_went_out<
     reveal(ExecutionState::submit_plan_right);
 }
 
-impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
+impl<O: OpList, R: StepRule<O>, P: EvictionPolicy, B: Backend, K: HostKernel<B>, W> ExecutionParts<
     O,
     R,
     P,
@@ -69,7 +69,7 @@ impl<O: OpList, R: StepRule<O>, P: PageReusePolicy, B: Backend, K: HostKernel<B>
 /// **The outbox that event `i` of the last record writes**, while the record is on its way.
 pub proof fn lemma_last_outbox<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

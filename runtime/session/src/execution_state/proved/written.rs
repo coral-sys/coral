@@ -395,7 +395,7 @@ proof fn lemma_same_records_written<U>(x0: Written<U>, x1: Written<U>)
 /// records and the same steps.
 pub(in crate::execution_state) proof fn lemma_quiet_goes_on<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -427,7 +427,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_goes_on<
 /// What each record was given is read off lists that stay.
 pub(in crate::execution_state) proof fn lemma_quiet_written<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -459,7 +459,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_written<
 pub(super) proof fn lemma_before_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -538,7 +538,7 @@ spec fn sent_more<U>(
 proof fn lemma_lists_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -605,7 +605,7 @@ proof fn lemma_lists_sent<
 pub(super) proof fn lemma_kinds_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -639,7 +639,7 @@ pub(super) proof fn lemma_kinds_sent<
 spec fn submit_gives_of<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -654,7 +654,7 @@ spec fn submit_gives_of<
 proof fn lemma_values_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -726,7 +726,7 @@ proof fn lemma_values_sent<
 pub(super) proof fn lemma_taken_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -921,7 +921,7 @@ proof fn lemma_notes_sent<U>(
 pub(super) proof fn lemma_sent_goes_on<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -958,7 +958,7 @@ pub(super) proof fn lemma_sent_goes_on<
 pub(in crate::execution_state) proof fn lemma_submit_written<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

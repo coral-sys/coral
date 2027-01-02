@@ -252,7 +252,7 @@ proof fn lemma_host_kernel_built<B: Backend, K: HostKernel<B>>(
 /// its integer facts, and so do the conditions about the host's work.
 pub(super) proof fn theorem_state_rows<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -291,7 +291,7 @@ pub(super) proof fn theorem_state_rows<
 /// The ten rows, where each given result is right, and what else the proof has shown by then.
 pub(super) proof fn lemma_trust_assumptions_setup<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -354,7 +354,7 @@ pub(super) proof fn lemma_trust_assumptions_setup<
 /// trace of no operation. The theorem reads its logs and records alone.
 pub(super) proof fn lemma_plain_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -415,7 +415,7 @@ pub open spec fn host_conditions(
 /// (`theorem::lemma_session_physical`), with the intermediate facts that `lemma_duties_here` reads.
 pub(super) proof fn lemma_physical_here<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -443,7 +443,7 @@ pub(super) proof fn lemma_physical_here<
 /// (`lemma_physical_here` and `producer::lemma_runs_physical`).
 pub(super) proof fn lemma_duties_here<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -529,7 +529,7 @@ proof fn lemma_engine_op(c: SerialRunInputs, w: Run, mem0: Mem, i: int)
 /// The run over that trace, with the inner values of the given results.
 proof fn lemma_run_with<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -631,7 +631,7 @@ pub(super) open spec fn run_facts(
 
 pub(super) proof fn lemma_run_facts<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -753,7 +753,7 @@ proof fn lemma_order_scene(c: SerialRunInputs, w: Run, mem0: Mem)
 /// Everything that the lemmas of `serial/` take, from the invariant and verified startup.
 proof fn lemma_scene<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -835,7 +835,7 @@ proof fn lemma_scene<
 /// whole, and the facts of `w0` that this takes.
 pub(super) proof fn lemma_whole_runs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

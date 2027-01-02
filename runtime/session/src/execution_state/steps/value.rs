@@ -112,7 +112,7 @@ pub(crate) open spec fn row_of_value(bt: Batch, v: HeldValue, unit: nat, n0: nat
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn values_judged<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -148,7 +148,7 @@ pub(in crate::execution_state) open spec fn values_judged<
 /// It is on the path's list, whole or in part.
 pub(in crate::execution_state) open spec fn values_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -165,7 +165,7 @@ pub(in crate::execution_state) open spec fn values_listed<
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn values_out<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -259,7 +259,7 @@ pub(in crate::execution_state) open spec fn values_out<
 /// The readouts count the records of the path's list, and owe what they owed.
 proof fn lemma_values_numbers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -288,7 +288,7 @@ proof fn lemma_values_numbers<
 /// is the run's last.
 proof fn lemma_values_engine<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -322,7 +322,7 @@ proof fn lemma_values_engine<
 /// same ones.
 proof fn lemma_values_queue<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -356,7 +356,7 @@ proof fn lemma_values_queue<
 /// unit.
 proof fn lemma_values_written<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -377,7 +377,7 @@ proof fn lemma_values_written<
 /// units that they had.
 proof fn lemma_values_feeds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -398,7 +398,7 @@ proof fn lemma_values_feeds<
 /// them.
 proof fn lemma_values_stores<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -442,7 +442,7 @@ proof fn lemma_values_stores<
 /// the host's memory.
 proof fn lemma_values_copies<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -467,7 +467,7 @@ proof fn lemma_values_copies<
 /// and every other as before.
 proof fn lemma_values_units<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -488,7 +488,7 @@ proof fn lemma_values_units<
 /// the bytes that its number names (`lemma_settled`). No request gets longer by it.
 proof fn lemma_values_requests<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -513,7 +513,7 @@ proof fn lemma_values_requests<
 /// step took in another token.
 proof fn lemma_values_outputs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -546,7 +546,7 @@ proof fn lemma_values_outputs<
 /// leaves no unit but its own to another value.
 proof fn lemma_values_names<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -569,7 +569,7 @@ proof fn lemma_values_names<
 /// the host read as its source.
 proof fn lemma_values_sources<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -590,7 +590,7 @@ proof fn lemma_values_sources<
 /// What `values_out` says does not depend on the run of the state after the record.
 proof fn lemma_values_same<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -611,7 +611,7 @@ proof fn lemma_values_same<
 /// The clauses that name no run hold after a record of values.
 proof fn lemma_values_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -678,7 +678,7 @@ proof fn lemma_values_state<
 /// The clauses of one run, `t.w2`, of the state after a record of values.
 proof fn lemma_values_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -725,7 +725,7 @@ proof fn lemma_values_run<
 /// devices answered, and its unit holds what it left.
 pub(in crate::execution_state) proof fn lemma_values_hold<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -758,7 +758,7 @@ pub(in crate::execution_state) proof fn lemma_values_hold<
 /// ended, and one more record is in flight.
 proof fn lemma_values_grew<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -784,7 +784,7 @@ proof fn lemma_values_grew<
 /// Case: a record of values that owes an output is refused.
 proof fn lemma_owing_values_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

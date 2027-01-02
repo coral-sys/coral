@@ -535,7 +535,7 @@ pub(crate) open spec fn sent_checked(
 proof fn lemma_run_checked<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -735,7 +735,7 @@ proof fn lemma_update_entry<B: Backend, K: HostKernel<B>>(
 proof fn lemma_new_cells<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -774,7 +774,7 @@ proof fn lemma_new_cells<
 pub(super) proof fn lemma_block_given<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -811,7 +811,7 @@ pub(super) proof fn lemma_block_given<
 /// same in every plan: verified startup found it.
 proof fn lemma_tables_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -902,7 +902,7 @@ pub(in crate::execution_state) proof fn lemma_old_entry<B: Backend, K: HostKerne
 pub(in crate::execution_state) proof fn lemma_submit_records<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -956,7 +956,7 @@ pub(in crate::execution_state) proof fn lemma_submit_records<
 proof fn lemma_sent_all<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -990,7 +990,7 @@ proof fn lemma_sent_all<
 proof fn lemma_new_entry<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1053,7 +1053,7 @@ proof fn lemma_new_entry<
 /// the facts by which the pass's block was checked.
 pub(in crate::execution_state) proof fn lemma_passed_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1100,7 +1100,7 @@ pub(in crate::execution_state) proof fn lemma_passed_records<
 /// **An upload of a record that copies has no fact to check**: its plan says none (`says_no_word`).
 proof fn lemma_copy_says_nothing<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1162,7 +1162,7 @@ proof fn lemma_copy_says_nothing<
 /// An entry that the pass logged passes: it is no upload, or it is one of the pass's own.
 proof fn lemma_passed_entry<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

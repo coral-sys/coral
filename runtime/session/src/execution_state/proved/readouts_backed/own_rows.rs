@@ -139,7 +139,7 @@ proof fn lemma_rows_are_outputs<B: Backend, K: HostKernel<B>>(
 /// (`kept_outputs_run::writer_says`).
 pub(in crate::execution_state::proved) proof fn lemma_own_rows<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

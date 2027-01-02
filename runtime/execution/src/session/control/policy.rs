@@ -18,7 +18,7 @@ verus! {
 /// The `ensures` mean nothing for code that Verus did not check. So every `impl` of this trait must
 /// be inside `verus!`, in a crate that Verus verifies. The project's lint refuses any other, as for
 /// every trait with a contract.
-pub trait PageReusePolicy: Sized {
+pub trait EvictionPolicy: Sized {
     /// What it is built from.
     type Config;
 

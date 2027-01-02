@@ -692,7 +692,7 @@ proof fn lemma_submitted_right<B: Backend, K: HostKernel<B>>(
 /// path's homes.
 pub(in crate::execution_state) proof fn lemma_submitted_launches_match_plans<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

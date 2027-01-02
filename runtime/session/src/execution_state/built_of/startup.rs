@@ -18,7 +18,7 @@ verus! {
 /// fails this.
 proof fn lemma_startup_is<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

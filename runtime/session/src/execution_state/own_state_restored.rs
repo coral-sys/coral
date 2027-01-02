@@ -158,7 +158,7 @@ pub(crate) open spec fn store_no(to: Option<usize>) -> Option<int> {
 /// **The stores' histories have what the record said**: nothing, or rows that bring one state back.
 pub(super) proof fn lemma_left_back<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -216,7 +216,7 @@ pub(crate) open spec fn store_of(b: Option<RestoredStateAt>) -> Option<int> {
 /// the plan's numbers; `n`: the record's own.
 pub(super) proof fn lemma_own_came<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

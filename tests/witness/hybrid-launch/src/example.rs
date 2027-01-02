@@ -20,7 +20,7 @@ use crate::plan::{
 use crate::recurrent::RecurrentStore;
 use coral_collections::nested_lists::NestedLists;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::{CellSteps, StepOwnership, StepStateBinding};
+use coral_runtime_plugin::plugin::device_state::{CellSteps, StepOwnership, DeviceState};
 #[cfg(verus_keep_ghost)]
 use coral_slot_ownership::{LeaseKey, SlotRegion, RegionValue};
 #[cfg(verus_keep_ghost)]

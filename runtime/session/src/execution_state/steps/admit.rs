@@ -50,7 +50,7 @@ verus! {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn request_admitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -115,7 +115,7 @@ pub(in crate::execution_state) open spec fn request_admitted<
 /// **An admission keeps the invariant.**
 pub(in crate::execution_state) proof fn lemma_admit_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

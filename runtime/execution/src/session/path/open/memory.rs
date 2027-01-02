@@ -794,7 +794,7 @@ pub(super) proof fn lemma_new_slot_stays<B: Backend>(
 
 /// What is known about one slot that the arena has just given.
 #[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost, read only by proofs"))]
-ghost struct SlotAllocation<B: Backend> {
+ghost struct TransferSlotGiven<B: Backend> {
     /// The handles before and after.
     devs: (Seq<B>, Seq<B>),
     /// The slots before and after, one entry per device.
@@ -809,7 +809,7 @@ ghost struct SlotAllocation<B: Backend> {
     new: (int, B::Slot, AllocationRange),
 }
 
-impl<B: Backend> SlotAllocation<B> {
+impl<B: Backend> TransferSlotGiven<B> {
     #[verifier::opaque]
     spec fn right(self, raw: DeploymentData, gpus: Seq<u64>) -> bool {
         let (e, s, h) = self.new;
@@ -840,7 +840,7 @@ impl<B: Backend> SlotAllocation<B> {
 }
 
 /// **One more slot**: `slots_made` holds for the needs counted so far with this one.
-proof fn lemma_slot_made<B: Backend>(raw: DeploymentData, gpus: Seq<u64>, x: SlotAllocation<B>)
+proof fn lemma_slot_made<B: Backend>(raw: DeploymentData, gpus: Seq<u64>, x: TransferSlotGiven<B>)
     requires
         x.right(raw, gpus),
         slots_made(raw, x.devs.0, x.free.0, x.given, x.at, so_far(x.needs.0, x.needs.1, x.needs.2)),
@@ -861,7 +861,7 @@ proof fn lemma_slot_made<B: Backend>(raw: DeploymentData, gpus: Seq<u64>, x: Slo
     let (r, t) = (B::slot(&s).range, needs[i].slot);
     let (list, given) = (x.at.0.push(h), x.given.push(r));
     let (sl, now) = x.free;
-    reveal(SlotAllocation::right);
+    reveal(TransferSlotGiven::right);
     reveal(slots_made);
     assert(x.devs.1.len() == x.devs.0.len()) by {
         reveal(handles_gave_memory);
@@ -942,7 +942,7 @@ proof fn lemma_slot_made<B: Backend>(raw: DeploymentData, gpus: Seq<u64>, x: Slo
 }
 
 /// The part of `lemma_slot_made` about the ranges.
-proof fn lemma_ranges_made<B: Backend>(raw: DeploymentData, x: SlotAllocation<B>)
+proof fn lemma_ranges_made<B: Backend>(raw: DeploymentData, x: TransferSlotGiven<B>)
     requires
         exists|gpus: Seq<u64>| #[trigger] x.right(raw, gpus),
         slots_made(raw, x.devs.0, x.free.0, x.given, x.at, so_far(x.needs.0, x.needs.1, x.needs.2)),
@@ -959,7 +959,7 @@ proof fn lemma_ranges_made<B: Backend>(raw: DeploymentData, x: SlotAllocation<B>
     let gpus = choose|gpus: Seq<u64>| #[trigger] x.right(raw, gpus);
     let (e, s, h) = x.new;
     let (old, r) = (free_ranges(x.free.0), B::slot(&s).range);
-    reveal(SlotAllocation::right);
+    reveal(TransferSlotGiven::right);
     assert(forall|k: int| 0 <= k < old.len() ==> ranged(raw, x.at.0, x.given, #[trigger] old[k]))
         by {
         reveal(slots_made);
@@ -1361,7 +1361,7 @@ pub(super) fn allocate_memory<B: Backend>(
                     assert(slots@[i as int].slot == t);
                 }
                 lemma_host_home(*d, held.devs(), homes_was, h);
-                let x = SlotAllocation::<B> {
+                let x = TransferSlotGiven::<B> {
                     devs: (g.devs(), held.devs()),
                     free: (was, free@),
                     given: g.given(),
@@ -1373,7 +1373,7 @@ pub(super) fn allocate_memory<B: Backend>(
                     reveal(gpu_ids_match);
                 }
                 assert(x.right(*d, gpus@)) by {
-                    reveal(SlotAllocation::right);
+                    reveal(TransferSlotGiven::right);
                     reveal(slots_made);
                 }
                 lemma_slot_made(*d, gpus@, x);

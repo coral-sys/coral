@@ -93,7 +93,7 @@ verus! {
 /// The session's data in the form that `CopyGround` takes.
 pub(super) open spec fn ground_of<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -182,7 +182,7 @@ proof fn lemma_pools_rows(
 /// **What the plan verifier and verified startup found of the plans** (`CopyGround::planned`).
 proof fn lemma_ground_planned<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -266,7 +266,7 @@ proof fn lemma_ground_planned<
 /// The load plan is one of the deployment's: record 0 runs it.
 proof fn lemma_load_plan<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -389,7 +389,7 @@ proof fn lemma_loads_own(
 /// **The stores of pages and the library's own** (`CopyGround::stores`).
 proof fn lemma_ground_stores<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -497,7 +497,7 @@ proof fn lemma_ground_stores<
 /// plan names units by its record's numbers alone.
 proof fn lemma_ground_records<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -555,7 +555,7 @@ proof fn lemma_ground_records<
 /// **The session's data meets all that `CopyGround` asks**, when the copies go to the copy stream.
 pub(super) proof fn lemma_ground_ready<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

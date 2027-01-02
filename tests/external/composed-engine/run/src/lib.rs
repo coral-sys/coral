@@ -22,7 +22,7 @@ pub mod tiny;
 use card::{Host, OneCpu};
 use config::Opens;
 use coral_server_scheduling_policy::Knobs;
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_table_checks::session_library::SessionLibrary;
 use coral_format_tensor::safetensors::Safetensors;
 use coral_kernel_host::fill::FillKernel;
@@ -72,7 +72,7 @@ pub const CHOSEN: Order = Order::Shortest;
     clippy::result_large_err,
     reason = "a refusal is built once, when the engine starts, and ends it"
 )]
-pub fn open<L: SessionLibrary, R: StepRule<L::Ops>, P: PageReusePolicy, I, J: 'static>(
+pub fn open<L: SessionLibrary, R: StepRule<L::Ops>, P: EvictionPolicy, I, J: 'static>(
     opens: Opens,
     cache: Option<P::Config>,
 ) -> Result<Session<L, R, P>, Refused>
@@ -282,7 +282,7 @@ pub(crate) fn drive<L, R, P>(
 where
     L: SessionLibrary + 'static,
     R: StepRule<L::Ops> + 'static,
-    P: PageReusePolicy + 'static,
+    P: EvictionPolicy + 'static,
 {
     let scheduler = scheduler(order, &mut session, plans, slots, pages);
     let mut scheduler = scheduler.unwrap_or_else(|e| panic!("the scheduler: {e}"));
@@ -386,9 +386,7 @@ pub fn run_alone(tiny: &Tiny, cases: &[Case]) -> Vec<Received> {
     received
 }
 
-fn close<L: SessionLibrary, R: StepRule<L::Ops>, P: PageReusePolicy>(
-    mut session: Session<L, R, P>,
-) {
+fn close<L: SessionLibrary, R: StepRule<L::Ops>, P: EvictionPolicy>(mut session: Session<L, R, P>) {
     session.shutdown(ServerEndReason::Stopped);
     assert!(session.close().is_ok(), "the close");
 }

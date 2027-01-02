@@ -106,7 +106,7 @@ proof fn lemma_took_trans(a: TookIn, b: TookIn, c: TookIn, n: nat, m: nat)
 /// **A session is later than itself.**
 pub(super) proof fn lemma_grew_same<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -140,7 +140,7 @@ pub(super) proof fn lemma_grew_same<
 /// **A session that is later than a later one is later.**
 pub(super) proof fn lemma_grew_trans<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

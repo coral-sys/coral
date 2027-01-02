@@ -86,7 +86,7 @@ pub mod input_ingress;
 pub mod neighbour_args;
 pub mod row_lines;
 pub mod control;
-pub use control::PageReusePolicy;
+pub use control::EvictionPolicy;
 pub mod values_in_memory;
 pub mod weights_sourced;
 pub mod args_given;
@@ -159,7 +159,7 @@ verus! {
 /// A deployment that the plan verifier accepted, with its step rule and its policy, from which a
 /// running session is opened. It takes no requests itself: they reach a running session through its
 /// intake (`control::intake`).
-pub struct Session<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops>> {
+pub struct Session<'a, P: EvictionPolicy, L: SessionLibrary, R: StepRule<L::Ops>> {
     deployment: VerifiedDeployment<'a, L>,
     policy: P,
     rule: R,
@@ -167,7 +167,7 @@ pub struct Session<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops
     rule_index: RuleIx,
 }
 
-impl<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops>> Session<'a, P, L, R> {
+impl<'a, P: EvictionPolicy, L: SessionLibrary, R: StepRule<L::Ops>> Session<'a, P, L, R> {
     /// The step rule is the one its row describes, and was checked against the deployment
     /// (`rule_checked`).
     #[verifier::type_invariant]
@@ -353,7 +353,7 @@ proof fn lemma_e2e_request_dependencies_and_leaves_valid<O: OpList, R: StepRule<
 /// sets at once. The set of `request_dependencies_and_leaves_valid` includes `rule_requests_ok`:
 /// which steps of the run belong to which request, what they took in, and every other leaf.
 pub proof fn theorem_e2e<
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     O: OpList,
     R: StepRule<O>,
     F: CheckpointFormat,

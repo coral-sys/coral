@@ -160,7 +160,7 @@ pub(super) proof fn lemma_feed_goes_on<U>(x0: Written<U>, x1: Written<U>, g: Ste
 /// together**, so it is linked.
 pub(super) proof fn lemma_steps_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -197,7 +197,7 @@ pub(super) proof fn lemma_steps_listed<
 /// **After a call that submits nothing.**
 pub(in crate::execution_state) proof fn lemma_quiet_feeds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -238,7 +238,7 @@ pub(in crate::execution_state) proof fn lemma_quiet_feeds<
 pub(in crate::execution_state) proof fn lemma_submit_feeds<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -71,7 +71,7 @@ verus! {
 /// The chain of request `c`'s first output step is as long as its input.
 proof fn lemma_first_place<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -116,7 +116,7 @@ proof fn lemma_first_place<
 /// nobody has. The stitched run is the same, and each later run is right.
 proof fn lemma_one_run_more<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -219,7 +219,7 @@ proof fn lemma_one_run_more<
 /// The outputs that were written down are the old ones, under the same records.
 proof fn lemma_preempt_emitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -257,7 +257,7 @@ proof fn lemma_preempt_emitted<
 /// what the delivery keeps of the clients.
 proof fn lemma_preempt_stitched<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -315,7 +315,7 @@ proof fn lemma_preempt_stitched<
 /// **Every clause of a run holds after it.**
 pub(super) proof fn lemma_preempt_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -366,7 +366,7 @@ pub(super) proof fn lemma_preempt_run<
 /// What the engine keeps of the client's tokens is not empty, so its request kept an output.
 proof fn lemma_preempt_delivered<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -119,7 +119,7 @@ proof fn lemma_made_named(b: Batch)
 /// other record makes none.**
 proof fn lemma_makes<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -190,7 +190,7 @@ proof fn lemma_makes<
 /// The arguments of a finished record are the plan's.
 proof fn lemma_kind_known_args<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -291,7 +291,7 @@ proof fn lemma_block_rows(
 /// record that was sent a block: a batch's, one request's or a value's.
 proof fn lemma_block_says<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -360,7 +360,7 @@ proof fn lemma_block_says<
 /// The record's block is in memory where the record starts: at the start of its first event.
 proof fn lemma_entry_block<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -397,7 +397,7 @@ proof fn lemma_entry_block<
 /// was filled by a record that was checked for its kind.
 proof fn lemma_held_kind<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -436,7 +436,7 @@ proof fn lemma_held_kind<
 /// clause.
 proof fn lemma_named_values<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -460,7 +460,7 @@ proof fn lemma_named_values<
 /// fact about a value.
 proof fn lemma_rows_say<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -508,7 +508,7 @@ proof fn lemma_rows_say<
 /// told its batch tokens.
 proof fn lemma_all_shown<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -539,7 +539,7 @@ proof fn lemma_all_shown<
 /// know the fact.
 proof fn lemma_value_listed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -581,7 +581,7 @@ proof fn lemma_value_listed<
 /// have.
 pub(super) proof fn lemma_values_there<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -145,7 +145,7 @@ verus! {
 pub(in crate::execution_state) open spec fn uploads_tied<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

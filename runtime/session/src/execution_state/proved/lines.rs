@@ -51,7 +51,7 @@ verus! {
 /// ones that the lines call fed.
 proof fn lemma_rows_known<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -87,7 +87,7 @@ proof fn lemma_rows_known<
 /// The run's logs, steps and records are what the session's sides and lineage hold.
 pub(super) proof fn lemma_run_held<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -124,7 +124,7 @@ pub(super) proof fn lemma_run_held<
 /// The plans were opened over this deployment, by the rule whose edges the lineage's graph has.
 proof fn lemma_here<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -159,7 +159,7 @@ proof fn lemma_here<
 /// session of this startup.
 pub(in crate::execution_state) proof fn lemma_session_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -230,7 +230,7 @@ pub(in crate::execution_state) proof fn lemma_session_lines<
 /// session's.
 pub(in crate::execution_state) proof fn lemma_values_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

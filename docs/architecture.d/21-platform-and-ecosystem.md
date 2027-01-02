@@ -27,7 +27,7 @@ With the packages that are made ready an author can:
 - run Coral's own session with a model, a step rule and a device of their own, as `tests/external/session` does, and with a policy of their own, as `tests/external/composed-engine` does.
 
 `coral-sdk` (`sdk/`, its library is `coral`) gathers the names for most of this in one package. Its modules `graph`, `model`, `plan`, `request`, `spec` and `proof` are for every Rust program. `author` is for authors who run
-Verus: the promises of the traits there hold only for code that Verus checked. A name is in it when an outside example uses it. The packages below it are needed for the rest: a policy of page reuse, a check of a plan without a session, a store of
+Verus: the promises of the traits there hold only for code that Verus checked. A name is in it when an outside example uses it. The packages below it are needed for the rest: an eviction policy, a check of a plan without a session, a store of
 one's own, a rewrite law and an engine of one's own.
 
 `coral-std` (`std/`, its library is `coral_std`) gathers ready-made parts, each family behind a feature: models, operators, split laws, number formats and GPU drivers. An author writes with `coral-sdk` and takes from

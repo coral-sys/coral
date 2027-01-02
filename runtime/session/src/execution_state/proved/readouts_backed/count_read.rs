@@ -474,7 +474,7 @@ pub(in crate::execution_state) open spec fn found_alike(
 /// the last of them. So this holds of the record of each output, and of all records before it.
 pub(in crate::execution_state) proof fn lemma_alike_lines<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

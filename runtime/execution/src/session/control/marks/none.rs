@@ -7,7 +7,7 @@ use super::order::{
 };
 use super::states::{LookBack, NoStateOrder};
 use super::{MarkLookup, CachedPageId, PagePut, PrefixMarks};
-use crate::session::control::policy::PageReusePolicy;
+use crate::session::control::policy::EvictionPolicy;
 use coral_memory_pools::cached::EvictedPage;
 #[cfg(verus_keep_ghost)]
 use coral_memory_pools::cached::CachedPages;
@@ -24,7 +24,7 @@ verus! {
 /// later requests. It has no configuration.
 pub struct NoReuse;
 
-impl PageReusePolicy for NoReuse {
+impl EvictionPolicy for NoReuse {
     type Config = ();
 
     type CacheMarks = NoMarks;

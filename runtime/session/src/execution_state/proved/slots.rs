@@ -1215,7 +1215,7 @@ proof fn lemma_ranges<B: Backend, K: HostKernel<B>>(
 /// `lemma_slots_of_run`.
 pub(in crate::execution_state) proof fn lemma_slots_of_run<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1240,7 +1240,7 @@ pub(in crate::execution_state) proof fn lemma_slots_of_run<
 /// The session's state has the plan checks of the path's plan data.
 pub(in crate::execution_state) proof fn lemma_plan_facts<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1439,7 +1439,7 @@ proof fn lemma_exit_writes_none<B: Backend, K: HostKernel<B>>(
 /// `lemma_staging_slots_kept`.
 pub(in crate::execution_state) proof fn lemma_staging_slots_kept<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

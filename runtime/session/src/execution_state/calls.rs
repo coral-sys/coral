@@ -593,7 +593,7 @@ pub open spec fn is_engine_store(s: Seq<ChainStore>, x: StoreRoom) -> bool {
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1364,7 +1364,7 @@ impl<
 // verus-lint: allow(no-new-open-spec): what this call promises, read as stated by its body and its callers
 pub open spec fn err_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1382,7 +1382,7 @@ pub open spec fn err_right<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -2005,7 +2005,7 @@ pub(super) proof fn lemma_windows_kept_of<U>(
 #[verifier::opaque]
 pub open spec fn open_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

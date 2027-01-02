@@ -28,7 +28,7 @@ use coral_decode_rules::token::{
     sample_one::SampleOne,
     shared::token,
 };
-use coral_runtime_execution::session::control::PageReusePolicy;
+use coral_runtime_execution::session::control::EvictionPolicy;
 use coral_runtime_table_checks::session_library::SessionLibrary;
 #[cfg(verus_keep_ghost)]
 use coral_op_dense::{feed_token::FeedToken, sample::Sample};
@@ -91,7 +91,7 @@ pub open spec fn rule_of<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>) -> ClaimRule {
     let rule = s.execution_state().startup().step_rule();
     rule_served::<L::Ops, R>(rule, R::links(rule.words()))
@@ -104,7 +104,7 @@ pub open spec fn measures<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, rel: Accepts) -> bool {
     rel == s.trace().opened.sem.policy.rel || fits(s.trace(), rel)
 }
@@ -116,7 +116,7 @@ pub open spec fn no_more_at<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, rel: Accepts, op: OpId) -> bool {
     accepts_no_more(judged_by(s.trace(), rel).opened.sem.policy, s.trace().opened.sem.policy, op)
 }
@@ -129,7 +129,7 @@ pub open spec fn read_in<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(s: RunningSession<L, R, F, T, K, P>, x: RequestStream, w: Served, rel: Accepts) -> bool {
     let t = judged_by(s.trace(), rel);
     run_of(t, w) && execution_assumptions(t, w.r) && kernel_assumption(t, w.r) && was_answered(
@@ -144,7 +144,7 @@ pub open spec fn outputs_of<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, R, F, T, K, P>,
     x: RequestStream,
@@ -171,7 +171,7 @@ pub open spec fn clean_at<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, R, F, T, K, P>,
     x: RequestStream,
@@ -195,7 +195,7 @@ pub proof fn lemma_answer_of<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, R, F, T, K, P>,
     c: OpenConfig,
@@ -287,7 +287,7 @@ pub proof fn theorem_tokens_read<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, SampleOne<L::Ops, H>, F, T, K, P>,
     c: OpenConfig,
@@ -350,7 +350,7 @@ pub proof fn lemma_served_tokens_read<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, SampleOne<L::Ops, H>, F, T, K, P>,
     c: OpenConfig,
@@ -382,7 +382,7 @@ pub proof fn theorem_blocks_read<
     F: CheckpointFormat,
     T: ServedTarget,
     K: HostKernel<T::B>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
 >(
     s: RunningSession<L, BlockRefine<H>, F, T, K, P>,
     c: OpenConfig,

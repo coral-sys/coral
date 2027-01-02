@@ -111,7 +111,7 @@ verus! {
 /// The session's clauses and verified startup give `session_says`.
 pub(super) proof fn lemma_session_says<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

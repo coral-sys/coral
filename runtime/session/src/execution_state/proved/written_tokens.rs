@@ -70,7 +70,7 @@ verus! {
 proof fn lemma_sent_last<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -128,7 +128,7 @@ pub(super) proof fn lemma_block_values<'t>(c: CheckedBlock, g: CheckedStep<'t>, 
 proof fn lemma_table_noted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -199,7 +199,7 @@ proof fn lemma_table_noted<
 proof fn lemma_read_units_hold_values<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -249,7 +249,7 @@ proof fn lemma_read_units_hold_values<
 proof fn lemma_token_gives<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -286,7 +286,7 @@ proof fn lemma_token_gives<
 proof fn lemma_token_record_names_no_buffer_part<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -324,7 +324,7 @@ proof fn lemma_token_record_names_no_buffer_part<
 pub(super) proof fn lemma_checked_as_kind<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -409,7 +409,7 @@ pub(super) proof fn lemma_checked_as_kind<
 pub(super) proof fn lemma_token_made<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -493,7 +493,7 @@ pub(super) proof fn lemma_token_made<
 pub(in crate::execution_state) proof fn lemma_record_sent_written<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

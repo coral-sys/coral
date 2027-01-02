@@ -5,11 +5,11 @@
 use crate::paged::PagedCacheStore;
 #[cfg(verus_keep_ghost)]
 use crate::plan::{list_pages, paged_store, paged_units};
-use coral_runtime_plugin::plugin::step_state::StepOwnership;
+use coral_runtime_plugin::plugin::device_state::StepOwnership;
 #[cfg(verus_keep_ghost)]
 use crate::launch::call_kept;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::{store_owns, CellSteps, StepStateBinding};
+use coral_runtime_plugin::plugin::device_state::{store_owns, CellSteps, DeviceState};
 #[cfg(verus_keep_ghost)]
 use crate::paged::leases_written_before;
 #[cfg(verus_keep_ghost)]

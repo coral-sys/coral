@@ -128,7 +128,7 @@ pub(in crate::execution_state) proof fn lemma_had_some<O: OpList, R: StepRule<O>
 /// session with the new pages in it.
 pub(in crate::execution_state) proof fn lemma_restore_fits<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

@@ -71,7 +71,7 @@ proof fn lemma_no_run(lists: Ragged<TableRun>, m: int)
 /// **A block that was built with no pages reads no block table, and its step updates none.**
 pub(super) proof fn lemma_value_alone<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -117,7 +117,7 @@ pub(super) proof fn lemma_value_alone<
 /// and every linked step had run.
 pub(in crate::execution_state) proof fn lemma_value_sent<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -251,7 +251,7 @@ proof fn lemma_value_owes_none<U>(
 /// an output of it.
 pub(in crate::execution_state) proof fn lemma_value_numbers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

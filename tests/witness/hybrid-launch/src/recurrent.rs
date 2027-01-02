@@ -19,11 +19,9 @@ use crate::plan::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::kept_cells::{in_store, is_number};
-use coral_runtime_plugin::plugin::step_state::{
-    CellSteps, StepOwnership, StepStateBinding, StoreRecord,
-};
+use coral_runtime_plugin::plugin::device_state::{CellSteps, StepOwnership, DeviceState, StoreRecord};
 #[cfg(verus_keep_ghost)]
-use coral_runtime_plugin::plugin::step_state::{
+use coral_runtime_plugin::plugin::device_state::{
     entry_fact_lent, events_store, stays_for, exit_fact_written, lent_holds, tables_in, unit_left,
     unit_region, units_named_lent,
 };
@@ -183,7 +181,7 @@ impl RecurrentStore {
     }
 }
 
-impl StepStateBinding for RecurrentStore {
+impl DeviceState for RecurrentStore {
     /// The batched requests: each a request slot, and the positions the launch adds.
     type Batch = Vec<Grow>;
 

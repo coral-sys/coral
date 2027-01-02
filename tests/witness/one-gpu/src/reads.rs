@@ -36,7 +36,7 @@ use super::world::*;
 use coral_runtime_execution::session::control::{
     item_lines::{lemma_event_item, lemma_item_copies, lemma_item_lines},
     planned::works_planned,
-    PageReusePolicy,
+    EvictionPolicy,
 };
 #[cfg(verus_keep_ghost)]
 use coral_runtime_execution::session::path::{
@@ -435,7 +435,7 @@ proof fn lemma_reads_many(reads: Seq<LoggedHostRead>)
 }
 
 /// **The session's reads are the run's**, each out of its record's outbox.
-pub proof fn lemma_reads_here<P: PageReusePolicy, B: Backend, W>(x: OneParts<P, B, W>)
+pub proof fn lemma_reads_here<P: EvictionPolicy, B: Backend, W>(x: OneParts<P, B, W>)
     requires
         x.holds() && !x.stopped,
         x.own.ghost_readouts().flights.len() == 0 && x.own.ghost_readouts().collected

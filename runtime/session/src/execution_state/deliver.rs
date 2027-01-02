@@ -233,7 +233,7 @@ pub(super) proof fn lemma_end_noted<S, W>(
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

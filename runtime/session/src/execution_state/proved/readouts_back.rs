@@ -66,7 +66,7 @@ verus! {
 /// told, and of the engine its steps, outputs and rule.
 proof fn lemma_back_same<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -117,7 +117,7 @@ proof fn lemma_back_same<
 /// Collecting submits nothing, and what was submitted or written down stays.
 pub(in crate::execution_state) proof fn lemma_back_quiet<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -171,7 +171,7 @@ pub(in crate::execution_state) proof fn lemma_back_quiet<
 /// Both count the same records: all that was collected was seen finished.
 proof fn lemma_back_numbers<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -198,7 +198,7 @@ proof fn lemma_back_numbers<
 /// outputs.
 proof fn lemma_back_names<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -375,7 +375,7 @@ proof fn lemma_owed_skip<U>(
 /// they owed.
 proof fn lemma_back_owed<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -424,7 +424,7 @@ proof fn lemma_back_owed<
 /// finished, and every place stays held: an output that came back waits under a new number.
 pub(in crate::execution_state) proof fn lemma_back_state<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -474,7 +474,7 @@ pub(in crate::execution_state) proof fn lemma_back_state<
 /// request: the step that the record's batch has at the output's place.
 proof fn lemma_read_from<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -538,7 +538,7 @@ proof fn lemma_read_from<
 /// the same bytes.
 proof fn lemma_back_older<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -587,7 +587,7 @@ proof fn lemma_back_older<
 /// output), each under the step of its own batched request (`owed_right`).
 pub(in crate::execution_state) proof fn lemma_back_emitted<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -678,7 +678,7 @@ pub(in crate::execution_state) proof fn lemma_back_emitted<
 /// holds.
 proof fn lemma_read_written<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -707,7 +707,7 @@ proof fn lemma_read_written<
 /// Each output that came back is of the step it was noted for (`lemma_comes_back`).
 pub(in crate::execution_state) proof fn lemma_back_outputs<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

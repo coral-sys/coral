@@ -129,7 +129,7 @@ proof fn lemma_rows_in_run(r: Run, q: int, bt: Batch, prev: Seq<StepId>)
 /// is on the list too, and nothing says that its batch is well formed.
 pub(super) proof fn lemma_steps_linked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -258,7 +258,7 @@ proof fn lemma_linked_in_run(
 /// **Token record `n` has the block that `feed_table_checked` speaks of in memory.**
 proof fn lemma_feed_block_read<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -331,7 +331,7 @@ proof fn lemma_feed_block_read<
 /// **The two lists that the block was checked for are the right ones in the run.**
 proof fn lemma_feed_block_linked<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -419,7 +419,7 @@ proof fn lemma_feed_block_linked<
 /// `k`.
 pub(super) proof fn lemma_feed_tokens<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

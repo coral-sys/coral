@@ -67,7 +67,7 @@ pub struct SessionShown<'s> {
 pub open spec fn shows<
     O: OpList,
     R: StepRule<O>,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     B: Backend,
     K: HostKernel<B>,
     W,
@@ -93,7 +93,7 @@ pub open spec fn shows<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -210,7 +210,7 @@ impl<
 
 impl<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

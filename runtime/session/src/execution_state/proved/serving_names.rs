@@ -254,7 +254,7 @@ verus! {
 /// `lemma_record_inputs_right`.
 pub(super) open spec fn serving_at<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -625,7 +625,7 @@ pub(super) proof fn lemma_block_known<B: Backend, K: HostKernel<B>>(
 /// Record `n` has the kind that its plan had when the session opened.
 pub(super) proof fn lemma_kind_known<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -784,7 +784,7 @@ pub(super) open spec fn host_work_assumptions(
 /// **`block_stands` holds of each record that finished**, except the load and the updates.
 pub(super) proof fn lemma_block_stands<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -826,7 +826,7 @@ pub(super) proof fn lemma_block_stands<
 /// **What the arrival of a record's block parts reads of the session** (`lemma_part_arrives`).
 pub(super) proof fn lemma_arrive_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -859,7 +859,7 @@ pub(super) proof fn lemma_arrive_ground<
 /// What the lemmas here read of the session, in one place.
 pub(super) proof fn lemma_session_ground<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -936,7 +936,7 @@ pub(super) open spec fn read_block<U>(x: Written<U>, r: Run, n: int) -> SentBloc
 /// Batch record `n` has its block in memory as the proof about the names reads it.
 pub(super) proof fn lemma_read_block<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -983,7 +983,7 @@ pub(super) proof fn lemma_read_block<
 /// **The staged tables' words are in memory where a unit reads them.**
 proof fn lemma_table_words<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1301,7 +1301,7 @@ proof fn lemma_computed_no_input(
 /// runs no step.
 proof fn lemma_update_fact<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1394,7 +1394,7 @@ proof fn lemma_update_fact<
 /// its plan states have no step to hold for.
 proof fn lemma_copy_arrivals<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1445,7 +1445,7 @@ proof fn lemma_copy_arrivals<
 /// What `lemma_update_fact` needs to know of an update's record.
 proof fn lemma_update_record<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1487,7 +1487,7 @@ proof fn lemma_update_record<
 /// plan may state has guards with values.
 proof fn lemma_update_arrivals<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1533,7 +1533,7 @@ proof fn lemma_update_arrivals<
 /// **Nothing arrives at a pass**: its plan states no value at its start.
 proof fn lemma_pass_arrivals<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1569,7 +1569,7 @@ proof fn lemma_pass_arrivals<
 /// What arrives at record `n` holds there.
 proof fn lemma_record_arrivals<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1651,7 +1651,7 @@ proof fn lemma_record_arrivals<
 /// **Every client's value and every fed token is where the plan says when it arrives.**
 proof fn lemma_arrivals<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1687,7 +1687,7 @@ proof fn lemma_arrivals<
 /// The load record reads weights only, so no client's value arrives there.
 proof fn lemma_load_weights<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1718,7 +1718,7 @@ proof fn lemma_load_weights<
 /// `lemma_values_there`, for the session's run.
 proof fn lemma_session_values<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -1762,7 +1762,7 @@ proof fn lemma_session_values<
 /// given (`written_right`).
 pub(in crate::execution_state) proof fn lemma_record_inputs_right<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

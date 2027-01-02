@@ -160,7 +160,7 @@ pub(super) proof fn lemma_slot_on_past<B: Backend, K: HostKernel<B>>(
 pub(super) proof fn lemma_submitted_plans<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -188,7 +188,7 @@ pub(super) proof fn lemma_submitted_plans<
 pub(super) proof fn lemma_places_right<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -225,7 +225,7 @@ pub(super) proof fn lemma_places_right<
 pub(super) proof fn lemma_plan_listed<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -256,7 +256,7 @@ pub(super) proof fn lemma_plan_listed<
 pub(super) proof fn lemma_table_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -352,7 +352,7 @@ pub(super) proof fn lemma_upload_unit<B: Backend, K: HostKernel<B>>(
 pub(super) proof fn lemma_token_sends_none<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -394,7 +394,7 @@ pub(super) proof fn lemma_token_sends_none<
 pub(super) proof fn lemma_copy_sent<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -458,7 +458,7 @@ pub(super) proof fn lemma_copy_sent<
 pub(super) proof fn lemma_token_kind<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -569,7 +569,7 @@ pub(super) proof fn lemma_written_lens<U>(x: Written<U>)
 pub(super) proof fn lemma_updates_run_none<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -610,7 +610,7 @@ pub(super) proof fn lemma_updates_run_none<
 pub(super) proof fn lemma_token_noted<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -647,7 +647,7 @@ pub(super) proof fn lemma_token_noted<
 pub(super) proof fn lemma_kept_before<
     'a,
     't,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

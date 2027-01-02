@@ -31,7 +31,7 @@ verus! {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn engine_only<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,

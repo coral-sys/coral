@@ -37,7 +37,7 @@ verus! {
 #[verifier::opaque]
 pub(in crate::execution_state) open spec fn still<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -82,7 +82,7 @@ pub(in crate::execution_state) open spec fn still<
 /// Control: `still` does not hold of a refused submission that ended a request.
 proof fn lemma_ended_request_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -103,7 +103,7 @@ proof fn lemma_ended_request_refused<
 /// found nothing.
 proof fn lemma_lost_submission_refused<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
@@ -122,7 +122,7 @@ proof fn lemma_lost_submission_refused<
 /// **A call that changed nothing a reader can see keeps the invariant.**
 pub(in crate::execution_state) proof fn lemma_still_holds<
     'a,
-    P: PageReusePolicy,
+    P: EvictionPolicy,
     L: SessionLibrary,
     R: StepRule<L::Ops>,
     F: CheckpointFormat,
