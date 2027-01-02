@@ -7,6 +7,6 @@
 # stderr is a closed pipe, and a panic in a drop skips the rest of the teardown.
 [ast.rules.no-print]
 kind = "crate_hygiene"
-include = [ "std/kernels/**", "plan/kernel-declarations/**", "server/**/src/**", "engines/**/src/**", "cli/src/**", "tools/cli/**/src/**", "runtime/submission/**/src/**", "tests/simulated-driver/src/**", "support/sha256/**/src/**", "support/real-axioms/**/src/**", "std/drivers/ffi/src/**", "std/drivers/cuda/src/**", "std/drivers/hip/src/**", "std/backends/gpu/src/**"]
+include = [ "std/kernels/**", "plan/kernel-declarations/**", "server/**/src/**", "engines/**/src/**", "cli/src/**", "tools/cli/**/src/**", "runtime/submission/**/src/**", "tests/simulated-driver/src/**", "support/sha256/**/src/**", "support/real-axioms/**/src/**", "std/drivers/ffi/src/**", "std/drivers/cuda/src/**", "std/drivers/hip/src/**", "std/drivers/pjrt/src/**", "std/backends/gpu/src/**"]
 exclude = ["**/src/main.rs", "**/src/bin/*.rs"]
 forbid_macros = ["println", "eprintln", "print", "eprint", "dbg"]

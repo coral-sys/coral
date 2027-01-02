@@ -29,7 +29,7 @@
 # Controls: tools/lint_tests/test_type_invariant_construction.py.
 [ast.rules.type-invariant-construction]
 kind = "type_invariant_construction"
-exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/drivers/pjrt/src/folder.rs", "std/drivers/pjrt/src/library.rs"]
 guarded_fields = true
 # The ratchet: the list only shrinks. Each entry is a debt in a function that is trusted already and named in its trust
 # assumption; the comment says which one and what takes the entry away.

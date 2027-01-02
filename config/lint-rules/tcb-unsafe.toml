@@ -13,6 +13,21 @@ exclude = [
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/drivers/pjrt/src/api.rs",  # the PJRT binding (assumption std/drivers/pjrt): the plugin's table of functions, and how one is called
+  "std/drivers/pjrt/src/api/tests.rs",  # its tests, on a table made there
+  "std/drivers/pjrt/src/client.rs",  # the calls on a client and its programs
+  "std/drivers/pjrt/src/client/args.rs",  # the structs of those calls
+  "std/drivers/pjrt/src/client/open.rs",  # loading the library
+  "std/drivers/pjrt/src/client/signals.rs",  # the process's handlers of four signals
+  "std/drivers/pjrt/src/client/tests.rs",  # their tests
+  "std/drivers/pjrt/src/exec.rs",  # buffers, executions, events and read-backs
+  "std/drivers/pjrt/src/exec/args.rs",  # the structs of those calls
+  "std/drivers/pjrt/src/exec/tests.rs",  # their tests
+  "std/drivers/pjrt/src/layouts.rs",  # how the plugin lays arrays out
+  "std/drivers/pjrt/src/layouts/tests.rs",  # its tests
+  "std/drivers/pjrt/src/without_chips.rs",  # a test by hand, over a description of chips
+  "std/drivers/pjrt/tests/signals.rs",  # a test that raises signals
+  "std/drivers/pjrt/tests/surroundings.rs",  # a test that sets variables
   "tests/fake-driver/**",  # the fake device's unsafe constructors (library) and the backend's tests on it; deny_reach: never shipped
   "tests/ffi-fakes/**",  # FFI test fakes; strata.toml deny_reach + cuda/hip-ffi allow: dev edges only, never shipped
 ]

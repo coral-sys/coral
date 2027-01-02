@@ -23,6 +23,8 @@ marker below. Each directory's `UPSTREAM.toml` header says what its files are fo
 | Directory (its `UPSTREAM.toml`) | Repository | Version | License | Files |
 | --- | --- | --- | --- | --- |
 | `server/frontends/openai/src/text` | https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731 | `7872f01b1d1f` | MIT | 1 ported |
+| `std/drivers/pjrt` | https://github.com/jax-ml/jax | jaxlib 0.12.2 | Apache-2.0 | 1 ported |
+| `std/drivers/pjrt` | https://github.com/openxla/xla | `7569bb963f90` | Apache-2.0 | 1 ported |
 | `std/kernels/h100/kernels/sm90-fa3/probe` | https://github.com/vllm-project/flash-attention | `d8dca8f06c74` | BSD-3-Clause | 1 ported |
 | `std/kernels/h100/kernels/sm90-fa3/src` | https://github.com/NVIDIA/cutlass | `62750a2b75c8` | BSD-3-Clause | 184 verbatim |
 | `std/kernels/h100/kernels/sm90-fa3/src` | https://github.com/vllm-project/flash-attention | `d8dca8f06c74` | BSD-3-Clause | 33 verbatim |
@@ -90,7 +92,7 @@ marker below. Each directory's `UPSTREAM.toml` header says what its files are fo
 | `tests/fixtures/text` | https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8 | `c653bba46dfa` | Apache-2.0 | 1 verbatim, 2 verbatim-gzip |
 | `tests/fixtures/text/deepseek_v4` | https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731 | `7872f01b1d1f` | MIT | 9 verbatim |
 
-1065 third-party files, every one listed in the `UPSTREAM.toml` of its directory.
+1067 third-party files, every one listed in the `UPSTREAM.toml` of its directory.
 
 Written by a compiler, and so in no `UPSTREAM.toml`: the 66 files `k_<8 hex digits>.py` and `k_<8 hex digits>_nf.py` in the folders
 `src/inductor/` of four kernel sets. PyTorch's compiler TorchInductor (BSD-3-Clause) wrote them: 53 from code of vLLM (Apache-2.0), the

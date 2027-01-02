@@ -15,7 +15,7 @@
 [ast.rules.plain-exec-fns]
 kind = "plain_exec_fns"
 level = "note"
-include = ["**/src/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+include = ["**/src/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/drivers/pjrt/**"]
 counted = [
   "plan/contract-builders/src/build.rs",
   "plan/contract-builders/src/card.rs",
@@ -33,6 +33,7 @@ counted = [
   "std/drivers/cuda/**",
   "std/drivers/ffi/**",
   "std/drivers/hip/**",
+  "std/drivers/pjrt/**",
   "std/kernels/contract-forms/src/**",
   "std/kernels/contract-parts/src/**",
   "std/kernels/h100-attention/src/**",

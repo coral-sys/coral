@@ -44,6 +44,7 @@ include = [
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/drivers/pjrt/**",  # the PJRT binding (assumption std/drivers/pjrt)
   "std/kernels/contract-forms/src/**",  # each form of a contract's text and the call of a builder that it becomes
   "std/kernels/contract-parts/src/**",  # what a kernel computes, for every device
   "std/kernels/h100-attention/src/**",  # the texts: attention over pages of keys and values and over latents, and what is written there

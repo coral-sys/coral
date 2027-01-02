@@ -25,6 +25,7 @@ counted = [
   "std/drivers/cuda/**",
   "std/drivers/ffi/**",
   "std/drivers/hip/**",
+  "std/drivers/pjrt/**",
   "std/kernels/contract-forms/src/**",
   "std/kernels/contract-parts/src/**",
   "std/kernels/h100-attention/src/**",

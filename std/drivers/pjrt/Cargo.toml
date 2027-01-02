@@ -1,0 +1,64 @@
+[package]
+name = "coral-driver-pjrt"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Bindings of the PJRT C API, loaded at run time: open the plugin, load or compile a program, bring buffers to a device, execute, wait, read back, close. No vendor headers and no link-time dependency."
+
+[lib]
+name = "coral_driver_pjrt"
+path = "src/lib.rs"
+
+# These tests open a library, which demands a process with one thread, so each file has a `main` of its own (tests/alone).
+[[test]]
+name = "opening"
+harness = false
+
+[[test]]
+name = "signals"
+harness = false
+
+[[test]]
+name = "surroundings"
+harness = false
+
+# A thin trusted leaf: its layer (config/layers/465-std-drivers-pjrt.toml) allows it the drivers' common part, SHA-256 and the words of its calls alone.
+[dependencies]
+vstd.workspace = true
+# What the GPUs' openings ask of the process before they load a library: its variables and its shared objects.
+coral-driver-ffi = { path = "../ffi", version = "0.1.0" }
+# SHA-256: the name of a program's file in what a call promises, and the digests of the tests.
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+# The words of what a call promises: an array, what a program was made from, what it took and gave.
+coral-tpu-words = { path = "../../tpu/words", version = "0.1.0" }
+
+# src/library.rs has the promises; Verus skips the plain Rust beside it.
+[package.metadata.verus]
+verify = true
+
+# This crate uses `unsafe` for the vendor's function pointers, so it cannot inherit
+# `[workspace.lints]` (whose `unsafe_code = "forbid"` cannot be relaxed per crate). The table repeats the
+# denied lints of `[workspace.lints]` in coral/Cargo.toml except `missing_docs`, and adds the two cast lints
+# that every driver denies: trusted byte-level code must not silently truncate a value or drop its sign.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(coral_mutant_check)", "cfg(coral_fake_driver)"] }
+unused_imports = "deny"
+dead_code = "deny"
+
+[lints.clippy]
+let_underscore_must_use = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+ptr_arg = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+missing_safety_doc = "deny"
+
+[package.metadata.docs.rs]
+all-features = false

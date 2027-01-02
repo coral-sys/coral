@@ -4,7 +4,7 @@
 [[layer]]
 name = "std/drivers"
 dir = "std/drivers"
-exclude_dirs = ["std/drivers/ffi"]
+exclude_dirs = ["std/drivers/ffi", "std/drivers/pjrt"]
 report_unused = false
 may_depend_on = [
   "support/sha256",  # [dev-dependencies] only: the tests pin their own bytes

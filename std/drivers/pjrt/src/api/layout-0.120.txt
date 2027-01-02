@@ -1,0 +1,188 @@
+PJRT_Extension_Base 24 struct_size:0 type:8 next:16
+PJRT_Api_Version 24 struct_size:0 extension_start:8 major_version:16 minor_version:20
+PJRT_Error_Destroy_Args 24 struct_size:0 extension_start:8 error:16
+PJRT_Error_Message_Args 40 struct_size:0 extension_start:8 error:16 message:24 message_size:32
+PJRT_Error_FunctionTable 56 struct_size:0 instance_size:8 extension_start:16 destroy:24 message:32 get_code:40 for_each_payload:48
+PJRT_Error 8 vtable:0
+PJRT_Error_GetCode_Args 28 struct_size:0 extension_start:8 error:16 code:24
+PJRT_Error_ForEachPayload_Args 40 struct_size:0 extension_start:8 error:16 visitor:24 user_arg:32
+PJRT_NamedValue 56 struct_size:0 extension_start:8 name:16 name_size:24 type:32 value:40 value_size:48
+PJRT_Plugin_Initialize_Args 16 struct_size:0 extension_start:8
+PJRT_Plugin_Attributes_Args 32 struct_size:0 extension_start:8 attributes:16 num_attributes:24
+PJRT_Event_Destroy_Args 24 struct_size:0 extension_start:8 event:16
+PJRT_Event_IsReady_Args 25 struct_size:0 extension_start:8 event:16 is_ready:24
+PJRT_Event_Error_Args 24 struct_size:0 extension_start:8 event:16
+PJRT_Event_Await_Args 24 struct_size:0 extension_start:8 event:16
+PJRT_Event_OnReady_Args 40 struct_size:0 extension_start:8 event:16 callback:24 user_arg:32
+PJRT_Event_Create_Args 24 struct_size:0 extension_start:8 event:16
+PJRT_Event_Set_Args 48 struct_size:0 extension_start:8 event:16 error_code:24 error_message:32 error_message_size:40
+PJRT_Memory_FunctionTable 40 struct_size:0 extension_start:8 instance_struct_size:16 get_user_data:24 set_user_data:32
+PJRT_Memory 16 vtable:0 local_device_id:8 memory_kind_id:12
+PJRT_KeyValueGetCallback_Args 80 struct_size:0 extension_start:8 key:16 key_size:24 timeout_in_ms:32 callback_error:40 user_arg:48 value:56 value_size:64 value_deleter_callback:72
+PJRT_KeyValueTryGetCallback_Args 72 struct_size:0 extension_start:8 key:16 key_size:24 callback_error:32 user_arg:40 value:48 value_size:56 value_deleter_callback:64
+PJRT_KeyValuePutCallback_Args 64 struct_size:0 extension_start:8 key:16 key_size:24 value:32 value_size:40 callback_error:48 user_arg:56
+PJRT_Client_Create_Args 88 struct_size:0 extension_start:8 create_options:16 num_options:24 kv_get_callback:32 kv_get_user_arg:40 kv_put_callback:48 kv_put_user_arg:56 client:64 kv_try_get_callback:72 kv_try_get_user_arg:80
+PJRT_Client_Destroy_Args 24 struct_size:0 extension_start:8 client:16
+PJRT_Client_PlatformName_Args 40 struct_size:0 extension_start:8 client:16 platform_name:24 platform_name_size:32
+PJRT_Client_ProcessIndex_Args 28 struct_size:0 extension_start:8 client:16 process_index:24
+PJRT_Client_PlatformVersion_Args 40 struct_size:0 extension_start:8 client:16 platform_version:24 platform_version_size:32
+PJRT_Client_TopologyDescription_Args 32 struct_size:0 extension_start:8 client:16 topology:24
+PJRT_Client_Devices_Args 40 struct_size:0 extension_start:8 client:16 devices:24 num_devices:32
+PJRT_Client_AddressableDevices_Args 40 struct_size:0 extension_start:8 client:16 addressable_devices:24 num_addressable_devices:32
+PJRT_Client_LookupDevice_Args 40 struct_size:0 extension_start:8 client:16 id:24 device:32
+PJRT_Client_LookupAddressableDevice_Args 40 struct_size:0 extension_start:8 client:16 local_hardware_id:24 addressable_device:32
+PJRT_ProcessInfo 48 struct_size:0 task_id:8 incarnation_id:16 state:24 error_code:28 error_message:32 error_message_size:40
+PJRT_Client_UpdateGlobalProcessInfo_Args 40 struct_size:0 extension_start:8 client:16 process_infos:24 num_process_infos:32
+PJRT_Client_AddressableMemories_Args 40 struct_size:0 extension_start:8 client:16 addressable_memories:24 num_addressable_memories:32
+PJRT_Program 48 struct_size:0 extension_start:8 code:16 code_size:24 format:32 format_size:40
+PJRT_Client_Compile_Args 56 struct_size:0 extension_start:8 client:16 program:24 compile_options:32 compile_options_size:40 executable:48
+PJRT_Client_Load_Args 56 struct_size:0 extension_start:8 client:16 executable:24 compile_options:32 compile_options_size:40 loaded_executable:48
+PJRT_Client_DefaultDeviceAssignment_Args 48 struct_size:0 extension_start:8 client:16 num_replicas:24 num_partitions:28 default_assignment_size:32 default_assignment:40
+PJRT_Client_DmaMap_Args 40 struct_size:0 extension_start:8 client:16 data:24 size:32
+PJRT_Client_DmaUnmap_Args 32 struct_size:0 extension_start:8 client:16 data:24
+PJRT_AsyncHostToDeviceTransferManager_Destroy_Args 24 struct_size:0 extension_start:8 transfer_manager:16
+PJRT_AsyncHostToDeviceTransferManager_TransferData_Args 72 struct_size:0 extension_start:8 transfer_manager:16 buffer_index:24 data:32 offset:40 transfer_size:48 is_last_transfer:56 done_with_h2d_transfer:64
+PJRT_AsyncHostToDeviceTransferManager_RetrieveBuffer_Args 40 struct_size:0 extension_start:8 transfer_manager:16 buffer_index:24 buffer_out:32
+PJRT_AsyncHostToDeviceTransferManager_Device_Args 32 struct_size:0 extension_start:8 transfer_manager:16 device_out:24
+PJRT_AsyncHostToDeviceTransferManager_BufferCount_Args 32 struct_size:0 extension_start:8 transfer_manager:16 buffer_count:24
+PJRT_AsyncHostToDeviceTransferManager_BufferSize_Args 40 struct_size:0 extension_start:8 transfer_manager:16 buffer_index:24 buffer_size:32
+PJRT_AsyncHostToDeviceTransferManager_SetBufferError_Args 48 struct_size:0 extension_start:8 transfer_manager:16 buffer_index:24 error_code:28 error_message:32 error_message_size:40
+PJRT_AsyncHostToDeviceTransferManager_AddMetadata_Args 40 struct_size:0 extension_start:8 transfer_manager:16 transfer_metadata:24 num_metadata:32
+PJRT_Buffer_MemoryLayout_Tiled 56 struct_size:0 extension_start:8 minor_to_major:16 minor_to_major_size:24 tile_dims:32 tile_dim_sizes:40 num_tiles:48
+PJRT_Buffer_MemoryLayout_Strides 32 struct_size:0 extension_start:8 byte_strides:16 num_byte_strides:24
+PJRT_Buffer_MemoryLayout 76 struct_size:0 extension_start:8 value:16 type:72
+PJRT_AsyncHostToDeviceTransferManager_TransferLiteral_Args 80 struct_size:0 extension_start:8 transfer_manager:16 buffer_index:24 data:32 shape_dims:40 shape_num_dims:48 shape_element_type:56 shape_layout:64 done_with_h2d_transfer:72
+PJRT_Client_CreateUninitializedBuffer_Args 80 struct_size:0 extension_start:8 client:16 shape_dims:24 shape_num_dims:32 shape_element_type:40 shape_layout:48 device:56 memory:64 buffer:72
+PJRT_Client_CreateErrorBuffer_Args 120 struct_size:0 extension_start:8 client:16 error_code:24 error_message:32 error_message_size:40 shape_dims:48 shape_num_dims:56 shape_element_type:64 shape_layout:72 memory:80 buffer:88 payload:96 num_payload:104 device_layout:112
+PJRT_Client_CreateAliasBuffer_Args 80 struct_size:0 extension_start:8 client:16 memory:24 shape_dims:32 shape_num_dims:40 shape_element_type:48 shape_layout:56 alias_buffer:64 fulfill_alias_buffer_cb:72
+PJRT_Client_FulfillAliasBuffer_Args 64 struct_size:0 extension_start:8 client:16 buffer:24 status_code:32 error_message:40 error_message_size:48 fulfill_alias_buffer_cb:56
+PJRT_Client_BufferFromHostBuffer_Args 120 struct_size:0 extension_start:8 client:16 data:24 type:32 dims:40 num_dims:48 byte_strides:56 num_byte_strides:64 host_buffer_semantics:72 device:80 memory:88 device_layout:96 done_with_host_buffer:104 buffer:112
+PJRT_Client_CreateViewOfDeviceBuffer_Args 113 struct_size:0 extension_start:8 client:16 device_buffer_ptr:24 dims:32 num_dims:40 element_type:48 layout:56 device:64 on_delete_callback:72 on_delete_callback_arg:80 stream:88 buffer:96 memory:104 is_mutable:112
+PJRT_ShapeSpec 36 struct_size:0 extension_start:8 dims:16 num_dims:24 element_type:32
+PJRT_Client_CreateBuffersForAsyncHostToDevice_Args 72 struct_size:0 extension_start:8 client:16 shape_specs:24 num_shape_specs:32 device_layouts:40 num_device_layouts:48 memory:56 transfer_manager:64
+PJRT_DeviceDescription_Id_Args 28 struct_size:0 extension_start:8 device_description:16 id:24
+PJRT_DeviceDescription_ProcessIndex_Args 28 struct_size:0 extension_start:8 device_description:16 process_index:24
+PJRT_DeviceDescription_Attributes_Args 40 struct_size:0 extension_start:8 device_description:16 num_attributes:24 attributes:32
+PJRT_DeviceDescription_Kind_Args 40 struct_size:0 extension_start:8 device_description:16 device_kind:24 device_kind_size:32
+PJRT_DeviceDescription_DebugString_Args 40 struct_size:0 extension_start:8 device_description:16 debug_string:24 debug_string_size:32
+PJRT_DeviceDescription_ToString_Args 40 struct_size:0 extension_start:8 device_description:16 to_string:24 to_string_size:32
+PJRT_Device_GetDescription_Args 32 struct_size:0 extension_start:8 device:16 device_description:24
+PJRT_Device_IsAddressable_Args 25 struct_size:0 extension_start:8 device:16 is_addressable:24
+PJRT_Device_LocalHardwareId_Args 28 struct_size:0 extension_start:8 device:16 local_hardware_id:24
+PJRT_Device_AddressableMemories_Args 40 struct_size:0 extension_start:8 device:16 memories:24 num_memories:32
+PJRT_Device_DefaultMemory_Args 32 struct_size:0 extension_start:8 device:16 memory:24
+PJRT_Device_MemoryStats_Args 201 struct_size:0 extension_start:8 device:16 bytes_in_use:24 peak_bytes_in_use:32 peak_bytes_in_use_is_set:40 num_allocs:48 num_allocs_is_set:56 largest_alloc_size:64 largest_alloc_size_is_set:72 bytes_limit:80 bytes_limit_is_set:88 bytes_reserved:96 bytes_reserved_is_set:104 peak_bytes_reserved:112 peak_bytes_reserved_is_set:120 bytes_reservable_limit:128 bytes_reservable_limit_is_set:136 largest_free_block_bytes:144 largest_free_block_bytes_is_set:152 pool_bytes:160 pool_bytes_is_set:168 peak_pool_bytes:176 peak_pool_bytes_is_set:184 peak_allocated_bytes:192 peak_allocated_bytes_is_set:200
+PJRT_Device_ClearMemoryStats_Args 24 struct_size:0 extension_start:8 device:16
+PJRT_Device_PoisonExecution_Args 72 struct_size:0 extension_start:8 device:16 launch_id:24 error_code:28 error_message:32 error_message_size:40 poisoned:48 payload:56 num_payload:64
+PJRT_Device_GetAttributes_Args 56 struct_size:0 extension_start:8 device:16 attributes:24 num_attributes:32 device_attributes:40 attributes_deleter:48
+PJRT_Device_CreateAsyncTrackingEvent_Args 48 struct_size:0 extension_start:8 device:16 description:24 description_size:32 event:40
+PJRT_AsyncTrackingEvent_Destroy_Args 24 struct_size:0 extension_start:8 event:16
+PJRT_Memory_Id_Args 28 struct_size:0 extension_start:8 memory:16 id:24
+PJRT_Memory_Kind_Args 40 struct_size:0 extension_start:8 memory:16 kind:24 kind_size:32
+PJRT_Memory_Kind_Id_Args 28 struct_size:0 extension_start:8 memory:16 kind_id:24
+PJRT_Memory_DebugString_Args 40 struct_size:0 extension_start:8 memory:16 debug_string:24 debug_string_size:32
+PJRT_Memory_ToString_Args 40 struct_size:0 extension_start:8 memory:16 to_string:24 to_string_size:32
+PJRT_Memory_AddressableByDevices_Args 40 struct_size:0 extension_start:8 memory:16 devices:24 num_devices:32
+PJRT_ExecuteContext_Create_Args 24 struct_size:0 extension_start:8 context:16
+PJRT_ExecuteContext_Destroy_Args 24 struct_size:0 extension_start:8 context:16
+PJRT_Executable_Destroy_Args 24 struct_size:0 extension_start:8 executable:16
+PJRT_LoadedExecutable_Destroy_Args 24 struct_size:0 extension_start:8 executable:16
+PJRT_LoadedExecutable_GetExecutable_Args 32 struct_size:0 extension_start:8 loaded_executable:16 executable:24
+PJRT_LoadedExecutable_GetDeviceAssignment_Args 56 struct_size:0 extension_start:8 executable:16 serialized_bytes:24 serialized_bytes_size:32 serialized_device_assignment:40 serialized_device_assignment_deleter:48
+PJRT_Executable_Name_Args 40 struct_size:0 extension_start:8 executable:16 executable_name:24 executable_name_size:32
+PJRT_Executable_NumReplicas_Args 32 struct_size:0 extension_start:8 executable:16 num_replicas:24
+PJRT_Executable_NumPartitions_Args 32 struct_size:0 extension_start:8 executable:16 num_partitions:24
+PJRT_LogicalDeviceIds 8 replica:0 partition:4
+PJRT_LoadedExecutable_AddressableDevices_Args 40 struct_size:0 extension_start:8 executable:16 addressable_devices:24 num_addressable_devices:32
+PJRT_LoadedExecutable_AddressableDeviceLogicalIds_Args 40 struct_size:0 extension_start:8 executable:16 addressable_device_logical_ids:24 num_addressable_device_logical_ids:32
+PJRT_Executable_OptimizedProgram_Args 32 struct_size:0 extension_start:8 executable:16 program:24
+PJRT_LoadedExecutable_Delete_Args 24 struct_size:0 extension_start:8 executable:16
+PJRT_LoadedExecutable_IsDeleted_Args 25 struct_size:0 extension_start:8 executable:16 is_deleted:24
+PJRT_Chunk 32 data:0 size:8 deleter:16 deleter_arg:24
+PJRT_SendCallbackInfo 24 channel_id:0 user_arg:8 send_callback:16
+PJRT_RecvCallbackInfo 24 channel_id:0 user_arg:8 recv_callback:16
+PJRT_HloOutputCallbackInfo 32 user_arg:0 callback:8 callback_id:16 num_operands:24
+PJRT_ExecuteOptions 160 struct_size:0 extension_start:8 send_callbacks:16 recv_callbacks:24 num_send_ops:32 num_recv_ops:40 launch_id:48 non_donatable_input_indices:56 num_non_donatable_input_indices:64 context:72 call_location:80 num_tasks:88 task_ids:96 incarnation_ids:104 multi_slice_config:112 use_major_to_minor_data_layout_for_callbacks:120 hlo_output_callbacks:128 num_hlo_output_callbacks:136 custom_options:144 num_custom_options:152
+PJRT_LoadedExecutable_Execute_Args 80 struct_size:0 extension_start:8 executable:16 options:24 argument_lists:32 num_devices:40 num_args:48 output_lists:56 device_complete_events:64 execute_device:72
+PJRT_Executable_NumOutputs_Args 32 struct_size:0 extension_start:8 executable:16 num_outputs:24
+PJRT_Executable_SizeOfGeneratedCodeInBytes_Args 32 struct_size:0 extension_start:8 executable:16 size_in_bytes:24
+PJRT_Executable_Fingerprint_Args 40 struct_size:0 extension_start:8 executable:16 executable_fingerprint:24 executable_fingerprint_size:32
+PJRT_Executable_GetCostAnalysis_Args 40 struct_size:0 extension_start:8 executable:16 num_properties:24 properties:32
+PJRT_Executable_GetCompiledMemoryStats_Args 144 struct_size:0 extension_start:8 executable:16 generated_code_size_in_bytes:24 argument_size_in_bytes:32 output_size_in_bytes:40 alias_size_in_bytes:48 temp_size_in_bytes:56 host_generated_code_size_in_bytes:64 host_argument_size_in_bytes:72 host_output_size_in_bytes:80 host_alias_size_in_bytes:88 host_temp_size_in_bytes:96 peak_memory_in_bytes:104 total_size_in_bytes:112 total_allocation_bytes:120 indefinite_allocations:128 peak_unpadded_heap_bytes:136
+PJRT_Executable_OutputElementTypes_Args 40 struct_size:0 extension_start:8 executable:16 output_types:24 num_output_types:32
+PJRT_Executable_OutputDimensions_Args 48 struct_size:0 extension_start:8 executable:16 num_outputs:24 dims:32 dim_sizes:40
+PJRT_Executable_ParameterMemoryKinds_Args 48 struct_size:0 extension_start:8 executable:16 num_parameters:24 memory_kinds:32 memory_kind_sizes:40
+PJRT_Executable_OutputMemoryKinds_Args 48 struct_size:0 extension_start:8 executable:16 num_outputs:24 memory_kinds:32 memory_kind_sizes:40
+PJRT_Executable_Serialize_Args 56 struct_size:0 extension_start:8 executable:16 serialized_bytes:24 serialized_bytes_size:32 serialized_executable:40 serialized_executable_deleter:48
+PJRT_Executable_GetCompileOptions_Args 56 struct_size:0 extension_start:8 executable:16 serialized_bytes:24 serialized_bytes_size:32 serialized_compile_options:40 serialized_compile_options_deleter:48
+PJRT_LoadOptions 32 struct_size:0 computation_origin:8 computation_origin_size:16 multi_slice_config:24
+PJRT_Executable_DeserializeAndLoad_Args 72 struct_size:0 extension_start:8 client:16 serialized_executable:24 serialized_executable_size:32 loaded_executable:40 overridden_serialized_compile_options:48 overridden_serialized_compile_options_size:56 load_options:64
+PJRT_LoadedExecutable_Fingerprint_Args 40 struct_size:0 extension_start:8 executable:16 executable_fingerprint:24 executable_fingerprint_size:32
+PJRT_Buffer_Destroy_Args 24 struct_size:0 extension_start:8 buffer:16
+PJRT_Buffer_ElementType_Args 28 struct_size:0 extension_start:8 buffer:16 type:24
+PJRT_Buffer_Dimensions_Args 40 struct_size:0 extension_start:8 buffer:16 dims:24 num_dims:32
+PJRT_Buffer_UnpaddedDimensions_Args 40 struct_size:0 extension_start:8 buffer:16 unpadded_dims:24 num_dims:32
+PJRT_Buffer_DynamicDimensionIndices_Args 40 struct_size:0 extension_start:8 buffer:16 dynamic_dim_indices:24 num_dynamic_dims:32
+PJRT_Buffer_GetMemoryLayout_Args 104 struct_size:0 extension_start:8 buffer:16 layout:24
+PJRT_Buffer_ToHostBuffer_Args 56 struct_size:0 extension_start:8 src:16 host_layout:24 dst:32 dst_size:40 event:48
+PJRT_Buffer_OnDeviceSizeInBytes_Args 32 struct_size:0 extension_start:8 buffer:16 on_device_size_in_bytes:24
+PJRT_Buffer_Delete_Args 24 struct_size:0 extension_start:8 buffer:16
+PJRT_Buffer_IsDeleted_Args 25 struct_size:0 extension_start:8 buffer:16 is_deleted:24
+PJRT_Buffer_CopyRawToHost_Args 56 struct_size:0 extension_start:8 buffer:16 dst:24 offset:32 transfer_size:40 event:48
+PJRT_Buffer_CopyRawToHostFuture_Callback_Args 48 struct_size:0 callback_data:8 error_code:16 error_message:24 error_message_size:32 dst:40
+PJRT_Buffer_CopyRawToHostFuture_Args 64 struct_size:0 extension_start:8 buffer:16 offset:24 transfer_size:32 event:40 callback_data:48 future_ready_callback:56
+PJRT_Buffer_CopyToDevice_Args 40 struct_size:0 extension_start:8 buffer:16 dst_device:24 dst_buffer:32
+PJRT_Buffer_CopyToMemory_Args 40 struct_size:0 extension_start:8 buffer:16 dst_memory:24 dst_buffer:32
+PJRT_Buffer_Bitcast_Args 64 struct_size:0 extension_start:8 buffer:16 element_type:24 dims:32 num_dims:40 device_layout:48 out_buffer:56
+PJRT_Buffer_IsOnCpu_Args 25 struct_size:0 extension_start:8 buffer:16 is_on_cpu:24
+PJRT_Buffer_Device_Args 32 struct_size:0 extension_start:8 buffer:16 device:24
+PJRT_Buffer_Memory_Args 32 struct_size:0 extension_start:8 buffer:16 memory:24
+PJRT_Buffer_ReadyEvent_Args 32 struct_size:0 extension_start:8 buffer:16 event:24
+PJRT_Buffer_UnsafePointer_Args 32 struct_size:0 extension_start:8 buffer:16 buffer_pointer:24
+PJRT_Buffer_IncreaseExternalReferenceCount_Args 24 struct_size:0 extension_start:8 buffer:16
+PJRT_Buffer_DecreaseExternalReferenceCount_Args 24 struct_size:0 extension_start:8 buffer:16
+PJRT_Buffer_OpaqueDeviceMemoryDataPointer_Args 32 struct_size:0 extension_start:8 buffer:16 device_memory_ptr:24
+PJRT_Buffer_DonateWithControlDependency_Callback_Args 40 struct_size:0 callback_data:8 error_code:16 error_message:24 error_message_size:32
+PJRT_Buffer_DonateWithControlDependency_Args 48 struct_size:0 extension_start:8 buffer:16 callback_data:24 dependency_ready_callback:32 out_buffer:40
+PJRT_CopyToDeviceStream_Destroy_Args 24 struct_size:0 extension_start:8 stream:16
+PJRT_CopyToDeviceStream_AddChunk_Args 40 struct_size:0 extension_start:8 stream:16 chunk:24 transfer_complete:32
+PJRT_CopyToDeviceStream_TotalBytes_Args 32 struct_size:0 extension_start:8 stream:16 total_bytes:24
+PJRT_CopyToDeviceStream_GranuleSize_Args 32 struct_size:0 extension_start:8 stream:16 granule_size_in_bytes:24
+PJRT_CopyToDeviceStream_CurrentBytes_Args 32 struct_size:0 extension_start:8 stream:16 current_bytes:24
+PJRT_TopologyDescription_Create_Args 56 struct_size:0 extension_start:8 topology_name:16 topology_name_size:24 create_options:32 num_options:40 topology:48
+PJRT_TopologyDescription_Destroy_Args 24 struct_size:0 extension_start:8 topology:16
+PJRT_TopologyDescription_PlatformVersion_Args 40 struct_size:0 extension_start:8 topology:16 platform_version:24 platform_version_size:32
+PJRT_TopologyDescription_PlatformName_Args 40 struct_size:0 extension_start:8 topology:16 platform_name:24 platform_name_size:32
+PJRT_TopologyDescription_GetDeviceDescriptions_Args 40 struct_size:0 extension_start:8 topology:16 descriptions:24 num_descriptions:32
+PJRT_TopologyDescription_Serialize_Args 56 struct_size:0 extension_start:8 topology:16 serialized_bytes:24 serialized_bytes_size:32 serialized_topology:40 serialized_topology_deleter:48
+PJRT_TopologyDescription_Deserialize_Args 40 struct_size:0 extension_start:8 serialized_topology:16 serialized_topology_size:24 topology:32
+PJRT_TopologyDescription_Attributes_Args 40 struct_size:0 extension_start:8 topology:16 attributes:24 num_attributes:32
+PJRT_TopologyDescription_Fingerprint_Args 32 struct_size:0 extension_start:8 topology:16 fingerprint:24
+PJRT_TopologyDescription_MakeCanonicalShapeForMemorySpace_Args 88 struct_size:0 extension_start:8 topology:16 memory_space_kind_id:24 dims:32 num_dims:40 element_type:48 layout:56 serialized_shape:64 serialized_shape_size:72 serialized_shape_deleter:80
+PJRT_TopologyDescription_GetMemorySpaceKindIds_Args 40 struct_size:0 extension_start:8 topology:16 memory_space_kind_ids:24 num_memory_space_kind_ids:32
+PJRT_Compile_Args 64 struct_size:0 extension_start:8 topology:16 program:24 compile_options:32 compile_options_size:40 client:48 executable:56
+PJRT_Api 1144 struct_size:0 extension_start:8 pjrt_api_version:16 PJRT_Error_Destroy:40 PJRT_Error_Message:48 PJRT_Error_GetCode:56 PJRT_Plugin_Initialize:64 PJRT_Plugin_Attributes:72 PJRT_Event_Destroy:80 PJRT_Event_IsReady:88 PJRT_Event_Error:96 PJRT_Event_Await:104 PJRT_Event_OnReady:112 PJRT_Client_Create:120 PJRT_Client_Destroy:128 PJRT_Client_PlatformName:136 PJRT_Client_ProcessIndex:144 PJRT_Client_PlatformVersion:152 PJRT_Client_Devices:160 PJRT_Client_AddressableDevices:168 PJRT_Client_LookupDevice:176 PJRT_Client_LookupAddressableDevice:184 PJRT_Client_AddressableMemories:192 PJRT_Client_Compile:200 PJRT_Client_DefaultDeviceAssignment:208 PJRT_Client_BufferFromHostBuffer:216 PJRT_DeviceDescription_Id:224 PJRT_DeviceDescription_ProcessIndex:232 PJRT_DeviceDescription_Attributes:240 PJRT_DeviceDescription_Kind:248 PJRT_DeviceDescription_DebugString:256 PJRT_DeviceDescription_ToString:264 PJRT_Device_GetDescription:272 PJRT_Device_IsAddressable:280 PJRT_Device_LocalHardwareId:288 PJRT_Device_AddressableMemories:296 PJRT_Device_DefaultMemory:304 PJRT_Device_MemoryStats:312 PJRT_Memory_Id:320 PJRT_Memory_Kind:328 PJRT_Memory_DebugString:336 PJRT_Memory_ToString:344 PJRT_Memory_AddressableByDevices:352 PJRT_Executable_Destroy:360 PJRT_Executable_Name:368 PJRT_Executable_NumReplicas:376 PJRT_Executable_NumPartitions:384 PJRT_Executable_NumOutputs:392 PJRT_Executable_SizeOfGeneratedCodeInBytes:400 PJRT_Executable_GetCostAnalysis:408 PJRT_Executable_OutputMemoryKinds:416 PJRT_Executable_OptimizedProgram:424 PJRT_Executable_Serialize:432 PJRT_LoadedExecutable_Destroy:440 PJRT_LoadedExecutable_GetExecutable:448 PJRT_LoadedExecutable_AddressableDevices:456 PJRT_LoadedExecutable_Delete:464 PJRT_LoadedExecutable_IsDeleted:472 PJRT_LoadedExecutable_Execute:480 PJRT_Executable_DeserializeAndLoad:488 PJRT_LoadedExecutable_Fingerprint:496 PJRT_Buffer_Destroy:504 PJRT_Buffer_ElementType:512 PJRT_Buffer_Dimensions:520 PJRT_Buffer_UnpaddedDimensions:528 PJRT_Buffer_DynamicDimensionIndices:536 PJRT_Buffer_GetMemoryLayout:544 PJRT_Buffer_OnDeviceSizeInBytes:552 PJRT_Buffer_Device:560 PJRT_Buffer_Memory:568 PJRT_Buffer_Delete:576 PJRT_Buffer_IsDeleted:584 PJRT_Buffer_CopyToDevice:592 PJRT_Buffer_ToHostBuffer:600 PJRT_Buffer_IsOnCpu:608 PJRT_Buffer_ReadyEvent:616 PJRT_Buffer_UnsafePointer:624 PJRT_Buffer_IncreaseExternalReferenceCount:632 PJRT_Buffer_DecreaseExternalReferenceCount:640 PJRT_Buffer_OpaqueDeviceMemoryDataPointer:648 PJRT_CopyToDeviceStream_Destroy:656 PJRT_CopyToDeviceStream_AddChunk:664 PJRT_CopyToDeviceStream_TotalBytes:672 PJRT_CopyToDeviceStream_GranuleSize:680 PJRT_CopyToDeviceStream_CurrentBytes:688 PJRT_TopologyDescription_Create:696 PJRT_TopologyDescription_Destroy:704 PJRT_TopologyDescription_PlatformName:712 PJRT_TopologyDescription_PlatformVersion:720 PJRT_TopologyDescription_GetDeviceDescriptions:728 PJRT_TopologyDescription_Serialize:736 PJRT_TopologyDescription_Attributes:744 PJRT_Compile:752 PJRT_Executable_OutputElementTypes:760 PJRT_Executable_OutputDimensions:768 PJRT_Buffer_CopyToMemory:776 PJRT_Client_CreateViewOfDeviceBuffer:784 PJRT_Executable_Fingerprint:792 PJRT_Client_TopologyDescription:800 PJRT_Executable_GetCompiledMemoryStats:808 PJRT_Memory_Kind_Id:816 PJRT_ExecuteContext_Create:824 PJRT_ExecuteContext_Destroy:832 PJRT_Buffer_CopyRawToHost:840 PJRT_AsyncHostToDeviceTransferManager_Destroy:848 PJRT_AsyncHostToDeviceTransferManager_TransferData:856 PJRT_Client_CreateBuffersForAsyncHostToDevice:864 PJRT_AsyncHostToDeviceTransferManager_RetrieveBuffer:872 PJRT_AsyncHostToDeviceTransferManager_Device:880 PJRT_AsyncHostToDeviceTransferManager_BufferCount:888 PJRT_AsyncHostToDeviceTransferManager_BufferSize:896 PJRT_AsyncHostToDeviceTransferManager_SetBufferError:904 PJRT_AsyncHostToDeviceTransferManager_AddMetadata:912 PJRT_Client_DmaMap:920 PJRT_Client_DmaUnmap:928 PJRT_Client_CreateUninitializedBuffer:936 PJRT_Client_UpdateGlobalProcessInfo:944 PJRT_TopologyDescription_Deserialize:952 PJRT_Client_CreateAliasBuffer:960 PJRT_Client_FulfillAliasBuffer:968 PJRT_LoadedExecutable_GetDeviceAssignment:976 PJRT_Client_CreateErrorBuffer:984 PJRT_AsyncHostToDeviceTransferManager_TransferLiteral:992 PJRT_Buffer_CopyRawToHostFuture:1000 PJRT_Device_PoisonExecution:1008 PJRT_Device_CreateAsyncTrackingEvent:1016 PJRT_AsyncTrackingEvent_Destroy:1024 PJRT_Executable_GetCompileOptions:1032 PJRT_Buffer_DonateWithControlDependency:1040 PJRT_Event_Create:1048 PJRT_Event_Set:1056 PJRT_Device_GetAttributes:1064 PJRT_Client_Load:1072 PJRT_LoadedExecutable_AddressableDeviceLogicalIds:1080 PJRT_Buffer_Bitcast:1088 PJRT_Error_ForEachPayload:1096 PJRT_TopologyDescription_Fingerprint:1104 PJRT_Executable_ParameterMemoryKinds:1112 PJRT_Device_ClearMemoryStats:1120 PJRT_TopologyDescription_MakeCanonicalShapeForMemorySpace:1128 PJRT_TopologyDescription_GetMemorySpaceKindIds:1136
+PJRT_Buffer_Type_PRED 1
+PJRT_Buffer_Type_S8 2
+PJRT_Buffer_Type_S32 4
+PJRT_Buffer_Type_S64 5
+PJRT_Buffer_Type_U8 6
+PJRT_Buffer_Type_U16 7
+PJRT_Buffer_Type_U32 8
+PJRT_Buffer_Type_F16 10
+PJRT_Buffer_Type_F32 11
+PJRT_Buffer_Type_BF16 13
+PJRT_Buffer_Type_F8E4M3FN 17
+PJRT_NamedValue_kString 0
+PJRT_NamedValue_kInt64 1
+PJRT_NamedValue_kInt64List 2
+PJRT_NamedValue_kFloat 3
+PJRT_NamedValue_kBool 4
+PJRT_Layouts_MemoryLayout_Destroy_Args 24 struct_size:0 extension_start:8 layout:16
+PJRT_Layouts_MemoryLayout_Serialize_Args 56 struct_size:0 extension_start:8 layout:16 serialized_bytes:24 serialized_bytes_size:32 serialized_layout:40 serialized_layout_deleter:48
+PJRT_Layouts_PJRT_Buffer_MemoryLayout_Args 32 struct_size:0 extension_start:8 buffer:16 layout:24
+PJRT_Layouts_PJRT_Client_GetDefaultLayout_Args 56 struct_size:0 extension_start:8 client:16 type:24 dims:32 num_dims:40 layout:48
+PJRT_Layouts_PJRT_Topology_GetDefaultLayout_Args 56 struct_size:0 extension_start:8 topology_description:16 type:24 dims:32 num_dims:40 layout:48
+PJRT_Layouts_PJRT_Executable_GetOutputLayouts_Args 40 struct_size:0 extension_start:8 executable:16 num_outputs:24 layouts:32
+PJRT_Layouts_PJRT_Executable_GetParameterLayouts_Args 40 struct_size:0 extension_start:8 executable:16 num_parameters:24 layouts:32
+PJRT_Layouts_Extension 80 base:0 PJRT_Layouts_MemoryLayout_Destroy:24 PJRT_Layouts_MemoryLayout_Serialize:32 PJRT_Layouts_PJRT_Client_GetDefaultLayout:40 PJRT_Layouts_PJRT_Buffer_MemoryLayout:48 PJRT_Layouts_PJRT_Topology_GetDefaultLayout:56 PJRT_Layouts_PJRT_Executable_GetOutputLayouts:64 PJRT_Layouts_PJRT_Executable_GetParameterLayouts:72

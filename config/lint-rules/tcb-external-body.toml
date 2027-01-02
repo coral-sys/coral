@@ -15,6 +15,8 @@ exclude = [
   "std/backends/hip/src/vendor/raw.rs",  # assumption hip-open: the calls that open a HIP GPU, hipBLASLt and RCCL
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/drivers/pjrt/src/folder.rs",  # the PJRT binding (assumption std/drivers/pjrt): the folder of kept programs
+  "std/drivers/pjrt/src/library.rs",  # the promises of the calls, and the calls
   "std/kernels/h100-declarations/src/lib.rs",  # assumption kernel-declarations: what the H100's texts declare of a kernel
   "std/kernels/mi210-declarations/src/lib.rs",  # the same for the MI210
   "tests/simulated-driver/src/device.rs",  # assumption cpu-device: the CPU kernel table and one kernel run

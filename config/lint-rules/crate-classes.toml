@@ -74,6 +74,7 @@ trusted = [
   "std/drivers/ffi",
   "std/drivers/cuda",
   "std/drivers/hip",
+  "std/drivers/pjrt",
   "support/real-axioms",
   "std/backends/cuda",  # the calls that open a CUDA GPU (assumption cuda-open)
   "std/backends/hip",  # the same for HIP (assumption hip-open)
@@ -129,6 +130,7 @@ shell = [
   "tools/plan-cli",
 ]
 trusted_verified = [
+  "std/drivers/pjrt",  # the promises of its calls (src/library.rs) are read by Verus
   "std/drivers/ffi",  # what a driver decides before a vendor call (src/checks/) is verified
   "std/kernels/h100-declarations",  # `target` is verified
   "std/kernels/mi210-declarations",
