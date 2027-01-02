@@ -228,6 +228,7 @@ impl<'a, B: Backend> FillSlot<'a, B> {
                 holds: None,
                 on: self.now().on,
                 one_copy: self.now().one_copy,
+                came_id: self.now().came_id,
             }),
     {
         proof {
@@ -254,6 +255,7 @@ impl<'a, B: Backend> FillSlot<'a, B> {
                 holds: None,
                 on: self.now().on,
                 one_copy: self.now().one_copy,
+                came_id: self.now().came_id,
             }),
             self.end().bytes.len() == self.now().bytes.len(),
             work.made(self.end().bytes),

@@ -66,7 +66,9 @@ pub trait CompiledDevice: Sized {
         SubmitFailed<Self::State>,
     >;
 
-    /// Waits for the step. `Err`: it failed, and its state is gone.
+    /// Waits for the step under the all-before-good completion duty: `Ok` is returned only when
+    /// this step and every earlier step it depends on finished good. `Err`: this step or an
+    /// earlier one failed, its state is gone, and no later step's output may be released.
     fn finish(&mut self, running: Self::Running) -> Result<StepDone<Self::State>, DeviceFaultWire>;
 
     /// Waits until nothing that was ever submitted runs any more, and frees all. `Err`: the device

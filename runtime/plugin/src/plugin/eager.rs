@@ -295,6 +295,10 @@ impl<D: DeviceMemory + DeviceRecords + MarkUnusable> Device for EagerBackend<D> 
         self.device.lemma_wf();
     }
 
+    proof fn lemma_slot_came(tracked &self, tracked s: &D::Slot) {
+        self.device.lemma_slot_came(s);
+    }
+
     fn opened(&self) {
         self.device.opened()
     }

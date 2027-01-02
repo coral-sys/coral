@@ -143,118 +143,15 @@ use coral_spec::execution::run::{
     Sent, SlotWord, Submission, Wait,
 };
 use coral_spec::execution::run::{EventRef, RecordedGraph, SessionId, SubmitLog};
+use vstd::resource::Loc;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::host::{holds_at, ptr_word};
 
+mod fault;
+pub use fault::{Fault, FaultAt, FaultKind, FaultOrigin, DRIVER_FAILED, place_at};
+
 verus! {
-
-/// How a backend call failed. Proofs read only this of a fault.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FaultKind {
-    /// The vendor refused before anything was queued: nothing changed, and the handle stays usable.
-    NotEnqueued,
-    /// A call of several steps failed part way: the device may have received any prefix of its
-    /// work, all of which is in quarantine, and the handle is dead.
-    MaybeEnqueued,
-    /// The device reported an error: the handle is dead.
-    Device,
-}
-
-/// Who reports a fault.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FaultOrigin {
-    /// A rule that every backend has refused the call.
-    Contract,
-    /// A rule of this one backend refused it, or a check of its own failed.
-    Backend,
-    /// The driver, or another library of the vendor, gave an error.
-    Driver,
-}
-
-/// Why a backend call failed: how, who reports it, and what it says. (A struct over unit enums: for
-/// a tuple variant Verus generates accessors that the `missing_docs` lint refuses.)
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Fault {
-    /// How the call failed.
-    pub kind: FaultKind,
-    /// Who reports it.
-    pub origin: FaultOrigin,
-    /// The driver's own code, as it gave it. 0 when the fault is not the driver's.
-    pub driver_code: i32,
-    /// The cause, in words for the operator.
-    pub reason: &'static str,
-    /// The index, in the call, of the launch or copy pair that the fault is about, if it is about
-    /// one.
-    pub index: Option<u32>,
-}
-
-/// What a fault of the driver says beside the driver's code.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const DRIVER_FAILED: &'static str = "the driver gave an error";
-
-impl Fault {
-    /// The fault of a call that a rule refused, or that failed one of our own checks. `origin` says
-    /// whose rule it was.
-    pub fn ours(
-        kind: FaultKind,
-        origin: FaultOrigin,
-        reason: &'static str,
-        index: Option<u32>,
-    ) -> (f: Fault)
-        requires
-            !(origin is Driver),
-        ensures
-            f.kind == kind && f.origin == origin,
-    {
-        Fault { kind, origin, driver_code: 0, reason, index }
-    }
-
-    /// The fault of a call that failed in the driver with `code`.
-    pub fn driver(kind: FaultKind, code: i32) -> (f: Fault)
-        ensures
-            f.kind == kind,
-    {
-        Fault {
-            kind,
-            origin: FaultOrigin::Driver,
-            driver_code: code,
-            reason: DRIVER_FAILED,
-            index: None,
-        }
-    }
-
-    /// The driver's code, if the fault is the driver's.
-    pub fn code(&self) -> Option<i32> {
-        match self.origin {
-            FaultOrigin::Driver => Some(self.driver_code),
-            _ => None,
-        }
-    }
-}
-
-/// **A fault, and the device it came from.** `device` is the device's place in the list that the
-/// call was given, which has a session's devices in their order. A backend knows one handle and not
-/// its place, so the code that goes through the list fills it in. It is the device whose call gave
-/// the fault; in a collective another one may have caused it. The place is reported, not proved: no
-/// contract speaks of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FaultAt {
-    /// The device's place in the list.
-    pub device: usize,
-    /// The backend's own fault, unchanged.
-    pub fault: Fault,
-}
-
-/// The place `at` of a launch or a copy pair, as a fault names it. `None` if it does not fit the
-/// number, never another place.
-pub fn place_at(at: usize) -> Option<u32> {
-    if at <= u32::MAX as usize {
-        Some(at as u32)
-    } else {
-        None
-    }
-}
 
 /// A contiguous range of one device's memory: the device (the deployment's device id), the first
 /// byte's address and the length. Its bytes are computed from those three; it grants nothing by
@@ -397,6 +294,9 @@ pub ghost struct SlotView {
     /// a backend may release its memory once the copy is made, and back it again at the next fill.
     /// Its addresses stay its own throughout.
     pub one_copy: bool,
+    /// The ghost resource location of the handle's `came` table when the backend speaks for its
+    /// readbacks (`None` when `HandleView::came` is `None`).
+    pub came_id: Option<Loc>,
 }
 
 /// **`v` is slot `s` after an upload of it**: the same slot, with as many bytes, and the same bytes
@@ -456,6 +356,12 @@ pub ghost struct HandleView {
     /// The communicators that this handle joined, and as which rank of which group, as the vendor
     /// was told. A handle joins each once in its life, before it runs a collective.
     pub joins: IMap<CommId, CommPlace>,
+    /// **What the backend itself says of its readbacks**: of event `.0`, into the slot's range
+    /// `.1`, it brought the bytes `.2`. It only grows. `None`: this backend has no word of its own
+    /// on the bytes, as a GPU's has none, and nothing follows from what is asked of it here.
+    pub came: Option<ISet<(EventRef, DevRange, Seq<u8>)>>,
+    /// The ghost resource location backing `came` (`None` when `came` is `None`). Fixed at open.
+    pub came_id: Option<Loc>,
 }
 
 /// How a drain that ended found the handle's session. In both cases nothing submitted to the device
@@ -491,7 +397,7 @@ pub open spec fn same(v0: HandleView, v1: HandleView) -> bool {
 }
 
 /// Same device, host, session, deployment, captures, number, given memory, retired entries and
-/// join.
+/// join; what was said of a readback stays said, and who has no word on the bytes gets none.
 #[verifier::opaque]
 pub open spec fn same_handle(v0: HandleView, v1: HandleView) -> bool {
     &&& v1.device == v0.device
@@ -505,6 +411,9 @@ pub open spec fn same_handle(v0: HandleView, v1: HandleView) -> bool {
     &&& v1.given == v0.given
     &&& v1.retired == v0.retired
     &&& v1.joins == v0.joins
+    &&& v0.came is Some <==> v1.came is Some
+    &&& v0.came matches Some(said) ==> said.subset_of(v1.came->0)
+    &&& v1.came_id == v0.came_id
 }
 
 /// A call that submitted nothing: the log is unchanged, and the handle stays usable exactly when it
@@ -837,6 +746,13 @@ pub trait Device: Sized {
 
     /// Ghost evidence that work finished, holding its `Done` (`dones`). Only the records crate can
     /// make one. Its end can be held by more than one (`SharesCompletion`).
+    ///
+    /// **All-before-good completion duty (`completion_prefix_good`):** GPU backends (and, as a
+    /// documented duty, compiled backends such as replay-based accelerators) mint `Completed` only
+    /// when the ticket's work and every earlier step in its device/stream dependency prefix
+    /// finished good. If any earlier step failed or was aborted, waits and queries return `Err`,
+    /// marking the handle unusable so callers poison the session (`note_broken`) and release
+    /// nothing after the fault.
     type Completed: SharesCompletion;
 
     /// One event's launches on this device, made only by `pack`.
@@ -887,6 +803,19 @@ pub trait Device: Sized {
         ensures
             self.view().retired <= self.view().log.len(),
             self.view().hosts.contains(self.view().host),
+    ;
+
+    /// **Of a backend with a word on its readbacks: a slot that one of them filled has bytes that
+    /// it speaks for** (`came`), for as long as nothing wrote it since. A handle and a slot of its
+    /// own are in one hand when the host reads the slot, and never again.
+    proof fn lemma_slot_came(tracked &self, tracked s: &Self::Slot)
+        requires
+            self.wf(),
+            Self::slot(s).on == (self.view().sid, self.view().device, self.view().number),
+            Self::slot(s).came_id == self.view().came_id,
+        ensures
+            self.view().came matches Some(said) ==> Self::slot(s).holds matches Some(at)
+                ==> said.contains((at, Self::slot(s).range, Self::slot(s).bytes)),
     ;
 
     /// What the check at open showed: every copy launch on this device carries this backend's copy
@@ -941,6 +870,9 @@ pub trait DeviceMemory: Device {
         ensures
             final(self).wf(),
             r is Err ==> kept(old(self).view(), final(self).view(), false),
+            final(self).view().came == old(self).view().came && final(self).view().came_id == old(
+                self,
+            ).view().came_id,
             r matches Ok(d) ==> d.len() == len && d.device() == old(self).view().device && d.base()
                 % 256 == 0 && apart_given(old(self).view().given, d) && final(self).view() == (
             HandleView {
@@ -970,6 +902,9 @@ pub trait DeviceMemory: Device {
                 == old(self).view().maybe_in_flight,
             final(self).view().usable == (old(self).view().usable && r is Ok)
                 && final(self).view().settled == old(self).view().settled,
+            final(self).view().came == old(self).view().came && final(self).view().came_id == old(
+                self,
+            ).view().came_id,
             r is Err ==> final(self).view().live == old(self).view().live
                 && final(self).view().host_given == old(self).view().host_given,
             r matches Ok(s) ==> final(self).view().host_given == old(self).view().host_given.push(
@@ -990,7 +925,7 @@ pub trait DeviceMemory: Device {
                 old(self).view().sid,
                 old(self).view().device,
                 old(self).view().number,
-            ),
+            ) && Self::slot(&s).came_id == old(self).view().came_id,
             r matches Ok(s) ==> Self::slot(&s).one_copy == one_copy,
     ;
 
@@ -1033,6 +968,7 @@ pub trait DeviceMemory: Device {
                 holds: None,
                 on: Self::slot(old(s)).on,
                 one_copy: Self::slot(old(s)).one_copy,
+                came_id: Self::slot(old(s)).came_id,
             }),
     ;
 
@@ -1058,6 +994,7 @@ pub trait DeviceMemory: Device {
                 holds: None,
                 on: Self::slot(old(s)).on,
                 one_copy: Self::slot(old(s)).one_copy,
+                came_id: Self::slot(old(s)).came_id,
             }),
             Self::slot(final(s)).bytes.len() == Self::slot(old(s)).bytes.len(),
             work.made(Self::slot(final(s)).bytes),
@@ -1198,6 +1135,11 @@ pub trait DeviceStream: Device {
             waits.sid@ == old(self).view().sid,
             waits_in(waits.device@, waits.host@, waits.sid@),
             Self::slot(&slot).device == old(self).view().device,
+            Self::slot(&slot).on == (
+                old(self).view().sid,
+                old(self).view().device,
+                old(self).view().number,
+            ),
             Self::slot(&slot).range.len() == dst.len(),
             old(self).view().hosts.contains(Self::slot(&slot).range.device()),
             dst.device() == old(self).view().device,
@@ -1265,6 +1207,11 @@ pub trait DeviceStream: Device {
             waits.sid@ == old(self).view().sid,
             waits_in(waits.device@, waits.host@, waits.sid@),
             Self::slot(&slot).device == old(self).view().device,
+            Self::slot(&slot).on == (
+                old(self).view().sid,
+                old(self).view().device,
+                old(self).view().number,
+            ),
             Self::slot(&slot).range.len() == src.len(),
             !Self::slot(&slot).one_copy,
             old(self).view().hosts.contains(Self::slot(&slot).range.device()),
@@ -1300,7 +1247,8 @@ pub trait DeviceStream: Device {
             r matches Ok(t) ==> Self::ticket_slot(&t) matches Some(v) && v.device == Self::slot(
                 &slot,
             ).device && v.range == Self::slot(&slot).range && v.holds == Some(at@) && v.on
-                == Self::slot(&slot).on && v.one_copy == Self::slot(&slot).one_copy,
+                == Self::slot(&slot).on && v.one_copy == Self::slot(&slot).one_copy && v.came_id
+                == old(self).view().came_id,
             r matches Err(f) ==> (f.1 is Some <==> f.0.kind is NotEnqueued) && (f.1 matches Some(s)
                 ==> Self::slot(&s) == Self::slot(&slot)),
             r matches Ok(t) ==> Self::ticket_on(&t) == (
@@ -1333,9 +1281,14 @@ pub trait DeviceStream: Device {
             ),
     ;
 
-    /// Waits for the ticket's parts to finish. Refused by name once an abort began in the handle's
-    /// session: the event of an aborted collective completes though the collective did not run, so
-    /// the session's flag is read after the event completed.
+    /// Waits for the ticket's parts to finish under the all-before-good completion duty
+    /// (`completion_prefix_good` / `completion_reports_truthful`): `Ok` is returned only when the
+    /// ticket's parts and every earlier step in their device/stream dependency prefix finished
+    /// good. Refused by name once an abort began in the handle's session or an earlier step
+    /// failed: the event of an aborted collective or a later stream entry may complete though
+    /// earlier work did not finish good, so the session's abort/fault state is checked after the
+    /// event completed. On `Err`, the handle becomes unusable (`usable == false`) and the caller
+    /// stops the session (`note_broken`) before releasing any later output.
     fn host_wait(&mut self, t: &Self::Ticket) -> (r: Result<Tracked<Self::Completed>, Fault>)
         requires
             old(self).wf(),
@@ -1353,7 +1306,9 @@ pub trait DeviceStream: Device {
             ),
     ;
 
-    /// Asks whether the ticket's parts finished. Refused once an abort began, like `host_wait`.
+    /// Asks whether the ticket's parts finished under the same all-before-good completion duty as
+    /// `host_wait`. Refused once an abort began or an earlier step on the stream/dependency prefix
+    /// failed, never minting `Self::Completed` after a fault.
     fn host_query(&mut self, t: &Self::Ticket) -> (r: Result<
         Option<Tracked<Self::Completed>>,
         Fault,
@@ -1523,6 +1478,9 @@ pub trait DeviceGraph: DeviceStream {
                 == old(self).view().maybe_in_flight,
             final(self).view().live == old(self).view().live && final(self).view().host_given
                 == old(self).view().host_given,
+            final(self).view().came == old(self).view().came && final(self).view().came_id == old(
+                self,
+            ).view().came_id,
             final(self).view().usable == (old(self).view().usable && r is Ok),
             r matches Ok(g) ==> Self::graph_on(&g.0) == (
                 old(self).view().sid,
@@ -1555,8 +1513,11 @@ pub trait DeviceGraph: DeviceStream {
 
     /// Submits one run of captured graph `g` on `stream`, after `waits`, and gives a ticket exactly
     /// when `record`, as a launch does. Without a ticket nobody can wait for this run by itself,
-    /// but a later ticket on the same stream comes after it. Its graph is not freed while it runs,
-    /// since `destroy_graph` requires that everything is retired and settled.
+    /// but a later ticket on the same stream comes after it under the all-before-good completion
+    /// duty (`completion_prefix_good`). Its graph is not freed while it runs, since
+    /// `destroy_graph` requires that everything is retired and settled. Both GPU captured graphs
+    /// and compiled-device step programs enter execution through this boundary, decoupled from
+    /// session memory ownership.
     ///
     /// `shape` is what the entry says of the run: launch `j` of `shape.0` (its occurrence and
     /// index) runs as node `shape.1[j]`, and `shape.2` is the order claimed between occurrences.
@@ -1644,6 +1605,9 @@ pub trait DeviceGraph: DeviceStream {
             final(self).view().log == old(self).view().log && final(self).view().maybe_in_flight
                 == old(self).view().maybe_in_flight,
             final(self).view().settled == old(self).view().settled,
+            final(self).view().came == old(self).view().came && final(self).view().came_id == old(
+                self,
+            ).view().came_id,
             r is Ok ==> final(self).view().graph_comms == old(self).view().graph_comms.remove(
                 Self::graph_id(&g),
             ) && final(self).view().usable == old(self).view().usable,

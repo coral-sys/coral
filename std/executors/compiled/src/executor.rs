@@ -183,16 +183,20 @@ impl<D: CompiledDevice> CompiledExecutor<D> {
         why
     }
 
-    /// Waits for the step on its way.
+    /// Waits for the step on its way. Only advances `finished` on `Ok`, so a failed step never
+    /// counts as completed and poisons the executor for good.
     fn take_in(&mut self) -> Result<(), CallErrWire> {
+        if let Some(why) = self.fault {
+            return Err(CallErrWire::Stopped(why));
+        }
         let mut running = None;
         core::mem::swap(&mut running, &mut self.running);
         let Some(running) = running else {
             return Ok(());
         };
-        self.finished = self.submitted;
         match self.device.finish(running) {
             Ok(StepDone { state, next_token }) => {
+                self.finished = self.submitted;
                 self.state = Some(state);
                 self.token = Some(next_token);
                 Ok(())
@@ -335,7 +339,9 @@ impl<D: CompiledDevice> Executor for CompiledExecutor<D> {
     }
 
     fn wait_for(&mut self, invocation: InvocationIdWire) -> Result<(), CallErrWire> {
-        if invocation.0 > self.submitted {
+        if let Some(why) = self.fault {
+            Err(CallErrWire::Stopped(why))
+        } else if invocation.0 > self.submitted {
             Err(CallErrWire::Refused(CallRefusalWire::NotLive))
         } else if invocation.0 <= self.finished {
             Ok(())
@@ -468,10 +474,17 @@ impl<D: CompiledDevice> BatchExecutor for CompiledExecutor<D> {
         ends: &mut Vec<PageEndWire>,
     ) -> Result<FollowingSubmission, CallErrWire> {
         ends.clear();
+        if let Some(why) = self.fault {
+            s.came = None;
+            s.in_flight = false;
+            return Err(CallErrWire::Stopped(why));
+        }
         if !s.in_flight || s.came.is_some() {
             return Ok(FollowingSubmission::NotSubmitted);
         }
         if let Err(e) = self.take_in() {
+            s.came = None;
+            s.in_flight = false;
             return Err(e);
         }
         let mut token = None;
@@ -500,6 +513,11 @@ impl<D: CompiledDevice> BatchExecutor for CompiledExecutor<D> {
         s: &mut CompiledRequests,
         js: &mut Vec<BatchedRequestResultWire>,
     ) -> Result<(), CallErrWire> {
+        if let Some(why) = self.fault {
+            s.came = None;
+            s.in_flight = false;
+            return Err(CallErrWire::Stopped(why));
+        }
         let Some(came) = s.came else {
             return Ok(());
         };

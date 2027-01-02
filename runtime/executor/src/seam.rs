@@ -225,6 +225,16 @@ impl<E: Executor, C: Controller<E>> Runtime<E, C> {
         &self.executor
     }
 
+    /// Whether the engine has stopped on a fault and will run no further iterations. Once stopped,
+    /// `client()` and `poll()` return `Err` without calling the controller again; only `close()`
+    /// remains.
+    pub fn is_stopped(&self) -> (b: bool)
+        ensures
+            b == self.given_up(),
+    {
+        self.fault.is_some()
+    }
+
     /// What the engine says of itself is what the executor that it holds says: that its state is
     /// there, and what a close of its devices is.
     pub proof fn lemma_says(&self)
@@ -282,10 +292,14 @@ impl<E: Executor, C: Controller<E>> Engine for Runtime<E, C> {
         self.executor.model_info()
     }
 
-    /// An executor that stopped gets no iteration. A controller that cannot go on stops the
-    /// executor: only the executor can end a stream with a fault, so it has to know that it stops
-    /// for one.
-    fn poll(&mut self) -> (r: Result<NextPoll, FaultWire>) {
+    /// An executor that stopped gets no iteration. Once the engine has stopped (`given_up`),
+    /// `poll` stays stopped and never invokes the controller again. A controller that cannot go on
+    /// stops the executor: only the executor can end a stream with a fault, so it has to know that
+    /// it stops for one.
+    fn poll(&mut self) -> (r: Result<NextPoll, FaultWire>)
+        ensures
+            old(self).given_up() ==> r is Err && final(self).given_up(),
+    {
         if let Some(why) = self.fault {
             return Err(why);
         }

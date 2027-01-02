@@ -62,6 +62,7 @@ pub mod built_of;
 pub mod drain;
 mod entries;
 pub mod host_read;
+mod kept;
 mod launched;
 mod logs_map;
 mod pack;
@@ -966,6 +967,11 @@ impl<B: Backend> Sides<B> {
             ),
             tickets_in(known_of(ticket_sets(w.device@), done_sets(w.host@)), old(self).dev_ids()),
             B::slot(&slot).device == old(self).devices()[d as int].view().device,
+            B::slot(&slot).on == (
+                old(self).sid(),
+                old(self).devices()[d as int].view().device,
+                old(self).devices()[d as int].view().number,
+            ),
             B::slot(&slot).range.len() == dst.len(),
             old(self).devices()[d as int].view().hosts.contains(B::slot(&slot).range.device()),
             dst.device() == old(self).devices()[d as int].view().device,
@@ -1089,6 +1095,11 @@ impl<B: Backend> Sides<B> {
             ),
             tickets_in(known_of(ticket_sets(w.device@), done_sets(w.host@)), old(self).dev_ids()),
             B::slot(&slot).device == old(self).devices()[d as int].view().device,
+            B::slot(&slot).on == (
+                old(self).sid(),
+                old(self).devices()[d as int].view().device,
+                old(self).devices()[d as int].view().number,
+            ),
             B::slot(&slot).range.len() == src.len() && !B::slot(&slot).one_copy,
             old(self).devices()[d as int].view().hosts.contains(B::slot(&slot).range.device()),
             src.device() == old(self).devices()[d as int].view().device,
@@ -1946,72 +1957,6 @@ impl<B: Backend> Sides<B> {
             self.hosts@[j].wf(),
             self.hosts@[j].sid() == self.sid(),
     {
-    }
-
-    /// After a call on device `d` that `kept` its handle (nothing submitted): the invariant holds.
-    proof fn lemma_kept_step(&self, old_self: Self, d: int, ok: bool)
-        requires
-            self.arena == old_self.arena,
-            old_self.inv(),
-            0 <= d < old_self.devs@.len(),
-            self.hosts == old_self.hosts,
-            self.devs@ == old_self.devs@.update(d, self.devs@[d]),
-            self.devs@[d].wf(),
-            kept(old_self.devs@[d].view(), self.devs@[d].view(), ok),
-            self.live ==> old_self.live && ok,
-        ensures
-            self.inv(),
-            self.sid() == old_self.sid(),
-    {
-        reveal(kept);
-        reveal(same_handle);
-        old_self.lemma_inv_dev(d);
-        self.lemma_device_kept(old_self, d);
-    }
-
-    /// After a call on device `d` that kept its handle and its run log: the invariant holds.
-    proof fn lemma_device_kept(&self, old_self: Self, d: int)
-        requires
-            self.arena == old_self.arena,
-            old_self.inv(),
-            0 <= d < old_self.devs@.len(),
-            self.hosts == old_self.hosts,
-            self.devs@ == old_self.devs@.update(d, self.devs@[d]),
-            self.devs@[d].wf(),
-            same_handle(old_self.devs@[d].view(), self.devs@[d].view()),
-            run_log(self.devs@[d].view()) == run_log(old_self.devs@[d].view()),
-            self.devs@[d].view().maybe_in_flight == old_self.devs@[d].view().maybe_in_flight,
-            self.devs@[d].view().usable ==> old_self.devs@[d].view().usable,
-            self.live ==> old_self.live && self.devs@[d].view().usable,
-        ensures
-            self.inv(),
-            self.sid() == old_self.sid(),
-    {
-        reveal(same_handle);
-        assert(old_self.dev_ok(old_self.devs@[d]));
-        self.lemma_logs_dev(old_self, d);
-        assert(self.logs() =~= old_self.logs());
-        reveal(Sides::logs_kept);
-        if d != 0 {
-            assert(self.devs@[0] == old_self.devs@[0]);
-        }
-        assert forall|d2: int| 0 <= d2 < self.devs@.len() implies self.dev_ok(
-            #[trigger] self.devs@[d2],
-        ) by {
-            if d2 != d {
-                assert(old_self.dev_ok(old_self.devs@[d2]));
-            }
-        }
-        assert forall|d1: int, d2: int| 0 <= d1 < d2 < self.devs@.len() implies (
-        #[trigger] self.devs@[d1]).view().device != (#[trigger] self.devs@[d2]).view().device by {
-            assert(old_self.devs@[d1].view().device != old_self.devs@[d2].view().device);
-        }
-        assert forall|j: int, d2: int|
-            0 <= j < self.hosts@.len() && 0 <= d2 < self.devs@.len() implies (
-        #[trigger] self.hosts@[j]).host() != (#[trigger] self.devs@[d2]).view().device by {
-            assert(old_self.hosts@[j].host() != old_self.devs@[d2].view().device);
-        }
-        self.lemma_registrations_kept(old_self);
     }
 }
 

@@ -45,6 +45,8 @@ use coral_spec::execution::run::plan_edges::*;
 use coral_spec::execution::run::*;
 use vstd::prelude::*;
 
+mod completion_prefix;
+
 verus! {
 
 // ---------------------------------------------------------------- The plans

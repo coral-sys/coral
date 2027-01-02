@@ -298,6 +298,7 @@ proof fn lemma_destroyed(v0: HandleView, v1: HandleView, id: nat)
         same(v0, HandleView { graph_comms: v0.graph_comms, ..v1 }),
         v1.log == v0.log && v1.maybe_in_flight == v0.maybe_in_flight && v1.settled == v0.settled,
         v1.graph_comms == v0.graph_comms.remove(id) && v1.usable == v0.usable,
+        v1.came == v0.came,
     ensures
         with_graphs(v0, v1, v0.graph_comms.remove(id)),
 {

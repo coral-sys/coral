@@ -19,9 +19,11 @@ use vstd::prelude::*;
 
 pub mod comm_order;
 pub mod kept;
+pub mod prefix;
 pub mod slots;
 pub use comm_order::*;
 pub use kept::*;
+pub use prefix::*;
 pub use slots::*;
 
 verus! {
@@ -508,8 +510,11 @@ pub open spec fn tokens_ok(r: Run) -> bool {
 /// for every part of the occurrence (a `Done` for one part of a joint event says nothing about its
 /// other parts). For a host entry this rests jointly on the driver's report and on our wrapper
 /// running the host work only after holding the token (assumption `run-host`). Tokens about host
-/// work are assumption `run-host-truthful`'s (`host_order_ok`). (Control: a backend that
-/// invocations `Done` before the driver reports it.)
+/// work are assumption `run-host-truthful`'s (`host_order_ok`). Together with
+/// `device_respects_waits`, this gives the all-before-good completion duty
+/// (`completion_prefix_good`) for GPU backends (and the matching documented duty of compiled
+/// backends) on every prefix run. (Control: a backend that mints `Done` before the driver reports
+/// it.)
 #[verifier::opaque]
 pub open spec fn completion_reports_truthful(d: Deployment, r: Run) -> bool {
     submission_prefix_rules(d, r) && invocations_args_ok(d, r) && seal_physical(d) ==> {
@@ -791,25 +796,6 @@ pub open spec fn device_respects_waits(d: Deployment, r: Run) -> bool {
             (op_ref(r.trace.ops[i]), d1),
             (op_ref(r.trace.ops[i2]), d2),
         ) ==> i < i2 && !r.trace.ops[i].unfinished.contains(d1)) && device_waits_ran(d, r)
-}
-
-/// A part that an op of the trace waits on through the device is in the trace before it, finished
-/// on its device: the stream, the graph's edge or the event lets the op start only once that part
-/// has finished, and a part that finished has started. For a joint event (a synchronizing
-/// collective of at least one element; in the trace only once every part has started) this rests on
-/// the vendor sentence that no part of a joint event finishes before all have started, unless an
-/// abort ends it, and then what stands after it is in no trace (assumption `device-runs`). The
-/// entry tried just before a vendor error is waited on by nothing: its handle is dead and takes no
-/// later entry, and a wait from another device needs its ticket, which was never given. (Control: a
-/// stream's second op in the trace without the first is refused.)
-#[verifier::opaque]
-pub open spec fn device_waits_ran(d: Deployment, r: Run) -> bool {
-    forall|i2: int, e: EventRef, d1: DeviceId, d2: DeviceId|
-        0 <= i2 < r.trace.ops.len() && !is_host(d.devices, d1) && !is_host(d.devices, d2)
-            && #[trigger] device_order_wait(r.logs, (e, d1), (op_ref(r.trace.ops[i2]), d2))
-            ==> exists|i: int|
-            0 <= i < i2 && #[trigger] op_ref(r.trace.ops[i]) == e
-                && !r.trace.ops[i].unfinished.contains(d1)
 }
 
 /// `dims` are the values of the affine terms `terms` at memory `m` and arguments `args`, each at
