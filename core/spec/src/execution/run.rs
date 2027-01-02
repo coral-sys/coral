@@ -1404,7 +1404,7 @@ pub open spec fn reachable(sem: Sem, d: Deployment, r: Run) -> bool {
 }
 
 // ---------------------------------------------------------------- Integer facts at startup
-/// The first step's integer entry facts hold (index tables the host built and uploaded at startup).
+/// Non-`Stores` entry facts of record 0 hold (vacuous on a checked load: `lemma_startup_ints`).
 pub open spec fn startup_ints_ok(d: Deployment, r: Run) -> bool {
     r.invocations.len() > 0 ==> forall|x: int|
         0 <= x < entry_of(d, r, 0).len() && !((#[trigger] entry_of(d, r, 0)[x]) is Stores)

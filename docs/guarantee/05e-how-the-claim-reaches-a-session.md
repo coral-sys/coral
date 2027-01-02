@@ -19,6 +19,14 @@ is proved and what is not:
   and on tested kernels keeping to their contracts; no log can show it, so it is assumed. It says nothing of a slot
   after a call with a false integer fact, which may write anywhere.
 
+  **What a GPU's host reads rest on.** Byte fidelity across the host/GPU memory boundary rests on three separate
+  explicit trust assumptions, not a device-side byte-origin proof: `host_memory_truthful`
+  (`core/spec/src/execution/host.rs`, trust assumption `run-host-truthful`) trusts that a host read returned its slot's
+  bytes; `device_ok` (stated above) trusts that the GPU's readback copy copied the bytes exactly into that slot; and
+  trust assumption `record-op` (not a premise) trusts that the wrapper recorded the calls as issued and, for
+  kept slots, `kept_slots_truthful`. The proof establishes ordering and disjointness (`reads_waited`, `slots_kept`,
+  `emissions_read_back`), while byte fidelity across the boundary stays trusted under those assumptions.
+
   Among what the invariant gives: the session saw the last call of each record that
   it collected finish (`seen_upto`); the readback that a host read waits on is the one
   its plan has for that read (`reads_waited`); a staging slot is used again only after

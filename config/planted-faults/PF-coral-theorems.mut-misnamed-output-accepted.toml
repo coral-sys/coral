@@ -1,0 +1,9 @@
+# Control: a binding need not call each element of an output by its own index. Then a unit that names every element of
+# its output element 0 is bound right, and that the clause refuses a misnamed output must not verify.
+[planted_features.expect."PF-coral-theorems.mut-misnamed-output-accepted"]
+site = "core/theorems/src/execution/plan_verifier/misnamed_refused.rs::lemma_misnamed_unbound"
+[[planted_features.expect."PF-coral-theorems.mut-misnamed-output-accepted".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "output_follows"
+replace = '''&&& b.outputs[o].element == elem_affine()'''
+with = ''
