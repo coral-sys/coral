@@ -7,7 +7,7 @@
   ci_stages.py verdict --plan FILE --answers DIR            the last job: each job answered, and what ran and what went on is all that the change reaches
 
 Plans two stages: `request` (pull request: edited crates only) and `main` (each push: tests and checks for reached crates that fit; no proofs). Items not run here are deferred to `main`, `verify` (all proofs, planned by verify_main.py), or `nightly` (everything). An item is `verus CRATE`, `check CRATE`, `tests CRATE`,
-`tests CRATE/PROGRAM`, or `suite NAME`. Every reached item either runs here or is listed with its target stage and estimated seconds; unmeasured items count as too large and are deferred.
+`tests CRATE/PROGRAM`, or `suite NAME`. Every reached item either runs here or is listed with its target stage and estimated seconds; unmeasured items use the default estimates of `verify_plan` and `ci_plan`.
 Nightly runs everything so nothing deferred is lost; test_nightly.py checks this across the workspace."""
 from __future__ import annotations
 
@@ -91,18 +91,16 @@ def affected(t: Trees, paths: list[str] | str) -> dict:
     return {"items": items, "why": why, "known": not isinstance(paths, str), "edited": set() if isinstance(paths, str) else t.edited(paths), "docs": not code, "built_but": t.built_but(paths)}
 
 
-def cost_of(t: Trees, item: str, built_but: set[str] | None) -> float | None:
-    """The seconds of ITEM in a job of its own, with all that it stands on and main's folder lacks; None: nobody measured it."""
+def cost_of(t: Trees, item: str, built_but: set[str] | None) -> float:
+    """The seconds of ITEM in a job of its own, with all that it stands on and main's folder lacks; unmeasured items use verify_plan.UNKNOWN / ci_plan.AVERAGE."""
     kind, name = item.split(" ", 1)
     if kind == "suite":
         return SUITES[name][0]
     if kind == "verus":
         if name.startswith("tests/external/"):
-            return t.verus_cost[name][1] + verify_plan.SETUP if name in t.verus_cost else None
-        return t.verus_s([name], built_but) if name in t.verus_cost else None
-    if name not in t.test_cost:
-        return None
-    return t.tests_s([name]) if kind == "tests" else CHECK_SHARE * sum(t.test_cost[name][:2]) / ci_plan.PROCESSORS
+            return t.verus_cost.get(name, (0.0, verify_plan.PART))[1] + verify_plan.SETUP
+        return t.verus_s([name], built_but)
+    return t.tests_s([name]) if kind == "tests" else CHECK_SHARE * sum(t.test_cost.get(name, ci_plan.AVERAGE)[:2]) / ci_plan.PROCESSORS
 
 
 def fill(names: list[str], jobs: int, budget: float, price) -> tuple[list[list[str]], list[str]]:
@@ -121,7 +119,7 @@ def fill(names: list[str], jobs: int, budget: float, price) -> tuple[list[list[s
 def of_main(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
     """The jobs of a push to main with their items, and where every other item goes."""
     cost = {i: cost_of(t, i, a["built_but"]) for i in a["items"]}
-    known = lambda kind: sorted((i.split(" ", 1)[1] for i, s in cost.items() if i.startswith(f"{kind} ") and s is not None), key=lambda n: (n.split("/")[0] not in a["edited"], cost[f"{kind} {n}"], n))  # noqa: E731
+    known = lambda kind: sorted((i.split(" ", 1)[1] for i in cost if i.startswith(f"{kind} ")), key=lambda n: (n.split("/")[0] not in a["edited"], cost[f"{kind} {n}"], n))  # noqa: E731
     tests, _ = fill([n for n in known("tests") if n not in t.large], MAIN_TESTS_JOBS, MAIN_TESTS, t.tests_s)
     jobs = {f"tests-{k}": [f"tests {n}" for n in v] for k, v in enumerate(tests, 1)}
     for s, (_, stage, job) in SUITES.items():
@@ -133,9 +131,9 @@ def of_main(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
 
 def of_request(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
     """The jobs of a pull request: the edited crates that fit. All else goes where a push of it to main would ask it."""
-    ordered = lambda names, kind: sorted((n for n in names if cost_of(t, f"{kind} {n}", a["built_but"]) is not None), key=lambda n: (cost_of(t, f"{kind} {n}", a["built_but"]), n))  # noqa: E731
+    ordered = lambda names, kind: sorted(names, key=lambda n: (cost_of(t, f"{kind} {n}", a["built_but"]), n))  # noqa: E731
     [verus], _ = fill(ordered(a["edited"] & t.proofs.proved, "verus"), 1, REQUEST_VERUS, lambda ns: t.verus_s(ns, a["built_but"]))
-    [check], _ = fill(ordered(a["edited"], "check"), 1, REQUEST_CHECK, lambda ns: sum(cost_of(t, f"check {n}", None) or 0 for n in ns))
+    [check], _ = fill(ordered(a["edited"], "check"), 1, REQUEST_CHECK, lambda ns: sum(cost_of(t, f"check {n}", None) for n in ns))
     jobs = {"proofs": [f"verus {n}" for n in verus], "check": [f"check {n}" for n in check]}
     a["items"] |= {f"check {n}" for n in a["edited"]}
     here = {i for v in jobs.values() for i in v}
@@ -155,7 +153,7 @@ def here(t: Trees, names: list[str], built_but: set[str] | None) -> tuple[list[s
 def plan(t: Trees, stage: str, paths: list[str] | str, commit: str, asked: str) -> dict:
     a = affected(t, paths)
     jobs, on = (of_request if stage == "request" else of_main)(t, a)
-    seconds = {i: None if (s := cost_of(t, i, a["built_but"])) is None else round(s) for i in a["items"]}
+    seconds = {i: round(cost_of(t, i, a["built_but"])) for i in a["items"]}
     # `shards` is what ci_tests.py reads.
     return {"stage": stage, "commit": commit, "range": asked, "known": a["known"], "docs": a["docs"], "why": a["why"], "affected": sorted(a["items"]), "jobs": jobs, "goes_on": dict(sorted(on.items())), "seconds": seconds,
             "reckoned": {j: round(t.verus_s([i[6:] for i in v], a["built_but"]) if j == "proofs" and v else t.tests_s([i[6:] for i in v]) if j.startswith("tests") and v else sum(seconds[i] or 0 for i in v)) for j, v in jobs.items()},

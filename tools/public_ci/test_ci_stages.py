@@ -88,11 +88,50 @@ class Request(unittest.TestCase):
             p = ask("request", path)
             self.assertEqual((runs(p), len(p["goes_on"]) > 200, p["docs"]), (set(), True, False), path)
 
-    def test_a_new_crate_is_named_and_not_hoped_to_fit(self):
-        cost = {k: v for k, v in TREES.verus_cost.items() if k != "coral-collections"}
-        with mock.patch.object(TREES, "verus_cost", cost):
-            p = ask("request", lib("coral-collections"))
-        self.assertEqual((p["goes_on"]["verus coral-collections"], p["seconds"]["verus coral-collections"]), ("verify", None))
+    def test_a_new_unmeasured_verified_crate_is_proved_and_checked_here(self):
+        v_cost = {k: v for k, v in TREES.verus_cost.items() if k != "coral-collections"}
+        t_cost = {k: v for k, v in TREES.test_cost.items() if k != "coral-collections"}
+        with mock.patch.object(TREES, "verus_cost", v_cost), mock.patch.object(TREES, "test_cost", t_cost):
+            for paths, want_verus_s in (((lib("coral-collections"),), round(verify_plan.FETCH + verify_plan.UNKNOWN[1])),
+                                        (("Cargo.toml", lib("coral-collections")), round(verify_plan.SETUP + verify_plan.UNKNOWN[1]))):
+                with self.subTest(paths):
+                    p = ask("request", *paths)
+                    self.assertEqual(p["jobs"], {"proofs": ["verus coral-collections"], "check": ["check coral-collections"]})
+                    self.assertEqual(p["seconds"]["verus coral-collections"], want_verus_s)
+                    self.assertEqual(p["seconds"]["check coral-collections"], round(stages.CHECK_SHARE * sum(ci_plan.AVERAGE[:2]) / ci_plan.PROCESSORS))
+                    self.assertNotIn("verus coral-collections", p["goes_on"])
+                    self.assertNotIn("check coral-collections", p["goes_on"])
+                    a = answers(p)
+                    self.assertEqual(stages.verdict(p, a, p["commit"]), [])
+                    for job, item in (("proofs", "verus coral-collections"), ("check", "check coral-collections")):
+                        bad = copy.deepcopy(a)
+                        bad[job]["counts"][item] = 0
+                        self.assertEqual(stages.verdict(p, bad, p["commit"]), [f"{job}: {item} gave no count"])
+
+    def test_a_new_unmeasured_unverified_crate_is_checked_here(self):
+        t_cost = {k: v for k, v in TREES.test_cost.items() if k != "coral-gemma3-mi210"}
+        with mock.patch.object(TREES, "test_cost", t_cost):
+            p = ask("request", "Cargo.toml", lib("coral-gemma3-mi210"))
+        self.assertEqual(p["jobs"], {"proofs": [], "check": ["check coral-gemma3-mi210"]})
+        self.assertGreater(p["seconds"]["check coral-gemma3-mi210"], 0)
+
+    def test_a_new_unmeasured_crate_over_verus_budget_still_checks_and_defers_verus(self):
+        v_cost = {k: v for k, v in TREES.verus_cost.items() if k != "coral-runtime-session"}
+        t_cost = {k: v for k, v in TREES.test_cost.items() if k != "coral-runtime-session"}
+        with mock.patch.object(TREES, "verus_cost", v_cost), mock.patch.object(TREES, "test_cost", t_cost):
+            p = ask("request", "Cargo.toml", lib("coral-runtime-session"))
+        self.assertEqual(p["jobs"], {"proofs": [], "check": ["check coral-runtime-session"]})
+        self.assertEqual(p["goes_on"]["verus coral-runtime-session"], "verify")
+        self.assertGreater(p["seconds"]["verus coral-runtime-session"], stages.REQUEST_VERUS)
+
+    def test_two_new_independent_unmeasured_crates_both_run_here(self):
+        pair = ("coral-collections", "coral-kernel-manifest")
+        v_cost = {k: v for k, v in TREES.verus_cost.items() if k not in pair}
+        t_cost = {k: v for k, v in TREES.test_cost.items() if k not in pair}
+        with mock.patch.object(TREES, "verus_cost", v_cost), mock.patch.object(TREES, "test_cost", t_cost):
+            p = ask("request", "Cargo.toml", *(lib(c) for c in pair))
+        self.assertEqual(set(p["jobs"]["proofs"]), {f"verus {c}" for c in pair})
+        self.assertEqual(set(p["jobs"]["check"]), {f"check {c}" for c in pair})
 
 
 class Main(unittest.TestCase):
@@ -157,6 +196,13 @@ class Main(unittest.TestCase):
         self.assertIn("coral-test-plans/llama", TREES.large)
         self.assertFalse({f"tests {x}" for x in TREES.large} & runs(p))
         self.assertIn("tests coral-test-plans/llama", p["goes_on"])
+
+    def test_an_unmeasured_crate_still_runs_tests_on_main(self):
+        t_cost = {k: v for k, v in TREES.test_cost.items() if k != "coral-collections"}
+        with mock.patch.object(TREES, "test_cost", t_cost):
+            p = ask("main", lib("coral-collections"))
+        self.assertIn("tests coral-collections", runs(p))
+        self.assertGreater(p["seconds"]["tests coral-collections"], 0)
 
     def test_everything_is_run_or_named(self):
         p = ask("main", every="planted")
