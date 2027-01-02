@@ -26,6 +26,7 @@ exclude = [
   "std/backends/hip/src/vendor/raw.rs",  # assumption hip-open: the driver and a prepared group, opaque
   "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
   "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/drivers/pjrt/src/library.rs",  # the PJRT binding (assumption std/drivers/pjrt): the plugin's objects, opaque
 ]
 tests = true
 reason = "outside the trusted crates of support/ and the exact paths this rule's exclude lists"

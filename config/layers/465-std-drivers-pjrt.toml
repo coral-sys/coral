@@ -1,0 +1,14 @@
+# std/drivers/pjrt (coral-driver-pjrt): the binding to the library that runs a TPU's programs. A thin trusted leaf:
+# the drivers' common part, SHA-256 and the words of its calls alone.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/drivers/pjrt"
+dir = "std/drivers/pjrt"
+report_unused = false
+may_depend_on = [
+  "std/drivers/ffi",
+  "std/tpu/words",
+  "support/sha256",
+]
+external_allow = ["libc", "vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

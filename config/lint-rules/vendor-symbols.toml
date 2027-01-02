@@ -12,6 +12,7 @@ include = ["cli/**", "core/**", "runtime/**", "support/**", "plan/**", "engines/
 exclude = [
   # the vendor bindings: one crate per vendor library, and their trust assumptions
   "std/drivers/hip/**",
+  "std/drivers/pjrt/**",
   "std/drivers/cuda/**",
   "std/drivers/ffi/**",
   # each vendor's backend: the calls that open its GPUs and its libraries. The shared one, std/backends/gpu, names no vendor

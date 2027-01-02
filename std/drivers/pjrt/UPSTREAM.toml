@@ -1,0 +1,19 @@
+# Provenance of what tools made out of openxla's files. Their copyright is that of their authors. The Rust files that were written after them say so in their first lines.
+
+[[file]]
+path = "src/api/layout-0.120.txt"
+kind = "ported"
+repo = "https://github.com/openxla/xla"
+commit = "7569bb963f908ae63e616c4f6b3ff959b4b8190f"
+upstream_path = "xla/pjrt/c/pjrt_c_api.h"
+license = "Apache-2.0"
+changes = "no text of the header: each struct's name and size and the place of each field, as a C compiler lays them, with those of its layouts extension"
+
+[[file]]
+path = "src/client/options-jaxlib-0.12.2.txt"
+kind = "ported"
+repo = "https://github.com/jax-ml/jax"
+release = "jaxlib 0.12.2"
+upstream_path = "jax/_src/compiler.py"
+license = "Apache-2.0"
+changes = "no text of jaxlib: the bytes of the compile options that it makes for three sets of chips, kept to hold our own against"

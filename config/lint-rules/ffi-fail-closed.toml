@@ -2,5 +2,5 @@
 # deny: the one node-kind decoder (`TryFrom<c_int> for NodeKind` in common-ffi) returns an error for unknown codes.
 [ast.rules.ffi-fail-closed]
 kind = "no_wildcard_match_arm"
-include = ["std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+include = ["std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/drivers/pjrt/**"]
 modes = ["exec"]
