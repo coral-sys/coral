@@ -3,7 +3,8 @@
 //! [`leaves_of`] goes from an entry to its parts, and lists each with the ranges of the digits that
 //! it is read at: those outside, and those of the sums around it. The entries of kind `Held` in
 //! that list are the leaves. If two runs round alike and have the same value at every leaf near
-//! the same digits, they have the same element (`lemma_same_element`).
+//! the same digits, they have the same element (`lemma_same_element`), where the digits and the
+//! words of the table are in their ranges.
 //!
 //! The list may have more than the element needs. For example, a leaf that is only multiplied by 0
 //! is in it too.
@@ -392,7 +393,7 @@ proof fn lemma_entry_listed(
 }
 
 /// The parts of an entry of a table in order stand before it.
-proof fn lemma_parts_before_it(table: EntryTable, n: int)
+pub proof fn lemma_parts_before_it(table: EntryTable, n: int)
     requires
         in_order(table.entries@, table.named@) && 0 <= n < table.entries@.len(),
     ensures
@@ -1134,7 +1135,8 @@ proof fn lemma_runs_both(
     }
 }
 
-/// **Two runs that round alike and have the same values at the leaves have the same element.**
+/// **Two runs that round alike and have the same values at the leaves have the same element**, if
+/// the first is a run of the context: the digits and the words are in their ranges.
 pub proof fn lemma_same_element(
     w: WalkContext,
     list: Seq<ListedEntry>,

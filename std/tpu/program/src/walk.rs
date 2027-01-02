@@ -2,7 +2,8 @@
 //! walk, which writes its entries into a table (`written`).
 //!
 //! What a walk promises is `stands_for`: entry `n` of the table has the value of this element of
-//! the program, in every run and wherever the digits are in their ranges.
+//! the program, in every run of the context (`runs`): the program's number of chips, the digits in
+//! their ranges, and each word of the table a whole number, in its range if it has one.
 //!
 //! - [`step_back`] goes through a line that moves elements. It changes the place and needs no
 //!   entry.
@@ -146,8 +147,9 @@ impl WalkContext {
         self.ok() && u.t == self.t && u.digits == self.digits && grown(self.b, u.b)
     }
 
-    /// **Entry `n` has the value of this element**, in every run of the program and wherever the
-    /// digits are in their ranges. The forms of the element have words of the table alone.
+    /// **Entry `n` has the value of this element**, in every run of the context (`runs`): the
+    /// digits are in their ranges, and each word of the table is a whole number, in its range if it
+    /// has one. The forms of the element have words of the table alone.
     pub closed spec fn stands_for(self, n: int, x: ElementPlace) -> bool {
         &&& 0 <= n < self.b.entries@.len() && self.sees(x)
         &&& forall|s: RunInputs, at: Seq<int>| #[trigger]
@@ -327,7 +329,8 @@ pub proof fn lemma_grown_self(a: EntryTable)
     reveal(grown);
 }
 
-/// **Elements and forms keep their values in a table that has grown**, in every run.
+/// **Elements and forms keep their values in a table that has grown**, in every run of the context
+/// with the grown table, which is one of the context before it too.
 pub proof fn lemma_then(w: WalkContext, u: WalkContext, s: RunInputs, at: Seq<int>)
     requires
         w.then(u) && u.runs(s, at),
@@ -444,7 +447,8 @@ proof fn lemma_word_at(w: WalkContext, s: RunInputs, k: int, at: Seq<int>, more:
     }
 }
 
-/// **The known ranges hold in every run**, as the functions on places ask it.
+/// **The known ranges hold in every run of the table** (`in_run`), which has each word in its
+/// range, as the functions on places ask it.
 pub proof fn lemma_within(
     t: ProgramText,
     table: EntryTable,
@@ -713,7 +717,7 @@ proof fn lemma_keep(
 }
 
 /// **Writes an entry into the table, or finds an equal one.** The entry that it gives has the value
-/// of the element that the new one was made for, in every run of the program.
+/// of the element that the new one was made for, in every run of the context (`stands_for`).
 pub fn keep(
     Ghost(t): Ghost<ProgramText>,
     table: &mut EntryTable,
@@ -1020,7 +1024,8 @@ pub proof fn lemma_run_further(
 }
 
 // ---------------------------------------------------------------- One line back
-/// The two elements have one value in every run, wherever the ranges hold.
+/// The two elements have one value in every run on the program's number of chips, for any values of
+/// the digits and the words in the known ranges.
 #[verifier::opaque]
 pub open spec fn is_back(
     t: ProgramText,
