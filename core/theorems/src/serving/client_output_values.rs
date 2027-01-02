@@ -16,7 +16,7 @@
     not(verus_keep_ghost),
     allow(unused_imports, reason = "proofs: plain cargo erases what reads them")
 )]
-use coral_spec::model::eval::Env;
+use coral_spec::model::eval::{Env, Tensor};
 #[cfg(verus_keep_ghost)]
 use coral_spec::model::eval::{all_ok, clean, explains, node_ok, ok_value, ok_values};
 #[cfg(verus_keep_ghost)]
@@ -99,6 +99,92 @@ pub open spec fn client_output_valued(
                 #[trigger] giving_steps(segs)[i],
                 outs[i],
             )
+}
+
+/// The tensor starts with a token: a word from 0 on, that a signed word of 8 bytes can hold.
+#[verifier::opaque]
+pub open spec fn is_token(out: Tensor) -> bool {
+    out.len() > 0 && 0real <= out[0] < 9223372036854775808real
+}
+
+/// **Each token that the run emitted was computed from no faulted and no missed value.**
+#[verifier::opaque]
+pub open spec fn emitted_clean(w: Served) -> bool {
+    forall|k: int|
+        0 <= k < w.r.emitted.len() && is_token((#[trigger] w.r.emitted[k]).out) ==> clean(
+            evaluation_context_of(w.sem, w.d, w.r),
+            run_taint(w.sem, w.d, w.r),
+            w.r.emitted[k].value,
+        )
+}
+
+/// `client_output_valued`, and **no token among those outputs was computed from a value that
+/// faulted or missed**: so each of them has the value that the graph gives it.
+#[verifier::opaque]
+pub open spec fn client_output_clean(
+    w: Served,
+    rule: ClaimRule,
+    env: Env,
+    again: Seq<ReqId>,
+    q: ReqId,
+    x: ClientOutput,
+) -> bool {
+    x.chunks.len() > 0 || x.done ==> w.m.contains_key(q) && exists|
+        segs: Seq<Segment>,
+        outs: Seq<TensorDataV>,
+    | #[trigger]
+        segments_ok(w, rule, q, again, segs, outs) && output_tokens_in_order(x, outs) && (rule.cut)(
+            w.m[q].input,
+            x,
+            outs,
+        ) && forall|i: int|
+            0 <= i < outs.len() ==> {
+                let v = ValueId { step: #[trigger] giving_steps(segs)[i], node: rule.links.output };
+                &&& output_valued(w, rule.links, env, v.step, outs[i])
+                &&& (TensorDataV::meaning(outs[i], w.sem.codecs) matches Some(t) && is_token(t))
+                    ==> clean(evaluation_context_of(w.sem, w.d, w.r), run_taint(w.sem, w.d, w.r), v)
+            }
+}
+
+/// `client_output_clean`, where each emitted token is clean.
+pub proof fn lemma_client_output_clean(
+    w: Served,
+    rule: ClaimRule,
+    env: Env,
+    again: Seq<ReqId>,
+    q: ReqId,
+    x: ClientOutput,
+)
+    requires
+        client_output_valued(w, rule, env, again, q, x) && emitted_clean(w),
+    ensures
+        client_output_clean(w, rule, env, again, q, x),
+{
+    reveal(client_output_valued);
+    reveal(client_output_clean);
+    reveal(emitted_clean);
+    if x.chunks.len() > 0 || x.done {
+        let (segs, outs) = choose|segs: Seq<Segment>, outs: Seq<TensorDataV>| #[trigger]
+            segments_ok(w, rule, q, again, segs, outs) && output_tokens_in_order(x, outs) && (
+            rule.cut)(w.m[q].input, x, outs) && forall|i: int|
+                0 <= i < outs.len() ==> output_valued(
+                    w,
+                    rule.links,
+                    env,
+                    #[trigger] giving_steps(segs)[i],
+                    outs[i],
+                );
+        assert forall|i: int|
+            0 <= i < outs.len() && (TensorDataV::meaning(outs[i], w.sem.codecs) matches Some(t)
+                && is_token(t)) implies clean(
+            evaluation_context_of(w.sem, w.d, w.r),
+            run_taint(w.sem, w.d, w.r),
+            ValueId { step: #[trigger] giving_steps(segs)[i], node: rule.links.output },
+        ) by {
+            let _p = lemma_given_at(w, rule, q, again, segs, outs, i as nat);
+            reveal(gave);
+        }
+    }
 }
 
 /// An output that the run gave is as `output_valued` says, in a valuation that explains the run and
