@@ -40,7 +40,7 @@ pub use drafts::Drafting;
 pub use host::{free_host_memory, NodesMemory};
 pub use draft_tokens::WithDraftTokens;
 /// The words of a command line, which [`Application::sizing`] reads.
-pub use coral_server_command::Options;
+pub use coral_server_command::{Options, OutsidePlugin, PluginKind};
 /// A decode rule of [`BootConfig::rules`].
 pub use settings::token_settings;
 pub use web::DecodeRule;
@@ -111,8 +111,8 @@ use coral_server_command::{GiveBack, HashOf, NotServed, OpenedServer, Say};
 /// ```
 /// use coral_server_startup::Application;
 /// fn again(t: Application) -> Application {
-///     let Application { name, card, model, catalog, plans, pictures, stand_ins, config, policy, measured } = t;
-///     Application { name, card, model, catalog, plans, pictures, stand_ins, config, policy, measured }
+///     let Application { name, card, model, catalog, plans, pictures, stand_ins, outside_plugins, config, policy, measured } = t;
+///     Application { name, card, model, catalog, plans, pictures, stand_ins, outside_plugins, config, policy, measured }
 /// }
 /// ```
 #[derive(Clone, Copy)]
@@ -137,6 +137,11 @@ pub struct Application {
     /// kernel's file or a comparison on its cards. A server that is there for a trial alone says so
     /// here. With one line, `coral serve` refuses the target.
     pub stand_ins: &'static [&'static str],
+    /// Outside operator (`OpSpec`) and rewrite law (`LawSpec`) plugins from outside this
+    /// repository that this target's plans bring in (`policy.ops`, `policy.laws`, and
+    /// `policy.parts`). Empty for targets that use only this repository's built-in operators and
+    /// laws. Outside codecs (`policy.codecs`) are not covered by this check.
+    pub outside_plugins: &'static [OutsidePlugin<'static>],
     /// The number of GPUs that it serves on, how it runs there, and its decode rules. On one GPU it
     /// does not take the options of [`Card::several`].
     pub config: BootConfig,
@@ -419,6 +424,7 @@ pub struct LoadedSession {
     start: Box<Start>,
     files: GiveBack,
     host_cache_bytes: u64,
+    outside_plugins: Vec<(PluginKind, String)>,
 }
 
 impl LoadedSession {
@@ -431,6 +437,18 @@ impl LoadedSession {
             }),
             files: Box::new(|| false),
             host_cache_bytes: 0,
+            outside_plugins: Vec::new(),
+        }
+    }
+
+    /// The same, whose opened plans use these outside operator or law plugin ids.
+    pub(crate) fn with_outside_plugins(
+        self,
+        outside_plugins: Vec<(PluginKind, String)>,
+    ) -> LoadedSession {
+        LoadedSession {
+            outside_plugins,
+            ..self
         }
     }
 
@@ -466,6 +484,7 @@ impl LoadedSession {
         Ok(Box::new(Holding {
             server: (self.start)(how, self.host_cache_bytes, read)?,
             files: self.files,
+            outside_plugins: self.outside_plugins,
         }))
     }
 }
@@ -474,11 +493,19 @@ impl LoadedSession {
 struct Holding {
     server: Box<dyn OpenedServer>,
     files: GiveBack,
+    outside_plugins: Vec<(PluginKind, String)>,
 }
 
 impl OpenedServer for Holding {
     fn rules(&self) -> Vec<&str> {
         self.server.rules()
+    }
+
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)> {
+        self.outside_plugins
+            .iter()
+            .map(|(kind, id)| (*kind, id.as_str()))
+            .collect()
     }
 
     fn refuse(self: Box<Self>, why: String) -> NotServed {

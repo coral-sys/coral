@@ -409,6 +409,7 @@ fn another_target_boots_by_its_value_alone() -> Result<(), std::io::Error> {
         catalog,
         plans: MI210.plans,
         stand_ins: &[],
+        outside_plugins: &[],
         config: BootConfig {
             world: WorldConfig {
                 gpus: 1,
@@ -934,4 +935,180 @@ fn the_longest_step_waits_for_many_prompt_tokens() {
         says.contains("only while at least 4400 prompt tokens wait"),
         "{says}"
     );
+}
+
+/// **Real `Application::open` refuses undeclared outside plugins (including `policy.parts`) and
+/// spoofed `coral/` plugins before calling `open_root`**, while a declared outside plugin under
+/// `--unverified-test-build` prints its banner line and reaches `open_root`.
+#[test]
+fn application_open_refuses_undeclared_outside_and_spoofed_plugins_before_open_root(
+) -> Result<(), std::io::Error> {
+    use coral_plan_schema::data::RegisteredSpecWire;
+    use coral_server_startup::{OutsidePlugin, PluginKind};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static OPEN_ROOT_CALLED: AtomicBool = AtomicBool::new(false);
+    fn record_open(
+        _: OpenConfig,
+        _: SessionConfig,
+        _: &mut dyn FnMut(OpenedWith),
+    ) -> Result<LoadedSession, NoSession> {
+        OPEN_ROOT_CALLED.store(true, Ordering::SeqCst);
+        Err(NoSession::Stopped)
+    }
+
+    let root = dir("outside-plugins-open")?;
+    for (file, text) in [("a/launched.manifest", "m"), ("objects/launched.obj", "o")] {
+        let file = root.join(file);
+        std::fs::create_dir_all(file.parent().unwrap_or(&root))?;
+        std::fs::write(file, text)?;
+    }
+    std::fs::write(root.join("config.json"), LLAMA)?;
+    std::fs::write(
+        root.join(coral_server_command::PINS),
+        coral_server_command::pins_text([("config.json", file_digest(LLAMA))]),
+    )?;
+    let launched = LAUNCH_DIGESTS.iter().map(|(_, d)| ("launched", *d));
+    let digests: &'static [(&str, &str)] = Vec::leak(launched.collect());
+    let base = Application {
+        name: "other",
+        card: Card {
+            device_noun: "Other",
+            gpus: || Ok(coral_server_startup::Listed { own: 1, all: 2 }),
+            host_memory: || Some(1 << 40),
+            nodes_memory: || None,
+            card_memory: || None,
+            kernels: CardKernels {
+                manifests: Files::CommittedList("launched a/launched.manifest 00\n"),
+                digests,
+                object_suffix: ".obj",
+            },
+            groups: &[],
+            several: None,
+            host_copies_seen: true,
+            root: Root {
+                runtime: || [9; 32],
+                open: record_open,
+                ..CARD.root
+            },
+        },
+        model: &WithDraftTokens(Llama31, 5),
+        pictures: None,
+        catalog,
+        plans: |r, m, k, at, c| {
+            let mut planned = (MI210.plans)(r, m, k, at, c)?;
+            planned.deployment.policy.parts.push(RegisteredSpecWire {
+                id: "external.session/part-law".to_string(),
+                attributes: vec![],
+            });
+            Ok(planned)
+        },
+        stand_ins: &[],
+        outside_plugins: &[],
+        config: BootConfig {
+            world: WorldConfig {
+                gpus: 1,
+                max_pages: Some(21_056),
+                page_rows: 16,
+                max_in_flight_batches: 1,
+                recurrent_states: None,
+                window_kept_pages: None,
+                host_cache_pages: OwnHostCache::NONE,
+                prompt_ends_offloaded: false,
+                tokens_per_host_state: None,
+            },
+            ..MI210.config
+        },
+        policy: || Box::new(ByArrival),
+        measured: Measured {
+            initial_copy_pacing: MI210.measured.initial_copy_pacing,
+            draft_prior: MI210.measured.draft_prior,
+            side_by_side_tokens: 0,
+        },
+    };
+    let at = |p: &str| root.join(p).display().to_string();
+    let (model, objects) = (at(""), at("objects"));
+    let run_app = |target: &Application, want_code: i32| -> Result<String, std::io::Error> {
+        OPEN_ROOT_CALLED.store(false, Ordering::SeqCst);
+        let args: Vec<String> = [
+            "serve",
+            "other",
+            &model,
+            "127.0.0.1:0",
+            "--kernels",
+            &model,
+            "--objects",
+            &objects,
+            "--gpus",
+            "1",
+            "--name",
+            "a-model",
+            FLAG,
+        ]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+        let mut out = vec![];
+        assert_eq!(
+            coral_server_command::run(&args, &[target], &mut out)?,
+            want_code
+        );
+        Ok(String::from_utf8_lossy(&out).into_owned())
+    };
+
+    // Case 1: undeclared outside law in policy.parts is refused BEFORE open_root runs.
+    let said = run_app(&base, REFUSED)?;
+    assert!(
+        said.contains("undeclared outside plugin(s): law external.session/part-law"),
+        "{said}"
+    );
+    assert!(
+        !OPEN_ROOT_CALLED.load(Ordering::SeqCst),
+        "open_root must not be called for undeclared policy.parts plugin"
+    );
+
+    // Case 2: unknown coral/-prefixed op is refused BEFORE open_root runs.
+    let spoofed = Application {
+        plans: |r, m, k, at, c| {
+            let mut planned = (MI210.plans)(r, m, k, at, c)?;
+            planned.deployment.policy.ops.push(RegisteredSpecWire {
+                id: "coral/spoofed-op".to_string(),
+                attributes: vec![],
+            });
+            Ok(planned)
+        },
+        ..base
+    };
+    let said = run_app(&spoofed, REFUSED)?;
+    assert!(
+        said.contains("unknown coral/ plugin(s) not of this repository: operator coral/spoofed-op"),
+        "{said}"
+    );
+    assert!(
+        !OPEN_ROOT_CALLED.load(Ordering::SeqCst),
+        "open_root must not be called for spoofed coral/ op"
+    );
+
+    // Case 3 (positive control): declared outside law under --unverified-test-build reaches
+    // open_root.
+    const DECLARED: &[OutsidePlugin<'static>] = &[OutsidePlugin {
+        kind: PluginKind::Law,
+        id: "external.session/part-law",
+        crate_name: "coral-external-session",
+    }];
+    let declared = Application {
+        outside_plugins: DECLARED,
+        ..base
+    };
+    let said = run_app(&declared, NOT_AT_REST)?;
+    assert!(
+        said.contains("unverified outside law external.session/part-law (coral-external-session)"),
+        "{said}"
+    );
+    assert!(
+        OPEN_ROOT_CALLED.load(Ordering::SeqCst),
+        "declared outside plugin under --unverified-test-build should reach open_root"
+    );
+
+    std::fs::remove_dir_all(&root)
 }

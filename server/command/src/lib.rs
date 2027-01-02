@@ -24,4 +24,7 @@ pub use command::run_as_served;
 pub use output::Output;
 pub use pins::{FileRead, HashOf, hex, pin, pins_text, Pinned, TableFile, PINS};
 pub use read_files::read_files;
-pub use unverified::{flag_suffix_hint, Open, OpenPremise, Premises, FLAG, PREMISES};
+pub use unverified::{
+    check_outside_plugins, flag_suffix_hint, Open, OpenPremise, OutsidePlugin, PluginKind,
+    PluginStamp, Premises, FLAG, PREMISES,
+};

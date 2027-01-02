@@ -1,6 +1,6 @@
 //! Tests of how our decode rules are read from their sources (`build/rules.rs`), and of what
 //! happens to a rule that this misses.
-use super::rules::read_rules;
+use super::rules::{read_laws, read_ops, read_rules};
 use super::{calls, coral_with_premises, cpu, dir, ours, pinned, Cpu, BLOCKS, FLAG, TOKENS};
 use crate::{OpenPremise, PREMISES};
 
@@ -240,4 +240,64 @@ fn a_rule_from_outside_is_refused_for_premises_about_every_run_and_for_its_targe
         code == 0 && out[1] == format!("stand-in: {}", own[0]),
         "{out:?}"
     );
+}
+
+/// **The build knows this repository's built-in operators and rewrite laws** from `std/ops`,
+/// `std/decode` (`OpSpec`, `Meaning`, `MxPart`) and `std/rewrites` (`LawSpec`), and rejects
+/// non-`coral/` or duplicate ids at build time.
+#[test]
+fn built_in_ops_and_laws_are_read_from_sources() {
+    for op in [
+        "coral/matmul",
+        "coral/rms-scale",
+        "coral/mx-codes",
+        "coral/mx-scales",
+        "coral/unmask",
+    ] {
+        assert!(PREMISES.ops.contains(&op), "missing built-in op {op}");
+    }
+    for law in [
+        "coral/partition",
+        "coral/partition-quant",
+        "coral/partition-rounded-experts",
+    ] {
+        assert!(PREMISES.laws.contains(&law), "missing built-in law {law}");
+    }
+    assert!(!PREMISES.ops.contains(&"coral/spoofed-op"));
+    assert!(!PREMISES.laws.contains(&"coral/spoofed-law"));
+
+    let d = dir("ops-and-laws-unit");
+    std::fs::write(
+        d.join("op.rs"),
+        "impl OpSpec for A {}\nimpl Named for A { fn id_exec() -> (s: &'static str) { \"coral/a\" } }\n\
+         impl Meaning for B { fn name_exec() -> (s: &'static str) { \"coral/b\" } }\n\
+         impl MxPart for C { fn name_exec() -> (s: &'static str) { \"coral/c\" } }\n\
+         impl<M: Meaning> OpSpec for ShapedOp<M> {}\n\
+         impl<P: MxPart> OpSpec for PartOp<P> {}\n",
+    )
+    .expect("written");
+    assert_eq!(
+        read_ops(&[&d]),
+        Ok(vec![
+            "coral/a".to_string(),
+            "coral/b".to_string(),
+            "coral/c".to_string()
+        ])
+    );
+
+    let l = dir("laws-unit");
+    std::fs::write(
+        l.join("law.rs"),
+        "impl<O> LawSpec<O> for L {}\nimpl<O> Named for L { fn id_exec() -> (s: &'static str) { \"coral/l\" } }\n",
+    )
+    .expect("written");
+    assert_eq!(read_laws(&l), Ok(vec!["coral/l".to_string()]));
+
+    let bad = dir("ops-non-coral");
+    std::fs::write(
+        bad.join("bad.rs"),
+        "impl Meaning for Bad { fn name_exec() -> (s: &'static str) { \"acme/bad\" } }\n",
+    )
+    .expect("written");
+    assert!(read_ops(&[&bad]).is_err());
 }

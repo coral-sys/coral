@@ -1,5 +1,6 @@
 use super::{give_back, serve};
 use crate::command::{GiveBack, NotServed, OpenedServer, Say};
+use crate::PluginKind;
 use coral_frontend_traits::{Listen, StopSignal, Stopped};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc};
@@ -12,6 +13,9 @@ struct Fake {
 
 impl OpenedServer for Fake {
     fn rules(&self) -> Vec<&str> {
+        vec![]
+    }
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)> {
         vec![]
     }
     fn refuse(self: Box<Self>, why: String) -> NotServed {
@@ -40,6 +44,9 @@ struct ClosesLate;
 
 impl OpenedServer for ClosesLate {
     fn rules(&self) -> Vec<&str> {
+        vec![]
+    }
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)> {
         vec![]
     }
     fn refuse(self: Box<Self>, why: String) -> NotServed {

@@ -6,7 +6,9 @@ use crate::behind_ready;
 use crate::open_files;
 use crate::output::{Lines, Output};
 use crate::pins::{FileRead, HashOf, hex, pin, Pinned, TableFile, PINS};
-use crate::unverified::{test_build, Open, Premises, PREMISES};
+use crate::unverified::{
+    check_outside_plugins, test_build, Open, OutsidePlugin, PluginKind, Premises, PREMISES,
+};
 use coral_frontend_traits::{Listen, StopSignal, Stopped};
 use std::convert::Infallible;
 use std::io;
@@ -60,6 +62,16 @@ pub trait ServeTarget: Sync {
     /// missing. A server that is not started for tests names the outside rule in a line of its
     /// banner.
     fn rules(&self) -> Vec<&'static str>;
+    /// Outside operator (`OpSpec`) and rewrite law (`LawSpec`) plugins that this target's plans
+    /// bring in from outside this repository (`policy.ops`, `policy.laws`, and `policy.parts`).
+    /// Every id must not begin with `coral/`. Without a matching builder-declared stamp
+    /// (`CORAL_VERUS_STAMPS`), `coral serve` refuses the target before touching devices. Any
+    /// non-built-in operator or law found in the opened session's plans that is not declared here
+    /// is refused and closed ([`OpenedServer::outside_plugins`]). Outside codecs (`policy.codecs`)
+    /// are not covered by this check.
+    fn outside_plugins(&self) -> Vec<OutsidePlugin<'_>> {
+        vec![]
+    }
     /// The options the target takes, `--` included; each takes one value.
     fn options(&self) -> Vec<&'static str>;
     /// The options without a value, `--` included. Given, one has the value "" in [`Options`]. An
@@ -103,6 +115,12 @@ pub trait OpenedServer {
     /// that its frontend serves. A request names its rule by the position in that table, so any of
     /// them could run.
     fn rules(&self) -> Vec<&str>;
+    /// Non-built-in operator and rewrite law plugin ids (including any unknown `coral/` ids)
+    /// present in the opened session's plans (`policy.ops`, `policy.laws`, and `policy.parts`).
+    /// Any id here that is not a built-in operator or law of this repository and not declared in
+    /// [`ServeTarget::outside_plugins`] causes startup to refuse and close the session before
+    /// listening. Outside codecs (`policy.codecs`) are not covered by this check.
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)>;
     /// Closes it without serving, because of `why`. The answer gives that reason, then what went
     /// wrong at the close, and says whether the devices came to rest.
     fn refuse(self: Box<Self>, why: String) -> NotServed;
@@ -361,10 +379,12 @@ fn run_command(
     let done = match command {
         "serve" => {
             let rules = target.rules();
+            let outside_plugins = target.outside_plugins();
             let open = Open {
                 stand_ins: target.stand_ins(),
                 premises,
                 rules: &rules,
+                outside_plugins: &outside_plugins,
             };
             serve(
                 target,
@@ -480,6 +500,15 @@ fn serve(
     // The target's own list of rules decided which premises hold it back, so its session may have
     // no rule beyond that list.
     let why = unnamed(&ready.rules(), open.rules);
+    if let Some(why) = why {
+        return Err(ready.refuse(why).into());
+    }
+    let why = check_outside_plugins(
+        &ready.outside_plugins(),
+        open.outside_plugins,
+        open.premises.ops,
+        open.premises.laws,
+    );
     if let Some(why) = why {
         return Err(ready.refuse(why).into());
     }

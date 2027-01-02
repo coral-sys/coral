@@ -5,7 +5,10 @@ use crate::command::{
     run_with_process, run_with_premises, KeepInMemory, LookAtFiles, ServeTarget, Options, Process,
     OpenedServer, Say,
 };
-use crate::{run, NotServed, OpenPremise, Output, Pinned, Premises, TableFile, PINS, PREMISES};
+use crate::{
+    run, NotServed, OpenPremise, Output, OutsidePlugin, Pinned, PluginKind, Premises, TableFile,
+    PINS, PREMISES,
+};
 use coral_frontend_traits::{Listen, StopSignal, Stopped};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -30,6 +33,8 @@ mod ledger;
 mod rules;
 #[path = "rules_tests.rs"]
 mod rules_tests;
+#[path = "plugin_tests.rs"]
+mod plugin_tests;
 #[path = "lost_line_tests.rs"]
 mod lost_line_tests;
 
@@ -39,6 +44,10 @@ struct Cpu {
     rules: &'static [&'static str],
     /// The rules in its session's table, if they are not just the first of `rules`.
     holds: Option<&'static [&'static str]>,
+    /// Outside operator and law plugins declared by the target.
+    outside_plugins: &'static [OutsidePlugin<'static>],
+    /// Outside plugins present in the opened session's plans, if different from `outside_plugins`.
+    holds_plugins: Option<&'static [(PluginKind, &'static str)]>,
     /// What the environment switched on.
     switches: &'static [&'static str],
     device: bool,
@@ -61,6 +70,8 @@ fn cpu() -> Cpu {
         stand_ins: STAND_INS,
         rules: &[TOKENS],
         holds: None,
+        outside_plugins: &[],
+        holds_plugins: None,
         switches: &[],
         device: true,
         opens: true,
@@ -72,10 +83,14 @@ fn cpu() -> Cpu {
 struct Served {
     ends: Result<(), &'static str>,
     rules: &'static [&'static str],
+    outside_plugins: Vec<(PluginKind, &'static str)>,
 }
 impl OpenedServer for Served {
     fn rules(&self) -> Vec<&str> {
         self.rules.to_vec()
+    }
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)> {
+        self.outside_plugins.clone()
     }
     fn refuse(self: Box<Self>, why: String) -> NotServed {
         match self.ends.err().and_then(|ends| ends.strip_prefix("held: ")) {
@@ -114,6 +129,9 @@ impl ServeTarget for Cpu {
     }
     fn rules(&self) -> Vec<&'static str> {
         self.rules.to_vec()
+    }
+    fn outside_plugins(&self) -> Vec<OutsidePlugin<'_>> {
+        self.outside_plugins.to_vec()
     }
     fn options(&self) -> Vec<&'static str> {
         vec!["--pages", "--objects"]
@@ -159,9 +177,18 @@ impl ServeTarget for Cpu {
         );
         if self.opens {
             let rules = self.holds.or(self.rules.get(..1)).unwrap_or(&[TOKENS]);
+            let outside_plugins = match self.holds_plugins {
+                Some(plugins) => plugins.to_vec(),
+                None => self
+                    .outside_plugins
+                    .iter()
+                    .map(|p| (p.kind, p.id))
+                    .collect(),
+            };
             Ok(Box::new(Served {
                 ends: self.ends,
                 rules,
+                outside_plugins,
             }))
         } else {
             Err("weights: planted".into())
@@ -206,8 +233,11 @@ fn coral_with_premises(
         open,
         trusted: 3,
         rules: PREMISES.rules,
+        ops: PREMISES.ops,
+        laws: PREMISES.laws,
         test_build: &[],
         flag: Some(FLAG),
+        plugin_stamps: &[],
     };
     let code = run_with_premises(&args, &[cpu], premises, files, &mut out).expect("written");
     (
@@ -666,8 +696,11 @@ fn a_build_for_tests_needs_the_flag_and_names_its_cfgs() {
             open: &[],
             trusted: 3,
             rules: PREMISES.rules,
+            ops: PREMISES.ops,
+            laws: PREMISES.laws,
             test_build: &["coral_a", "coral_b"],
             flag,
+            plugin_stamps: &[],
         };
         let mut out = Vec::new();
         let done = Cpu {
@@ -730,8 +763,11 @@ fn a_build_without_the_flag_does_not_know_it() {
             open: &open,
             trusted: 3,
             rules: PREMISES.rules,
+            ops: PREMISES.ops,
+            laws: PREMISES.laws,
             test_build: &[],
             flag,
+            plugin_stamps: &[],
         };
         let mut out = Vec::new();
         let code =
@@ -992,8 +1028,11 @@ fn a_ready_server_asks_to_stay_in_memory() {
             open: &[],
             trusted: 3,
             rules: PREMISES.rules,
+            ops: PREMISES.ops,
+            laws: PREMISES.laws,
             test_build: &[],
             flag: Some(FLAG),
+            plugin_stamps: &[],
         };
         let mut out = Vec::new();
         let process = Process {
@@ -1048,8 +1087,11 @@ fn a_target_finds_what_is_done_with_a_file() {
         open: &[],
         trusted: 3,
         rules: PREMISES.rules,
+        ops: PREMISES.ops,
+        laws: PREMISES.laws,
         test_build: &[],
         flag: Some(FLAG),
+        plugin_stamps: &[],
     };
     let process = Process {
         files: || Ok(None),
@@ -1160,8 +1202,11 @@ fn devices_not_at_rest_are_told_without_an_output() {
             open: &[],
             trusted: 3,
             rules: PREMISES.rules,
+            ops: PREMISES.ops,
+            laws: PREMISES.laws,
             test_build: &[],
             flag: Some(FLAG),
+            plugin_stamps: &[],
         };
         run_with_premises(
             &args,
@@ -1327,8 +1372,11 @@ fn an_output_that_nobody_reads_does_not_hold_the_server() {
             open: &open,
             trusted: 3,
             rules: PREMISES.rules,
+            ops: PREMISES.ops,
+            laws: PREMISES.laws,
             test_build: &[],
             flag: Some(FLAG),
+            plugin_stamps: &[],
         };
         run_with_premises(&args, &[&cpu()], premises, || Ok(None), out)
     };
@@ -1390,8 +1438,11 @@ fn an_unwritten_line_ends_the_command() {
                 open: &PROOFS.map(|name| OpenPremise { name, rule: None }),
                 trusted: 3,
                 rules: PREMISES.rules,
+                ops: PREMISES.ops,
+                laws: PREMISES.laws,
                 test_build: &[],
                 flag: Some(FLAG),
+                plugin_stamps: &[],
             },
             || Ok(None),
             &mut Closed(room),

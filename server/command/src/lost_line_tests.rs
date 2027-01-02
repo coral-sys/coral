@@ -3,7 +3,7 @@
 //! that did not come to rest.
 use super::{cpu, pinned, toy, Cpu, FLAG};
 use crate::command::{run_with_premises, ServeTarget, Options, OpenedServer, Say};
-use crate::{NotServed, Output, Pinned, Premises, TableFile, PREMISES};
+use crate::{NotServed, Output, OutsidePlugin, Pinned, PluginKind, Premises, TableFile, PREMISES};
 use coral_frontend_traits::{Listen, Stopped};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -40,6 +40,9 @@ impl OpenedServer for Session {
     fn rules(&self) -> Vec<&str> {
         self.inner.as_ref().expect("a session").rules()
     }
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)> {
+        self.inner.as_ref().expect("a session").outside_plugins()
+    }
     fn refuse(mut self: Box<Self>, why: String) -> NotServed {
         self.end("refused").expect("a session").refuse(why)
     }
@@ -57,6 +60,9 @@ impl ServeTarget for Watched {
     }
     fn rules(&self) -> Vec<&'static str> {
         self.cpu.rules()
+    }
+    fn outside_plugins(&self) -> Vec<OutsidePlugin<'_>> {
+        self.cpu.outside_plugins()
     }
     fn options(&self) -> Vec<&'static str> {
         self.cpu.options()
@@ -131,8 +137,11 @@ fn serve(
         open: &[],
         trusted: 3,
         rules: PREMISES.rules,
+        ops: PREMISES.ops,
+        laws: PREMISES.laws,
         test_build: &[],
         flag: Some(FLAG),
+        plugin_stamps: &[],
     };
     let code = run_with_premises(
         &args,

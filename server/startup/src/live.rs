@@ -16,7 +16,7 @@ use coral_server_worker::{
 };
 use crate::web::{openai_frontend, DecodeRule, HttpFrontend, PicturesOf, ReadFile, MOST_REQUESTS};
 use coral_server_worker::wire::{ModelInfo, PlanLimits, StatesKept, StepSchemaWire};
-use coral_server_command::{HashOf, NotServed, OpenedServer, Say};
+use coral_server_command::{HashOf, NotServed, OpenedServer, PluginKind, Say};
 use std::time::Instant;
 
 /// The pages that a request takes at once when it needs more.
@@ -289,6 +289,10 @@ struct Live<Q: RequestQueue> {
 impl<Q: RequestQueue> OpenedServer for Live<Q> {
     fn rules(&self) -> Vec<&str> {
         self.engine.rules()
+    }
+    fn outside_plugins(&self) -> Vec<(PluginKind, &str)> {
+        // Holding wraps Live and supplies the plan's outside plugins.
+        vec![]
     }
     fn refuse(self: Box<Self>, why: String) -> NotServed {
         refused(self.engine, why)

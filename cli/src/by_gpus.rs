@@ -2,7 +2,7 @@
 //! the one place that looks from a number of GPUs to an application.
 use coral_server_startup::Application;
 use coral_server_command::{
-    HashOf, NotServed, ServeTarget, Options, Pinned, OpenedServer, Say, TableFile,
+    HashOf, NotServed, ServeTarget, Options, OutsidePlugin, Pinned, OpenedServer, Say, TableFile,
 };
 use std::path::Path;
 
@@ -71,6 +71,18 @@ impl ServeTarget for ByGpus {
 
     fn rules(&self) -> Vec<&'static str> {
         self.largest().rules()
+    }
+
+    fn outside_plugins(&self) -> Vec<OutsidePlugin<'_>> {
+        let mut all = Vec::new();
+        for app in self.0 {
+            for plugin in app.outside_plugins() {
+                if !all.contains(&plugin) {
+                    all.push(plugin);
+                }
+            }
+        }
+        all
     }
 
     fn options(&self) -> Vec<&'static str> {

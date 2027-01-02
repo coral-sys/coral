@@ -97,7 +97,8 @@ a thread writes them, so an output that is full and that nobody reads costs line
 ## Trust
 
 Plain Rust, no Verus crate, no proof. The build script refuses a premise whose status it does not know. It reads the
-premises and the decode rules through links in this folder (`premises`, `decode/`). Cargo packages these as the files
+premises, decode rules, operators, and rewrite laws through links in this folder (`premises`, `decode/`, `ops/`,
+`rewrites/`). Cargo packages these as the files
 that they lead to, so an archive has those of its own release, and `tools/test_server_build_script.py` compares them by
 digest. A program has to take this crate and the Coral crates below it from one place: otherwise cargo would combine one
 from a checkout with the same one from an archive, each with premises of its own (`from_both` in that test finds it). No

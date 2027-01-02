@@ -192,6 +192,7 @@ pub const H100_QWEN36_FP8_SPECULATIVE: Application = Application {
     },
     pictures: None,
     stand_ins: &[],
+    outside_plugins: &[],
     config: BootConfig {
         world: WorldConfig {
             max_pages: Some(MAX_PAGES),

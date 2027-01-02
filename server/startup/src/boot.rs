@@ -34,8 +34,8 @@ use crate::weights::WeightReader;
 use coral_plan_schema::token_step::{one_token_a_step, Fp8WeightCopy, MadeTable, StoreWire, TokenModel};
 use coral_server_worker::wire::StatesKept;
 use coral_server_command::{
-    hex, flag_suffix_hint, HashOf, NotServed, ServeTarget, Options, Pinned, OpenedServer, Say,
-    TableFile,
+    check_outside_plugins, flag_suffix_hint, hex, HashOf, NotServed, OpenedServer, Options,
+    OutsidePlugin, Pinned, PluginKind, Say, ServeTarget, TableFile, PREMISES,
 };
 use std::path::Path;
 use std::time::Instant;
@@ -1065,6 +1065,10 @@ impl ServeTarget for Application {
         self.config.rule_ids()
     }
 
+    fn outside_plugins(&self) -> Vec<OutsidePlugin<'_>> {
+        self.outside_plugins.to_vec()
+    }
+
     fn options(&self) -> Vec<&'static str> {
         self.takes().into_iter().map(|(name, _)| name).collect()
     }
@@ -1163,6 +1167,16 @@ impl ServeTarget for Application {
             files_may_stay,
         } = self.prepared(checkpoint, options, say)?;
         let gpus = open.devices.clone();
+        let outside_plugins = outside_plugins_of(&open.plan);
+        let held: Vec<(PluginKind, &str)> = outside_plugins
+            .iter()
+            .map(|(kind, id)| (*kind, id.as_str()))
+            .collect();
+        if let Some(why) =
+            check_outside_plugins(&held, self.outside_plugins, PREMISES.ops, PREMISES.laws)
+        {
+            return Err(NotServed::Refused(why));
+        }
         let (passes, most) = (batching.drafter.is_some(), options.get(MAX_COPY_PAGES));
         let allowed = self.allowed_driver(options);
         let mut on_opened = |with: OpenedWith| {
@@ -1200,8 +1214,34 @@ impl ServeTarget for Application {
             true => loaded.with_host_cache(host_cache_sizes.bytes),
             false => loaded,
         };
+        let loaded = loaded.with_outside_plugins(outside_plugins);
         loaded.serve(batching, &mut |name| checkpoint.read_listed(name))
     }
+}
+
+/// Sorted, deduplicated operator and law plugin ids in `plan` (`policy.ops`, `policy.laws`, and
+/// `policy.parts`) that are not built-in operators or laws of this repository (`PREMISES.ops` /
+/// `PREMISES.laws`). Any unknown `coral/` id is kept so startup refuses it rather than treating it
+/// as built-in. Outside codecs (`policy.codecs`) are not covered by this check.
+fn outside_plugins_of(plan: &DeploymentWire) -> Vec<(PluginKind, String)> {
+    let mut found: Vec<(PluginKind, String)> = plan
+        .policy
+        .ops
+        .iter()
+        .filter(|op| !PREMISES.ops.contains(&op.id.as_str()))
+        .map(|op| (PluginKind::Operator, op.id.clone()))
+        .chain(
+            plan.policy
+                .laws
+                .iter()
+                .chain(plan.policy.parts.iter())
+                .filter(|law| !PREMISES.laws.contains(&law.id.as_str()))
+                .map(|law| (PluginKind::Law, law.id.clone())),
+        )
+        .collect();
+    found.sort();
+    found.dedup();
+    found
 }
 
 #[cfg(test)]
