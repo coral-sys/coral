@@ -34,6 +34,8 @@ exclude = [
   "std/kernels/h100-rows/**",
   # which TPU chip has which cell of a buffer: the crate under it is named after the chips, so each import of it names them. It reaches no device
   "std/tpu/layout/**",
+  # what each line of a StableHLO program means, for the same reason: it imports the crate named after the chips and reaches no device
+  "std/tpu/program/**",
   # what the kernels of each card are declared to do, one crate and one type a card, named after it. The conversion that serves every
   # card (plan/kernel-declarations) names none
   "std/kernels/h100-declarations/src/lib.rs",
