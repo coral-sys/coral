@@ -419,8 +419,9 @@ proof fn lemma_same_measure(t: SessionTrace, w: Served, c: (OpId, Seq<Seq<Tensor
 /// library accepts it or it is the exact one. Every other number is the exact one, or one that a
 /// kernel of this run computed from exactly those values, and could have computed whatever numbers
 /// the other items of its call held, at the same tables, sizes, addresses and inputs that the
-/// contract names as placing other items, or would have given nothing for the item. So for kernels
-/// that sort tokens by expert, nothing is said when other tokens choose other experts.
+/// kernel's declaration names as placing other items, or would have given nothing for the item. So
+/// for the kernels that sort tokens by expert, nothing is said when other tokens choose other
+/// experts.
 pub proof fn lemma_each_number_alone(t: SessionTrace, w: Served, e: ExplanationCase, v: ValueId)
     requires
         explains_output(

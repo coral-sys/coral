@@ -23,6 +23,7 @@ use vstd::prelude::*;
 pub(crate) mod compose_proof;
 mod device_examples;
 mod device_proof;
+mod misnamed_refused;
 
 verus! {
 
