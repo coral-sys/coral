@@ -5,6 +5,8 @@
 # excluded as a layer, so a kernel plugin gets its own line when it first names a vendor. The lint reports a line that
 # keeps out no finding. A new line is a change of this rule, in review, with a control that the same names are refused
 # in a sibling crate. Controls: tools/lint_tests/test_boundaries.py.
+# **A name of one of our own crates is no vendor's**: an identifier whose first part is `coral` may have `tpu`, in small letters as crates are named, as another part (`coral_tpu_layout`). Which crate may use which
+# is the layers' to say (config/layers/). Every other name of the chips and of their library is found in those crates as in any other.
 [ast.rules.vendor-symbols]
 kind = "crate_hygiene"
 report_unused_exclude = true
@@ -33,10 +35,6 @@ exclude = [
   "std/kernels/h100-products/**",
   "std/kernels/h100-recurrent/**",
   "std/kernels/h100-rows/**",
-  # which TPU chip has which cell of a buffer: the crate under it is named after the chips, so each import of it names them. It reaches no device
-  "std/tpu/layout/**",
-  # what each line of a StableHLO program means, for the same reason: it imports the crate named after the chips and reaches no device
-  "std/tpu/program/**",
   # what the kernels of each card are declared to do, one crate and one type a card, named after it. The conversion that serves every
   # card (plan/kernel-declarations) names none
   "std/kernels/h100-declarations/src/lib.rs",
@@ -79,4 +77,4 @@ exclude = [
   # the facade of the standard library, its one file: the names of the vendors' bindings and no code (tools/hygiene.py, crate-features)
   "std/src/lib.rs",
 ]
-forbid_identifiers = { pattern = '(?i:cuda|cublas|cudnn|cufft|curand|cusparse|nvrtc|nvcc|nvidia|nvlink|nccl|rccl|rocm|rocblas|hipblas|hipcc|miopen|neuron|trainium|libtpu|libnrt|pjrt|rtld_|h100|sm90|mi[23][0-9]0|gfx90a)|^(cu|hip)[A-Z]|(^|_)(hip|HIP|tpu|TPU|ICI|nrt|NRT)(_|$)|(Hip|Tpu|Ici|Nrt)([A-Z_]|$)', strings = true, help = "name the device through a backend plugin (std/backends/*) or its FFI crate (std/drivers), not here" }
+forbid_identifiers = { pattern = '(?i:cuda|cublas|cudnn|cufft|curand|cusparse|nvrtc|nvcc|nvidia|nvlink|nccl|rccl|rocm|rocblas|hipblas|hipcc|miopen|neuron|trainium|libtpu|libnrt|pjrt|rtld_|h100|sm90|mi[23][0-9]0|gfx90a)|^(cu|hip)[A-Z]|(^|_)(hip|HIP|TPU|ICI|nrt|NRT)(_|$)|^tpu(_|$)|^(?:[^c_][^_]*|c(?:[^o_][^_]*)?|co(?:[^r_][^_]*)?|cor(?:[^a_][^_]*)?|cora(?:[^l_][^_]*)?|coral[^_]+)?(?:_[^_]*)*_tpu(_|$)|(Hip|Tpu|Ici|Nrt)([A-Z_]|$)', strings = true, help = "name the device through a backend plugin (std/backends/*) or its FFI crate (std/drivers), not here" }
