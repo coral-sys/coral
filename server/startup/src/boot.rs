@@ -1001,6 +1001,7 @@ impl Application {
             pictures: self.pictures,
             prompt: model.prompt,
             record_log: live::record_log(),
+            http_threads: std::env::var_os(crate::web::HTTP_THREADS),
             sha256,
             drafter,
             text_drafts,

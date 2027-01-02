@@ -116,7 +116,11 @@ pub(super) fn bind(at: &str) -> io::Result<TcpListener> {
 /// that they are counted.
 pub fn listen(at: &Listen, limits: ServeLimits) -> Result<Listening, NotListening> {
     let limits = limits.fitted().map_err(NotListening::Files)?;
-    let rt = Builder::new_multi_thread()
+    let mut runtime = Builder::new_multi_thread();
+    if let Some(threads) = limits.worker_threads {
+        runtime.worker_threads(threads);
+    }
+    let rt = runtime
         .enable_io()
         .enable_time()
         .build()

@@ -129,6 +129,8 @@ pub struct ServeLimits {
     pub max_unsent: usize,
     /// How long closing waits for the replies in flight to be sent.
     pub drain_timeout: Duration,
+    /// How many threads serve the connections. `None`: as many as tokio chooses.
+    pub worker_threads: Option<usize>,
 }
 
 impl ServeLimits {
@@ -144,6 +146,7 @@ impl ServeLimits {
         write_timeout: Duration::from_secs(30),
         max_unsent: 64 << 10,
         drain_timeout: Duration::from_secs(30),
+        worker_threads: None,
     };
 }
 
