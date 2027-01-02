@@ -84,7 +84,7 @@ fn right() -> ProgramText {
         results: vec![4, 8, 15],
         kernels: vec![ExternalKernel {
             name: b"own".to_vec(),
-            text: b"func.func private @own()".to_vec(),
+            text: b"func.func private @own(tensor<2x2xf32>) -> tensor<2x2xf32>".to_vec(),
         }],
     }
 }
@@ -121,7 +121,7 @@ func.func public @main(%arg0: tensor<4x5x3xbf16> {tf.aliasing_output = 0 : i32},
   %v11 = "func.call"(%v10) <{callee = @own}> : (tensor<2x2xf32>) -> tensor<2x2xf32>
   "func.return"(%v1, %v5, %v11) : (tensor<4x5x3xbf16>, tensor<2xi1>, tensor<2x2xf32>) -> ()
 }
-func.func private @own()
+func.func private @own(tensor<2x2xf32>) -> tensor<2x2xf32>
 }
 "#;
 
@@ -497,7 +497,10 @@ fn a_kernel_goes_by_its_name_and_its_bytes() {
     let known = || {
         vec![
             kernel("other", "its text"),
-            kernel("own", "func.func private @own()"),
+            kernel(
+                "own",
+                "func.func private @own(tensor<2x2xf32>) -> tensor<2x2xf32>",
+            ),
         ]
     };
     let ask = |own: ExternalKernel| {
@@ -505,13 +508,28 @@ fn a_kernel_goes_by_its_name_and_its_bytes() {
         list.kernels = vec![own];
         are_known(&list, &known())
     };
-    assert_eq!(ask(kernel("own", "func.func private @own()")), Ok(()));
+    assert_eq!(
+        ask(kernel(
+            "own",
+            "func.func private @own(tensor<2x2xf32>) -> tensor<2x2xf32>"
+        )),
+        Ok(())
+    );
     for (what, own) in [
         (
             "one byte of its text",
-            kernel("own", "func.func private @owm()"),
+            kernel(
+                "own",
+                "func.func private @owm(tensor<2x2xf32>) -> tensor<2x2xf32>",
+            ),
         ),
-        ("another name", kernel("new", "func.func private @own()")),
+        (
+            "another name",
+            kernel(
+                "new",
+                "func.func private @own(tensor<2x2xf32>) -> tensor<2x2xf32>",
+            ),
+        ),
         (
             "the name of one and the text of another, both known",
             kernel("own", "its text"),

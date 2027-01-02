@@ -2,11 +2,11 @@
 
 ## Role
 
-This crate models a compiled array program, in the style of StableHLO, as a list of lines, and defines each line's value per element and chip. The same definitions are read over exact real numbers and for any way of rounding. Moves, whole numbers, comparisons, maximum, minimum, select, sort, and casts to a wider float are exact. Any other floating-point result depends only on the line, the place, and the operands, so chips with equal operands agree, except where the model leaves the result open, as for a take whose index is not a whole number. For each kind of line, a proved lemma opens its definition at one place. The crate also defines which exact bytes a list of lines is written as, and its running printer is proved to write just those bytes.
+This crate models a compiled array program, in the style of StableHLO, as a list of lines, and defines each line's value per element and chip. The same definitions are read over exact real numbers and for any way of rounding. Moves, whole numbers, comparisons, maximum, minimum, select, sort, and casts to a wider float are exact. Any other floating-point result depends only on the line, the place, and the operands, so chips with equal operands agree, except where the model leaves the result open, as for a take whose index is not a whole number. For each kind of line, a proved lemma opens its definition at one place. The crate also defines which exact bytes a list of lines is written as, and its running printer is proved to write just those bytes. It also writes single elements out as a table of operations at places that are linear forms of digits, and its running code computes what each move does to such a place, finds an equal entry, and is proved to answer right for every place at once.
 
 ## Trust
 
-Verus checks the crate, with no `assume`, `admit`, or `external_body`. Only the printer runs. It calls no compiler and no device, and no server uses it yet. That real chips agree and compute as defined, and that compilers read those bytes as modeled, are conditions of the model, not claims about hardware or compilers.
+Verus checks the crate, with no `assume`, `admit`, or `external_body`. The printer and the code on places and entries run. They call no compiler and no device, and no server uses them yet. That real chips agree and compute as defined, and that compilers read those bytes as modeled, are conditions of the model, not claims about hardware or compilers.
 
 ## Entry points
 
@@ -17,4 +17,7 @@ Verus checks the crate, with no `assume`, `admit`, or `external_body`. Only the 
 - `text`: `bytes_of`, the bytes of a list, and `well_made`, which lists have such bytes
 - `text::print`: `print`, the running printer, and `are_known`, whether each external kernel of a program is on a given list
 - `tests/written_out.rs`: every kind of line with its bytes, and lists that are refused
+- `places`: `IndexForm`, a place as a linear form, with `bounds`, `same` and `divided`; `places::operators`, what each operator that moves elements does to an index
+- `written`: `TableEntry`, `EntryOp`, `worth`: elements written out as a table, and the value of an entry in a run
+- `table`, `kept`: that an entry keeps its value in a longer table, and `kept`, which writes an entry down once
 - `sums`, `laws`: lemmas on sums, and what follows from the laws on real functions
