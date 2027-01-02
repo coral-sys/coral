@@ -1,7 +1,7 @@
 //! **The check**, and what its yes says (`all_stand` and `all_keep`). It walks over the values of
 //! the chips' program that have a tag. An argument, and a value whose tag says that it is given, is
-//! the caller's to answer for: of it the check asks that the tag has the right lengths. It has no
-//! rule for a line, so any other tag is refused.
+//! the caller's to answer for: of it the check asks that the tag has the right lengths. Any other
+//! tag must be shown by the rule for its line (`is_shown`), from the tags of the values before it.
 use crate::own_tags::Tags;
 #[cfg(verus_keep_ghost)]
 use crate::apart::keeps::{all_keep, keep_below, keeps_own};
@@ -12,6 +12,7 @@ use crate::reads::own_width;
 #[cfg(verus_keep_ghost)]
 use crate::reads::stand_below;
 use crate::rules;
+use crate::shares;
 use crate::tags::{TagGuard, Tag};
 #[cfg(verus_keep_ghost)]
 use crate::tags::{is_given, tag_stands};
@@ -114,6 +115,36 @@ fn has_its_lengths(t: &ProgramText, d: &ProgramText, v: usize, g: &Tag) -> (r: b
     !g.share || rules::is_a_float(t.values[v].element)
 }
 
+/// The rule for the line of value `v`, by its instruction alone. A line that no rule is for is
+/// refused.
+fn is_shown((t, d, tags): (&ProgramText, &ProgramText, &Tags), (v, g): (usize, &Tag)) -> (r: bool)
+    requires
+        rules::asked(*t, *d, tags@, v as int, *g),
+    ensures
+        r ==> tag_stands(*t, *d, tags@, v as int, *g) && keeps_own(*t, *d, tags@, v as int, *g),
+{
+    match &t.values[v].line {
+        Line::Barrier(_)
+        | Line::Transpose { .. }
+        | Line::Broadcast { .. }
+        | Line::Slice { .. } => rules::moves(t, d, tags, v, g) || shares::moves_a_share(
+            t,
+            d,
+            tags,
+            v,
+            g,
+        ),
+        Line::AllReduce(_) => rules::joins(t, d, tags, v, g),
+        _ => rules::element_by_element(t, d, tags, v, g) || shares::nought_is_a_share(
+            t,
+            d,
+            tags,
+            v,
+            g,
+        ),
+    }
+}
+
 /// Before the first tag there is nothing to show.
 proof fn lemma_none_below(t: ProgramText, d: ProgramText, tags: Seq<Option<Tag>>, n: int)
     requires
@@ -201,14 +232,16 @@ pub fn check(t: &ProgramText, facts: &TextFacts, d: &ProgramText, tags: &Tags) -
             if !has_its_lengths(t, d, v, g) {
                 return Err(v);
             }
-            if !(g.given || matches!(t.values[v].line, Line::Argument(_))) {
-                return Err(v);
-            }
-            proof {
-                lemma_a_given_one(*t, *d, tags@, (v as int, *g));
-            }
-            // A chip's share may be given of a kernel's call alone.
-            if g.share && !matches!(t.values[v].line, Line::Call { .. }) {
+            let yes = if g.given || matches!(t.values[v].line, Line::Argument(_)) {
+                proof {
+                    lemma_a_given_one(*t, *d, tags@, (v as int, *g));
+                }
+                // A chip's share may be given of a kernel's call alone.
+                !g.share || matches!(t.values[v].line, Line::Call { .. })
+            } else {
+                !g.whose_alone && !rules::it_decides(t, v) && is_shown((t, d, tags), (v, g))
+            };
+            if !yes {
                 return Err(v);
             }
         }

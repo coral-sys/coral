@@ -25,8 +25,8 @@ use coral_tpu_program::steps::rounds_alike;
 use crate::points::put_sizes;
 #[cfg(verus_keep_ghost)]
 use crate::points::number_at;
-#[cfg(verus_keep_ghost)]
 use crate::linear::PointMap;
+use crate::tags::TagGuard;
 use vstd::prelude::*;
 
 verus! {
@@ -344,6 +344,40 @@ pub open(crate) spec fn all_keep(t: ProgramText, d: ProgramText, tags: Seq<Optio
     &&& keep_below(t, d, tags, tags.len() as int)
 }
 
+// ---------------------------------------------------------------- From a rule's questions
+/// What one question of a rule says: read at `mx`, value `x` is the item's own in the whole box.
+#[verifier::opaque]
+pub(crate) open(crate) spec fn own_read(
+    (t, d, tags): (ProgramText, ProgramText, Seq<Option<Tag>>),
+    (x, mx): (int, Seq<PointMap>),
+    sizes: Seq<u64>,
+    on: On,
+) -> bool {
+    forall|p: Seq<int>, b: Whose|
+        boxed(sizes, p) && #[trigger] crate::apart::keeps::under(on, p, b) && b.d == d ==> own_at(
+            t,
+            tags,
+            x,
+            place(mx, p),
+            b,
+        )
+}
+
+pub(crate) proof fn lemma_own_read(
+    (t, d, tags): (ProgramText, ProgramText, Seq<Option<Tag>>),
+    (x, mx): (int, Seq<PointMap>),
+    (sizes, on): (Seq<u64>, On),
+    (p, b): (Seq<int>, Whose),
+)
+    requires
+        own_read((t, d, tags), (x, mx), sizes, on) && boxed(sizes, p),
+        crate::apart::keeps::under(on, p, b) && b.d == d,
+    ensures
+        own_at(t, tags, x, place(mx, p), b),
+{
+    reveal(own_read);
+}
+
 // ---------------------------------------------------------------- A put, in two runs
 /// Two runs of which a put is asked.
 pub(crate) open(crate) spec fn alike_around(
@@ -448,6 +482,20 @@ pub(crate) open(crate) spec fn place_named(
 /// The point of the array where it reads, if the row's place is `named`.
 pub(crate) open(crate) spec fn row_at(p: Seq<int>, r: int, named: Seq<int>) -> Seq<int> {
     seq![p[0]] + named + p.skip(1 + r)
+}
+
+/// To whom a point belongs, and where its tag speaks at all: a tag's `item` and its `only`.
+#[allow(dead_code, reason = "a proof alone names it")]
+pub(crate) type On = (Option<PointMap>, Option<TagGuard>);
+
+/// The point belongs to item `b`, or to all.
+pub(crate) open(crate) spec fn item_is(item: Option<PointMap>, p: Seq<int>, b: int) -> bool {
+    item matches Some(l) ==> lin(l, p) == b
+}
+
+/// The point is item `b`'s, or all's, and the guard is true there.
+pub(crate) open(crate) spec fn under(on: On, p: Seq<int>, b: Whose) -> bool {
+    item_is(on.0, p, b.item) && allowed(b.d, b.run, on.1, p)
 }
 
 } // verus!

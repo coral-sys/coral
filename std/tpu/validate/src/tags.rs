@@ -46,6 +46,14 @@ pub struct Tag {
     pub whose_alone: bool,
 }
 
+/// **The tag says what number the value is.** Every rule that uses an operand's number asks this.
+pub(crate) fn says_number(g: &Tag) -> (r: bool)
+    ensures
+        r == !g.whose_alone,
+{
+    !g.whose_alone
+}
+
 /// The points of a value.
 pub(crate) open(crate) spec fn box_of(t: ProgramText, v: int) -> Seq<u64> {
     seq![t.chips] + t.values@[v].shape@
@@ -239,6 +247,54 @@ pub(crate) open(crate) spec fn together(
     &&& plain(s) && s.chips == t.chips && sorts_fairly(s.orders)
     &&& forall|v: int| #[trigger] is_given(t, given, v) ==> holds_in(t, d, s, sd, v, given[v]->0)
     &&& wholes_known(t, d, given, s, sd)
+}
+
+/// What an item's run is.
+pub(crate) proof fn lemma_items_run(s: RunInputs, sb: RunInputs, d: ProgramText)
+    requires
+        is_an_items(s, sb, d),
+    ensures
+        plain(sb) && runs_as(s, sb) && sb.chips == d.chips,
+{
+    reveal(is_an_items);
+}
+
+/// The premise on whole numbers, at one point.
+pub(crate) proof fn lemma_whole_here(
+    (t, d, tags): (ProgramText, ProgramText, Seq<Option<Tag>>),
+    (s, sd): (RunInputs, spec_fn(int) -> RunInputs),
+    (v, g): (int, Tag),
+    (p, b): (Seq<int>, int),
+)
+    requires
+        together(t, d, tags, s, sd) && 0 <= v < tags.len() && v < t.values@.len(),
+        tags[v] == Some(g) && !is_given(t, tags, v) && !made_of_a_float(t, v),
+        boxed(box_of(t, v), p) && is_of(g, p, b) && lives(s, d, sd(b), g.only, p),
+    ensures
+        whole_at(t, s, v, p),
+        plain(s) && plain(sd(b)) && runs_as(s, sd(b)) && sd(b).chips == d.chips,
+{
+    reveal(wholes_known);
+    reveal(is_an_items);
+    assert(speaks((t, d, tags), (s, sd(b)), (v, p, b)));
+}
+
+/// The same of a line that decides by floats.
+pub(crate) proof fn lemma_numbers_here(
+    (t, d, tags): (ProgramText, ProgramText, Seq<Option<Tag>>),
+    (s, sd): (RunInputs, spec_fn(int) -> RunInputs),
+    (v, g): (int, Tag),
+    (p, b): (Seq<int>, int),
+)
+    requires
+        together(t, d, tags, s, sd) && 0 <= v < tags.len() && v < t.values@.len(),
+        tags[v] == Some(g) && !is_given(t, tags, v) && made_of_a_float(t, v),
+        boxed(box_of(t, v), p) && is_of(g, p, b) && lives(s, d, sd(b), g.only, p),
+    ensures
+        numbers_enter(d, sd(b)),
+{
+    reveal(wholes_known);
+    assert(speaks((t, d, tags), (s, sd(b)), (v, p, b)));
 }
 
 /// **The tag holds in every run** in which the arguments are what their tags say.
