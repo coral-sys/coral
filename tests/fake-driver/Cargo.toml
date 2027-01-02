@@ -427,6 +427,10 @@ name = "fake_serve_log"
 required-features = ["only-by-run-sh"]
 
 [[test]]
+name = "fake_serve_threads"
+required-features = ["only-by-run-sh"]
+
+[[test]]
 name = "fake_serve_tokens"
 required-features = ["only-by-run-sh"]
 

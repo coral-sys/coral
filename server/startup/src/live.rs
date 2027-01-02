@@ -17,6 +17,7 @@ use coral_server_worker::{
 use crate::web::{openai_frontend, DecodeRule, HttpFrontend, PicturesOf, ReadFile, MOST_REQUESTS};
 use coral_server_worker::wire::{ModelInfo, PlanLimits, StatesKept, StepSchemaWire};
 use coral_server_command::{HashOf, NotServed, OpenedServer, PluginKind, Say};
+use std::ffi::OsString;
 use std::time::Instant;
 
 /// The pages that a request takes at once when it needs more.
@@ -455,6 +456,9 @@ pub struct Batching {
     pub prompt: PromptForm,
     /// Each request and each batch is a line on standard error.
     pub record_log: bool,
+    /// What the environment says of the threads that serve the connections, as it stood before the
+    /// session opened: an opening may take its variables away.
+    pub http_threads: Option<OsString>,
     /// The SHA-256 of the root, for the record log.
     pub sha256: HashOf,
     /// The drafter that proposes tokens behind each batch; `None`: no speculative decoding.
@@ -602,6 +606,7 @@ where
     let (requests, max_held, sha256) = (how.requests, how.max_held, how.sha256);
     let (rules, pictures) = (how.rules, how.pictures);
     let untested_driver = how.untested_driver.clone();
+    let http_threads = how.http_threads.clone();
     let reports = RequestReports {
         log: how
             .record_log
@@ -634,7 +639,7 @@ where
     match openai_frontend(&engine, rules, pictures, OWNER, read) {
         Ok(web) => Ok(Box::new(Live {
             engine,
-            web: web.holding(max_held),
+            web: web.holding(max_held).with_threads(http_threads),
             longest,
             host_cache_bytes: kept,
         })),

@@ -7,6 +7,7 @@ use coral_frontend_openai::OpenAi;
 use coral_server_worker::{RequestQueue, ServedEngine};
 pub use coral_frontend_openai::picture::{PictureForm, PictureSize};
 pub use coral_frontend_openai::transport::READING_TAKES;
+use std::ffi::{OsStr, OsString};
 use std::task::Waker;
 
 pub use coral_frontend_openai::admit::{ClientSettings, DecodeRule, RefusedRequest, RuleSettings};
@@ -28,7 +29,31 @@ pub type ReadFile<'a> = dyn FnMut(&str) -> Result<Option<Vec<u8>>, String> + 'a;
 
 /// The frontend of a served checkpoint, its text files checked against the served model. It does
 /// not listen yet.
-pub struct HttpFrontend(OpenAi);
+pub struct HttpFrontend {
+    web: OpenAi,
+    /// What the environment said of its threads ([`HTTP_THREADS`]).
+    threads: Option<OsString>,
+}
+
+/// The variable in which tokio reads how many threads serve the connections.
+pub(crate) const HTTP_THREADS: &str = "TOKIO_WORKER_THREADS";
+
+/// The number in [`HTTP_THREADS`]. One that is none ends the server, at the place and in the words
+/// in which tokio ends a program that leaves the variable to it.
+#[allow(
+    clippy::panic,
+    reason = "as tokio does, which takes no such number either"
+)]
+fn threads_asked(said: &OsStr) -> usize {
+    let Some(said) = said.to_str() else {
+        panic!("\"{HTTP_THREADS}\" must be valid unicode, error: {said:?}");
+    };
+    let threads = said
+        .parse()
+        .unwrap_or_else(|e| panic!("\"{HTTP_THREADS}\" must be usize, error: {e}, value: {said}"));
+    assert!(threads > 0, "\"{HTTP_THREADS}\" cannot be set to 0");
+    threads
+}
 
 /// A [`HttpFrontend`] that listens: a client can connect, and waits until it is served.
 pub struct ListeningFrontend {
@@ -41,25 +66,33 @@ impl HttpFrontend {
     /// Lets the bodies, prompts and pictures of all requests take at most `bytes` of memory. A
     /// request that finds no room is told that the server is busy.
     pub fn holding(mut self, bytes: usize) -> Self {
-        self.0.limits.max_held = bytes;
+        self.web.limits.max_held = bytes;
+        self
+    }
+
+    /// Serves with as many threads as the environment said (`TOKIO_WORKER_THREADS`), read before
+    /// an opening could take the variable away. `None`: it said nothing.
+    pub fn with_threads(mut self, said: Option<OsString>) -> Self {
+        self.threads = said;
         self
     }
 
     /// The registered id of the decode rule that it serves.
     #[cfg(test)]
     fn rule(&self) -> &'static str {
-        self.0.rule.id
+        self.web.rule.id
     }
 
     /// Listens at `at`. `Err`: why it cannot, for example because the address is taken.
-    pub fn listen(self, at: Listen) -> Result<ListeningFrontend, String> {
-        let on = self.0.listen(&at).map_err(|e| e.to_string())?;
+    pub fn listen(mut self, at: Listen) -> Result<ListeningFrontend, String> {
+        self.web.limits.worker_threads = self.threads.as_deref().map(threads_asked);
+        let on = self.web.listen(&at).map_err(|e| e.to_string())?;
         let [a, b, c, d] = at.host;
         let port = on
             .port()
             .map_err(|e| format!("the port it listens on: {e}"))?;
         Ok(ListeningFrontend {
-            web: self.0,
+            web: self.web,
             on,
             address: format!("{a}.{b}.{c}.{d}:{port}"),
         })
@@ -137,7 +170,7 @@ pub fn openai_frontend<Q: RequestQueue>(
     };
     web.check(&engine.model_info())
         .map_err(|e| format!("the checkpoint's text files: {e:?}"))?;
-    Ok(HttpFrontend(web))
+    Ok(HttpFrontend { web, threads: None })
 }
 
 /// How the served model takes pictures, from the words of rule `id` in the deployment.
