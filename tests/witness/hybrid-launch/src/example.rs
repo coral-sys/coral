@@ -76,7 +76,7 @@ pub open spec fn recurrent_plan(args: Args, names: Names) -> RecordPlan {
 }
 
 /// After launch 3: request slot 1 holds six positions, the last in a page it is writing.
-pub open spec fn after_launch_three(s: Example) -> bool {
+pub open spec fn after_launch_three(s: HybridExample) -> bool {
     &&& s.inv() && !s.broken
     &&& s.first.lists@.len() == 2 && s.first.lists@[1].len() == 2 && s.first.len_of(1) == 6
     &&& s.first.keys@[1][1] is Writing
@@ -84,11 +84,11 @@ pub open spec fn after_launch_three(s: Example) -> bool {
 }
 
 /// The example session.
-pub type Example = HybridSession<PagedCacheStore, RecurrentStore>;
+pub type HybridExample = HybridSession<PagedCacheStore, RecurrentStore>;
 
 /// After launch 2: request slot 0 holds steps 0 to 5 in pages 0 and 1, request slot 1 lists no
 /// page, page 3 is in the free list, and the recurrent state holds step 5. Nothing completed.
-pub open spec fn after_two_launches(s: Example) -> bool {
+pub open spec fn after_two_launches(s: HybridExample) -> bool {
     &&& s.inv() && !s.broken
     &&& s.first.lists@ == seq![seq![0u32, 1u32, 2u32], Seq::<u32>::empty()]
     &&& s.first.lens@ == seq![6u32, 0u32]
@@ -103,7 +103,7 @@ pub open spec fn after_two_launches(s: Example) -> bool {
 
 /// After the prefix is shared: request slot 1 lists page 0 (shared) and page 3 (its own), and
 /// holds steps 0 to 3.
-pub open spec fn after_sharing(s: Example) -> bool {
+pub open spec fn after_sharing(s: HybridExample) -> bool {
     &&& s.inv() && !s.broken
     &&& s.first.lists@ == seq![seq![0u32, 1u32, 2u32], seq![0u32, 3u32]]
     &&& s.first.lens@ == seq![6u32, 4u32]
@@ -119,7 +119,7 @@ pub open spec fn after_sharing(s: Example) -> bool {
 /// being written, holding nothing), the second none, and page 3 in the free list; one request slot
 /// in the recurrent store, whose state is unit 0. No launch yet.
 #[allow(clippy::vec_init_then_push, reason = "Verus has no vec! literal; the lists are built by push")]
-pub fn new_example() -> (s: Example)
+pub fn new_example() -> (s: HybridExample)
     ensures
         s.inv() && !s.broken,
         s.first.lists@ == seq![seq![0u32, 1u32, 2u32], Seq::<u32>::empty()],
@@ -226,7 +226,7 @@ fn batch_of_two(a: Grow, c: Grow) -> (b: Vec<Grow>)
 
 /// After launch 1: request slot 0 holds steps 0 to 2 in page 0, and the recurrent state holds step
 /// 2. Nothing completed.
-pub open spec fn after_one_launch(s: Example) -> bool {
+pub open spec fn after_one_launch(s: HybridExample) -> bool {
     &&& s.inv() && !s.broken
     &&& s.first.lists@ == seq![seq![0u32, 1u32, 2u32], Seq::<u32>::empty()]
     &&& s.first.lens@ == seq![3u32, 0u32]
@@ -240,7 +240,7 @@ pub open spec fn after_one_launch(s: Example) -> bool {
 }
 
 /// **Launch 1 leaves a prompt piece**: positions 0 to 2 of request slot 0, in page 0.
-pub fn launch_prompt<Q: LaunchQueue>(queue: &mut Q) -> (e: Result<Example, SendError>)
+pub fn launch_prompt<Q: LaunchQueue>(queue: &mut Q) -> (e: Result<HybridExample, SendError>)
     ensures
         e matches Ok(s) ==> after_one_launch(s),
 {
@@ -275,7 +275,7 @@ pub fn launch_prompt<Q: LaunchQueue>(queue: &mut Q) -> (e: Result<Example, SendE
 
 /// **Launch 2 reads the prompt piece and adds three positions across a page boundary while launch
 /// 1 may still run** (nothing completed): positions 3 to 5, from page 0 into page 1.
-pub fn next_steps_across_pages<Q: LaunchQueue>(s: &mut Example, queue: &mut Q) -> (e: Result<
+pub fn next_steps_across_pages<Q: LaunchQueue>(s: &mut HybridExample, queue: &mut Q) -> (e: Result<
     (),
     SendError,
 >)
@@ -322,7 +322,7 @@ pub fn next_steps_across_pages<Q: LaunchQueue>(s: &mut Example, queue: &mut Q) -
 }
 
 /// **Page 0 becomes a prefix that request slot 1 shares; it takes page 3 for its own steps.**
-pub fn share_prefix_and_take_page(s: &mut Example)
+pub fn share_prefix_and_take_page(s: &mut HybridExample)
     requires
         after_two_launches(*old(s)),
     ensures
@@ -370,7 +370,7 @@ pub fn share_prefix_and_take_page(s: &mut Example)
 
 /// **Launch 3: both request slots read page 0, each through its share, and each adds a token with
 /// a proposed token in its own page.** Then the proposed token of request slot 1 is rejected.
-pub fn both_read_the_prefix<Q: LaunchQueue>(s: &mut Example, queue: &mut Q) -> (e: Result<
+pub fn both_read_the_prefix<Q: LaunchQueue>(s: &mut HybridExample, queue: &mut Q) -> (e: Result<
     (),
     SendError,
 >)
@@ -428,7 +428,7 @@ pub fn both_read_the_prefix<Q: LaunchQueue>(s: &mut Example, queue: &mut Q) -> (
 
 /// **The proposed token of request slot 1 is rejected**, and the device is seen to finish the
 /// three launches.
-pub fn reject_and_complete(s: &mut Example)
+pub fn reject_and_complete(s: &mut HybridExample)
     requires
         after_launch_three(*old(s)),
 {
