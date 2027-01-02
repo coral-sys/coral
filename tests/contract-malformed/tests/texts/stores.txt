@@ -169,7 +169,8 @@ text passes with stores, rows
 pub fn through<const W: usize, n: Live<ROWS>>(x: In![i32; n], mid: Scratch![i32; W], z: InOut![i32; n]) {
     items![n];
     let [x] = ports![x];
-    z = op("o/f", [], [x]);
+    let was = port![live_rows(z)];
+    z = op("o/f", [], [x, was]);
 }
 #[part]
 pub fn low<const W: usize>(mid: In![i32; W]) {
@@ -178,6 +179,7 @@ pub fn low<const W: usize>(mid: In![i32; W]) {
 #[kernel_contract({ binary: PASS, W: 4, on: ONE },)]
 pub fn c<const W: usize, rows: Live<ROWS>>(io: through::Buffers<W, rows>) {
     let l = launch([1], binary { x: &io.x, mid: both(io.mid), z: both(io.z) });
+    written_inside![at l: all_of(io.mid)];
     requires![at l: 0 <= rows];
     through(io);
     in_ranges![];

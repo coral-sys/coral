@@ -1,0 +1,8 @@
+# Control: a write into another buffer counts.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-other-buffer"]
+site = "plan/devices/src/declared/own_ranges.rs::ranges_before"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-other-buffer".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "ranges_before"
+replace = 'if unit.buffer.0 != b || '
+with = 'if '

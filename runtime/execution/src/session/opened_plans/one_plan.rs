@@ -51,7 +51,8 @@ pub(super) fn open_one<
 ) -> (r: Result<PlanOpened<K::Unit>, OpenRefusal>)
     requires
         p < v.raw().plans@.len() && v.raw().den() == v.d() && v.pe() == L::env(v.raw())
-            && readout_facts(v.raw()) && proposals_apart(v.raw()) && closed_blocks_stored(v.raw()),
+            && readout_facts(v.raw()) && proposals_apart(v.raw()) && closed_blocks_stored(v.raw())
+            && reads_filled(v.raw()),
         coral_plan_ir::plugin::library::formats_ok(L::env(v.raw()).codecs, lists.0@),
         lists.2@ == <L::Kinds as PlacedList>::cells(v.raw(), v.keys().parts),
         with.3 == pool_read(v.raw()) && buffer_part_named(v.raw(), with.2),
@@ -65,6 +66,9 @@ pub(super) fn open_one<
         ) && hosts_own(po.spec_host_units()) && (po.spec_plain_writer() matches Some(w)
             ==> w.tokens_exceed_16_bits == with.4),
 {
+    proof {
+        lemma_reads_filled(v.raw(), p as int);
+    }
     let d = v.data();
     let (load, links, buffer_part, pool, wide) = with;
     let leaves = match open_plan(

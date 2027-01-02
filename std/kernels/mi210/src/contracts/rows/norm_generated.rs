@@ -70,7 +70,7 @@ pub fn norm_add_norm_add_norm_generated<
         EPS_NUM,
         EPS_DEN,
     });
-    launch(
+    let l = launch(
         [div_ceil(ROWS, XBLOCK)],
         binary {
             in_ptr0: &io.b,
@@ -86,6 +86,8 @@ pub fn norm_add_norm_add_norm_generated<
             r0_numel: WIDTH,
         },
     );
+    // `k_1fbd4e9c.py`: line 96 stores the sum of a row, and line 105 loads it at the same places.
+    written_inside![at l: all_of(exact)];
     norm_add_norm_add_norm(io);
     in_ranges![];
     requires![ROWS <= ROWS_MOST];

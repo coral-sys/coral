@@ -5,8 +5,10 @@ site = "plan/devices/src/declared.rs::DeclarationCheck::plan_verdict"
 file = "plan/devices/src/declared.rs"
 fn = "plan_verdict"
 replace = '''
-                let missed = match self.verdict_beside(PlanIx(p as u64), ContractIx(c), &mut kept) {
+                let missed = match self.verdict_beside(
+                    PlanIx(p as u64),
 '''
 with = '''
-                let missed = match self.verdict_beside(PlanIx(0), ContractIx(c), &mut kept) {
+                let missed = match self.verdict_beside(
+                    PlanIx(0),
 '''

@@ -1,0 +1,8 @@
+# Control: a contract without its inputs counts as one that takes nothing from outside.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-silent-plan-unasked"]
+site = "plan/dataflow/src/filled_first.rs::check_is_own"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-silent-plan-unasked".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_is_own"
+replace = '!copy && value && !check_is_named(k, b)'
+with = '!copy && !check_is_named(k, b)'

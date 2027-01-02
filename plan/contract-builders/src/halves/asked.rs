@@ -486,6 +486,9 @@ fn writes_ok(text: &Vec<EventFacts>, first: &Vec<EventData>, rest: &Vec<EventDat
         ) {
             return false;
         }
+        proof {
+            lemma_view_shows(all@[v as int]);
+        }
     }
     proof {
         assert forall|b: u64| shown(all@, b) && #[trigger] some_has(rest@, b) implies made_told(

@@ -1,0 +1,8 @@
+# Control: a launch's own store fills what the contract takes from outside.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-own-store-for-input"]
+site = "plan/dataflow/src/filled_first.rs::check_cell_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-own-store-for-input".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_cell_read"
+replace = ' && !check_is_named(k, b) {'
+with = ' {'

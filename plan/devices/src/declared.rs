@@ -42,15 +42,19 @@ use kept::KeptAnswers;
 use vstd::prelude::*;
 use vstd::view::View as _; // the trait behind `@`
 
+mod bounds;
 mod columns;
 mod fits;
 mod kept;
 mod lengths;
+mod own_ranges;
+mod own_reads;
 mod read;
 mod shown;
 mod words;
 pub use fits::*;
 pub use lengths::*;
+pub use own_reads::*;
 pub use read::*;
 pub use shown::*;
 
@@ -141,7 +145,9 @@ pub closed spec fn on_target<K: KernelDeclarations>(d: DeploymentData, k: Contra
 /// legal range, each buffer at a byte that it may begin at, whole inside the plan's, on the card of
 /// its rank and without a byte of another, by lengths past which the declaration itself reads and
 /// writes nothing, on the target, and the ranks of a collective as declared. Of the declaration
-/// itself: each cell that it masks is read, and no input shows its items more rows than are read.
+/// itself: each cell that it masks is read, no input shows its items more rows than are read, and
+/// each read of a buffer of its own is of bytes that an earlier launch is stated to write, or
+/// named.
 pub closed spec fn instance_of<K: KernelDeclarations>(
     d: DeploymentData,
     p: int,
@@ -162,6 +168,7 @@ pub closed spec fn instance_of<K: KernelDeclarations>(
         && roles_on_their_devices(x, d.plans@[p].frame, o)
     &&& on_target::<K>(d, k) && ranks_kept(k, o)
     &&& masked_read(x) && rows_shown(x)
+    &&& reads_named(x)
 }
 
 /// **Contract `k`, as plan `p` runs it, is declared**: it is an instance of a kernel that the
@@ -769,13 +776,15 @@ fn check_on_target<K: KernelDeclarations>(d: &DeploymentData, k: &ContractData) 
 }
 
 /// Contract `k` of `d`, as plan `p` runs it, against what is declared for `o`. `kept` are the
-/// answers of the target that are known already.
+/// answers of the target that are known already. `found` gets the event and the buffer of the
+/// declaration, by their numbers there, where the cause is at one.
 fn check_instance<'a, K: KernelDeclarations>(
     d: &DeploymentData,
     p: usize,
     k: &ContractData,
     o: &'a OriginData,
     kept: &mut KeptAnswers<'a, K>,
+    found: &mut Vec<i64>,
 ) -> (r: Result<(), &'static str>)
     requires
         p < d.plans@.len(),
@@ -828,6 +837,11 @@ fn check_instance<'a, K: KernelDeclarations>(
     if !check_rows_shown(x) {
         return Err(shows_unread());
     }
+    if let Err(old) = said.reads {
+        found.push(old.event as i64);
+        found.push(old.buffer as i64);
+        return Err(old.cause);
+    }
     assert(instance_of::<K>(*d, p as int, *k, *o, *x));
     Ok(())
 }
@@ -852,6 +866,7 @@ fn check_contract_declared<'a, L: NamesKernels>(
     p: PlanIx,
     c: ContractIx,
     kept: &mut KeptAnswers<'a, L::Kernels>,
+    found: &mut Vec<i64>,
 ) -> (r: DeclaredVerdict)
     ensures
         r is NotThere <==> !(p.0 < d.plans@.len() && c.0 < d.contracts@.len()),
@@ -878,7 +893,7 @@ fn check_contract_declared<'a, L: NamesKernels>(
     }
     match &origins[at] {
         None => DeclaredVerdict::Lacks(no_origin()),
-        Some(o) => match check_instance::<L::Kernels>(d, p.0 as usize, k, o, kept) {
+        Some(o) => match check_instance::<L::Kernels>(d, p.0 as usize, k, o, kept, found) {
             Ok(()) => DeclaredVerdict::Declared,
             Err(cause) => DeclaredVerdict::Lacks(cause),
         },
@@ -928,7 +943,7 @@ impl<'a, L: NamesKernels> DeclarationCheck<'a, L> {
                 self.raw().contracts@[c.0 as int],
             ),
     {
-        self.verdict_beside(p, c, &mut KeptAnswers::none())
+        self.verdict_beside(p, c, &mut KeptAnswers::none(), &mut Vec::new())
     }
 
     /// The same, asked by a plan that keeps the answers.
@@ -937,6 +952,7 @@ impl<'a, L: NamesKernels> DeclarationCheck<'a, L> {
         p: PlanIx,
         c: ContractIx,
         kept: &mut KeptAnswers<'a, L::Kernels>,
+        found: &mut Vec<i64>,
     ) -> (r: DeclaredVerdict)
         ensures
             r is NotThere <==> !(p.0 < self.raw().plans@.len() && c.0
@@ -949,7 +965,7 @@ impl<'a, L: NamesKernels> DeclarationCheck<'a, L> {
                 self.raw().contracts@[c.0 as int],
             ),
     {
-        check_contract_declared::<L>(self.deployment, self.origins, p, c, kept)
+        check_contract_declared::<L>(self.deployment, self.origins, p, c, kept, found)
     }
 
     /// The verdict on plan `p`: every unit of it runs a contract that needs no declaration or is
@@ -996,7 +1012,13 @@ impl<'a, L: NamesKernels> DeclarationCheck<'a, L> {
             *steps = steps.saturating_add(1);
             let c = units[u].contract.0;
             if c >= d.contracts.len() as u64 || !done[c as usize] {
-                let missed = match self.verdict_beside(PlanIx(p as u64), ContractIx(c), &mut kept) {
+                let mut values: Vec<i64> = Vec::new();
+                let missed = match self.verdict_beside(
+                    PlanIx(p as u64),
+                    ContractIx(c),
+                    &mut kept,
+                    &mut values,
+                ) {
                     DeclaredVerdict::NeedsNone | DeclaredVerdict::Declared => None,
                     DeclaredVerdict::Lacks(cause) => Some(cause),
                     DeclaredVerdict::NotThere => Some(no_contract()),
@@ -1008,14 +1030,7 @@ impl<'a, L: NamesKernels> DeclarationCheck<'a, L> {
                         contract: Some(ContractIx(c)),
                         ..Site::none()
                     };
-                    return Err(
-                        Refusal::Failed {
-                            rule: Rule::KernelDeclared,
-                            cause,
-                            site,
-                            values: Vec::new(),
-                        },
-                    );
+                    return Err(Refusal::Failed { rule: Rule::KernelDeclared, cause, site, values });
                 }
                 done.set(c as usize, true);
             }

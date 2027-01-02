@@ -261,6 +261,17 @@ one, one, one];
         let all = vec(([a, c]));
         { let () = only_a_contract_says_this_; b_.masked_none(); }
         { let () = only_a_contract_says_this_; b_.masked(k_::rows(io.x, 1)); }
+        {
+            let () = only_a_contract_says_this_;
+            let at_ = a.clone();
+            b_.written_inside_at(at_.clone(), k_::all_of(made));
+            b_.written_inside_at(at_.clone(), k_::rows(io.x, 1));
+        }
+        {
+            let () = only_a_contract_says_this_;
+            let at_ = a.clone();
+            b_.changes_nothing_at(at_.clone(), k_::all_of(err));
+        }
         b_.places(io.x);
         b_.places(io.y);
         b_.idle(io.x.on(1));

@@ -130,8 +130,11 @@ pub fn opens_with_pages() -> Opens {
     opens_for(with_pages::model(), &catalog, with_pages::checkpoint())
 }
 
-/// Has Coral's plan builder make the plans. Nobody believes them: the start checks each from
-/// scratch.
+/// Has Coral's plan builder make the plans for `model` with the kernels of `catalog`. Nobody
+/// believes them: the start checks each from scratch. `header` and `data`: the checkpoint.
+///
+/// # Panics
+/// Where the builder refuses the model or the kernels do not cover it.
 pub fn opens_for(
     model: Result<TokenModel, String>,
     catalog: &KernelCatalogWire,

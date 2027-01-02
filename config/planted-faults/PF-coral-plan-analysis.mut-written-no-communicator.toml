@@ -1,0 +1,8 @@
+# Control: two launches without a communicator count as a collective.
+[planted_features.expect."PF-coral-plan-analysis.mut-written-no-communicator"]
+site = "plan/analysis/src/written_first.rs::check_is_collective"
+[[planted_features.expect."PF-coral-plan-analysis.mut-written-no-communicator".edit]]
+file = "plan/analysis/src/written_first.rs"
+fn = "check_is_collective"
+replace = 'if e.launches[l].comm.is_none() {'
+with = 'if false {'

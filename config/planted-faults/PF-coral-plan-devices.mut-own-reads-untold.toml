@@ -1,0 +1,8 @@
+# Control: a read that nobody wrote and nobody named is let through.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-untold"]
+site = "plan/devices/src/declared/own_reads.rs::check_event_reads"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-untold".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_event_reads"
+replace = 'if !check_read_told(ps, k, own, n, v, c) {'
+with = 'if false {'

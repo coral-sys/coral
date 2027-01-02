@@ -12,6 +12,7 @@ use crate::num::{Num, WhyNot};
 use coral_collections::nested_lists::NestedLists;
 use coral_graph_ir::plugin::text::same_text;
 use coral_plan_ir::data::*;
+use coral_plan_ir::plugin::kernels::OwnRead;
 use coral_plan_ir::terms::linear_eq;
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::*;
@@ -45,6 +46,60 @@ pub open spec fn same_beside(own: BuiltContract, zero: BuiltContract) -> bool {
     &&& own.masked@.len() == 0 && own.places@.len() == 0 && own.keyed@.len() == 0
     &&& own.for_value@.len() == 0
 }
+
+/// The named reads `own` of GPU `g` of `w`, each at the place that its event has in the joined
+/// contract.
+pub closed spec fn names_on(own: Seq<OwnRead>, g: int, w: int) -> Seq<OwnRead> {
+    own.map_values(|o: OwnRead| OwnRead { event: (o.event * w + g) as u64, ..o })
+}
+
+/// Those of the first `n` GPUs, GPU by GPU.
+pub closed spec fn names_till(each: Seq<BuiltContract>, n: int, w: int) -> Seq<OwnRead>
+    decreases n,
+{
+    if n <= 0 {
+        Seq::empty()
+    } else {
+        names_till(each, n - 1, w) + names_on(each[n - 1].own_reads@, n - 1, w)
+    }
+}
+
+/// Those of the first GPU are the first.
+proof fn lemma_first_names(each: Seq<BuiltContract>, w: int)
+    ensures
+        names_till(each, 1, w) == Seq::<OwnRead>::empty() + names_on(each[0].own_reads@, 0, w),
+{
+    reveal_with_fuel(names_till, 2);
+}
+
+/// Puts the named reads `own` of GPU `g` of `w` behind `all`. None: an event has no number.
+fn add_names(all: Vec<OwnRead>, own: Vec<OwnRead>, g: u64, w: u64) -> (r: Option<Vec<OwnRead>>)
+    ensures
+        r matches Some(r) ==> r@ == all@ + names_on(own@, g as int, w as int),
+{
+    let ghost had = all@;
+    let mut all = all;
+    assert(all@ =~= had + names_on(own@.take(0), g as int, w as int));
+    for o in it: own
+        invariant
+            it.seq() == own@,
+            all@ == had + names_on(own@.take(it.index@), g as int, w as int),
+    {
+        let OwnRead { event, view, why } = o;
+        let event = event.checked_mul(w)?.checked_add(g)?;
+        all.push(OwnRead { event, view, why });
+        proof {
+            let i = it.index@;
+            assert(own@.take(i + 1) =~= own@.take(i).push(o));
+            assert(all@ =~= had + names_on(own@.take(i + 1), g as int, w as int));
+        }
+    }
+    assert(own@.take(own@.len() as int) =~= own@);
+    Some(all)
+}
+
+/// The refusal of more events than can be counted.
+const TOO_MANY: WhyNot = "a contract of ranks that are alike has more launches than can be counted";
 
 /// The refusal of a question that no served contract of ranks that are alike has.
 const ASKED_FOR_VALUE: WhyNot = "ranks that are alike ask nothing for the value alone";
@@ -220,6 +275,7 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
             &&& k.buffers@.len() == zero.buffers@.len() * w && forall|n: int|
                 0 <= n < k.buffers@.len() ==> #[trigger] k.buffers@[n] == each@[n % w].buffers@[n
                     / w]
+            &&& k.own_reads@ == names_till(each@, w, w)
         },
 {
     proof {
@@ -240,6 +296,7 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
         buffers,
         params,
         masked,
+        own_reads,
         for_value,
         places,
         keyed,
@@ -253,6 +310,13 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
     }
     if for_value.len() > 0 {
         return Err(ASKED_FOR_VALUE);
+    }
+    let Some(named) = add_names(Vec::new(), own_reads, 0, w as u64) else {
+        return Err(TOO_MANY);
+    };
+    let mut named = named;
+    proof {
+        lemma_first_names(of, w as int);
     }
     let (launches, many, ports) = (builds.len(), buffers.len(), contract.inputs.len());
     let mut contracts: Vec<ContractData> = Vec::new();
@@ -284,6 +348,7 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
             forall|h: int| 0 <= h < g ==> same_beside(#[trigger] of[h], of[0]),
             names@.len() == g,
             held@.len() == g,
+            named@ == names_till(of, g as int, w as int),
             forall|h: int|
                 0 <= h < g ==> (#[trigger] names@[h]).len() == launches && forall|k: int|
                     0 <= k < launches ==> #[trigger] names@[h][k] == of[h].builds@[launches - 1
@@ -319,10 +384,15 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
         if own.once != once || !is_keys(&own.keys, &keys) {
             return Err("ranks that are alike name not the same ports and launches once a step");
         }
-        let BuiltContract { contract, builds, copies: copies_, buffers, .. } = own;
+        let BuiltContract { contract, builds, copies: copies_, buffers, own_reads, .. } = own;
         if builds.len() != launches || buffers.len() != many {
             return Err("ranks that are alike have not the same launches and buffers");
         }
+        named =
+        match add_names(named, own_reads, g as u64, w as u64) {
+            Some(named) => named,
+            None => return Err(TOO_MANY),
+        };
         contracts.push(contract);
         let (a, b) = (names.push_list(), held.push_list());
         names.put_list(a, reversed(builds));
@@ -366,6 +436,7 @@ pub fn alike_built(each: Vec<BuiltContract>) -> (r: Result<BuiltContract, WhyNot
             buffers,
             params,
             masked,
+            own_reads: named,
             for_value,
             places,
             keyed,

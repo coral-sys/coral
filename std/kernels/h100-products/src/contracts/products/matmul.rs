@@ -61,6 +61,9 @@ pub fn matmul1<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     if PICKED {
         let pick_rows = facts![i32; emitted];
         requires![at l: picks::<emitted, rows>(pick_rows)];
@@ -100,6 +103,9 @@ pub fn matmul1_f32<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     product1_stored(l, io);
 }
 
@@ -134,6 +140,9 @@ pub fn matmul5_f32<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     halves_halves_and_one(l, io);
 }
 
@@ -169,6 +178,9 @@ pub fn matmul2_f32<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     product2_stored(l, io);
 }
 
@@ -203,6 +215,9 @@ pub fn matmul2<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     times_two_weights(l, io);
 }
 
@@ -235,5 +250,8 @@ pub fn matmul3<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     times_three_weights(l, io);
 }

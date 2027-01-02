@@ -20,6 +20,7 @@ use asked::all_asked;
 use coral_plan_ir::data::*;
 use coral_plan_schema::binary::BinaryUse;
 use coral_plan_schema::contract_data::{ContractWire, ViewWire};
+use coral_plan_schema::declared::OwnReadWire;
 use coral_plan_verifier::from_wire::contract_of;
 #[cfg(verus_keep_ghost)]
 use coral_plan_verifier::from_wire::same_contract;
@@ -29,9 +30,9 @@ use left::leaves_as_said;
 use roles::roles_of;
 #[cfg(verus_keep_ghost)]
 use roles::roles_right;
-use same::{builds_of, digests_of, halves_of, masked_of};
+use same::{builds_of, digests_of, halves_of, masked_of, names_of};
 #[cfg(verus_keep_ghost)]
-use same::{halved, its_digests, its_part, keeps};
+use same::{halved, its_digests, its_names, its_part, keeps};
 use vstd::prelude::*;
 
 verus! {
@@ -67,6 +68,8 @@ pub struct ContractRow {
     pub builds: Vec<&'static str>,
     /// The cells that a launch loads and that count for nothing.
     pub masked: Vec<ViewWire>,
+    /// The reads of its own scratch that the text names.
+    pub own_reads: Vec<OwnReadWire>,
     /// What each buffer is for, by its number.
     pub uses: Vec<BinaryUse>,
 }
@@ -74,7 +77,8 @@ pub struct ContractRow {
 /// **`out` is a half of what a card declares of the text `w`**, whose first `n` events run once a
 /// step: those alone, or the rest. Its lists are in one order, each launch has the digest that
 /// stands for it in `digests`, and its build; a masked view is in a half that reads its buffer, or
-/// in the rest; and what a first launch writes is no scratch any more (`roles_right`).
+/// in the rest; each named read is in the half that has its event, by its number there
+/// (`its_names`); and what a first launch writes is no scratch any more (`roles_right`).
 pub closed spec fn declares_half(
     w: ContractRow,
     n: int,
@@ -99,6 +103,7 @@ pub closed spec fn declares_half(
             &&& out.builds@ == its_part(first.events@, w.builds@, alone)
             &&& forall|v: ViewWire| #[trigger]
                 out.masked@.contains(v) <==> w.masked@.contains(v) && keeps(first, rest, alone, v)
+            &&& out.own_reads@ == its_names(w.own_reads@, n as u64, alone)
             &&& roles_right(first, rest, w.uses@, alone, out.uses@)
         }
 }
@@ -130,7 +135,7 @@ pub fn half_declared(
     ensures
         r matches Ok(out) ==> declares_half(w, once as int, digests@, alone, out),
 {
-    let ContractRow { contract, builds, masked, uses } = w;
+    let ContractRow { contract, builds, masked, own_reads, uses } = w;
     let a = contract_of(contract);
     let whole = sorted(a, by)?;
     let ghost all = whole;
@@ -157,6 +162,7 @@ pub fn half_declared(
         None => return Err("a launch that runs once a step writes scratch of its contract alone"),
     };
     let own_masked = masked_of(masked, &first, &rest, alone);
+    let own_names = names_of(own_reads, once as u64, alone);
     let ghost (one, two) = (first, rest);
     let half = if alone {
         first
@@ -167,7 +173,15 @@ pub fn half_declared(
         Some(contract) => {
             assert(is_cut(all, once as int, text@, one, two));
             assert(in_order(a, all) && its_digests(one.events@, digests@, alone, own@));
-            Ok(ContractRow { contract, builds: own_builds, masked: own_masked, uses: own_uses })
+            Ok(
+                ContractRow {
+                    contract,
+                    builds: own_builds,
+                    masked: own_masked,
+                    own_reads: own_names,
+                    uses: own_uses,
+                },
+            )
         },
         None => Err(
             "a half of a contract has one digest for each launch, and no fact about a stored value",

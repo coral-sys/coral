@@ -30,6 +30,7 @@ use coral_plan_schema::open::{
     ArgumentPlaces, HostCopyQueue, FileGroup, GroupDigest, NamedFile, OpenConfig, OpenedWith,
     OtherOperator, TargetConstants, WeightBytes,
 };
+use coral_plan_schema::declared::{OwnReadWhyWire, OwnReadWire};
 use vstd::prelude::*;
 
 verus! {
@@ -930,5 +931,13 @@ pub struct ExCopiesQueue(HostCopyQueue);
 #[verifier::external_type_specification]
 #[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "a type specification, read by Verus only"))]
 pub struct ExOtherOperator(OtherOperator);
+
+/// The fields of `OwnReadWire`, for Verus.
+#[verifier::external_type_specification]
+pub struct ExOwnReadWire(OwnReadWire);
+
+/// The cases of `OwnReadWhyWire`, for Verus.
+#[verifier::external_type_specification]
+pub struct ExOwnReadWhyWire(OwnReadWhyWire);
 
 } // verus!

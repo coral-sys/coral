@@ -87,6 +87,8 @@ pub fn embed_none_auxiliary<
             vocab: VOCAB,
         },
     );
+    // `embed_scaled.hip`, line 27: the one access is `atomicOr(err, 1u)`, whose old value it drops.
+    changes_nothing![at l: all_of(err)];
     lookup_none_auxiliary(l, io);
     in_ranges![];
     requires![ROWS <= ROWS_MOST];

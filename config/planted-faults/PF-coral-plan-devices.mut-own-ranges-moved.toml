@@ -1,0 +1,8 @@
+# Control: a write at a place that a word moves counts as filling its range.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-moved"]
+site = "plan/devices/src/declared/own_ranges.rs::range_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-moved".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "range_filled"
+replace = '!c.offset.words.is_empty() || !l.stride_terms.is_empty()'
+with = '!l.stride_terms.is_empty()'

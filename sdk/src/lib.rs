@@ -160,7 +160,7 @@ pub mod author {
         pub use coral_kernel_contract_forms::{kernel_contract, part};
         pub use coral_plan_contract_builders as builders;
         pub use coral_plan_ir::plugin::kernels::{
-            DeclaredKernel, DeclaredOp, KernelDeclarations, RoleData,
+            DeclaredKernel, DeclaredOp, KernelDeclarations, OwnRead, OwnReadWhy, RoleData,
         };
         pub use coral_plan_schema::binary::{formats, Binary, BinaryCall, BinaryParam, BinaryParamKind};
         pub use coral_plan_verifier::from_wire::contract_of;

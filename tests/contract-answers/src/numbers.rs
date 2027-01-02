@@ -2,7 +2,7 @@
 //! all of its fields, so a new one does not compile until it stands here; and they are visited in
 //! the order of the fields, so the number `n` here is the number `n` of the printed text.
 use coral_plan_schema::data::*;
-use coral_plan_schema::declared::{DeclaredBuffer, DeclaredParam, DeclaredWire};
+use coral_plan_schema::declared::{DeclaredBuffer, DeclaredParam, DeclaredWire, OwnReadWire};
 
 /// What is done with a number. The answer says whether it was changed.
 type Visit<'a> = &'a mut dyn FnMut(Number);
@@ -290,6 +290,7 @@ fn declared(x: &mut DeclaredWire, f: Visit) {
         buffers,
         placement_ports,
         masked,
+        own_reads,
         for_value,
         once_launches,
     } = x;
@@ -329,6 +330,15 @@ fn declared(x: &mut DeclaredWire, f: Visit) {
         .iter_mut()
         .for_each(|x| f(Number::Unsigned(x)));
     masked.iter_mut().for_each(|x| view(x, f));
+    for OwnReadWire {
+        event,
+        view: of,
+        why: _,
+    } in own_reads
+    {
+        f(Number::Unsigned(event));
+        view(of, f);
+    }
     for_value.iter_mut().for_each(|x| fact(x, f));
     f(Number::Count(once_launches));
 }

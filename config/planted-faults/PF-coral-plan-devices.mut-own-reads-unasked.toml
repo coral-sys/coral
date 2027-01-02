@@ -1,0 +1,8 @@
+# Control: a start does not ask a declaration for its reads.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-unasked"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-unasked".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = 'if let Err(old) = said.reads {'
+with = 'if let (Err(old), true) = (said.reads, false) {'

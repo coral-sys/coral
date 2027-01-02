@@ -46,6 +46,27 @@ pub struct DeclaredParam {
 /// kernel does not care for.
 pub type DeclaredWords = (&'static str, Vec<Option<u64>>);
 
+/// Why a launch may read bytes that no launch before it is stated to write and that do not come
+/// from outside.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum OwnReadWhyWire {
+    /// It finds there only what it wrote itself in this call (`written_inside!`).
+    WrittenInside,
+    /// Whatever stands there changes no result (`changes_nothing!`).
+    ChangesNothing,
+}
+
+/// A read that a contract's text names for itself.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct OwnReadWire {
+    /// The event that reads.
+    pub event: u64,
+    /// The one cell that it reads, at each point of the view.
+    pub view: ViewWire,
+    /// Why no result hangs on what stood there.
+    pub why: OwnReadWhyWire,
+}
+
 /// One variant of a kernel's contract at its sizes.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DeclaredWire {
@@ -70,6 +91,9 @@ pub struct DeclaredWire {
     /// The cells that a launch loads and that count for nothing (`masked!`). A start asks that an
     /// event reads each.
     pub masked: Vec<ViewWire>,
+    /// The reads of its own scratch that a launch makes before any launch is stated to write there.
+    /// A start asks that the contract has no other such read, and that it needs each of these.
+    pub own_reads: Vec<OwnReadWire>,
     /// The facts that a launch asks for the value alone (`requires_for_value!`): where one does not
     /// hold, the launch still touches only what its views say and leaves the facts that it states.
     /// A plan that states a value of the contract has to ask them, and one that states none has to

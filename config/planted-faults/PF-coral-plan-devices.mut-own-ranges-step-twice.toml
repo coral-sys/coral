@@ -1,0 +1,8 @@
+# Control: one coordinate that stands twice in a place counts as two.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-step-twice"]
+site = "plan/devices/src/declared/own_ranges.rs::step_of"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-step-twice".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "step_of"
+replace = 'if e == d {'
+with = 'if false {'

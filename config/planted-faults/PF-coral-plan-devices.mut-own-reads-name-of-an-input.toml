@@ -1,0 +1,8 @@
+# Control: a name may be for a buffer on which a value rests.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-of-an-input"]
+site = "plan/devices/src/declared/own_reads.rs::check_entry"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-of-an-input".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_entry"
+replace = 'if !check_rests_on_none(k, buffer) {'
+with = 'if false {'

@@ -49,6 +49,8 @@ pub fn launches<
     let all = list![a, c];
     masked![none];
     masked![rows(io.x, 1)];
+    written_inside![at a: all_of(made), rows(io.x, 1)];
+    changes_nothing![at a: all_of(err)];
     places![io.x, io.y];
     idle![io.x.on(1)];
     checks![K <= L, L == 7];

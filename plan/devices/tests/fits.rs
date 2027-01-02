@@ -82,6 +82,7 @@ fn given(roles: Vec<RoleData>, places: Vec<RolePlace>) -> (DeclaredKernel, Origi
         roles,
         places: vec![],
         masked: vec![],
+        own_reads: vec![],
         for_value: vec![],
     };
     let o = OriginData {

@@ -188,7 +188,7 @@ pub fn p<F: Format, const W: usize, const G: usize, const LEAST: usize, const ON
     word: Out![i32; n],
     row: In![F; n, G],
 ) {
-    reads![at l: pool[size(F) * e][_ < 1, _ < 1, e < W]];
+    writes![at l: pool[size(F) * e][_ < 1, _ < 1, e < W]];
     items![n];
     let up = view![pair[size(F) * ((W + G + 1) * t + e)][t < n, _ < 1, e < W]];
     let down = view![pair[size(F) * ((W + G + 1) * t + W + e)][t < n, _ < 1, e < G + 1]];
@@ -196,7 +196,8 @@ pub fn p<F: Format, const W: usize, const G: usize, const LEAST: usize, const ON
     y = op("o/f", [], [v]);
     output![up] = v;
     output![down] = op("o/f", [G], [few, all]);
-    io = v;
+    let was = port![live_rows(io)];
+    io = op("o/g", [], [v, was]);
     output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
     word = op("o/word", [], [words]);
 }

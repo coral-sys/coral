@@ -1,0 +1,8 @@
+# Control: the builder takes a contract whose reads nobody told.
+[planted_features.expect."PF-coral-plan-contract-builders.mut-own-reads-builder-unasked"]
+site = "plan/contract-builders/src/own_reads.rs::refuses"
+[[planted_features.expect."PF-coral-plan-contract-builders.mut-own-reads-builder-unasked".edit]]
+file = "plan/contract-builders/src/own_reads.rs"
+fn = "refuses"
+replace = 'Err(old) => Some(old.cause),'
+with = 'Err(_) => None,'

@@ -1,0 +1,8 @@
+# Control: a write under a condition counts as filling its range.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-guarded"]
+site = "plan/devices/src/declared/own_ranges.rs::range_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-guarded".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "range_filled"
+replace = 'if !w.guards.is_empty() || '
+with = 'if '

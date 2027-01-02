@@ -39,6 +39,7 @@ pub fn c<const S: Shape, const WIDTH: usize, const GROUP: usize, const TOP_K: us
         wide: WIDTH,
         eps: bits(EPS), factor: bits64(FACTOR), ..strides::<S>()
     });
+    changes_nothing![at l: all_of(err)];
     requires![at l: tokens::<WIDTH, rows>(tok)];
     scaled_by(io);
     in_ranges![];

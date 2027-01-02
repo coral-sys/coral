@@ -333,6 +333,9 @@ pub fn latent_rows_long<
         workspace_bytes: KEYS_WORKSPACE_MAX,
     })
     .after(planned);
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at turned: all_of(keys_space)];
     let attended = launch(
         [T.CORES],
         attend {
@@ -378,6 +381,8 @@ pub fn latent_rows_long<
         workspace_bytes: VALUES_WORKSPACE_MAX,
     })
     .after(whole);
+    // The same.
+    changes_nothing![at short: all_of(values_space)];
     let gathered = launch(
         [ROOM],
         gather {

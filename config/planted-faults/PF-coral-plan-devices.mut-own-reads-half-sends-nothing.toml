@@ -1,0 +1,8 @@
+# Control: a collective may send old bytes alone.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-half-sends-nothing"]
+site = "plan/devices/src/declared/own_reads.rs::check_sends_nothing"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-half-sends-nothing".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_sends_nothing"
+replace = 'check_is_collective(e) && !check_is_input(k, b)'
+with = 'check_is_collective(e) && !check_is_input(k, b) && check_cells_alone(e, b) || check_is_collective(e) && !check_is_input(k, b)'

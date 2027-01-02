@@ -25,7 +25,7 @@ pub fn p<F: Format, const S: Pages, const SETTINGS: usize, const ONE_BITS: u32, 
     kv: Pool![F; pages],
 ) {
     requires![at l: forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r];
-    reads![at l: kv[size(F) * k][_ < 1, _ < 1, k < S.KV]];
+    writes![at l: kv[size(F) * k][_ < 1, _ < 1, k < S.KV]];
     requires![at l: 0 <= lens[0], 0 <= starts[0], 0 <= words[0]];
     items![n];
     let [x] = ports![x];

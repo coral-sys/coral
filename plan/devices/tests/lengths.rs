@@ -108,6 +108,7 @@ fn keeps_marked(
         roles,
         places: vec![],
         masked: vec![],
+        own_reads: vec![],
         for_value,
     };
     let plan = FrameData {

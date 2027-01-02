@@ -1,0 +1,12 @@
+# Control: the last unit of a plan is not asked.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-last-unit-unasked"]
+site = "plan/dataflow/src/filled_first.rs::check_reads_filled"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-last-unit-unasked".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_reads_filled"
+replace = 'check_unit(d, (q, u), &mut held, stored)?;'
+with = '''
+if u + 1 < d.plans[q].units.len() {
+                check_unit(d, (q, u), &mut held, stored)?;
+            }
+'''

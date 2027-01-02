@@ -31,6 +31,7 @@ pub fn c<const WIDTH: usize, const BITS: u32, const PICKED: bool, const S: Pool,
 ) {
     built(binary { R0: WIDTH });
     let l = launch([ROWS, WIDTH], binary { x: &io.x, w: &io.w, y: &mut io.y + S.AT, err: both(err), ids: &mut ids, map: tmap(&io.x, [WIDTH, 0]) });
+    changes_nothing![at l: all_of(err)];
     ensures![at l: forall |t < rows| ids[t] == t];
     if PICKED {
         requires![at l: forall |t < rows| 0 <= more[t]];

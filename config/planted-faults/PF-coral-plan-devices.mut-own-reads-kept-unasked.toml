@@ -1,0 +1,8 @@
+# Control: the answer that is kept for a kernel says that it was asked for its reads, and it was not.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-kept-unasked"]
+site = "plan/devices/src/declared/kept.rs::answer"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-kept-unasked".edit]]
+file = "plan/devices/src/declared/kept.rs"
+fn = "answer"
+replace = 'let reads = check_reads_named(&kernel);'
+with = 'let reads = Ok(());'

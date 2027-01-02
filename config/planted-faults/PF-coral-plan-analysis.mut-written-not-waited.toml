@@ -1,0 +1,8 @@
+# Control: a launch need not wait for the earlier one that writes what it reads.
+[planted_features.expect."PF-coral-plan-analysis.mut-written-not-waited"]
+site = "plan/analysis/src/written_first.rs::check_waits_for"
+[[planted_features.expect."PF-coral-plan-analysis.mut-written-not-waited".edit]]
+file = "plan/analysis/src/written_first.rs"
+fn = "check_waits_for"
+replace = 'if shows(&es[m].writes, b) && !waits(&es[n], m) {'
+with = 'if false {'

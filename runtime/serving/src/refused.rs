@@ -7,7 +7,9 @@ use coral_plan_ir::data::DeploymentData;
 use coral_graph_ir::ids::NodeIx;
 use coral_plan_ir::ids::{BufferIx, ContractIx, UnitIx};
 use coral_graph_ir::plugin::specs::{LibraryRefusal, SpecKind};
+use coral_graph_ir::plugin::text::same_text;
 use coral_plan_ir::refusal::{Refusal, Rule};
+use coral_plan_verifier::verify::{not_waited, nothing_filled, OriginData};
 use coral_plan_schema::open::{HostPieceWire, OpenRefusedWire, SiteWire};
 use coral_runtime_plugin::plugin::backend::{place_at, Fault, FaultAt};
 use coral_runtime_plugin::plugin::checkpoint::file::FileError;
@@ -273,10 +275,41 @@ fn node_number(x: Option<NodeIx>) -> Option<u64> {
     Some(x?.0)
 }
 
-/// What the plan verifier refused.
-pub(crate) fn plan(e: Refusal) -> OpenRefusedWire {
+/// `cause`, with the name of the kernel whose declaration contract `contract` comes from where the
+/// cause is what the kernel reads, or a fault of the declaration itself (`declared`): its author
+/// knows it by that name.
+fn with_kernel(
+    cause: &'static str,
+    declared: bool,
+    contract: Option<ContractIx>,
+    origins: &[Option<OriginData>],
+) -> String {
+    let mut why = cause.to_owned();
+    if !declared && !same_text(cause, nothing_filled()) && !same_text(cause, not_waited()) {
+        return why;
+    }
+    if let Some(c) = contract {
+        if c.0 < origins.len() as u64 {
+            if let Some(o) = &origins[c.0 as usize] {
+                why.append(" (kernel `");
+                why.append(o.name.as_str());
+                why.append("`)");
+            }
+        }
+    }
+    why
+}
+
+/// What the plan verifier refused. `origins`: where each contract of the plan comes from.
+pub(crate) fn plan(e: Refusal, origins: &[Option<OriginData>]) -> OpenRefusedWire {
     match e {
         Refusal::Failed { rule, cause, site, values } => {
+            let why = with_kernel(
+                cause,
+                matches!(rule, Rule::KernelDeclared),
+                site.contract,
+                origins,
+            );
             let site = SiteWire {
                 plan: site.plan,
                 unit: unit_number(site.unit),
@@ -287,7 +320,7 @@ pub(crate) fn plan(e: Refusal) -> OpenRefusedWire {
             };
             OpenRefusedWire::Plan {
                 rule: rule_text(&rule).to_owned(),
-                why: cause.to_owned(),
+                why,
                 site: Box::new(site),
                 values,
             }

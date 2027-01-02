@@ -91,6 +91,7 @@ fn kernel(
         roles: vec![],
         places: vec![],
         masked,
+        own_reads: vec![],
         for_value: vec![],
     }
 }

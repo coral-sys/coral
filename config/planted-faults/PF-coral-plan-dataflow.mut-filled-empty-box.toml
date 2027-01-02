@@ -1,0 +1,8 @@
+# Control: an entry fact over an empty box fills a buffer.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-empty-box"]
+site = "plan/dataflow/src/filled_first.rs::mark_fact"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-empty-box".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "mark_fact"
+replace = 'if !guards.is_empty() || !check_has_a_point(bounds, ps) {'
+with = 'if !guards.is_empty() {'

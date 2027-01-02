@@ -193,6 +193,7 @@ impl KernelDeclarations for OneKernels {
                 roles: roles_of(frame)?,
                 places: vec![],
                 masked: vec![],
+                own_reads: vec![],
                 for_value: vec![],
             },
         )

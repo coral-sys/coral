@@ -1,0 +1,8 @@
+# Control: a fact may be left about bytes that are said to change nothing.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-and-fact"]
+site = "plan/devices/src/declared/own_reads.rs::check_entry"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-and-fact".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_entry"
+replace = 'if matches!(o.why, OwnReadWhy::ChangesNothing) && !check_leaves_none(k, buffer) {'
+with = 'if false {'
