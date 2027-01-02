@@ -233,6 +233,9 @@ impl ServeTarget for Fake {
             host_cache_sizes,
             ..
         } = ROOMY.prepared(checkpoint, options, say)?;
+        // The opening of a TPU's library takes the process's variables away. So does this one, and
+        // what a server needs of them it has read before.
+        std::env::remove_var("CORAL_RECORD_LOG");
         let SmallModel {
             mut open,
             mut session,
