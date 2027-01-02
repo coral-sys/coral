@@ -1,0 +1,13 @@
+# std/tpu/validate (coral-tpu-validate): whether a compiled TPU program is what its operators' definitions say. It names no operator and no model.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/tpu/validate"
+dir = "std/tpu/validate"
+report_unused = false
+may_depend_on = [
+  "std/tpu/program",
+  "std/tpu/words",
+  "support/math",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

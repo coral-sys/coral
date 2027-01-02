@@ -1,0 +1,30 @@
+[package]
+name = "coral-tpu-validate"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Tags that say which element of an operator's definition each element of a compiled TPU program is, and a check whose yes means that they hold."
+
+[lib]
+name = "coral_tpu_validate"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-math = { path = "../../../support/math", version = "0.1.0" }
+coral-tpu-program = { path = "../program", version = "0.1.0" }
+coral-tpu-words = { path = "../words", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
