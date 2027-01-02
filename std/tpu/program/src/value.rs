@@ -56,7 +56,8 @@ pub type Orders = spec_fn(int, Seq<int>, Seq<ElementValue>) -> Seq<int>;
 pub type OperandElements = spec_fn(int, int, Seq<int>) -> ElementValue;
 
 /// What a run has where a line says nothing: by the value, the chip, the place, and **all that the
-/// line is given**, whole, on every chip.
+/// line is given**, whole, on every chip. For a chip number outside the run's chips it is told
+/// nothing (`told_on`).
 pub type Others = spec_fn(int, int, Seq<int>, OperandElements) -> ElementValue;
 
 /// **What a run of a text starts from, and what it does not work out itself.** Nothing of it hangs
@@ -633,6 +634,25 @@ pub open spec fn names_all(line: Line) -> bool {
     }
 }
 
+/// What a run may make up a number of on chip `c`: all that the line is given, or nothing if the
+/// run has no chip `c`. So what it makes up there is the same from every memory.
+#[verifier::opaque]
+pub open spec fn told_on(chips: nat, c: int, given: OperandElements) -> OperandElements {
+    if 0 <= c < chips {
+        given
+    } else {
+        |k: int, d: int, j: Seq<int>| ElementValue::Unknown
+    }
+}
+
+/// On each chip of the run this is all that the line is given.
+pub proof fn lemma_told_all(chips: nat, c: int, given: OperandElements)
+    ensures
+        0 <= c < chips ==> told_on(chips, c, given) == given,
+{
+    reveal(told_on);
+}
+
 /// **One line**: what it makes, as an element of its type. `own` is the value that it is: what it
 /// works out is rounded in that value's name.
 #[verifier::opaque]
@@ -648,7 +668,7 @@ pub open spec fn of_line(
 ) -> ElementValue {
     let says = made(s, kernels, (v, line, which), to, xs, given, c, i);
     let n = if says is Unknown && !names_all(line) {
-        (s.other)(own, c, i, given)
+        (s.other)(own, c, i, told_on(s.chips, c, given))
     } else {
         says
     };
