@@ -36,8 +36,9 @@ const ENTRY: u64 = 4;
 /// batch, and the server's banner names it.
 const RECORD_LOG: &str = "CORAL_RECORD_LOG";
 
-/// Whether this process writes a record log ([`RECORD_LOG`]).
-fn record_log() -> bool {
+/// Whether this process writes a record log ([`RECORD_LOG`]). Asked before the session opens, and
+/// kept in [`Batching::record_log`]: an opening may take the environment's variables away.
+pub(crate) fn record_log() -> bool {
     std::env::var(RECORD_LOG).as_deref() == Ok("1")
 }
 
@@ -452,6 +453,8 @@ pub struct Batching {
     pub pictures: Option<PicturesOf>,
     /// How a prompt goes in.
     pub prompt: PromptForm,
+    /// Each request and each batch is a line on standard error.
+    pub record_log: bool,
     /// The SHA-256 of the root, for the record log.
     pub sha256: HashOf,
     /// The drafter that proposes tokens behind each batch; `None`: no speculative decoding.
@@ -600,7 +603,9 @@ where
     let (rules, pictures) = (how.rules, how.pictures);
     let untested_driver = how.untested_driver.clone();
     let reports = RequestReports {
-        log: record_log().then(|| RecordLog::to(sha256, std::io::stderr())),
+        log: how
+            .record_log
+            .then(|| RecordLog::to(sha256, std::io::stderr())),
         cached: how.prompt_tokens_details.then(CachedPromptTokens::default),
         own_text: how.drafts_from_all_answers.then(OwnTextOnly::default),
     };

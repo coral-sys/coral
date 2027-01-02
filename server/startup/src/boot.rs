@@ -1000,6 +1000,7 @@ impl Application {
             rules: self.config.rules,
             pictures: self.pictures,
             prompt: model.prompt,
+            record_log: live::record_log(),
             sha256,
             drafter,
             text_drafts,
