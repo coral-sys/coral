@@ -28,7 +28,6 @@
     clippy::ptr_arg,
     reason = "the plan data holds a Vec, and its view is what the statements read"
 )]
-use coral_plan_analysis::contract_check::NO_CONTRACT;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
 use coral_plan_analysis::inside::*;
@@ -92,6 +91,41 @@ pub open spec fn contract_args_ok(devices: Seq<DeviceInfo>, f: FrameData, k: Con
 pub open spec fn unit_args_ok(d: DeploymentData, q: nat, u: nat) -> bool {
     let p = d.plans@[q as int];
     contract_args_ok(d.den().devices, p.frame, d.contracts@[p.units@[u as int].contract.0 as int])
+}
+
+/// Every unit of every plan keeps `unit_args_ok`. `lemma_all_units_args_ok` opens it.
+pub closed spec fn all_units_args_ok(d: DeploymentData) -> bool {
+    forall|q: nat, u: nat|
+        q < d.plans@.len() && u < d.plans@[q as int].units@.len() ==> #[trigger] unit_args_ok(
+            d,
+            q,
+            u,
+        )
+}
+
+/// Every unit of a deployment whose device check passed keeps `unit_args_ok`.
+pub proof fn lemma_all_units_args_ok(d: DeploymentData, q: nat, u: nat)
+    requires
+        all_units_args_ok(d),
+        q < d.plans@.len(),
+        u < d.plans@[q as int].units@.len(),
+    ensures
+        unit_args_ok(d, q, u),
+{
+}
+
+/// Packs per-unit `unit_args_ok` into `all_units_args_ok`.
+pub(crate) proof fn lemma_all_units_args_ok_intro(d: DeploymentData)
+    requires
+        forall|q: nat, u: nat|
+            q < d.plans@.len() && u < d.plans@[q as int].units@.len() ==> #[trigger] unit_args_ok(
+                d,
+                q,
+                u,
+            ),
+    ensures
+        all_units_args_ok(d),
+{
 }
 
 /// The rules at event `j`.
@@ -988,32 +1022,6 @@ pub fn check_args(
         reveal(contract_args_ok);
     }
     Ok(())
-}
-
-/// The launch arguments of one unit, for a contract checked alone.
-pub fn check_unit_args(d: &DeploymentData, plan: PlanIx, unit: UnitIx, steps: &mut u64) -> (r:
-    Result<(), Refusal>)
-    ensures
-        r is Ok ==> unit_args_ok(*d, plan.0 as nat, unit.0 as nat),
-{
-    let at = Site { plan: Some(plan.0), unit: Some(unit), ..Site::none() };
-    if plan.0 < d.plans.len() as u64 && unit.0 < d.plans[plan.0 as usize].units.len() as u64 {
-        let p = &d.plans[plan.0 as usize];
-        let c = p.units[unit.0 as usize].contract;
-        if c.0 < d.contracts.len() as u64 {
-            proof {
-                reveal(DeploymentData::den);
-            }
-            return check_args(
-                &d.devices,
-                &p.frame,
-                &d.contracts[c.0 as usize],
-                Site { contract: Some(c), ..at },
-                steps,
-            );
-        }
-    }
-    Err(Refusal::Failed { rule: Rule::Contract, cause: NO_CONTRACT, site: at, values: Vec::new() })
 }
 
 } // verus!

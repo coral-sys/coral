@@ -49,9 +49,10 @@ pub enum Rule {
     /// No two unordered accesses conflict, and every access stays in its buffer
     /// (`plan_accesses_safe`).
     Conflicts,
-    /// One contract checked alone (`verify_contract`): well formed, its words defined, and under
-    /// its `int_pre` every access inside the unit's own buffers. In a plan: a copy has the copy's
-    /// form, and each output lies in what the contract's events may write (`outputs_in_writes`).
+    /// Contract soundness (`check_contract` and `launch_args::check_args`): well formed, its words
+    /// defined, and under its `int_pre` every access inside the unit's own buffers. In a plan: a
+    /// copy has the copy's form, and each output lies in what the contract's events may write
+    /// (`outputs_in_writes`).
     Contract,
     /// Every key of a unit is of a form the record's names give a meaning, and fits the window
     /// through which the graph reads its node; no node is computed by two units of a plan

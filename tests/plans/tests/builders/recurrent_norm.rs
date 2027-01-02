@@ -1,12 +1,13 @@
-//! The H100's norm at the end of a recurrent layer, through the plan verifier's `verify_contract`,
-//! at several numbers of rows, and refused where the buffer between its two launches is too short.
-use crate::mi210_verify_contract::deployment;
+//! The H100's norm at the end of a recurrent layer, through `check_contract` and
+//! `launch_args::check_args`, at several numbers of rows, and refused where the buffer between its
+//! two
+//! launches is too short.
+use crate::mi210_verify_contract::{check_one_unit, deployment};
 use coral_kernel_h100::contracts::rows::gate::recurrent_norm;
 use coral_test_plans::contracts::contract_of;
 use coral_plan_ir::ids::{PlanIx, UnitIx};
 use coral_plan_ir::refusal::Refusal;
 use coral_plan_analysis::contract_check::LEAVES_BUFFER;
-use coral_plan_verifier::verify::verify_contract;
 use coral_plan_schema::ids::ParamIxWire;
 
 /// The check's answer at `rows` rows, with the bytes `short` taken off the dense gate rows: why it
@@ -34,7 +35,7 @@ fn check(rows: usize, short: i64) -> Result<(), (&'static str, Option<&'static s
         bytes,
         vec![(1, rows as i64)],
     );
-    match verify_contract(&d, PlanIx(0), UnitIx(0)) {
+    match check_one_unit(&d, PlanIx(0), UnitIx(0)).map_err(|e| *e) {
         Ok(_) => Ok(()),
         Err(Refusal::Failed { cause, site, .. }) => {
             Err((cause, site.buffer.map(|b| names[b.0 as usize])))

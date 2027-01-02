@@ -8,8 +8,10 @@ use coral_cpu_kernels::{catalog, TARGET};
 use coral_test_plans::contracts::contract_of;
 use coral_graph_ir::data::*;
 use coral_plan_ir::data::*;
+use coral_plan_analysis::contract_check::check_contract;
+use coral_plan_devices::launch_args::check_args;
 use coral_plan_ir::ids::{BufferIx, ContractIx, PlanIx, StreamIx, UnitIx};
-use coral_plan_verifier::verify::verify_contract;
+use coral_plan_ir::refusal::Site;
 use coral_plan_schema::data::{NodeIdWire, PolicyWire, RegisteredSpecWire};
 use coral_plan_schema::ids::{NodeIxWire, ParamIxWire};
 use coral_plan_schema::kernel::*;
@@ -182,10 +184,29 @@ fn alone(id: &str, mode: OpModeWire, ops: &[Op], page_bytes: u64) -> Alone {
         contracts: vec![contract_of(got.built.contract)],
         plans: vec![plan],
     };
+    let mut steps: u64 = 0;
+    let site = Site {
+        plan: Some(0),
+        unit: Some(UnitIx(0)),
+        contract: Some(ContractIx(0)),
+        ..Site::none()
+    };
     assert_eq!(
-        verify_contract(&data, PlanIx(0), UnitIx(0))
+        check_contract(&data, PlanIx(0), UnitIx(0), &mut steps)
             .err()
             .map(|e| format!("{id}: {e:?}")),
+        None
+    );
+    assert_eq!(
+        check_args(
+            &data.devices,
+            &data.plans[0].frame,
+            &data.contracts[0],
+            site,
+            &mut steps,
+        )
+        .err()
+        .map(|e| format!("{id}: {e:?}")),
         None
     );
     Alone {

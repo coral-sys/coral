@@ -1,0 +1,8 @@
+# Control: the plan verifier does not ask `check_accesses_in_frame` (which proves `contracts_safe` and `events_within_buffers`).
+[planted_features.expect."PF-coral-plan-verifier.mut-accesses-in-frame-unasked"]
+site = "plan/verifier/src/verify.rs::verify_plan_by"
+[[planted_features.expect."PF-coral-plan-verifier.mut-accesses-in-frame-unasked".edit]]
+file = "plan/verifier/src/verify.rs"
+fn = "verify_plan_by"
+replace = 'check_accesses_in_frame(d, &mut steps)?;'
+with = ''

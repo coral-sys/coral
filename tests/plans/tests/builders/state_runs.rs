@@ -1,14 +1,14 @@
-//! The contracts of a prompt taken in chunks, through the plan verifier's `verify_contract`: the
+//! The contracts of a prompt taken in chunks, through `check_contract` and
+//! `launch_args::check_args`: the
 //! convolution and the gated delta rule over runs of rows, on an H100. It asks that every launch
 //! stays in its buffers, that no two write one place, that the facts name every row of the store,
 //! and that a row's operand goes on from the row before it.
-use crate::mi210_verify_contract::deployment;
+use crate::mi210_verify_contract::{check_one_unit, deployment};
 use coral_kernel_h100::contracts::rows::recurrent_runs as h100;
 use coral_test_plans::contracts::contract_of;
 use coral_plan_ir::ids::{PlanIx, UnitIx};
 use coral_plan_analysis::args::{DeviceAddr, RealArgs};
 use coral_plan_analysis::byte_memory::ByteMemory;
-use coral_plan_verifier::verify::verify_contract;
 use coral_plan_schema::data::ContractWire;
 use coral_plan_schema::ids::ParamIxWire;
 use coral_tester_facts::int_facts::ints_ok;
@@ -76,7 +76,7 @@ fn the_runs_contracts_pass_the_check() {
                 r.bytes,
                 vec![(1, rows as i64), (1, requests as i64)],
             );
-            if let Err(e) = verify_contract(&d, PlanIx(0), UnitIx(0)) {
+            if let Err(e) = check_one_unit(&d, PlanIx(0), UnitIx(0)) {
                 refused.push(format!(
                     "{} at {rows} rows of {requests} requests: {e:?}; buffers {:?}",
                     r.name, r.buffers

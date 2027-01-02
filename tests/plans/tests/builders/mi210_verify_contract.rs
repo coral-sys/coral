@@ -1,18 +1,19 @@
-//! Every paged kernel's contract that the MI210's catalog serves, through the plan verifier's
-//! `verify_contract` (one contract, one unit, one plan): rotary, KV write, unified attention,
-//! split-KV and prefix prefill, at every class of both Llama 3.1 8B plans, and those of its draft
-//! head on two GPUs. Each buffer is its own allocation of the size the served launch binds, the
-//! pool's that of one layer's region. The test prints one line per contract, accepted or refused
-//! with the rule's phrase and values, and fails if any is refused, so a refusal is read, not
-//! hidden.
+//! Every paged kernel's contract that the MI210's catalog serves, through `check_contract` and
+//! `launch_args::check_args` (one contract, one unit, one plan): rotary, KV write, unified
+//! attention, split-KV and prefix prefill, at every class of both Llama 3.1 8B plans, and those of
+//! its draft head on two GPUs. Each buffer is its own allocation of the size the served launch
+//! binds, the pool's that of one layer's region. The test prints one line per contract, accepted or
+//! refused with the rule's phrase and values, and fails if any is refused, so a refusal is read,
+//! not hidden.
 use crate::served::{
     served, ATTENTION, ATTENTION_LAST, KV_WRITE, KV_WRITE_WITH_DRAFT_HEAD, ROTARY, ROTARY_OF_KEYS,
 };
 use coral_graph_ir::data::*;
+use coral_plan_analysis::contract_check::check_contract;
+use coral_plan_devices::launch_args::check_args;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
-use coral_plan_ir::refusal::Refusal;
-use coral_plan_verifier::verify::verify_contract;
+use coral_plan_ir::refusal::{Refusal, Site};
 
 fn lin(c: i64) -> LinearData {
     LinearData {
@@ -108,9 +109,32 @@ pub fn deployment(
     }
 }
 
+/// Runs both single-unit contract checks (`check_contract` and `launch_args::check_args`) on unit
+/// `unit` of plan `plan`.
+pub fn check_one_unit(d: &DeploymentData, plan: PlanIx, unit: UnitIx) -> Result<(), Box<Refusal>> {
+    let mut steps: u64 = 0;
+    check_contract(d, plan, unit, &mut steps).map_err(Box::new)?;
+    let p = &d.plans[plan.0 as usize];
+    let c = p.units[unit.0 as usize].contract;
+    let site = Site {
+        plan: Some(plan.0),
+        unit: Some(unit),
+        contract: Some(c),
+        ..Site::none()
+    };
+    check_args(
+        &d.devices,
+        &p.frame,
+        &d.contracts[c.0 as usize],
+        site,
+        &mut steps,
+    )
+    .map_err(Box::new)
+}
+
 /// The verdict line of one contract.
 fn verdict(name: &str, d: &DeploymentData) -> (String, bool) {
-    match verify_contract(d, PlanIx(0), UnitIx(0)) {
+    match check_one_unit(d, PlanIx(0), UnitIx(0)).map_err(|e| *e) {
         Ok(_) => (format!("ACCEPTED {name}"), true),
         Err(Refusal::Failed {
             rule,

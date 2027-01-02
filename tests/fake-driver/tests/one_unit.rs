@@ -6,7 +6,7 @@
 //! memory, and no kernel runs: it lays the right results itself, plants each listed mistake in
 //! them, and says which rows refuse it. So a run says of a contract:
 //! - whether the plan verifier takes its launches and their arguments, one step of what it asks of
-//!   a plan (`verify_contract`);
+//!   a plan (`check_contract` and `launch_args::check_args`);
 //! - which listed mistakes its inputs show (`caught`) and which they hide (`missed`);
 //! - which rows of numbers do not reach its ports (`left_out`), and by name what is not asked at
 //!   all: an operator that nobody wrote inputs for, a format that is not judged.
@@ -58,10 +58,12 @@ use coral_plan_ir::data::{
     OutputData, PortData, ViewData,
 };
 use coral_plan_ir::ids::{PlanIx, UnitIx};
+use coral_plan_ir::refusal::Site;
 use coral_plan_analysis::args::{affine_at, DeviceAddr, RealArgs};
 use coral_plan_analysis::byte_memory::ByteMemory;
+use coral_plan_analysis::contract_check::check_contract;
 use coral_plan_analysis::frame_sizes::frame_sizes;
-use coral_plan_verifier::verify::verify_contract;
+use coral_plan_devices::launch_args::check_args;
 use coral_plan_schema::family::KernelChoice;
 use coral_plan_schema::kernel::BatchBucketWire;
 use coral_test_plans::contracts::runs_kernel;
@@ -121,7 +123,17 @@ impl<'a> Alone<'a> {
         let DeviceKindData::Device { backend: target } = &of.kind else {
             return Err("its launches run on the host".into());
         };
-        verify_contract(d, PlanIx(q as u64), UnitIx(u as u64))
+        let mut steps: u64 = 0;
+        let c = plan.units[u].contract;
+        let site = Site {
+            plan: Some(q as u64),
+            unit: Some(UnitIx(u as u64)),
+            contract: Some(c),
+            ..Site::none()
+        };
+        check_contract(d, PlanIx(q as u64), UnitIx(u as u64), &mut steps)
+            .map_err(|why| format!("the plan verifier refuses it: {why:?}"))?;
+        check_args(&d.devices, &plan.frame, contract, site, &mut steps)
             .map_err(|why| format!("the plan verifier refuses it: {why:?}"))?;
         let ints: Vec<i64> = plan.frame.params.iter().map(|(_, most)| *most).collect();
         let sizes =

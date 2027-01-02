@@ -24,11 +24,11 @@ use coral_runtime_runner::runner::plan_events::{Doing, PlanEvent, PlanOwner};
 use coral_runtime_runner::runner::run_order::{first_lost, run_needs, PlanClocks};
 use coral_device_h100::H100Kernels;
 use coral_plan_ir::data::{AffineData, ArgData, DeploymentData, EventData, LinearData, UnitData};
-use coral_plan_ir::ids::{BufferIx, PlanIx, StreamIx, UnitIx};
+use coral_plan_ir::ids::{BufferIx, ContractIx, PlanIx, StreamIx, UnitIx};
 use coral_plan_ir::model::ModelData;
-use coral_plan_ir::refusal::Refusal;
+use coral_plan_ir::refusal::{Refusal, Site};
 use coral_plan_devices::contract_bytes::placed::OriginData;
-use coral_plan_devices::launch_args::{check_unit_args, STRAY_POINTER};
+use coral_plan_devices::launch_args::{check_args, STRAY_POINTER};
 use coral_plan_schema::kernel::KernelCatalogWire;
 use coral_plan_verifier::conflicts_ordered::check_conflicts;
 use coral_plan_verifier::from_wire::{deployment_of, origins_of};
@@ -296,8 +296,14 @@ fn a_pointer_that_no_contract_names_is_refused() {
                 continue;
             }
             let at = (PlanIx(q as u64), UnitIx(u as u64));
+            let site = Site {
+                plan: Some(at.0 .0),
+                unit: Some(at.1),
+                contract: Some(ContractIx(c as u64)),
+                ..Site::none()
+            };
             assert_eq!(
-                check_unit_args(&d, at.0, at.1, &mut 0),
+                check_args(&d.devices, &d.plans[q].frame, &d.contracts[c], site, &mut 0),
                 Ok(()),
                 "clean: {at:?}"
             );
@@ -314,7 +320,8 @@ fn a_pointer_that_no_contract_names_is_refused() {
                 },
             });
             let place = vec![j as i64, 0, args.len() as i64 - 1, other as i64];
-            let why = check_unit_args(&d, at.0, at.1, &mut 0).map_err(said);
+            let why = check_args(&d.devices, &d.plans[q].frame, &d.contracts[c], site, &mut 0)
+                .map_err(said);
             assert_eq!(why, Err((STRAY_POINTER, place.clone())), "{at:?}");
             if std::mem::take(&mut first) {
                 println!("STRAY by the start, plan {q} unit {u}: {place:?}");

@@ -502,4 +502,22 @@ pub(super) fn check_cites_own_events(k: &ContractData, steps: &mut u64, fail: &m
     true
 }
 
+/// The events part of `lemma_contract_den`, for proofs that read only the events.
+pub(super) proof fn lemma_contract_events_den(k: ContractData)
+    ensures
+        k.den().events.len() == k.events@.len(),
+        forall|j: int|
+            0 <= j < k.events@.len() ==> #[trigger] k.den().events[j] == k.events@[j].den(),
+{
+    lemma_contract_den(k);
+}
+
+pub(super) proof fn lemma_frame_buffer(f: FrameData, b: u64)
+    ensures
+        f.den().buffers.contains_key(BufferId(b as nat)) <==> b < f.buffers@.len(),
+        b < f.buffers@.len() ==> f.den().buffers[BufferId(b as nat)] == f.buffers@[b as int].den(),
+{
+    reveal(FrameData::den);
+}
+
 } // verus!

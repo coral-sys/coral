@@ -14,14 +14,14 @@ use coral_plan_ir::data::{
     ArgData, ContractData, DeploymentData, EventData, LaunchData, PlanData, ViewData,
 };
 use coral_plan_ir::ids::{ContractIx, PlanIx, UnitIx};
-use coral_plan_ir::refusal::{Refusal, Rule};
+use coral_plan_ir::refusal::{Refusal, Rule, Site};
 use coral_plan_devices::contract_bytes::placed::OriginData;
 use coral_plan_devices::declared::{
     buffers_meet, check_lengths_kept, DeclarationCheck, DeclaredVerdict,
 };
-use coral_plan_analysis::contract_check::SHARED_STORAGE;
+use coral_plan_analysis::contract_check::{check_contract, SHARED_STORAGE};
+use coral_plan_devices::launch_args::check_args;
 use coral_plan_verifier::from_wire::origins_of;
-use coral_plan_verifier::verify::verify_contract;
 use coral_qwen36_h100::H100_QWEN36;
 use coral_test_plans::libraries::H100LmLibrary;
 use coral_test_plans::wrong_launches::{builds, Build};
@@ -88,15 +88,34 @@ fn found<'a>(
 }
 
 /// What a start asks of contract `c` of `d` as unit `u` of plan `p` runs it.
-type Asked = (DeclaredVerdict, Result<(), Refusal>);
+type Asked = (DeclaredVerdict, Result<(), Box<Refusal>>);
 
 fn asked(d: &DeploymentData, origins: &[Option<OriginData>], (p, u, c): (u64, u64, u64)) -> Asked {
     let declared = DeclarationCheck::<H100LmLibrary<H100Kernels>>::of(d, origins)
         .contract_verdict(PlanIx(p), ContractIx(c));
-    (
-        declared,
-        verify_contract(d, PlanIx(p), UnitIx(u)).map(|_| ()),
-    )
+    let mut steps: u64 = 0;
+    let alone = match check_contract(d, PlanIx(p), UnitIx(u), &mut steps) {
+        Err(e) => Err(Box::new(e)),
+        Ok(()) => {
+            let plan = &d.plans[p as usize];
+            let k = plan.units[u as usize].contract;
+            let site = Site {
+                plan: Some(p),
+                unit: Some(UnitIx(u)),
+                contract: Some(k),
+                ..Site::none()
+            };
+            check_args(
+                &d.devices,
+                &plan.frame,
+                &d.contracts[k.0 as usize],
+                site,
+                &mut steps,
+            )
+            .map_err(Box::new)
+        }
+    };
+    (declared, alone)
 }
 
 fn qwen36() -> Result<Arc<ServedPlans>, String> {
@@ -173,7 +192,7 @@ fn a_table_on_what_the_kernel_writes_is_refused_and_work_in_place_is_not() -> Re
         );
         let shares = |r: &Refusal| matches!(r, Refusal::Failed { rule: Rule::Contract, cause, .. } if *cause == SHARED_STORAGE);
         assert!(
-            alone.as_ref().is_err_and(shares),
+            alone.as_ref().is_err_and(|r| shares(r)),
             "{}: {alone:?}",
             case.name
         );
