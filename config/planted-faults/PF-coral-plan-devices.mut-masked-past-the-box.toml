@@ -1,8 +1,8 @@
 # Control: a masked coordinate may go past the box of the read. check_bound must not verify.
 [planted_features.expect."PF-coral-plan-devices.mut-masked-past-the-box"]
-site = "plan/devices/src/declared/read.rs::check_bound"
+site = "plan/devices/src/declared/bounds.rs::check_bound"
 [[planted_features.expect."PF-coral-plan-devices.mut-masked-past-the-box".edit]]
-file = "plan/devices/src/declared/read.rs"
+file = "plan/devices/src/declared/bounds.rs"
 fn = "check_bound"
 replace = '''
                 Some(t) => t <= b.constant,

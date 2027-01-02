@@ -1,0 +1,8 @@
+# Control: a copy may take a buffer of which a part was not filled.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-half-copied"]
+site = "plan/dataflow/src/filled_first.rs::check_made_of_filled"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-half-copied".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_made_of_filled"
+replace = 'if !covered {'
+with = 'if false {'

@@ -50,6 +50,7 @@ pub fn of_card(
             contract: out.contract,
             builds: out.builds,
             masked: out.masked,
+            own_reads: out.own_reads,
             uses: out.buffers.iter().map(|b| b.usage).collect(),
         };
         let half = half_declared(
@@ -64,6 +65,7 @@ pub fn of_card(
         out.contract = half.contract;
         out.builds = half.builds;
         out.masked = half.masked;
+        out.own_reads = half.own_reads;
         for (b, usage) in out.buffers.iter_mut().zip(half.uses) {
             b.usage = usage;
         }

@@ -1,0 +1,11 @@
+# Control: a write at a place that a word moves counts as written.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-moved-write"]
+site = "plan/devices/src/declared/own_reads.rs::check_written_earlier"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-moved-write".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_written_earlier"
+replace = '''
+unit.buffer.0 == r.cells[0].buffer.0 && unit.offset.words.is_empty()
+                    && check_lies_in
+'''
+with = 'unit.buffer.0 == r.cells[0].buffer.0 && check_lies_in'

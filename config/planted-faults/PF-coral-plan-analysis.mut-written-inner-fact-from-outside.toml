@@ -1,0 +1,8 @@
+# Control: a fact that an earlier launch of the kernel leaves counts as one from outside.
+[planted_features.expect."PF-coral-plan-analysis.mut-written-inner-fact-from-outside"]
+site = "plan/analysis/src/written_first.rs::check_is_named"
+[[planted_features.expect."PF-coral-plan-analysis.mut-written-inner-fact-from-outside".edit]]
+file = "plan/analysis/src/written_first.rs"
+fn = "check_is_named"
+replace = 'if lists(&left_words(&k.events[n]), b) {'
+with = 'if false {'

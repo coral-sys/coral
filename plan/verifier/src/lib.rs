@@ -109,6 +109,7 @@ pub mod more_asked;
 pub mod only_upload;
 pub mod output_fact;
 pub mod own_devices;
+pub mod own_reads_wire;
 pub mod read_back;
 pub mod storage_core;
 pub mod verify;

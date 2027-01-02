@@ -10,6 +10,7 @@ use crate::num::*;
 use crate::table::{fits_map, MapElem};
 use coral_plan_ir::data::OperandData;
 use coral_plan_ir::ids::{BufferIx, ParamIx};
+use coral_plan_ir::plugin::kernels::OwnReadWhy;
 use coral_spec::execution::kernel_contract::*;
 use coral_spec::execution::memory::View;
 use coral_spec::execution::memory::*;
@@ -51,6 +52,8 @@ pub ghost struct Said {
     pub masked: Seq<View>,
     /// The text says that there are none.
     pub none_masked: bool,
+    /// The reads of its own scratch that the text names: the event, the view and the reason.
+    pub own_reads: Seq<(nat, View, OwnReadWhy)>,
     /// The facts that a launch asks for the value alone: no address rests on one.
     pub for_value: Seq<MemAssert>,
     /// A launch is one of a build that masks: a block of it loads positions that it does not use.
@@ -93,6 +96,7 @@ pub open spec fn nothing_said(asked: AskedSizes, gpu: OnGpu) -> Said {
         once: 0,
         masked: Seq::empty(),
         none_masked: false,
+        own_reads: Seq::empty(),
         for_value: Seq::empty(),
         masks: false,
         places: Seq::empty(),

@@ -11,8 +11,8 @@ use crate::across::{
 };
 #[cfg(verus_keep_ghost)]
 use crate::across::{
-    given_to, held_by, launches_fit, lemma_shown, points_to, shown, spoken_of, tied_by, view_shows,
-    written_between,
+    given_to, held_by, launches_fit, lemma_shown, lemma_view_shows, points_to, shown, spoken_of,
+    tied_by, view_shows, written_between,
 };
 use crate::buffer::Usage;
 use crate::contract::BufferSaid;
@@ -245,6 +245,9 @@ fn check_views(
             by_fact,
         ) {
             return false;
+        }
+        proof {
+            lemma_view_shows(all@[i as int]);
         }
         assert forall|b: u64| #[trigger] view_shows(all@[i as int], b) implies reached(
             events@,
@@ -665,6 +668,9 @@ pub fn check_read(events: &Vec<EventData>, inputs: &Vec<PortData>) -> (r: Result
             return Err(
                 "a launch writes a buffer whose old value is an input, and does not read it",
             );
+        }
+        proof {
+            lemma_view_shows(inputs@[i as int].view);
         }
     }
     Ok(())

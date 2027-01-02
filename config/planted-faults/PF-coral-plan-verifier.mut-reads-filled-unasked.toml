@@ -1,0 +1,8 @@
+# Control: the plan verifier does not ask what the kernels take from outside.
+[planted_features.expect."PF-coral-plan-verifier.mut-reads-filled-unasked"]
+site = "plan/verifier/src/verify.rs::verify_plan_by"
+[[planted_features.expect."PF-coral-plan-verifier.mut-reads-filled-unasked".edit]]
+file = "plan/verifier/src/verify.rs"
+fn = "verify_plan_by"
+replace = 'check_reads_filled(d, &mut steps)?;'
+with = ''

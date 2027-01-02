@@ -95,6 +95,9 @@ pub fn conv_drafts_step<
         },
     )
     .after(laid);
+    // `conv_guess_states.hip` stores through these three (lines 40, 41 and 61) and loads through
+    // none of them.
+    changes_nothing![at laid: all_of(window), all_of(conv_state_index), all_of(front)];
     in_ranges![];
     conv_drafts(laid, step, io);
 }
@@ -212,6 +215,10 @@ pub fn gated_delta_drafts_step<
     )
     .after(ready)
     .rows_by(places, io.from, io.to);
+    // `gdn_guess_tables.hip` stores through these (lines 23, 27, 29 and 30) and loads through none
+    // of them. The facts below are of the words that it stored.
+    changes_nothing![at ready: all_of(wide)];
+    written_inside![at ready: all_of(places), all_of(asked)];
     // It finds these words in a list: no slot has them.
     reads![at step: all_rows(io.from), all_rows(io.to)];
     checks![PLACES == STEP + 1,];

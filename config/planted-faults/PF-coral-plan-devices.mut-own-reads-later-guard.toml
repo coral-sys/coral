@@ -1,0 +1,8 @@
+# Control: a write under a condition counts as written.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-later-guard"]
+site = "plan/devices/src/declared/own_reads.rs::check_written_earlier"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-later-guard".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_written_earlier"
+replace = 'if !w.guards.is_empty() {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: a plan that only proposes may find what another plan left on memory used in turns.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-memory-in-turns"]
+site = "plan/dataflow/src/filled_first.rs::check_handed_over"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-memory-in-turns".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "check_handed_over"
+replace = 'if meets && !(x.1 == at.1 && x.2 == at.2) {'
+with = 'if false {'

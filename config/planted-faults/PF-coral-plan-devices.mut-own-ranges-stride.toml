@@ -1,0 +1,8 @@
+# Control: a write that leaves holes counts as filling its range.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-stride"]
+site = "plan/devices/src/declared/own_ranges.rs::range_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-stride".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "range_filled"
+replace = 'step < 0 || step > long'
+with = 'step < 0'

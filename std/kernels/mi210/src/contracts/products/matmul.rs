@@ -40,6 +40,9 @@ pub fn matmul1<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     if PICKED {
         let pick_rows = facts![i32; emitted];
         requires![at l: picks::<emitted, rows>(pick_rows)];
@@ -70,6 +73,9 @@ pub fn matmul2<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     built(binary { K: K, N: N0 + N1 });
     times_two_weights(l, io);
 }
@@ -97,6 +103,9 @@ pub fn matmul3<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     built(binary {
         K: K,
         N: N0 + N1 + N2,
@@ -130,6 +139,9 @@ pub fn matmul1_by_input<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     built(binary {
         K: K,
         N: N0,
@@ -161,6 +173,9 @@ pub fn matmul2_by_input<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     built(binary {
         K: K,
         N: N0 + N1,
@@ -194,6 +209,9 @@ pub fn matmul3_by_input<
         workspace: both(workspace),
         workspace_bytes: WORKSPACE_MAX,
     });
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at l: all_of(workspace)];
     built(binary {
         K: K,
         N: N0 + N1 + N2,

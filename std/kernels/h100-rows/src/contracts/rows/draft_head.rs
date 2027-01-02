@@ -62,6 +62,9 @@ pub fn draft_head_start<
         workspace_bytes: WORKSPACE_MAX,
     })
     .after(started);
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at multiplied: all_of(workspace)];
     launch(
         [ROWS],
         bias {

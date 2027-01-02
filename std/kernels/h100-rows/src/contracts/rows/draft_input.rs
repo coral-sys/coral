@@ -67,7 +67,7 @@ pub fn mtp_in_fc<
             eps: bits(EPS_BITS),
         },
     );
-    call(into {
+    let multiplied = call(into {
         weight: &flat(io.w, ROWS),
         x: &joined,
         d: &mut io.d,
@@ -76,6 +76,9 @@ pub fn mtp_in_fc<
         workspace_bytes: WORKSPACE_MAX,
     })
     .after(started);
+    // a library's work area. No source that we have shows that what stood there before changes no
+    // result, and we found no sentence of the vendor that says so; it is believed.
+    changes_nothing![at multiplied: all_of(workspace)];
     draft_row(started, io);
     requires![at started: forall |t < ROWS| 0 <= io.tok[t] && io.tok[t] < VOCAB];
     in_ranges![];

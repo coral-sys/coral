@@ -1,0 +1,8 @@
+# Control: a store anywhere in the buffer counts for every byte of it.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-by-buffer"]
+site = "plan/devices/src/declared/own_reads.rs::check_written_earlier"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-by-buffer".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_written_earlier"
+replace = '&& check_lies_in(ps, r, &one_cell(w, unit))'
+with = ''

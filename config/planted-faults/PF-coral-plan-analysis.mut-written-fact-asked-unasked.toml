@@ -1,0 +1,8 @@
+# Control: a launch may ask a fact about scratch that nothing stored into.
+[planted_features.expect."PF-coral-plan-analysis.mut-written-fact-asked-unasked"]
+site = "plan/analysis/src/written_first.rs::started_with"
+[[planted_features.expect."PF-coral-plan-analysis.mut-written-fact-asked-unasked".edit]]
+file = "plan/analysis/src/written_first.rs"
+fn = "started_with"
+replace = 'add_facts(&e.int_pre, &mut out);'
+with = ''

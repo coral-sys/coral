@@ -17,6 +17,9 @@
     clippy::match_like_matches_macro,
     reason = "the explicit match is what the proof reads"
 )]
+use super::bounds::check_bound;
+#[cfg(verus_keep_ghost)]
+use super::bounds::{bound_in, lemma_bound_in};
 use super::DeclaredKernel;
 use coral_plan_analysis::ranges::{linear_range, Ivl};
 use coral_plan_analysis::table_words::copy_linear;
@@ -44,7 +47,7 @@ verus! {
 /// Wherever `v` counts, `w` counts at some point whose cells have the same bytes: for all arguments
 /// in the ranges `ps`, and in any memory. So a read by `w` loads them (`view_footprint`), and not
 /// only as a word that it goes by.
-spec fn lies_in(ps: Seq<Ivl>, v: View, w: View) -> bool {
+pub(super) closed spec fn lies_in(ps: Seq<Ivl>, v: View, w: View) -> bool {
     forall|m: Mem, args: Args, pt: Point|
         args_in(args, ps) && #[trigger] point_ok(m, args, v, pt) ==> exists|q: Point| #[trigger]
             point_ok(m, args, w, q) && cells_bytes(m, args, pt, v.cells).subset_of(
@@ -1100,7 +1103,7 @@ fn check_against(
     true
 }
 
-proof fn lemma_params_alike(args: Args, l: LinearData, p: Point, q: Point, n: nat)
+pub(super) proof fn lemma_params_alike(args: Args, l: LinearData, p: Point, q: Point, n: nat)
     requires
         n <= l.terms@.len(),
         forall|i: int| 0 <= i < l.terms@.len() ==> (#[trigger] l.terms@[i]).1 is Param,
@@ -1686,77 +1689,8 @@ spec fn cell_in(
         )
 }
 
-/// The bound `b` is a number, and the coordinate that comes from `from` stays below it: `one` place
-/// of a coordinate that is 0, or as many as the bound there has.
-#[verifier::opaque]
-spec fn bound_in(b: LinearData, from: Option<u64>, bounds: Seq<LinearData>, ps: Seq<Ivl>) -> bool {
-    &&& b.terms@.len() == 0 && b.stride_terms@.len() == 0
-    &&& match from {
-        Some(i) => i < bounds.len() && forall|args: Args, pt: Point|
-            args_in(args, ps) ==> (#[trigger] eval_linear(
-                args,
-                pt,
-                bounds[i as int].den(),
-            ) matches Some(x) && x <= b.constant),
-        None => 1 <= b.constant,
-    }
-}
-
-fn check_bound(b: &LinearData, from: Option<u64>, bounds: &Vec<LinearData>, ps: &Vec<Ivl>) -> (r:
-    bool)
-    ensures
-        r ==> bound_in(*b, from, bounds@, ps@),
-{
-    reveal(bound_in);
-    if !b.terms.is_empty() || !b.stride_terms.is_empty() {
-        return false;
-    }
-    match from {
-        None => 1 <= b.constant,
-        Some(i) => {
-            if i >= bounds.len() as u64 {
-                return false;
-            }
-            let at = i as usize;
-            assert(at as int == i as int);
-            match top(&bounds[at], ps) {
-                Some(t) => t <= b.constant,
-                None => false,
-            }
-        },
-    }
-}
-
-/// A coordinate sent lies below its bound.
-proof fn lemma_bound_in(
-    b: LinearData,
-    from: Option<u64>,
-    v: ViewData,
-    ps: Seq<Ivl>,
-    args: Args,
-    pt: Point,
-    q: Point,
-)
-    requires
-        bound_in(b, from, v.bounds@, ps),
-        args_in(args, ps),
-        in_box(args, pt, v.rank as nat, linears_den(v.bounds@)),
-    ensures
-        eval_linear(args, q, b.den()) matches Some(n) && 0 <= (match from {
-            Some(i) => pt[i as int],
-            None => 0,
-        }) < n,
-{
-    reveal(bound_in);
-    assert(sum_terms(args, q, b.den().terms, 0) == Some(0int));
-    assert(sum_strides(args, q, b.den().stride_terms, 0) == Some(0int));
-    if let Some(i) = from {
-        assert(linears_den(v.bounds@)[i as int] == v.bounds@[i as int].den());
-        assert(eval_linear(args, pt, linears_den(v.bounds@)[i as int]) is Some);
-    }
-}
-
-/// The point sent lies in the box of `w`, whose bounds are numbers.
+/// The point sent lies in the box of `w`, each of whose bounds is a number or that of the
+/// coordinate sent there.
 fn check_box(v: &ViewData, w: &ViewData, to: &Sent, ps: &Vec<Ivl>) -> (r: bool)
     requires
         to@.len() == w.bounds@.len(),
@@ -1897,7 +1831,7 @@ fn check_guards(v: &ViewData, w: &ViewData, to: &Sent, own: &Sent, ps: &Vec<Ivl>
 }
 
 /// Whether each cell of `v` is shown to be one that a read by `w` loads.
-fn check_lies_in(ps: &Vec<Ivl>, v: &ViewData, w: &ViewData) -> (r: bool)
+pub(super) fn check_lies_in(ps: &Vec<Ivl>, v: &ViewData, w: &ViewData) -> (r: bool)
     ensures
         r ==> lies_in(ps@, v.den(), w.den()),
 {

@@ -1,0 +1,8 @@
+# Control: a contract that is cut in two loses a named read.
+[planted_features.expect."PF-coral-plan-contract-builders.mut-own-reads-half-loses-one"]
+site = "plan/contract-builders/src/halves/same.rs::names_of"
+[[planted_features.expect."PF-coral-plan-contract-builders.mut-own-reads-half-loses-one".edit]]
+file = "plan/contract-builders/src/halves/same.rs"
+fn = "names_of"
+replace = '} else if !alone && event >= n {'
+with = '} else if !alone && event > n {'

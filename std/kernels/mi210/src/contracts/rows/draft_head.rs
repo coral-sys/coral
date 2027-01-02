@@ -132,6 +132,8 @@ pub fn draft_start_rows<
             vocab: ROWS,
         },
     );
+    // `embed.hip`, line 22: the one access is `atomicOr(err, 1u)`, whose old value it drops.
+    changes_nothing![at l: all_of(err)];
     gather_rows(l, io);
     in_ranges![];
     requires![PICKS <= ROWS_MOST];

@@ -1,0 +1,8 @@
+# Control: a copy counts as work of the host and is not asked.
+[planted_features.expect."PF-coral-plan-dataflow.mut-filled-copy-is-host-work"]
+site = "plan/dataflow/src/filled_first.rs::is_host_work"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-filled-copy-is-host-work".edit]]
+file = "plan/dataflow/src/filled_first.rs"
+fn = "is_host_work"
+replace = 'if x.peer.is_some() || '
+with = 'if '

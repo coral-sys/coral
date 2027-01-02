@@ -58,7 +58,7 @@ pub fn kept_row_norm<
     io: norm_beside::Buffers<bf16, WIDTH, FUSED, EPS_NUM, EPS_DEN, tokens>,
     err: Flag![u32],
 ) {
-    launch(
+    let l = launch(
         [ROWS],
         binary {
             input: &io.x,
@@ -72,6 +72,9 @@ pub fn kept_row_norm<
             eps: bits(EPS_BITS),
         },
     );
+    // `fi_norm_nf.cu`, lines 69 and 165: the one access is `atomicOr(err, 16u)`, whose old value it
+    // drops.
+    changes_nothing![at l: all_of(err)];
     in_ranges![];
     norm_beside(io);
 }

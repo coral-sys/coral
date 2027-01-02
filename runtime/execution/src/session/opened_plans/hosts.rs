@@ -31,6 +31,12 @@ proof fn lemma_listed_push(old: Seq<u64>, x: u64, devs: Seq<DeviceData>, h: int)
     }
 }
 
+/// No unit runs on any of the hosts `hs`.
+#[verifier::opaque]
+pub open spec fn hosts_idle<U>(hs: Seq<HostUnits<U>>) -> bool {
+    forall|i: int, u: int, w: HostWork<U>| 0 <= i < hs.len() ==> !(#[trigger] hs[i].has(u, w))
+}
+
 /// The hosts of the deployment, in device order.
 pub(super) fn host_rows(d: &DeploymentData) -> (r: Vec<u64>)
     ensures

@@ -25,6 +25,8 @@ pub fn rope<const TABLE_ROWS: usize, const HALF: usize, const TIMES: usize, toke
             table_rows: TABLE_ROWS,
         },
     );
+    // `rope_gather.hip`, line 36: the one access is `atomicOr(err, ..)`, whose old value it drops.
+    changes_nothing![at l: all_of(io.err)];
     rope_rows(l, io);
     in_ranges![];
 }

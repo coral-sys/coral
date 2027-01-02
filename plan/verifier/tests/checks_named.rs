@@ -54,6 +54,7 @@ const CHECKS: &[&str] = &[
     "check_proposals",
     "check_reaching_int",
     "check_reaching_src",
+    "check_reads_filled",
     "check_staged_tables",
     "check_static_bindings",
     "check_value_cells",

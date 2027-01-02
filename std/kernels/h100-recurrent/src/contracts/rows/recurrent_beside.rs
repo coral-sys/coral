@@ -365,6 +365,10 @@ pub fn gated_delta_drafts_and_runs<
         },
     )
     .after(begun);
+    // All of `raw`, in the blocks that the rule stores: a head of a row each.
+    let stored = view![
+        io.raw[size(bf16) * (V_HEADS * V) * t + size(bf16) * V * h + size(bf16) * e][t < ROWS, h < V_HEADS, e < V]
+    ];
     let ruled = launch(
         [REQS * V_HEADS],
         rule {
@@ -375,7 +379,7 @@ pub fn gated_delta_drafts_and_runs<
             tma_tensor_q: fields { rows: ROWS },
             tma_atom_k: tmap(&k, [K, 0, HEADS]),
             tma_atom_v: tmap(&v, [V, 0, V_HEADS]),
-            tma_atom_o: tmap(&io.raw, [V, 0, V_HEADS]),
+            tma_atom_o: tmap(reads(io.raw, stored), [V, 0, V_HEADS]),
             g_state: fields {
                 ptr: io.state,
                 stride0: V_HEADS * K * V,
@@ -406,6 +410,15 @@ pub fn gated_delta_drafts_and_runs<
     )
     .after(split_up)
     .rows_by(run_units, io.to, io.starts, io.has);
+    // `fused_gdn_prefill_post_conv.py` stores through these five (lines 108, 116, 137, 160 and 161)
+    // and loads through none of them.
+    changes_nothing![at split_up: all_of(q), all_of(k), all_of(v), all_of(keep), all_of(move_by)];
+    // A block copies its maps into its processor's place and reads them from there:
+    // `collective_store_tma.py`, line 60, and `delta_rule_sm90.py`, lines 546, 547, 572 and 573.
+    written_inside![at ruled: all_of(maps), all_of(load_maps)];
+    // `collective_store_tma.py` stores through the map of the output (lines 115 and 137), and
+    // nothing loads through it.
+    changes_nothing![at ruled: stored];
     // It finds these words in a list: no slot has them.
     reads![at ruled: all_rows(io.has), all_rows(io.starts), all_rows(io.to)];
     let normed = launch(
@@ -467,6 +480,10 @@ pub fn gated_delta_drafts_and_runs<
     )
     .after(ready)
     .rows_by(word_places, io.from, io.to, io.starts, io.has);
+    // `gdn_guess_tables.hip` stores through these (lines 23 and 30) and loads through neither. The
+    // fact below is of the words that it stored.
+    changes_nothing![at ready: all_of(wide)];
+    written_inside![at ready: all_of(asked)];
     // It finds these words in a list: no slot has them.
     reads![at words: all_rows(io.from), all_rows(io.has), all_rows(io.starts), all_rows(io.to)];
     checks![PROCESSOR_SHARED < SHARED + SHARED, PLACES == STEP + 1,];

@@ -8,12 +8,19 @@ use crate::moved::{buffers_of, renamed};
 use crate::read::run_by;
 use coral_made_up::{MadeUpAnswer, MadeUp, Question};
 use coral_graph_ir::data::RegisteredSpec;
-use coral_plan_ir::data::{BufferData, ContractData, DeploymentData, DeviceKindData, LaunchData};
+use coral_plan_ir::data::{
+    BufferData, CellData, ContractData, DeploymentData, DeviceKindData, LaunchData, PortData,
+    ViewData,
+};
 use coral_plan_ir::ids::BufferIx;
 use coral_plan_ir::model::ModelData;
-use coral_plan_ir::plugin::kernels::{DeclaredKernel, DeclaredOp, NamesKernels, RoleData};
+use coral_plan_ir::plugin::kernels::{
+    DeclaredKernel, DeclaredOp, NamesKernels, OwnRead, OwnReadWhy, RoleData,
+};
 use coral_plan_ir::refusal::{Refusal, Rule};
-use coral_plan_devices::declared::{no_origin, DeclarationCheck};
+use coral_plan_devices::declared::{
+    check_reads_named, no_origin, read_not_held, read_untold, DeclarationCheck,
+};
 use coral_plan_dataflow::served_library::ServedLibrary;
 use coral_plan_verifier::from_wire::origins_of;
 use coral_plan_verifier::verify::{verify_deployment, VerifiedDeployment};
@@ -81,8 +88,8 @@ impl Made {
             id: r.id.clone(),
             words: r.attributes.iter().map(|w| Some(*w)).collect(),
         };
-        Some(DeclaredKernel {
-            contract: made.contract.clone(),
+        let mut x = DeclaredKernel {
+            contract: shown(made.contract.clone()),
             ops: made.ops.iter().map(op).collect(),
             codecs: (0u64..).zip(made.codecs.iter().cloned()).collect(),
             params: made.params.clone(),
@@ -99,9 +106,77 @@ impl Made {
                 .collect(),
             places: vec![],
             masked: vec![],
+            own_reads: vec![],
             for_value: vec![],
-        })
+        };
+        name_reads(&mut x);
+        Some(x)
     }
+}
+
+/// Names each read for which a start asks a name, as what the launch wrote itself: these kernels
+/// are made from a plan's contracts, and the names stand in the kernels' own texts.
+fn name_reads(x: &mut DeclaredKernel) {
+    while let Err(old) = check_reads_named(x) {
+        let of = usize::try_from(old.event).ok();
+        let Some(e) = of.and_then(|n| x.contract.events.get(n)) else {
+            return;
+        };
+        let cells = |v: &ViewData| -> Vec<ViewData> {
+            let own = v.cells.iter().filter(|c| c.buffer.0 == old.buffer);
+            let one = |c: &CellData| ViewData {
+                cells: vec![c.clone()],
+                ..v.clone()
+            };
+            own.map(one).collect()
+        };
+        let named = x
+            .own_reads
+            .iter()
+            .any(|o| o.event == old.event && o.view.cells.iter().any(|c| c.buffer.0 == old.buffer));
+        // What is still refused with the names is a start's to refuse.
+        if named || ![read_untold(), read_not_held()].contains(&old.cause) {
+            return;
+        }
+        let views = e.reads.iter().flat_map(cells);
+        x.own_reads.extend(views.map(|view| OwnRead {
+            event: old.event,
+            view,
+            why: OwnReadWhy::WrittenInside,
+        }));
+    }
+}
+
+/// Whether the plan that has the contract `k` states no value of it.
+fn states_no_value(k: &ContractData) -> bool {
+    let (items, one) = (&k.items, &k.items.linear);
+    k.inputs.is_empty()
+        && k.body.is_empty()
+        && k.outputs.is_empty()
+        && items.words.is_empty()
+        && one.constant == 1
+        && one.terms.is_empty()
+        && one.stride_terms.is_empty()
+}
+
+/// The contract `k` of a plan, as a kernel's declaration. Where the plan states no value it has the
+/// contract without its inputs, and the kernel's own text has them. So each cell that such a
+/// contract reads is an input here, and the plan is still asked what fills it.
+fn shown(mut k: ContractData) -> ContractData {
+    if !states_no_value(&k) {
+        return k;
+    }
+    let cells = k.events.iter().flat_map(|e| &e.reads);
+    k.inputs = cells
+        .map(|view| PortData {
+            view: view.clone(),
+            members: k.items.clone(),
+            zero: vec![],
+            mirror: None,
+            pin: None,
+        })
+        .collect();
+    k
 }
 
 /// Buffers, each with its device.
@@ -217,7 +292,7 @@ pub fn origins(d: &DeploymentData) -> Result<Vec<Option<DeclarationOriginWire>>,
             ops: (0..d.policy.ops.len() as u64).collect(),
             codecs: (0..d.policy.codecs.len() as u64).map(|n| (n, n)).collect(),
             rank_devices: (0..ranks).map(|n| (n, n)).collect(),
-            states_values: true,
+            states_values: !states_no_value(contract),
             for_value: vec![],
         });
     }

@@ -101,6 +101,7 @@ fn again(x: &DeclaredKernel) -> DeclaredKernel {
         roles: x.roles.clone(),
         places: x.places.clone(),
         masked: x.masked.clone(),
+        own_reads: x.own_reads.clone(),
         for_value: x.for_value.clone(),
     }
 }

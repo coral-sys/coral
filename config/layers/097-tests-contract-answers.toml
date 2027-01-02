@@ -6,6 +6,7 @@ may_depend_on = [
   "core/spec",
   "graph/ir",
   "plan/contract-builders",
+  "plan/devices",
   "plan/ir",
   "plan/kernel-declarations",
   "plan/schema",

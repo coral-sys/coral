@@ -1,0 +1,8 @@
+# Control: a write view's cells count as a store, though no byte moves through them.
+[planted_features.expect."PF-coral-plan-analysis.mut-written-by-cells"]
+site = "plan/analysis/src/written_first.rs::stores"
+[[planted_features.expect."PF-coral-plan-analysis.mut-written-by-cells".edit]]
+file = "plan/analysis/src/written_first.rs"
+fn = "stores"
+replace = 'if v.write_units[c].buffer.0 == b {'
+with = 'if v.write_units[c].buffer.0 == b || v.cells.len() > 0 && v.cells[0].buffer.0 == b {'

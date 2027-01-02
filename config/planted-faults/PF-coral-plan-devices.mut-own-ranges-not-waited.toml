@@ -1,0 +1,8 @@
+# Control: a launch need not wait for each of those whose writes hold its read together.
+[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-not-waited"]
+site = "plan/devices/src/declared/own_ranges.rs::ranges_before"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-ranges-not-waited".edit]]
+file = "plan/devices/src/declared/own_ranges.rs"
+fn = "ranges_before"
+replace = 'if !waits(&es[n], m) {'
+with = 'if false {'

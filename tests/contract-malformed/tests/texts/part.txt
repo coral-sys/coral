@@ -50,7 +50,7 @@ pub fn held<n: Live<ROWS>>(ids: In![i32; n]) { facts![forall |t < n| 0 <= ids[t]
 #[part]
 pub fn kept<F: Format, G: Format, const W: usize, n: Live<ROWS>, pages: Live<PAGES, 1>>(l: Launch, x: In![F; n, W], ids: Facts![i32; n], kv: Pool![G; pages], y: Out![F; n, W]) {
     items![n];
-    reads![at l: kv[size(G) * (W * j + el)][t < n, j < W, el < W]];
+    writes![at l: kv[size(G) * (W * j + el)][t < n, j < W, el < W]];
     let [x] = ports![x];
     y = op("o/f", [W], [x]);
 }

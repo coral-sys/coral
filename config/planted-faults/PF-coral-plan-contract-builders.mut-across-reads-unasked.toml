@@ -1,0 +1,8 @@
+# Control: the builder does not ask that scratch is written before it is read.
+[planted_features.expect."PF-coral-plan-contract-builders.mut-across-reads-unasked"]
+site = "plan/contract-builders/src/across.rs::check_across"
+[[planted_features.expect."PF-coral-plan-contract-builders.mut-across-reads-unasked".edit]]
+file = "plan/contract-builders/src/across.rs"
+fn = "check_across"
+replace = 'if let Err(why) = check_cells(events, n, held) {'
+with = 'if let (Err(why), true) = (check_cells(events, n, held), false) {'

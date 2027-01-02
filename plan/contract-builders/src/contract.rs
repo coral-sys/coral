@@ -12,6 +12,7 @@ use crate::marks::*;
 use crate::masks::masks_ask_more;
 use crate::mirrors::*;
 use crate::own_row::*;
+use crate::own_reads::*;
 use crate::picked::*;
 use crate::pin::ViewPlace;
 use crate::ops::*;
@@ -21,11 +22,13 @@ use crate::order::as_declared;
 use crate::ranks::held_on_each;
 use crate::said::*;
 pub use crate::slots::*;
+pub use crate::built::BuiltContract;
 #[cfg(verus_keep_ghost)]
 use crate::twice::said_once;
 use crate::table::{BuildTable, MapElem};
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::{BufferIx, ParamIx};
+use coral_plan_ir::plugin::kernels::OwnRead;
 #[cfg(verus_keep_ghost)]
 use coral_graph_ir::data::opt_nat;
 pub use crate::ids::LaunchRef;
@@ -270,6 +273,7 @@ pub struct Builder {
     pub(crate) ops: Vec<OpSaid>,
     pub(crate) copies: Vec<Option<u64>>,
     pub(crate) masked: Vec<ViewData>,
+    pub(crate) own_reads: Vec<OwnRead>,
     pub(crate) places: Vec<u64>,
     pub(crate) keyed: Vec<BufferIx>,
     pub(crate) once: usize,
@@ -295,38 +299,6 @@ pub struct Builder {
     pub(crate) list: Option<(Vec<BuildTable>, usize)>,
     pub(crate) ranks: crate::ranks::AcrossGpus,
     pub(crate) refused: Option<WhyNot>,
-}
-
-/// A finished contract, and what stands beside it.
-pub struct BuiltContract {
-    /// The contract.
-    pub contract: ContractData,
-    /// The build of each launch.
-    pub builds: Vec<&'static str>,
-    /// The operations.
-    pub ops: Vec<OpSaid>,
-    /// For each output that stores or gathers a value the operation that says so.
-    pub copies: Vec<Option<u64>>,
-    /// The buffers.
-    pub buffers: Vec<BufferSaid>,
-    /// The names of the parameters.
-    pub params: Vec<&'static str>,
-    /// The cells that a launch loads and that count for nothing.
-    pub masked: Vec<ViewData>,
-    /// The facts that a launch asks for the value alone.
-    pub for_value: Vec<AssertData>,
-    /// The inputs whose numbers place other rows.
-    pub places: Vec<u64>,
-    /// The tables that name the items.
-    pub keyed: Vec<BufferIx>,
-    /// How many launches, the first ones, run once in a step.
-    pub once: usize,
-    /// The inputs with a key of their own.
-    pub keys: Vec<(u64, PortKey)>,
-    /// How many GPUs, of a contract that several make together.
-    pub together: Option<u64>,
-    /// The buffers that are no value on a GPU, each by its place, with the GPU.
-    pub idle: Vec<(u64, u64)>,
 }
 
 /// Keeps the first refusal.
@@ -970,6 +942,7 @@ impl Builder {
             once: self.once as nat,
             masked: views_den(self.masked@),
             none_masked: self.masked_none,
+            own_reads: own_den(self.own_reads@),
             for_value: asserts_den(self.for_value@),
             masks: self.masks,
             places: self.places@,
@@ -1011,6 +984,7 @@ impl Builder {
             ops: Vec::new(),
             copies: Vec::new(),
             masked: Vec::new(),
+            own_reads: Vec::new(),
             places: Vec::new(),
             keyed: Vec::new(),
             once: 0,
@@ -1032,8 +1006,8 @@ impl Builder {
         proof {
             let s = nothing_said(asked, gpu);
             reveal(ContractData::den);
-            assert(r.said().carries =~= s.carries);
-            assert(r.said().masked =~= s.masked);
+            assert(r.said().carries =~= s.carries && r.said().masked =~= s.masked);
+            lemma_names_none();
             assert(r.said().for_value =~= s.for_value);
             assert(r.said().idle =~= s.idle);
             assert(r.said().contract.events =~= s.contract.events);
@@ -1924,6 +1898,9 @@ impl Builder {
                     Some(self.said().gpu.this)
                 },
             ),
+            r matches Ok(k) ==> (as_declared(self.said().numbers) && sizes_counted(
+                self.said().sizes,
+            ) ==> all_told(k.contract, k.own_reads@)),
             r matches Ok(k) ==> self.found_right(k),
             r matches Ok(k) ==> (k.for_value@.len() > 0 ==> self.right_without_marks(k.contract)),
     {
@@ -2013,6 +1990,14 @@ impl Builder {
         ) {
             return Err(why);
         }
+        if let Some(why) = crate::own_reads::refuses(
+            &b.contract,
+            &b.own_reads,
+            &b.asked.params,
+            &b.asked.sizes,
+        ) {
+            return Err(why);
+        }
         let Builder {
             contract,
             builds,
@@ -2021,6 +2006,7 @@ impl Builder {
             buffers,
             params,
             masked,
+            own_reads,
             for_value,
             places,
             keyed,
@@ -2043,6 +2029,7 @@ impl Builder {
             buffers,
             params,
             masked,
+            own_reads,
             for_value,
             places,
             keyed,
@@ -2072,6 +2059,7 @@ impl BuiltContract {
         &&& self.params@ == s.params
         &&& self.once == s.once
         &&& views_den(self.masked@) == s.masked
+        &&& own_den(self.own_reads@) == s.own_reads
         &&& asserts_den(self.for_value@) == s.for_value
         &&& self.places@ == s.places
         &&& self.keyed@ == s.keyed

@@ -828,6 +828,7 @@ pub(crate) fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKer
             .collect(),
         places: vec![],
         masked: vec![],
+        own_reads: vec![],
         for_value: vec![],
     })
 }

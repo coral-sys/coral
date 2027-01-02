@@ -3,7 +3,7 @@
 //! another value over it between the two. And a first launch writes nothing else than scratch of
 //! its contract, so no value of the graph.
 #[cfg(verus_keep_ghost)]
-use crate::across::{lemma_shown, shown, view_shows};
+use crate::across::{lemma_shown, lemma_view_shows, shown, view_shows};
 use crate::across::{shows, shows_one};
 use coral_plan_ir::data::*;
 use coral_plan_schema::binary::BinaryUse;
@@ -166,6 +166,9 @@ fn check_views_below(all: &Vec<ViewData>, n: usize) -> (r: bool)
     {
         if !check_below(&all[i].cells, n) || !check_below(&all[i].write_units, n) {
             return false;
+        }
+        proof {
+            lemma_view_shows(all@[i as int]);
         }
         i += 1;
     }

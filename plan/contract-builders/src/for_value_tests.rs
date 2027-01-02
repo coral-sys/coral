@@ -211,7 +211,7 @@ fn how_far_a_pool_goes_is_no_ask_for_the_value() {
             let l = b.launch(
                 vec![num(1usize)],
                 &build_of(&["kv"], "kv"),
-                vec![slot("kv", both(shown))],
+                vec![slot("kv", written(shown))],
             );
             ask(b, l, way, le(pages, 100usize));
         })

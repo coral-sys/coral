@@ -83,6 +83,12 @@ fn digest(text: &str) -> String {
     all.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// `x` with all of its fields, as the compiler prints them; but a contract that names no read of
+/// its own scratch says nothing of it.
+fn printed(x: &DeclaredWire) -> String {
+    format!("{x:?}").replace(" own_reads: [],", "")
+}
+
 /// What a contract says of a row at sizes, in a form that can be written into a file and held
 /// against another.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -102,14 +108,14 @@ pub struct ContractAnswer {
 impl ContractAnswer {
     /// The answer `x` of a contract of the card `on`, which says `beside` too.
     pub fn of(on: &str, x: DeclaredWire, beside: String) -> ContractAnswer {
-        let (written, digest_of) = (digest(&format!("{x:?}")), card(on).digest_of);
+        let (written, digest_of) = (digest(&printed(&x)), card(on).digest_of);
         let mut x = x;
         // A contract whose facts have no order is one that no start takes. It stands as it was
         // written.
         let sorted = normal(x.contract.clone()).ok();
         let taken = sorted.is_some();
         x.contract = sorted.unwrap_or(x.contract);
-        let whole = format!("{x:?}");
+        let whole = printed(&x);
         let launches = x.contract.events.iter_mut().flat_map(|e| &mut e.launches);
         for (l, build) in launches.zip(&x.builds) {
             l.digest = digest_of(build).map_or(vec![], |d| d.to_vec());

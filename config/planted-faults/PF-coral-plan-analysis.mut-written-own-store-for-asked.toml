@@ -1,0 +1,8 @@
+# Control: a launch's own store counts for a fact that it asks before it runs.
+[planted_features.expect."PF-coral-plan-analysis.mut-written-own-store-for-asked"]
+site = "plan/analysis/src/written_first.rs::check_words"
+[[planted_features.expect."PF-coral-plan-analysis.mut-written-own-store-for-asked".edit]]
+file = "plan/analysis/src/written_first.rs"
+fn = "check_words"
+replace = 'read_each(events, n, held, &first, false)?;'
+with = 'read_each(events, n, held, &first, true)?;'

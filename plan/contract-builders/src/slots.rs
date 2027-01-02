@@ -489,7 +489,7 @@ pub(crate) fn is_nothing(x: Buf) -> (r: bool)
 }
 
 /// The view `v` of `x`, if `x` holds anything.
-fn shown_view(x: Buf, v: ViewOf) -> (r: Vec<ViewOf>)
+pub(crate) fn shown_view(x: Buf, v: ViewOf) -> (r: Vec<ViewOf>)
     ensures
         r@ == shown_of(x, v),
 {

@@ -63,18 +63,17 @@ pub mod tables {
     };
 }
 
-/// Each card has card 0's rows.
+/// Each card has its own rows and card 0's, added up.
 #[part]
 pub fn to_all<const WORLD: usize, const W: usize, n: Live<ROWS>>(
     x: In![i32; n, W],
     out: Out![i32; n, W],
 ) {
     items![n];
-    let first = port![live_rows(x.on(0))];
+    let rows = each![q < WORLD: port![live_rows(x.on(q))]];
     for q in 0..WORLD {
-        out.on(q) = first;
+        out.on(q) = op("coral/add", [W], [rows.nth(0), rows.nth(q)]);
     }
-    idle![x.on(1)];
 }
 
 /// A launch on each card alone.
@@ -109,7 +108,7 @@ pub fn sent<const WORLD: usize, const W: usize, const MOST: usize, rows: Live<RO
     requires![at sent: ROWS <= MOST];
 }
 
-/// Each card has the rows of card 0 that card 0's table names.
+/// Each card has its own first rows and those of card 0 that card 0's table names, added up.
 #[part]
 pub fn at_places<const WORLD: usize, const W: usize, const CAP: usize, n: Live<REQS>>(
     each_picked: Launches,
@@ -119,11 +118,12 @@ pub fn at_places<const WORLD: usize, const W: usize, const CAP: usize, n: Live<R
 ) {
     items![n];
     let row = port![x.on(0)[size(f32) * (W * table.on(0)[r] + j)][r < n, _ < 1, j < W] members 1];
+    let own =
+        each![q < WORLD: port![x.on(q)[size(f32) * (W * r + j)][r < n, _ < 1, j < W] members 1]];
     for q in 0..WORLD {
         requires![at each_picked.nth(q): forall |r < REQS| 0 <= table.on(q)[r] && table.on(q)[r] < REQS];
-        out.on(q) = row;
+        out.on(q) = op("coral/add", [W], [row, own.nth(q)]);
     }
-    idle![x.on(1)];
 }
 
 /// A launch on each card alone.

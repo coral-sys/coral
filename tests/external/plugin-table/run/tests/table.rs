@@ -186,14 +186,24 @@ fn a_read_guarded_by_a_copy_of_a_word_refuses_the_start() {
 }
 
 /// **Planted: a kernel goes by the words in its scratch memory, and the plan lays that memory on
-/// the plugin's table.** The kernel names no buffer of the table.
+/// the plugin's table.** The kernel names no buffer of the table. Two rules refuse it, and that of
+/// its own declaration speaks first: its first launch vouches for words that no launch is stated to
+/// write. The other is that of the table, whose bytes are found under every number of their memory:
+/// `plan/dataflow/tests/plugin_words.rs` asks it by itself.
 #[test]
-fn a_read_by_another_number_of_the_same_memory_refuses_the_start() {
+fn a_kernel_that_goes_by_old_words_on_the_table_is_refused_by_its_declaration() {
     for why in [
         refusal::<PagesToSee<Right>, BY_ANOTHER_NUMBER>(),
         refusal::<PagesToSee<Right>, BY_A_TILE_OF_IT>(),
     ] {
-        assert!(why.contains(PLUGIN_INDEX), "{why}");
+        for part in [
+            "KernelDeclared",
+            "what another request left there",
+            "external.plugin-table/slice",
+            "values: [0, 2]",
+        ] {
+            assert!(why.contains(part), "{part}: {why}");
+        }
     }
 }
 

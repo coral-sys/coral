@@ -57,6 +57,7 @@ fn round_kernel() -> DeclaredKernel {
         roles: vec![role(24), role(4), role(8)],
         places: vec![],
         masked: vec![],
+        own_reads: vec![],
         for_value: vec![],
     }
 }

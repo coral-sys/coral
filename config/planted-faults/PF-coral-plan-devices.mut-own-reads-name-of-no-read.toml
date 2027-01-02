@@ -1,0 +1,8 @@
+# Control: a name may be for a read that is not there.
+[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-of-no-read"]
+site = "plan/devices/src/declared/own_reads.rs::check_entry"
+[[planted_features.expect."PF-coral-plan-devices.mut-own-reads-name-of-no-read".edit]]
+file = "plan/devices/src/declared/own_reads.rs"
+fn = "check_entry"
+replace = 'if !check_names_one(ps, k, o, buffer) {'
+with = 'if false {'
