@@ -174,7 +174,7 @@ class Boundaries(Base):
         planted = (("pub fn planted() { libtpu_initialize(); }\n", "libtpu"), ("pub fn planted() { TPU_Initialize(); }\n", "TPU_"),
                    ('pub const A: &str = "TPU_TOPOLOGY";\n', "TPU_"), (self.TPU_USE, "of_tpu_chips"), ("pub fn coralx_tpu_open() {}\n", "coralx_tpu_open"),
                    ("pub fn planted() { coral_TPU_Initialize(); }\n", "coral_TPU_Initialize"))
-        for crate in ("coral-tpu-layout", "coral-tpu-program"):
+        for crate in ("coral-tpu-layout", "coral-tpu-program", "coral-tpu-validate"):
             for text, word in self.cases(planted):
                 with self.subTest(crate=crate, word=word):
                     self.t.reset()

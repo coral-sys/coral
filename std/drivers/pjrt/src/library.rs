@@ -706,6 +706,9 @@ impl Pjrt {
     /// `PJRT_Client_Create`, which takes the devices for this process. It is the one way to a
     /// `Pjrt`, so a client that has worked for somebody else is never taken for one that did
     /// nothing yet, and the digest is that of the very bytes that were opened.
+    ///
+    /// **It takes every variable out of the process that is not on the list, for good**
+    /// ([`crate::client::surroundings::KEPT`], and those that the machine with such chips sets).
     #[verifier::external_body]
     pub fn open(library: &[u8], sha256: &[u8; 32], target: &str) -> (r: Result<Pjrt, PjrtError>)
         ensures

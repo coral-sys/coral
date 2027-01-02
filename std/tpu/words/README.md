@@ -2,7 +2,7 @@
 
 ## Role
 
-Shared definitions for TPU programs: element types and their widths, shapes, places in an array, and ghost types for what a compiled program takes and gives. It is a foundation: no server uses it, and Coral does not serve on TPUs. Only [coral-tpu-layout](../layout/README.md) depends on it.
+Shared definitions for TPU programs: element types and their widths, shapes, places in an array, and ghost types for what a compiled program takes and gives. It is a foundation: no server uses it, and Coral does not serve on TPUs.
 
 ## Trust
 

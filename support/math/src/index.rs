@@ -155,6 +155,19 @@ pub proof fn lemma_real_mul_comm(a: real, b: real)
     assert(a * b == b * a) by (nonlinear_arith);
 }
 
+/// The product of two whole numbers, as a real number, is that of the two as real numbers.
+pub proof fn lemma_product_as_real(a: int, b: int)
+    ensures
+        (a * b) as real == a as real * b as real,
+{
+    let (x, y) = (a as real, b as real);
+    assert((a * b) as real == x * y) by (nonlinear_arith)
+        requires
+            x == a as real,
+            y == b as real,
+    ;
+}
+
 /// Zero over anything but zero is zero.
 pub proof fn lemma_zero_over(p: real)
     requires
