@@ -1,0 +1,9 @@
+# Control: `no_kernel_miss` no longer asks that each operand of a correct item is there. Where a body operand names no node,
+# or a carry goes on at the first item, the own reading reads another value than the call did, and the run's half fails.
+[planted_features.expect."PF-coral-theorems.mut-isolation-operands-unasked"]
+site = "core/theorems/src/serving/item_isolation/own_inputs.rs::lemma_gave_at"
+[[planted_features.expect."PF-coral-theorems.mut-isolation-operands-unasked".edit]]
+file = "core/theorems/src/serving/item_isolation/own_inputs.rs"
+fn = "right_at"
+replace = "0 <= b < c.body.len() && 0 <= a < c.body[b].args.len() ==> #[trigger] operand_there("
+with = "false ==> #[trigger] operand_there("

@@ -41,12 +41,10 @@ use coral_spec::execution::plan_verifier::{
 };
 use coral_spec::execution::kernel_contract::{Binding, ContractId, KernelContract, Port, UnitEvent};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::kernel_contract::port_scalar;
-#[cfg(verus_keep_ghost)]
 use coral_spec::execution::kernel_contract::{
     AtomicEvent, BodyNode, Operand, at_ije, binding_ok, carry_eval, carry_members_exact, elem_at,
     elem_point, entry, exit, has_point, item_count, item_inputs, item_step, member_count,
-    member_len, member_tensor, members_exact, out, port, port_tensors,
+    member_len, member_tensor, members_exact, out, port, port_scalar, port_tensors,
 };
 use coral_spec::model::eval::{CodecEnv, Tensor, EvaluationContext};
 #[cfg(verus_keep_ghost)]
@@ -86,6 +84,7 @@ use coral_spec::execution::run::calls_ran::{call_ran, entry_int_pre_holds, input
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::run::{contracts_declared, evaluation_context_of};
 use vstd::prelude::*;
+mod unified;
 
 verus! {
 

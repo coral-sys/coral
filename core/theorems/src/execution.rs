@@ -7,6 +7,8 @@ pub mod plan_verifier;
 pub mod run;
 pub mod decisions;
 pub mod first_loss;
+pub mod item_computed;
+pub mod read_alone;
 pub mod joined;
 pub mod right_contracts;
 pub mod sent_declared;
