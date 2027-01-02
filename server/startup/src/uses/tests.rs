@@ -297,3 +297,29 @@ fn uses_that_do_not_fit_the_plans_are_refused() {
     assert!(said(&|_, u| u.proposing = None).starts_with("plans [4] run after another"));
     assert!(said(&|_, u| u.proposing = Some(vec![])).ends_with("and names none"));
 }
+
+/// Which plans have a line in the digest of the step plans: those that [`step_size`] knows, and a
+/// plan that computes an auxiliary input, if it is captured. A captured plan that runs between
+/// steps has none, and the digest refuses it.
+#[test]
+fn a_captured_plan_that_makes_an_auxiliary_input_has_a_line() {
+    let line = |purpose: Option<PlanPurpose>, captured: bool| {
+        let (mut d, mut u) = (deployment(), uses());
+        d.plans[RESTORES].captured = captured.then(Vec::new);
+        if let Some(purpose) = purpose {
+            u.plans[RESTORES].purpose = purpose;
+        }
+        let all = d.plans.iter().enumerate();
+        let sizes: Vec<_> = all.map(|(q, p)| line_size(p, &u.plans, q)).collect();
+        let others = [sizes[LOAD], sizes[STEPS], sizes[TABLE_WRITER], sizes[AFTER]];
+        assert_eq!(others, [None, Some((4, 32)), None, Some((4, 32))]);
+        let said = coral_plan_schema::steps::set_line(&d, &sizes, |_| [7; 32]);
+        (sizes[RESTORES], said.map(|l| l.contains(" 1x1")))
+    };
+    let makes = || Some(PlanPurpose::MakesAuxiliaryInput);
+    assert_eq!(line(makes(), true), (Some((1, 1)), Ok(true)));
+    assert_eq!(line(makes(), false), (None, Ok(false)));
+    assert_eq!(line(None, false), (None, Ok(false)));
+    let no = "plan 3 is captured, and is not said to run a step".to_string();
+    assert_eq!(line(None, true), (None, Err(no)));
+}

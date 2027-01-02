@@ -109,6 +109,16 @@ pub fn step_size(plans: &[PlanUse], q: usize) -> Option<(u64, u64)> {
     }
 }
 
+/// The most requests and steps of plan `q`, which is `p`, for its line in the digest of the step
+/// plans. A plan has the size that [`step_size`] gives. A captured plan that computes an auxiliary
+/// input, such as a picture's rows, has one request and one step: its graph is replayed for one
+/// request at a time. A plan of that kind that is launched call by call has no line.
+pub(crate) fn line_size(p: &PlanWire, plans: &[PlanUse], q: usize) -> Option<(u64, u64)> {
+    let makes = |u: &&PlanUse| u.purpose == PlanPurpose::MakesAuxiliaryInput;
+    let made = || plans.get(q).filter(makes).and(p.captured.as_ref());
+    step_size(plans, q).or_else(|| made().map(|_| (1, 1)))
+}
+
 /// What the scheduler is told of a plan that runs steps, if `of` picks its kind.
 fn limits_of(u: &PlanUse, auxiliary: bool) -> Option<PlanLimits> {
     let l = match u.purpose {

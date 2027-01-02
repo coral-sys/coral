@@ -11,7 +11,7 @@ use crate::host::{
 };
 use crate::placement::host_cache_bytes;
 use crate::live::{self, pages_for_scheduler, request_slots, session_config, Batching, Room, REQUESTS};
-use crate::uses::{least_params, sizes, step_size};
+use crate::uses::{least_params, sizes, line_size};
 use crate::lacking;
 use crate::{
     check_placement, check_points, load_takes, points_allowed, points_of_plans, value_plans,
@@ -669,8 +669,8 @@ impl Application {
         // judged by the pin that startup holds the bytes of each to, not by the list on the disk,
         // which only says where they are.
         let sizes = sizes(&plans.uses);
-        let steps: Vec<_> = (0..plans.uses.plans.len())
-            .map(|q| step_size(&plans.uses.plans, q))
+        let steps: Vec<_> = (plans.deployment.plans.iter().enumerate())
+            .map(|(q, p)| line_size(p, &plans.uses.plans, q))
             .collect();
         say(&format!(
             "{}: {}",
