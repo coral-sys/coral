@@ -686,6 +686,13 @@ impl HostSide {
                 held_known(Seq::empty(), c.dones@),
                 entry_num(final(self).log().last()),
             ),
+            // Of a slot that a readback filled, a handle with a word on its readbacks speaks for
+            // the bytes that were read.
+            b.wf() && B::slot(&src).came_id == b.view().came_id ==> (b.view().came matches Some(
+                said,
+            ) ==> B::slot(&src).holds matches Some(at) ==> said.contains(
+                (at, B::slot(&src).range, B::slot(&src).bytes),
+            )),
             final(self).log().last() == (Submission::Op {
                 at: c.at@,
                 num: entry_num(final(self).log().last()),
@@ -722,6 +729,11 @@ impl HostSide {
                 ),
     {
         let ghost s0 = B::slot(&src);
+        proof {
+            if b.wf() && B::slot(&src).came_id == b.view().came_id {
+                b.lemma_slot_came(&src);
+            }
+        }
         let work = move || -> (d: (Vec<u8>, B::Slot))
             ensures
                 d.0@ == s0.bytes,

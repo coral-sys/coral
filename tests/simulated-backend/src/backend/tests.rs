@@ -23,6 +23,11 @@ fn no_waits<'t>(b: &CpuBackend) -> Waits<'t, CpuBackend> {
     Waits { device: &[], host: Tracked(Seq::tracked_empty()), sid: Ghost(b.view().sid) }
 }
 
+/// An empty tracked readback witness for a fresh test slot.
+fn no_came() -> Tracked<Option<CamePoint>> {
+    Tracked(None)
+}
+
 } // verus!
 fn handle() -> CpuBackend {
     open_one(ranges(0))
@@ -390,9 +395,11 @@ fn next_slot(b: &mut CpuBackend, host: u64, len: u64) -> Option<CpuSlot> {
         device: b.device,
         bytes,
         holds: Ghost::assume_new(),
+        came: no_came(),
         dev_id: b.dev_id,
         number: b.number,
         sid: b.sid,
+        came_loc: Ghost::assume_new(),
         one_copy: Ghost::assume_new(),
     })
 }

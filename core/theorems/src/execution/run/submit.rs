@@ -878,4 +878,102 @@ pub proof fn lemma_device_trace_linearizes_hb(d: Deployment, r: Run)
     }
 }
 
+/// Along a non-host device dependency prefix `path`, if `path[m]` is in the trace at `im`, then
+/// `path[0]` ran and finished good in the trace strictly before `im`. Does not require
+/// `invocations_complete`.
+proof fn lemma_device_prefix_ran(d: Deployment, r: Run, path: Seq<Part>, m: int, im: int) -> (i0:
+    int)
+    requires
+        submission_prefix_rules(d, r),
+        invocations_args_ok(d, r),
+        seal_physical(d),
+        device_respects_waits(d, r),
+        1 <= m < path.len(),
+        forall|k: int|
+            0 <= k < path.len() - 1 ==> #[trigger] device_prefix_link(d, r.logs, path, k),
+        0 <= im < r.trace.ops.len(),
+        op_ref(r.trace.ops[im]) == path[m].0,
+    ensures
+        0 <= i0 < im,
+        op_ref(r.trace.ops[i0]) == path[0].0,
+        !r.trace.ops[i0].unfinished.contains(path[0].1),
+    decreases m,
+{
+    reveal(device_waits_ran);
+    assert(device_prefix_link(d, r.logs, path, m - 1));
+    assert(device_order_wait(r.logs, path[m - 1], (op_ref(r.trace.ops[im]), path[m].1)));
+    let prev = choose|i: int|
+        0 <= i < im && #[trigger] op_ref(r.trace.ops[i]) == path[m - 1].0
+            && !r.trace.ops[i].unfinished.contains(path[m - 1].1);
+    if m == 1 {
+        prev
+    } else {
+        lemma_device_prefix_ran(d, r, path, m - 1, prev)
+    }
+}
+
+/// **The all-before-good completion duty** (`completion_prefix_good`) follows directly from
+/// `completion_reports_truthful` and `device_respects_waits` on any prefix run, without assuming
+/// `invocations_complete`. Whenever a device completion report (`Done`) is held for a device part
+/// `b`, both `b` and every earlier device part `a` in `b`'s stream or dependency prefix ran and
+/// finished good before `b` and before every later op logged on the holding device.
+pub proof fn theorem_completion_prefix_good(d: Deployment, r: Run)
+    requires
+        completion_reports_truthful(d, r),
+        device_respects_waits(d, r),
+    ensures
+        completion_prefix_good(d, r),
+{
+    reveal(completion_prefix_good);
+    reveal(completion_reports_truthful);
+    reveal(device_prefix_path);
+    if submission_prefix_rules(d, r) && invocations_args_ok(d, r) && seal_physical(d) {
+        assert forall|dev: DeviceId, n: int, a: Part, b: Part| #[trigger]
+            knew_done(r, dev, n, b.0, b.1) && !is_host(d.devices, b.1)
+                && #[trigger] device_prefix_path(d, r.logs, a, b) implies exists|ia: int, ib: int|
+            0 <= ia <= ib < r.trace.ops.len() && op_ref(#[trigger] r.trace.ops[ia]) == a.0
+                && !r.trace.ops[ia].unfinished.contains(a.1) && op_ref(#[trigger] r.trace.ops[ib])
+                == b.0 && !r.trace.ops[ib].unfinished.contains(b.1) && (a == b || ia < ib)
+                && forall|n2: int, i2: int|
+                (b.1 == dev || complete(d, r, r.sid, done_at(r, dev, n), b.0)) && n <= n2 && 0 <= i2
+                    < r.trace.ops.len() && #[trigger] logged(
+                    r.logs,
+                    dev,
+                    n2,
+                    op_ref(r.trace.ops[i2]),
+                ) ==> ib < i2 by {
+            let ib = choose|i: int|
+                0 <= i < r.trace.ops.len() && op_ref(#[trigger] r.trace.ops[i]) == b.0
+                    && !r.trace.ops[i].unfinished.contains(b.1);
+            assert forall|n2: int, i2: int|
+                (b.1 == dev || complete(d, r, r.sid, done_at(r, dev, n), b.0)) && n <= n2 && 0 <= i2
+                    < r.trace.ops.len() && #[trigger] logged(
+                    r.logs,
+                    dev,
+                    n2,
+                    op_ref(r.trace.ops[i2]),
+                ) implies ib < i2 by {
+                assert(op_ref(r.trace.ops[ib]) == b.0);
+                assert(knew_done(r, dev, n, b.0, b.1));
+            }
+            if a == b {
+                assert(0 <= ib <= ib < r.trace.ops.len());
+                assert(op_ref(r.trace.ops[ib]) == a.0 && op_ref(r.trace.ops[ib]) == b.0);
+            } else {
+                let path = choose|path: Seq<Part>|
+                    #![trigger path.len(), path[0]]
+                    path.len() >= 2 && path[0] == a && path.last() == b && forall|k: int|
+                        0 <= k < path.len() - 1 ==> #[trigger] device_prefix_link(
+                            d,
+                            r.logs,
+                            path,
+                            k,
+                        );
+                let ia = lemma_device_prefix_ran(d, r, path, path.len() - 1, ib);
+                assert(op_ref(r.trace.ops[ia]) == a.0 && op_ref(r.trace.ops[ib]) == b.0);
+            }
+        }
+    }
+}
+
 } // verus!

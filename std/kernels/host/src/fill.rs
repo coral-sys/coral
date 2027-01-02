@@ -1811,8 +1811,7 @@ impl<B: Backend> HostKernel<B> for FillKernel {
     }
 }
 
-/// **Fills the slot with the bytes of `from`**, all of them: in one memory copy if they lie in one
-/// place, and by the backend's threads if they lie in several.
+/// **Fills the slot with all bytes of `from`**: one copy if contiguous, else by backend threads.
 pub(crate) fn fill_from<B: Backend>(dst: FillSlot<'_, B>, from: &LiveHostSlice<'_>)
     requires
         from.range().len() == dst.now().bytes.len(),
@@ -1825,6 +1824,7 @@ pub(crate) fn fill_from<B: Backend>(dst: FillSlot<'_, B>, from: &LiveHostSlice<'
             holds: None,
             on: dst.now().on,
             one_copy: dst.now().one_copy,
+            came_id: dst.now().came_id,
         }),
 {
     let bytes = from.bytes();

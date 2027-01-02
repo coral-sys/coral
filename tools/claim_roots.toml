@@ -89,6 +89,8 @@ contracts = [
     "coral_theorems::execution::run::theorem_serve",
     "coral_theorems::execution::run::theorem_physical_safety",
     "coral_theorems::execution::run::theorem_serialization",
+    # A corollary on prefix runs: every earlier op in the completed dependency prefix finished good.
+    "coral_theorems::execution::run::submit::theorem_completion_prefix_good",
     "coral_runtime_execution::session::theorem_e2e",
     # What a server promises. Nothing proved stands above these fns, so nothing else notices when one promises less: it opens with the
     # pinned files and with plans whose kernels are declared, a request comes in as it was asked, and the tokens that go out are the claim's.

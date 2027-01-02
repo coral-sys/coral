@@ -74,125 +74,19 @@ use coral_spec::execution::memory::{Addr, DeviceId};
 use coral_spec::execution::run::{entry_num, RecordedGraph, Sent, SlotWord, Submission};
 use coral_spec::execution::run::{EventRef, SessionId};
 use vstd::prelude::*;
+use vstd::resource::Loc;
+use vstd::resource::map::{GhostMapAuth, GhostPointsTo};
 
+mod helpers;
 mod host_blocks;
+pub use helpers::{
+    DEVICE_ALIGN, EMPTY, MISALIGNED, OTHER_HANDLE, OTHER_LENGTH, OTHER_ROW, OUT_OF_MEMORY,
+    OUT_OF_RANGE, OVERLAP, SLOT_ALIGN, UNFIT, UNKNOWN_KERNEL,
+};
+use helpers::{dims3, empty, other_handle, other_length, other_row, out_of_range, unfit};
 use host_blocks::HostBlocks;
 
 verus! {
-
-/// The reason of the refusal of an allocation that does not fit.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const OUT_OF_MEMORY: &'static str = "an allocation that does not fit";
-
-/// The alignment of a staging slot's first host byte. A slot takes a whole number of blocks of this
-/// size.
-pub const SLOT_ALIGN: u64 = 256;
-
-/// The reason of the refusal of a launch whose digest the kernel table lacks.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const UNKNOWN_KERNEL: &'static str = "a launch whose digest the kernel table lacks";
-
-/// The reason of the refusal of a kernel or a copy that read or wrote outside every allocation.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const OUT_OF_RANGE: &'static str =
-    "a kernel or a copy that reads or writes outside every allocation";
-
-/// The reason of the refusal of a call this device cannot take (a code of another length, a pointer
-/// to another device, a scalar outside its width's range or of a width other than 4 or 8, a grid or
-/// block of another rank).
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const UNFIT: &'static str = "a call that this device cannot take";
-
-/// The reason of the refusal of a call that does nothing: a launch with a zero grid or block
-/// dimension, or a copy of zero bytes. It is refused, never skipped, since its record would say a
-/// call ran.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const EMPTY: &'static str = "a call that does nothing";
-
-/// The reason of the refusal of a packed op, graph or slot made by another handle.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const OTHER_HANDLE: &'static str = "a packed op, graph, ticket or slot of another handle";
-
-/// The reason of the refusal of a device allocation whose first byte is not a multiple of 256.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const MISALIGNED: &'static str =
-    "a device allocation whose first byte is not a multiple of 256";
-
-/// The reason of the refusal of a device allocation that meets one given before.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const OVERLAP: &'static str = "a device allocation that meets one given before";
-
-/// The reason of the refusal of a copy whose device range is of another device. The address alone
-/// does not show it, since two rows may use one address.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const OTHER_ROW: &'static str = "a copy whose device range is of another device";
-
-/// The reason of the refusal of a copy whose two sides differ in length.
-#[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const OTHER_LENGTH: &'static str = "a copy whose two sides differ in length";
-
-/// The alignment of every device allocation's first byte.
-pub const DEVICE_ALIGN: u64 = 256;
-
-/// The refusal of a call this device cannot take.
-fn unfit() -> (f: Fault)
-    ensures
-        f.kind is NotEnqueued,
-{
-    Fault::ours(FaultKind::NotEnqueued, FaultOrigin::Backend, UNFIT, None)
-}
-
-/// The refusal of a call that does nothing.
-fn empty() -> (f: Fault)
-    ensures
-        f.kind is NotEnqueued,
-{
-    Fault::ours(FaultKind::NotEnqueued, FaultOrigin::Contract, EMPTY, None)
-}
-
-/// A slot, ticket or packed op of another handle, refused by name.
-fn other_handle() -> (f: Fault)
-    ensures
-        f.kind is NotEnqueued,
-{
-    Fault::ours(FaultKind::NotEnqueued, FaultOrigin::Contract, OTHER_HANDLE, None)
-}
-
-/// The refusal of a copy outside every allocation, before anything ran.
-fn out_of_range() -> (f: Fault)
-    ensures
-        f.kind is NotEnqueued,
-{
-    Fault::ours(FaultKind::NotEnqueued, FaultOrigin::Backend, OUT_OF_RANGE, None)
-}
-
-/// The refusal of a copy whose range names another memory row, before anything ran.
-fn other_row() -> (f: Fault)
-    ensures
-        f.kind is NotEnqueued,
-{
-    Fault::ours(FaultKind::NotEnqueued, FaultOrigin::Contract, OTHER_ROW, None)
-}
-
-/// The refusal of a copy whose two sides differ in length, before anything ran.
-fn other_length() -> (f: Fault)
-    ensures
-        f.kind is NotEnqueued,
-{
-    Fault::ours(FaultKind::NotEnqueued, FaultOrigin::Contract, OTHER_LENGTH, None)
-}
-
-/// Three dimensions.
-fn dims3(v: &[u32]) -> (d: [u32; 3])
-    requires
-        v@.len() == 3,
-    ensures
-        d@ == v@,
-{
-    let d = [v[0], v[1], v[2]];
-    assert(d@ =~= v@);
-    d
-}
 
 /// A scalar of width 4 or 8 whose value is in that width's range, `[-2^(8w-1), 2^(8w))` (the core's
 /// `word_ok`): a value at or above 0 as itself, a negative one as its two's complement at that
@@ -579,6 +473,12 @@ pub struct CpuPacked {
     sid: Ghost<SessionId>,
 }
 
+/// Ghost witness tying a readback slot to an entry in its handle's `came` table.
+pub(super) type CamePoint = GhostPointsTo<nat, (EventRef, DevRange, Seq<u8>)>;
+
+/// Ghost map authority for a CPU handle's `came` table.
+type CameAuth = GhostMapAuth<nat, (EventRef, DevRange, Seq<u8>)>;
+
 /// A staging slot: its host range, the device it serves, its bytes, the readback that filled it,
 /// and the handle that made it. One for one copy keeps its bytes behind the copy like every other:
 /// its memory is this process's own.
@@ -588,10 +488,22 @@ pub struct CpuSlot {
     device: Ghost<DeviceId>,
     bytes: Vec<u8>,
     holds: Ghost<Option<EventRef>>,
+    came: Tracked<Option<CamePoint>>,
     dev_id: u64,
     number: u64,
     sid: Ghost<SessionId>,
+    came_loc: Ghost<Loc>,
     one_copy: Ghost<bool>,
+}
+
+impl CpuSlot {
+    /// A slot that a readback filled carries a witness in its handle's ghost readback map naming
+    /// the exact `(at, range, bytes)` that `read_into` brought.
+    #[verifier::type_invariant]
+    spec fn inv(&self) -> bool {
+        self.holds@ matches Some(at) ==> self.came@ matches Some(pt) && pt.id() == self.came_loc@
+            && pt.value() == (at, self.range, self.bytes@)
+    }
 }
 
 /// A captured graph: the calls it keeps, with the id they are recorded under, and the session,
@@ -648,6 +560,10 @@ pub struct CpuBackend {
     hosts: Ghost<ISet<DeviceId>>,
     host_given: Ghost<Seq<DevRange>>,
     gcomms: Ghost<IMap<nat, ISet<CommId>>>,
+    /// Ghost authority for every readback completed on this handle (`HandleView::came`).
+    came_auth: Tracked<CameAuth>,
+    /// Next unused key in `came_auth`.
+    came_next: Ghost<nat>,
 }
 
 /// **One CPU device, ready to open.** It joins no group and opens no file, so its `files_in` says
@@ -734,6 +650,7 @@ impl CpuBackend {
             ranges.dev_first <= u64::MAX - ranges.dev_size,
         ensures
             b.wf(),
+            b.hv().came == Some(ISet::<(EventRef, DevRange, Seq<u8>)>::empty()),
             opened_new(
                 b.hv(),
                 registered.d(),
@@ -748,10 +665,18 @@ impl CpuBackend {
         let dev_id = registration.device_id();
         let ghost dev = DeviceId(dev_id as nat);
         let (log, caps, grants, in_flight) = registration.into_records();
+        let tracked (came_auth, _empty) = GhostMapAuth::<nat, (EventRef, DevRange, Seq<u8>)>::new(
+            Map::empty(),
+        );
         proof {
             reveal(host_set);
             reveal(opened_new);
             reveal(device_checked);
+            let empty_came = ISet::new(
+                |x: (EventRef, DevRange, Seq<u8>)|
+                    exists|k: nat| came_auth@.dom().contains(k) && #[trigger] came_auth@[k] == x,
+            );
+            assert(empty_came =~= ISet::<(EventRef, DevRange, Seq<u8>)>::empty());
         }
         CpuBackend {
             dev: CpuDevice::new(table, ranges.dev_first, ranges.dev_size),
@@ -776,6 +701,8 @@ impl CpuBackend {
             hosts: Ghost(host_set(d)),
             host_given: Ghost(Seq::empty()),
             gcomms: Ghost(IMap::empty()),
+            came_auth: Tracked(came_auth),
+            came_next: Ghost(0),
         }
     }
 
@@ -814,6 +741,15 @@ impl CpuBackend {
             hosts: self.hosts@,
             host_given: self.host_given@,
             joins: self.grants.joins(),
+            came: Some(
+                ISet::new(
+                    |x: (EventRef, DevRange, Seq<u8>)|
+                        exists|k: nat|
+                            self.came_auth@@.dom().contains(k) && #[trigger] self.came_auth@@[k]
+                                == x,
+                ),
+            ),
+            came_id: Some(self.came_auth@.id()),
         }
     }
 }
@@ -867,6 +803,7 @@ impl Device for CpuBackend {
                 self.allocs@[i].0 as int,
                 self.allocs@[i].1 as nat,
             )
+        &&& forall|k: nat| #[trigger] self.came_auth@@.dom().contains(k) ==> k < self.came_next@
     }
 
     closed spec fn ticket_slot(t: &CpuTicket) -> Option<SlotView> {
@@ -879,6 +816,7 @@ impl Device for CpuBackend {
                     holds: s.holds@,
                     on: (s.sid@, DeviceId(s.dev_id as nat), s.number as nat),
                     one_copy: s.one_copy@,
+                    came_id: Some(s.came_loc@),
                 },
             ),
             None => None,
@@ -910,6 +848,7 @@ impl Device for CpuBackend {
             holds: s.holds@,
             on: (s.sid@, DeviceId(s.dev_id as nat), s.number as nat),
             one_copy: s.one_copy@,
+            came_id: Some(s.came_loc@),
         }
     }
 
@@ -918,6 +857,19 @@ impl Device for CpuBackend {
     }
 
     proof fn lemma_wf(&self) {
+    }
+
+    proof fn lemma_slot_came(tracked &self, tracked s: &CpuSlot) {
+        use_type_invariant(s);
+        if s.holds@ is Some {
+            let tracked pt = s.came.borrow().tracked_borrow();
+            pt.agree(self.came_auth.borrow());
+            assert(self.came_auth@@.dom().contains(pt.key()) && self.came_auth@@[pt.key()] == (
+                s.holds@->0,
+                s.range,
+                s.bytes@,
+            ));
+        }
     }
 
     fn opened(&self) {
@@ -1094,9 +1046,11 @@ impl DeviceMemory for CpuBackend {
                 device: self.device,
                 bytes,
                 holds: Ghost(None),
+                came: Tracked(None),
                 dev_id: self.dev_id,
                 number: self.number,
                 sid: self.sid,
+                came_loc: Ghost(self.came_auth@.id()),
                 one_copy: Ghost(one_copy),
             },
         )
@@ -1126,8 +1080,9 @@ impl DeviceMemory for CpuBackend {
     fn fill_slot<'a>(_permit: HostExecPermit<'a>, s: &'a mut CpuSlot, bytes: &[u8]) {
         let v = sub_bytes(bytes, 0, bytes.len());
         assert(v@ =~= bytes@);
-        s.bytes = v;
         s.holds = Ghost(None);
+        s.came = Tracked(None);
+        s.bytes = v;
     }
 
     fn slot_read<'a>(_permit: HostReadPermit<'a>, s: &'a CpuSlot) -> (v: Vec<u8>) {
@@ -1398,7 +1353,6 @@ impl DeviceStream for CpuBackend {
         if slot.bytes.len() as u64 != src.length() {
             return Err((other_length(), Some(slot)));
         }
-        let mut slot = slot;
         let len = src.length();
         if len == 0 {
             return Err((empty(), Some(slot)));
@@ -1407,7 +1361,7 @@ impl DeviceStream for CpuBackend {
             return Err((out_of_range(), Some(slot)));
         }
         let held = held_of(waits.device, &waits.host, waits.sid);
-        let ghost known = held_known(held.tickets@, held.dones@);
+        let ghost h = held;
         match cpu_read(
             &mut self.log,
             at,
@@ -1417,37 +1371,32 @@ impl DeviceStream for CpuBackend {
             CpuLoad { src: src.base_addr(), len: len as usize, dst: Ghost(slot.range.addr()) },
         ) {
             Ok((bytes, ran)) => {
+                let tracked mut pt: Option<GhostPointsTo<nat, (EventRef, DevRange, Seq<u8>)>> =
+                    None;
+                let ghost next_k = self.came_next@;
                 proof {
-                    reveal(recorded);
-                    lemma_one_copy(*src, slot.range);
-                    assert(num_after(
-                        old(self).log.entries(),
-                        known,
-                        entry_num(self.log.entries().last()),
-                    ));
-                    let v0 = old(self).view();
-                    let v1 = self.view();
-                    let s1 = v1.log.last();
-                    assert(v1.log == v0.log.push(s1));
-                    assert(v1.sid == v0.sid && v1.device == v0.device);
-                    assert(s1 == (Submission::Op {
-                        at: at@,
-                        num: entry_num(s1),
-                        stream: stream as nat,
-                        sent: seq![
-                            copy_sent(Self::copy_code(), seq![(*src, Self::slot(&slot).range)]),
-                        ],
-                        staged: None,
-                        waits: waits_of(
-                            waits.sid@,
-                            ticket_sets(waits.device@),
-                            done_sets(waits.host@),
-                        ),
-                        known: known_of(ticket_sets(waits.device@), done_sets(waits.host@)),
-                    }));
+                    assert(!self.came_auth@@.dom().contains(next_k));
+                    let tracked ins = self.came_auth.borrow_mut().insert(
+                        next_k,
+                        (at@, slot.range, bytes@),
+                    );
+                    pt = Some(ins);
+                    Self::lemma_read_into_pushed(
+                        (*old(self), *self),
+                        (stream, at@, *src, slot.range, bytes@),
+                        waits,
+                        h,
+                        ran.ticket_tok(),
+                    );
                 }
-                slot.bytes = bytes;
-                slot.holds = Ghost(Some(at@));
+                self.came_next = Ghost(next_k + 1);
+                let slot = CpuSlot {
+                    bytes,
+                    holds: Ghost(Some(at@)),
+                    came_loc: Ghost(self.came_auth@.id()),
+                    came: Tracked(pt),
+                    ..slot
+                };
                 match ran.ticket {
                     Some(tok) => Ok(
                         CpuTicket { tok, slot: Some(slot), on: (self.dev_id, self.number) },
