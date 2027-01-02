@@ -558,6 +558,18 @@ fn has_digits(n: u64, places: u32) -> (r: bool)
     true
 }
 
+/// Whether it is the decimal that would be written as `TwiceRootOfTwoOverPi` is.
+fn is_written_as_named(n: Number) -> (r: bool)
+    ensures
+        r == has_named_digits(n),
+{
+    match n {
+        Number::Decimal { minus, whole, part, places, low, power } => !minus && whole == 1 && part
+            == 595_769_121_605_731 && places == 15 && !low && power == 0,
+        _ => false,
+    }
+}
+
 fn is_constant_of(n: Number, e: Element) -> (r: bool)
     ensures
         r ==> constant_fits(n, e),
@@ -567,7 +579,7 @@ fn is_constant_of(n: Number, e: Element) -> (r: bool)
         Number::Whole { .. } => !has_floats(e) && !matches!(e, Element::Bool),
         // More digits than these hold no number of 64 bits.
         Number::Decimal { part, places, .. } => has_floats(e) && 0 < places && places <= 64
-            && has_digits(part, places),
+            && has_digits(part, places) && !is_written_as_named(n),
         Number::Infinity { minus } => infinity_word(e, minus).is_some(),
         Number::TwiceRootOfTwoOverPi => has_floats(e),
     }

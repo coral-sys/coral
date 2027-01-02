@@ -44,7 +44,8 @@ pub enum Number {
         minus: bool,
     },
     /// `2 root(2 / pi)` of a float type, which the gelu function needs: a number that no digits
-    /// are. It means the number itself.
+    /// are. It means the number itself. The printer writes 16 digits for it, and refuses the
+    /// decimal with those digits, which is another number.
     TwiceRootOfTwoOverPi,
 }
 

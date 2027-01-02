@@ -264,13 +264,27 @@ spec fn constant(n: Number, e: Element) -> Seq<u8> {
     }
 }
 
-/// The type has such a number, and the digits are all there.
+/// The decimal that is written as `TwiceRootOfTwoOverPi` is, with 16 digits. The two are different
+/// numbers.
+spec fn has_named_digits(n: Number) -> bool {
+    n == (Number::Decimal {
+        minus: false,
+        whole: 1,
+        part: 595_769_121_605_731,
+        places: 15,
+        low: false,
+        power: 0,
+    })
+}
+
+/// The type has such a number, the digits are all there, and they are not those that stand for the
+/// number with a name.
 spec fn constant_fits(n: Number, e: Element) -> bool {
     match n {
         Number::Truth(_) => e is Bool,
         Number::Whole { .. } => !is_float(e) && !(e is Bool),
         Number::Decimal { part, places, .. } => is_float(e) && places > 0 && (part as real)
-            < ten_to(places as nat),
+            < ten_to(places as nat) && !has_named_digits(n),
         Number::Infinity { minus } => infinity(e, minus) is Some,
         Number::TwiceRootOfTwoOverPi => is_float(e),
     }
