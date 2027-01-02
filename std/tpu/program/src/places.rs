@@ -141,6 +141,9 @@ pub enum DigitNeed {
         /// Where the second range begins.
         at: u64,
     },
+    /// The walk came to this value, a product, a reduction or a sum over the chips. Those have no
+    /// entry.
+    Sum(usize),
     /// No finer digits help, or none were found.
     Refused,
 }

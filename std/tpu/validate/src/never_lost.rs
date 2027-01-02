@@ -14,6 +14,7 @@ use coral_math::index::{
 };
 #[cfg(verus_keep_ghost)]
 use coral_math::vector::lemma_quotient_times;
+use coral_tpu_program::kept::is_among;
 use coral_tpu_program::lines::*;
 #[cfg(verus_keep_ghost)]
 use coral_tpu_program::number::*;
@@ -359,12 +360,61 @@ proof fn lemma_all_taken(t: ProgramText, v: int)
     }
 }
 
-/// **Whether no run loses an element of value `v`.**
-pub(crate) fn never_lost(t: &ProgramText, v: usize) -> (r: bool)
+/// Of each of these values no run loses an element.
+spec fn none_lost(t: ProgramText, known: Seq<usize>) -> bool {
+    forall|k: int| 0 <= k < known.len() ==> is_never_lost(t, #[trigger] known[k] as int)
+}
+
+proof fn lemma_one_more_kept(t: ProgramText, known: Seq<usize>, v: usize)
+    requires
+        none_lost(t, known) && is_never_lost(t, v as int),
+    ensures
+        none_lost(t, known.push(v)),
+{
+    let more = known.push(v);
+    assert forall|k: int| 0 <= k < more.len() implies is_never_lost(
+        t,
+        #[trigger] more[k] as int,
+    ) by {
+        if k < known.len() {
+            assert(more[k] == known[k]);
+        }
+    }
+}
+
+/// **Whether no run loses an element of value `v`.** Each value is asked once, however many lines
+/// read it: those of which it is so stand in `known`, and the first one of which it is not ends it
+/// all.
+fn asked_once(t: &ProgramText, v: usize, known: &mut Vec<usize>) -> (r: bool)
     requires
         ordered(*t) && v < t.values@.len(),
+        none_lost(*t, old(known)@),
     ensures
         r ==> is_never_lost(*t, v as int),
+        none_lost(*t, final(known)@),
+    decreases v, 2int,
+{
+    if is_among(known, v) {
+        return true;
+    }
+    let yes = asked_new(t, v, known);
+    if yes {
+        proof {
+            lemma_one_more_kept(*t, known@, v);
+        }
+        known.push(v);
+    }
+    yes
+}
+
+/// The same of a value that is not in the list.
+fn asked_new(t: &ProgramText, v: usize, known: &mut Vec<usize>) -> (r: bool)
+    requires
+        ordered(*t) && v < t.values@.len(),
+        none_lost(*t, old(known)@),
+    ensures
+        r ==> is_never_lost(*t, v as int),
+        none_lost(*t, final(known)@),
     decreases v, 1int,
 {
     let e = t.values[v].element;
@@ -402,7 +452,7 @@ pub(crate) fn never_lost(t: &ProgramText, v: usize) -> (r: bool)
             if !of_it || !matches!(t.values[q].line, Line::Compare(..)) || t.values[on].element
                 != Element::Bool || t.values[f].element != Element::Bool || t.values[q].element
                 != Element::Bool || t.values[yes].element != e || t.values[no].element != e
-                || !never_lost(t, no) {
+                || !asked_once(t, no, known) {
                 return false;
             }
             proof {
@@ -411,7 +461,7 @@ pub(crate) fn never_lost(t: &ProgramText, v: usize) -> (r: bool)
             true
         },
         _ => {
-            let yes = takes_one_of(t, v);
+            let yes = takes_known(t, v, known);
             proof {
                 if yes {
                     lemma_all_taken(*t, v as int);
@@ -422,12 +472,14 @@ pub(crate) fn never_lost(t: &ProgramText, v: usize) -> (r: bool)
     }
 }
 
-/// Whether the line takes one of such numbers.
-pub(crate) fn takes_one_of(t: &ProgramText, v: usize) -> (r: bool)
+/// Whether the line takes one of such numbers, where the values in `known` are not asked again.
+fn takes_known(t: &ProgramText, v: usize, known: &mut Vec<usize>) -> (r: bool)
     requires
         ordered(*t) && v < t.values@.len(),
+        none_lost(*t, old(known)@),
     ensures
         r ==> takes_one(*t, v as int),
+        none_lost(*t, final(known)@),
     decreases v, 0int,
 {
     if !matches!(t.values[v].element, Element::F32 | Element::Bf16 | Element::F16) {
@@ -438,11 +490,26 @@ pub(crate) fn takes_one_of(t: &ProgramText, v: usize) -> (r: bool)
         reveal(operands);
     }
     match &t.values[v].line {
-        Line::Binary(BinaryOp::Maximum | BinaryOp::Minimum, x, y) => never_lost(t, *x)
-            && never_lost(t, *y),
-        Line::Reduce { x, by: Reduction::Maximum | Reduction::Minimum, .. } => never_lost(t, *x),
+        Line::Binary(BinaryOp::Maximum | BinaryOp::Minimum, x, y) => asked_once(t, *x, known)
+            && asked_once(t, *y, known),
+        Line::Reduce { x, by: Reduction::Maximum | Reduction::Minimum, .. } => asked_once(
+            t,
+            *x,
+            known,
+        ),
         _ => false,
     }
+}
+
+/// Whether the line takes one of such numbers.
+pub(crate) fn takes_one_of(t: &ProgramText, v: usize) -> (r: bool)
+    requires
+        ordered(*t) && v < t.values@.len(),
+    ensures
+        r ==> takes_one(*t, v as int),
+{
+    let mut known: Vec<usize> = Vec::new();
+    takes_known(t, v, &mut known)
 }
 
 /// A whole number up to 16, by either way of writing it, or an infinity that the type has.

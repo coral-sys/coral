@@ -119,15 +119,10 @@ pub open spec fn all_see(ps: Seq<IndexForm>, named: Seq<NamedWord>, n: int) -> b
 pub open spec fn parts_stand(what: EntryOp, n: int) -> bool {
     match what {
         EntryOp::Held | EntryOp::Constant(_) | EntryOp::Count(_) | EntryOp::Chip => true,
-        EntryOp::Convert(x)
-        | EntryOp::Bits(_, x)
-        | EntryOp::Unary(_, x)
-        | EntryOp::IsFinite(x)
-        | EntryOp::OverChips(x) => x < n,
+        EntryOp::Convert(x) | EntryOp::Bits(_, x) | EntryOp::Unary(_, x) | EntryOp::IsFinite(x) => x
+            < n,
         EntryOp::Binary(_, x, y) | EntryOp::Compare(_, x, y) => x < n && y < n,
         EntryOp::Select(x, y, z) => x < n && y < n && z < n,
-        EntryOp::Product { x, y, .. } => x < n && y < n,
-        EntryOp::Reduction { x, .. } => x < n,
     }
 }
 
@@ -358,28 +353,12 @@ pub proof fn lemma_parts_alike(
     ensures
         entry_worth(s, e, f, words, leaves, at) == entry_worth(s, e, g, words, leaves, at),
 {
-    reveal(chips_at);
     reveal(enters_of);
     reveal(entry_worth);
     reveal(exact_of);
     reveal(parts_stand);
-    reveal(summed_at);
-    let to = e.element;
-    match e.what {
-        EntryOp::Product { sizes, x, y } => {
-            assert(summed_at(f, x as int, at) =~= summed_at(g, x as int, at));
-            assert(summed_at(f, y as int, at) =~= summed_at(g, y as int, at));
-        },
-        EntryOp::Reduction { x, .. } => {
-            assert(summed_at(f, x as int, at) =~= summed_at(g, x as int, at));
-        },
-        EntryOp::OverChips(x) => {
-            assert(chips_at(f, x as int, at) =~= chips_at(g, x as int, at));
-        },
-        _ => {},
-    }
     assert(exact_of(s, e, f, words, at) == exact_of(s, e, g, words, at));
-    assert(enters_of(s.chips, e, f, at) =~= enters_of(s.chips, e, g, at));
+    assert(enters_of(e, f, at) =~= enters_of(e, g, at));
 }
 
 /// If the words of a longer table fit, those of the shorter one do.

@@ -24,7 +24,8 @@ Verus checks the crate, with no `assume`, `admit`, or `external_body`. The print
 - `walk`: `stands_for`, that an entry has the value of an element of the program; `step_back`, one step through a line that moves elements; `keep`, `opened`, the other parts of a walk
 - `order`: `is_ordered`, whether every line of a program reads earlier values alone
 - `known_numbers`: `WalkEnds`, where a walk ends and what is known of the whole numbers there
-- `written_out`, `place_words`: `write_out`, the walk over a program; `take_out` and `along_out`, its steps through a take
+- `written_out`, `place_words`: `write_out`, the walk over a program, and its steps through a take
+- `met`: what a walk has written already, so that it goes back from each element once; `truths`: which entries are surely truth values
 - `written_elements`: what a walk gives, for a proof that uses it, such as `lemma_element`
 - `leaves`: `leaves_of`, all that an entry depends on, and that two runs which agree there agree in the element
 - `tests/walked.rs`, `tests/walked_out.rs`: steps back, lists of leaves and a whole walk, on small programs

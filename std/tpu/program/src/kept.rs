@@ -45,13 +45,6 @@ pub open spec fn what_alike(a: EntryOp, b: EntryOp) -> bool {
         (EntryOp::Binary(o, x, v), EntryOp::Binary(p, y, w)) => o == p && x == y && v == w,
         (EntryOp::Compare(o, x, v), EntryOp::Compare(p, y, w)) => o == p && x == y && v == w,
         (EntryOp::Select(u, x, v), EntryOp::Select(t, y, w)) => u == t && x == y && v == w,
-        (EntryOp::Product { sizes: s, x, y: v }, EntryOp::Product { sizes: t, x: y, y: w }) => s@
-            == t@ && x == y && v == w,
-        (
-            EntryOp::Reduction { by, sizes: s, x },
-            EntryOp::Reduction { by: on, sizes: t, x: y },
-        ) => by == on && s@ == t@ && x == y,
-        (EntryOp::OverChips(x), EntryOp::OverChips(y)) => x == y,
         _ => false,
     }
 }
@@ -108,21 +101,15 @@ proof fn lemma_exact_alike(
     reveal(what_alike);
 }
 
-proof fn lemma_enters_alike(
-    a: TableEntry,
-    b: TableEntry,
-    chips: nat,
-    parts: PartValues,
-    at: Seq<int>,
-)
+proof fn lemma_enters_alike(a: TableEntry, b: TableEntry, parts: PartValues, at: Seq<int>)
     requires
         what_alike(a.what, b.what),
     ensures
-        enters_of(chips, a, parts, at) == enters_of(chips, b, parts, at),
+        enters_of(a, parts, at) == enters_of(b, parts, at),
 {
     reveal(enters_of);
     reveal(what_alike);
-    assert(enters_of(chips, a, parts, at) =~= enters_of(chips, b, parts, at));
+    assert(enters_of(a, parts, at) =~= enters_of(b, parts, at));
 }
 
 /// **Equal entries have equal values**, whatever values their parts have, in any run.
@@ -148,7 +135,7 @@ pub proof fn lemma_alike(
     reveal(rounds);
     lemma_places_alike(a.place@, b.place@, words, at);
     lemma_exact_alike(a, b, s, parts, words, at);
-    lemma_enters_alike(a, b, s.chips, parts, at);
+    lemma_enters_alike(a, b, parts, at);
     assert(a.chip.value(words, at) == b.chip.value(words, at));
 }
 
@@ -240,15 +227,23 @@ fn same_order(a: Comparison, b: Comparison) -> (r: bool)
     }
 }
 
-fn same_fold(a: Reduction, b: Reduction) -> (r: bool)
+/// Whether the list has this number.
+pub fn is_among(all: &[usize], n: usize) -> (r: bool)
     ensures
-        r == (a == b),
+        r ==> exists|k: int| 0 <= k < all@.len() && #[trigger] all@[k] == n,
 {
-    match a {
-        Reduction::Add => matches!(b, Reduction::Add),
-        Reduction::Maximum => matches!(b, Reduction::Maximum),
-        Reduction::Minimum => matches!(b, Reduction::Minimum),
+    let mut k = 0;
+    while k < all.len()
+        invariant
+            k <= all@.len(),
+        decreases all@.len() - k,
+    {
+        if all[k] == n {
+            return true;
+        }
+        k += 1;
     }
+    false
 }
 
 /// The same numbers in the same order.
@@ -352,15 +347,6 @@ fn same_what(a: &EntryOp, b: &EntryOp) -> (r: bool)
         (EntryOp::Compare(o, x, v), EntryOp::Compare(p, y, w)) => same_order(*o, *p) && *x == *y
             && *v == *w,
         (EntryOp::Select(u, x, v), EntryOp::Select(t, y, w)) => *u == *t && *x == *y && *v == *w,
-        (
-            EntryOp::Product { sizes: s, x, y: v },
-            EntryOp::Product { sizes: t, x: y, y: w },
-        ) => same_sizes(s, t) && *x == *y && *v == *w,
-        (
-            EntryOp::Reduction { by, sizes: s, x },
-            EntryOp::Reduction { by: on, sizes: t, x: y },
-        ) => same_fold(*by, *on) && same_sizes(s, t) && *x == *y,
-        (EntryOp::OverChips(x), EntryOp::OverChips(y)) => *x == *y,
         _ => false,
     }
 }
@@ -467,15 +453,10 @@ mod tests {
         }
     }
 
-    fn sum(sizes: &[u64], x: usize, y: usize) -> TableEntry {
-        let what = EntryOp::Product {
-            sizes: sizes.to_vec(),
-            x,
-            y,
-        };
+    fn both(op: BinaryOp, x: usize, y: usize) -> TableEntry {
         TableEntry {
             works: true,
-            what,
+            what: EntryOp::Binary(op, x, y),
             ..held(7, place(0, &[]))
         }
     }
@@ -487,8 +468,8 @@ mod tests {
         let second = kept(&mut all, held(4, place(0, &[1, 2])));
         assert_eq!((first, second), (0, 1));
         assert_eq!(kept(&mut all, held(3, place(0, &[1, 2]))), 0);
-        assert_eq!(kept(&mut all, sum(&[4], 0, 1)), 2);
-        assert_eq!(kept(&mut all, sum(&[4], 0, 1)), 2);
+        assert_eq!(kept(&mut all, both(BinaryOp::Add, 0, 1)), 2);
+        assert_eq!(kept(&mut all, both(BinaryOp::Add, 0, 1)), 2);
         assert_eq!(all.len(), 3);
     }
 
@@ -518,8 +499,12 @@ mod tests {
         ] {
             assert!(!same_entry(&one, &other));
         }
-        for other in [sum(&[5], 0, 1), sum(&[4, 1], 0, 1), sum(&[4], 1, 0)] {
-            assert!(!same_entry(&sum(&[4], 0, 1), &other));
+        for other in [
+            both(BinaryOp::Multiply, 0, 1),
+            both(BinaryOp::Add, 0, 0),
+            both(BinaryOp::Add, 1, 0),
+        ] {
+            assert!(!same_entry(&both(BinaryOp::Add, 0, 1), &other));
         }
     }
 }
