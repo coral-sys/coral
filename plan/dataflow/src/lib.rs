@@ -125,6 +125,8 @@ pub mod step_terms;
 pub mod store_cells;
 pub mod stores;
 pub mod table_writer;
+pub mod block_table;
+pub mod plugin_words;
 pub mod token_tables;
 pub mod with_writers;
 mod table_room;

@@ -256,7 +256,7 @@ pub struct ReadyPath<
     takes: Vec<PlanTakes>,
     writers: Vec<Option<PlanBlockWriter>>,
     /// By plan, what writes its blocks.
-    covered: Vec<Option<BlockBuilder<L::Writer>>>,
+    covered: Vec<Option<BlockBuilder<L::Writer, L::Table>>>,
     slots: Vec<SlotNeed>,
     /// What the places in the host cache consist of. Empty: there are none.
     host_cache: Vec<host_cache::HostCacheKind>,
@@ -485,7 +485,7 @@ impl<
             Ok(hints) => hints,
             Err(why) => return Err(PathRefused::PluginTables { plan: 0, why }),
         };
-        let (takes, writers, covered) = check_plans::<B, K, L::Writer>(
+        let (takes, writers, covered) = check_plans::<B, K, L::Writer, L::Table>(
             d,
             startup.plans(),
             load,
@@ -1607,7 +1607,7 @@ struct Begun<
     takes: Vec<PlanTakes>,
     writers: Vec<Option<PlanBlockWriter>>,
     /// By plan, what writes its blocks.
-    covered: Vec<Option<BlockBuilder<L::Writer>>>,
+    covered: Vec<Option<BlockBuilder<L::Writer, L::Table>>>,
     /// Every kind of slot, with those for a table update on every GPU.
     slots: Vec<SlotNeed>,
     /// The sides, the names, the homes that have memory, and the slots.

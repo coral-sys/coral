@@ -1,0 +1,15 @@
+[package]
+name = "external-plugin-table-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-plugin-table = { path = ".." }
+external-session = { path = "../../session" }
+external-session-run = { path = "../../session/run" }
+vstd = { workspace = true }
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

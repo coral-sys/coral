@@ -75,3 +75,8 @@ reason = "the SDK holds names of other crates and no code; which of them this cr
 crate = "external-session-cached"
 uses = "std"
 reason = "the facade of the standard library holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-plugin-table"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"

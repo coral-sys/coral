@@ -3,7 +3,9 @@
 //! of a library is touched, and a library without such a kernel says nothing.
 //!
 //! The kinds are those of the list `S`, question by question. The writer is asked by the engine
-//! alone ([`WritesTables`]), at verified startup and in each step.
+//! alone ([`WritesTables`]), at verified startup and in each step. A library names a plugin's own
+//! table of the block ([`BlockTable`]) in the same way ([`WithTables`]).
+use crate::block_table::{BlockTable, NoTable};
 use crate::guarded_words::GuardedLaw;
 use crate::stores::{StoreList, StoreSpec};
 use crate::table_writer::{ChosenPlan, KernelHint, TableWriter, BatchOfUnits};
@@ -67,22 +69,85 @@ impl<S: StoreList, W> StoreList for WithWriters<S, W> {
     }
 }
 
-/// **A list of kinds that says who writes its kernels' own tables.**
+/// The kinds of `S`, and a plugin's own table `T` of the block, for the kernels that read it.
+#[verifier::reject_recursive_types_in_ground_variants(S)]
+#[verifier::reject_recursive_types_in_ground_variants(T)]
+pub struct WithTables<S, T>(PhantomData<(S, T)>);
+
+impl<S: StoreList, T> StoreList for WithTables<S, T> {
+    open spec fn knows(a: AssertData) -> bool {
+        S::knows(a)
+    }
+
+    open spec fn alone(a: AssertData) -> bool {
+        S::alone(a)
+    }
+
+    open spec fn left(a: AssertData) -> bool {
+        S::left(a)
+    }
+
+    open spec fn left_once(a: AssertData) -> bool {
+        S::left_once(a)
+    }
+
+    open spec fn all_kept(d: DeploymentData, n: KeyParts) -> bool {
+        S::all_kept(d, n)
+    }
+
+    fn knows_x(a: &AssertData, steps: &mut u64) -> (r: bool) {
+        S::knows_x(a, steps)
+    }
+
+    fn alone_x(a: &AssertData, steps: &mut u64) -> (r: bool) {
+        S::alone_x(a, steps)
+    }
+
+    fn left_x(a: &AssertData, steps: &mut u64) -> (r: bool) {
+        S::left_x(a, steps)
+    }
+
+    fn left_once_x(a: &AssertData, steps: &mut u64) -> (r: bool) {
+        S::left_once_x(a, steps)
+    }
+
+    fn check_all(d: &DeploymentData, n: &KeyParts, steps: &mut u64) -> (r: Result<(), Refusal>) {
+        S::check_all(d, n, steps)
+    }
+}
+
+/// **A list of kinds that says who writes its kernels' own tables**, and the plugin's own table of
+/// the block.
 pub trait WritesTables: StoreList {
     /// The writer.
     type Writer: TableWriter;
+
+    /// The plugin's own table of the block.
+    type Table: BlockTable;
 }
 
 impl WritesTables for () {
     type Writer = NoWriter;
+
+    type Table = NoTable;
 }
 
 impl<A: StoreSpec, T: StoreList> WritesTables for Cons<A, T> {
     type Writer = NoWriter;
+
+    type Table = NoTable;
 }
 
 impl<S: StoreList, W: TableWriter> WritesTables for WithWriters<S, W> {
     type Writer = W;
+
+    type Table = NoTable;
+}
+
+impl<S: StoreList, T: BlockTable> WritesTables for WithTables<S, T> {
+    type Writer = NoWriter;
+
+    type Table = T;
 }
 
 /// **The writer of a library whose kernels have no tables of their own**: it finds none in any

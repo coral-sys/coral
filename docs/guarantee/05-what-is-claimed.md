@@ -55,6 +55,7 @@ together (`event_ok`). A kernel that by itself takes a neighbour's item of the s
 number. That a kernel keeps the items of one call apart is one named condition, item isolation ([section 5.2](50-trust.md)): wherever it gives
 results for an item, it may give the same ones whatever finite numbers the other items hold, at the same lengths, page tables and addresses
 (`lemma_given_is_the_items_own`). It is trusted, not proved, and no server asks whether a kernel was tested for it.
+A plugin's own table in a step's block adds nothing to that list: each word depends only on the step lengths of its own request before and in this call and on its token's place among them, and those lengths can vary with what fits beside other requests just as any length can. This is proved when Verus verifies the plugin's `BlockTable` code and believed when it does not, because unverified code receives only step counts yet could save them from call to call ([what the plan verifier checks](05d-what-the-plan-verifier-checks.md)).
 Whether a kernel gives any result for the item may hang on the others: then the item faults, and the claim says nothing of a token that was computed from it. Where
 that reaches the scores of a token the request ends with an error ([section 50](50d-non-finite-values.md)); before that nothing marks it
 ([wrong numbers](05i-wrong-numbers.md)). The condition does not say that a result is right, nor that an item does not fail beside others.

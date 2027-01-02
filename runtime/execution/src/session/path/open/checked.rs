@@ -4,7 +4,7 @@
 use super::refusal::PathRefused;
 use super::sizes::{filling_row, required_slots_of_plan};
 use crate::session::opened_ok::OpenCtx;
-use crate::session::opened_plans::launches_bound::writer_of;
+use crate::session::opened_plans::launches_bound::{writer_of, WriterRefused};
 #[cfg(verus_keep_ghost)]
 use crate::session::opened_plans::launches_bound::{no_mid_prompt_state, writer_held};
 use crate::session::opened_plans::OpenedPlans;
@@ -17,6 +17,8 @@ use coral_runtime_table_checks::staged_facts::kept_block::step::{late_input, Blo
 use coral_runtime_table_checks::staged_facts::kept_block::writer::OwnTablesWriter;
 use coral_runtime_table_checks::staged_facts::record_leaves::leaf_places;
 use coral_runtime_table_checks::staged_facts::record_uploads::BlockUploads;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::record_uploads::BlockUpload;
 use coral_runtime_table_checks::staged_facts::record_writer::{
     open_tables_writer, with_reads, PlanBlockWriter,
 };
@@ -26,6 +28,13 @@ use coral_plan_ir::data::DeploymentData;
 use coral_graph_ir::ids::NodeIx;
 use coral_runtime_plugin::plugin::backend::{Backend, HostKernel};
 use coral_plan_dataflow::table_writer::{KernelHint, TableWriter};
+use coral_plan_dataflow::block_table::BlockTable;
+use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::PluginBlockTable;
+use crate::session::opened_plans::plugin_table::table_of;
+#[cfg(verus_keep_ghost)]
+use crate::session::opened_plans::plugin_table::table_isolated;
+#[cfg(verus_keep_ghost)]
+use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::lemma_claims_columns;
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
@@ -170,7 +179,7 @@ pub(super) proof fn lemma_plan_facts<B: Backend, K: HostKernel<B>>(
 
 /// What is kept of one plan: what its records take, the writer of its block, and the side that
 /// writes the blocks.
-type PlanChecked<W> = (PlanTakes, Option<PlanBlockWriter>, Option<BlockBuilder<W>>);
+type PlanChecked<W, T> = (PlanTakes, Option<PlanBlockWriter>, Option<BlockBuilder<W, T>>);
 
 /// What verified startup knows from the plugins: the leaf that takes a request's last token, if the
 /// host feeds it; the roles of the arguments of the kernels that a plugin writes tables for; and
@@ -178,14 +187,14 @@ type PlanChecked<W> = (PlanTakes, Option<PlanBlockWriter>, Option<BlockBuilder<W
 type PluginInputs<'a, S> = (Option<NodeIx>, &'a [KernelHint<S>], &'a [NodeIx]);
 
 /// Checks one plan: where its events read, the slots of its copies, and the writer of its block.
-fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter>(
+fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter, T: BlockTable>(
     d: &DeploymentData,
     o: &OpenedPlans<K::Unit>,
     load: usize,
     q: usize,
     plugin_inputs: PluginInputs<'_, W::Slots>,
     at: Ghost<(OpenCtx, K)>,
-) -> (r: Result<PlanChecked<W>, PathRefused>)
+) -> (r: Result<PlanChecked<W, T>, PathRefused>)
     requires
         q < d.plans@.len() && input_bounds_ok(*d),
         opened_ok::<B, K>(*o, at@.0, at@.1) && at@.0.raw == *d,
@@ -210,7 +219,14 @@ fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter>(
             p.names,
             (d.contracts@, o.spec_plans()[q as int].spec_uploads()),
         ) && s.fixed().tied() == plugin_inputs.2@),
-        r matches Ok(x) ==> side_held(*d, q as int, plugin_inputs.1@, x.1, x.2),
+        r matches Ok(x) ==> side_held(
+            *d,
+            q as int,
+            plugin_inputs.1@,
+            x.1,
+            x.2,
+            o.spec_plans()[q as int].spec_uploads(),
+        ),
 {
     proof {
         lemma_plan_facts::<B, K>(*o, at@.0, at@.1, q as int);
@@ -242,6 +258,7 @@ fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter>(
     let takes = required_slots_of_plan(d, q, plan.events(), &from, reads)?;
     let leaves = leaf_places(d.plans[q].entry.as_slice(), plan.plan_entry_facts());
     let mut own: Option<OwnTablesWriter<W>> = None;
+    let mut table: Option<PluginBlockTable<T>> = None;
     let writer = match plan.plan_invocation_kind() {
         InvocationKind::Load
         | InvocationKind::Update
@@ -272,10 +289,31 @@ fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter>(
                     Ok(x) => x,
                     Err(why) => return Err(PathRefused::PluginTables { plan: q, why }),
                 };
+                table =
+                match table_of::<T>(d, q, &w, &u, p.names.steps) {
+                    Ok(x) => x,
+                    Err(why) => return Err(PathRefused::PluginTables { plan: q, why }),
+                };
+                proof {
+                    lemma_claims_columns(table, w.block_len as int);
+                }
+                if own.is_some() && table.is_some() {
+                    return Err(
+                        PathRefused::PluginTables {
+                            plan: q,
+                            why: WriterRefused {
+                                unit: None,
+                                why:
+                                    "a plan has both a writer of a kernel's own tables and a plugin's table of the block",
+                            },
+                        },
+                    );
+                }
             }
-            let beside = match &own {
-                Some(x) => x.columns.as_slice(),
-                None => &[],
+            let beside = match (&own, &table) {
+                (Some(x), _) => x.columns.as_slice(),
+                (None, Some(t)) => t.columns.as_slice(),
+                (None, None) => &[],
             };
             match with_reads(d, q, plan.table_places(), w, beside) {
                 Ok(w) => {
@@ -301,7 +339,7 @@ fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter>(
                 d.plans[q].entry.as_slice(),
                 (&p.names, p.base.len(), plugin_inputs.2),
                 leaves.as_slice(),
-                (&u, own),
+                (&u, own, table),
             ) {
                 Ok(s) => {
                     let mut s = s;
@@ -335,33 +373,47 @@ fn check_plan<B: Backend, K: HostKernel<B>, W: TableWriter>(
 }
 
 /// **If some store of a plan leaves states before the end of the prompt, a plugin's writer holds
-/// each unit of the plan.** `w`: the writer of the plan's blocks; `s`: its side.
-pub(super) open(super) spec fn side_held<W: TableWriter>(
+/// each unit of the plan.** And if the plan's block has a plugin's table, the plan goes by none of
+/// its words (`table_isolated`). `w`: the writer of the plan's blocks; `s`: its side; `list`: the
+/// uploads of its block.
+pub(super) open(super) spec fn side_held<W: TableWriter, T: BlockTable>(
     d: DeploymentData,
     q: int,
     hints: Seq<KernelHint<W::Slots>>,
     w: Option<PlanBlockWriter>,
-    s: Option<BlockBuilder<W>>,
+    s: Option<BlockBuilder<W, T>>,
+    list: Seq<BlockUpload>,
 ) -> bool {
     s matches Some(s) ==> {
         &&& writer_held::<W>(d, q, hints, s.fixed().columns.own@)
         &&& s.fixed().columns.own@ is None ==> (w matches Some(w) && no_mid_prompt_state(w))
+        &&& s.fixed().columns.plugin@ matches Some(c) ==> (w matches Some(w) && table_isolated(
+            d,
+            q,
+            c.columns,
+            w.part_starts@,
+            list,
+        ))
     }
 }
 
 /// What [`check_plans`] keeps, one entry per plan: what its records take, the writer of its block,
 /// and the side that writes the blocks.
-type PlansChecked<W> = (Vec<PlanTakes>, Vec<Option<PlanBlockWriter>>, Vec<Option<BlockBuilder<W>>>);
+type PlansChecked<W, T> = (
+    Vec<PlanTakes>,
+    Vec<Option<PlanBlockWriter>>,
+    Vec<Option<BlockBuilder<W, T>>>,
+);
 
 /// **Every plan's records fit a path**: what they take from the host, and the writers of their
 /// blocks. `plugin_inputs`: see [`PluginInputs`].
-pub(super) fn check_plans<B: Backend, K: HostKernel<B>, W: TableWriter>(
+pub(super) fn check_plans<B: Backend, K: HostKernel<B>, W: TableWriter, T: BlockTable>(
     d: &DeploymentData,
     o: &OpenedPlans<K::Unit>,
     load: usize,
     plugin_inputs: PluginInputs<'_, W::Slots>,
     at: Ghost<(OpenCtx, K)>,
-) -> (r: Result<PlansChecked<W>, PathRefused>)
+) -> (r: Result<PlansChecked<W, T>, PathRefused>)
     requires
         input_bounds_ok(*d) && opened_ok::<B, K>(*o, at@.0, at@.1) && at@.0.raw == *d,
     ensures
@@ -373,11 +425,18 @@ pub(super) fn check_plans<B: Backend, K: HostKernel<B>, W: TableWriter>(
             0 <= p < x.2@.len() ==> ((#[trigger] x.2@[p]) matches Some(s) ==> s.fixed().tied()
                 == plugin_inputs.2@),
         r matches Ok(x) ==> forall|p: int|
-            0 <= p < x.2@.len() ==> side_held(*d, p, plugin_inputs.1@, x.1@[p], #[trigger] x.2@[p]),
+            0 <= p < x.2@.len() ==> side_held(
+                *d,
+                p,
+                plugin_inputs.1@,
+                x.1@[p],
+                #[trigger] x.2@[p],
+                o.spec_plans()[p].spec_uploads(),
+            ),
 {
     let mut takes: Vec<PlanTakes> = Vec::with_capacity(d.plans.len());
     let mut writers: Vec<Option<PlanBlockWriter>> = Vec::with_capacity(d.plans.len());
-    let mut sides: Vec<Option<BlockBuilder<W>>> = Vec::with_capacity(d.plans.len());
+    let mut sides: Vec<Option<BlockBuilder<W, T>>> = Vec::with_capacity(d.plans.len());
     let mut q: usize = 0;
     while q < d.plans.len()
         invariant
@@ -389,6 +448,7 @@ pub(super) fn check_plans<B: Backend, K: HostKernel<B>, W: TableWriter>(
                     plugin_inputs.1@,
                     writers@[p],
                     #[trigger] sides@[p],
+                    o.spec_plans()[p].spec_uploads(),
                 ),
             forall|p: int|
                 0 <= p < q ==> #[trigger] side_right(
@@ -416,7 +476,7 @@ pub(super) fn check_plans<B: Backend, K: HostKernel<B>, W: TableWriter>(
                 0 <= p < q ==> leaves_right(*d, o.spec_plans()[p], p, #[trigger] takes@[p]),
         decreases d.plans@.len() - q,
     {
-        let (t, w, s) = check_plan::<B, K, W>(d, o, load, q, plugin_inputs, at)?;
+        let (t, w, s) = check_plan::<B, K, W, T>(d, o, load, q, plugin_inputs, at)?;
         let ghost (w0, s0) = (writers@, sides@);
         takes.push(t);
         writers.push(w);

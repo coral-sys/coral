@@ -51,7 +51,7 @@
 use super::record_check::{InboxPart, InvocationPlaces};
 use super::record_group_lists::{find_groups, GroupsListPlan};
 use super::record_lens_before::{find_lens_before, LensBeforePlan};
-use super::record_window::{find_window, BlockSpan, WindowWritePlan};
+use super::record_window::{find_window, FactPlaces, BlockSpan, WindowWritePlan};
 use super::record_write_beside::SplitListTable;
 use super::record_write_runs::RunsWritePlan;
 use super::record_write_states::StateWritePlan;
@@ -74,6 +74,7 @@ use coral_plan_ir::data::kind_width;
 
 mod beside;
 mod consts;
+mod places;
 mod runs;
 
 verus! {
@@ -1104,6 +1105,8 @@ struct InboxReadWalk<'a> {
     params: &'a [(i64, i64)],
     /// The bytes of the block that a table's or a leaf's writer fills.
     spans: Vec<Filled>,
+    /// The columns of a plugin's table, whose words are no table of the engine's.
+    plugin: &'a [Column],
     /// The words of the stores that are read a window back (`find_windows`).
     windows: Vec<WindowWritePlan>,
     /// The lists of groups of the kernels (`find_group_lists`).
@@ -1467,44 +1470,6 @@ impl<'a> InboxReadWalk<'a> {
         Err(WriterFault::Unplaced { buffer: BufferIx(0) })
     }
 
-    /// The byte of the block where word `w` lies, if its index is a number and its buffer has the
-    /// words of one part and of no other.
-    fn place_of(&self, w: &WordData) -> (r: Option<usize>) {
-        self.place_at(w.buffer, w.index.constant, w.kind)
-    }
-
-    /// The same for word `word`, of kind `kind`, in `buffer`.
-    fn place_at(&self, buffer: BufferIx, word: i64, kind: WordKindData) -> (r: Option<usize>) {
-        if of_any(self.loose.as_slice(), buffer) || word < 0 {
-            return None;
-        }
-        let mut found: Option<usize> = None;
-        let mut k: usize = 0;
-        while k < self.same.len()
-            decreases self.same@.len() - k,
-        {
-            let (x, i) = self.same[k];
-            if x.0 == buffer.0 {
-                if found.is_some() || i >= self.parts.len() {
-                    return None;
-                }
-                found = Some(i);
-            }
-            k += 1;
-        }
-        let i = found?;
-        if i >= self.parts.len() || self.parts[i].start > self.parts[i].end {
-            return None;
-        }
-        let p = self.parts[i];
-        let room = (p.end - p.start) as u64;
-        let off = (word as u64).checked_mul(kind_width(&kind))?;
-        if off > room || kind_width(&kind) > room - off {
-            return None;
-        }
-        Some(p.start + off as usize)
-    }
-
     /// Some table or leaf fills one of the `width` bytes of the block from byte `at` on.
     fn taken(&self, at: usize, width: u64) -> (r: bool) {
         let mut i: usize = 0;
@@ -1578,7 +1543,8 @@ impl<'a> InboxReadWalk<'a> {
             input_bounds_ok(*d),
             q < d.plans@.len(),
     {
-        let places = self.places();
+        let spans = self.places();
+        let places = FactPlaces { spans: spans.as_slice(), plugin: self.plugin };
         let units = &d.plans[q].units;
         let mut s: usize = 0;
         while s < cells.len()
@@ -1607,7 +1573,7 @@ impl<'a> InboxReadWalk<'a> {
                 {
                     let e = &k.events[j];
                     if found.is_none() && only_moves(d, e, self.params) {
-                        found = find_window(e.int_post.as_slice(), places.as_slice(), s, &cells[s]);
+                        found = find_window(e.int_post.as_slice(), places, s, &cells[s]);
                     }
                     j += 1;
                 }
@@ -1640,7 +1606,8 @@ impl<'a> InboxReadWalk<'a> {
             input_bounds_ok(*d),
             q < d.plans@.len(),
     {
-        let places = self.places();
+        let spans = self.places();
+        let places = FactPlaces { spans: spans.as_slice(), plugin: self.plugin };
         let units = &d.plans[q].units;
         let mut found: Vec<GroupsListPlan> = Vec::new();
         let mut before: Vec<LensBeforePlan> = Vec::new();
@@ -1659,8 +1626,8 @@ impl<'a> InboxReadWalk<'a> {
             {
                 let e = &k.events[j];
                 if only_moves(d, e, self.params) {
-                    find_groups(e.int_post.as_slice(), places.as_slice(), cells, &mut found);
-                    find_lens_before(e.int_post.as_slice(), places.as_slice(), cells, &mut before);
+                    find_groups(e.int_post.as_slice(), places, cells, &mut found);
+                    find_lens_before(e.int_post.as_slice(), places, cells, &mut before);
                 }
                 j += 1;
             }
@@ -2173,6 +2140,7 @@ pub(super) fn check_reads(
         parts,
         params: p.frame.params.as_slice(),
         spans,
+        plugin: beside,
         windows: Vec::new(),
         groups: Vec::new(),
         lens_before: Vec::new(),

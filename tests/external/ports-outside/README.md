@@ -10,4 +10,5 @@ Untrusted and unproved. This is a test; an external contract that has never run 
 
 ## Entry points
 
-`tests/ports.rs`: verifies every kernel of the session device passes, and confirms that a planted contract missing the stated reads for its first input's buffer is refused with its kernel, buffer, input, and cell.
+- `tests/ports.rs`: verifies every kernel of the session device passes, and confirms that a planted contract missing the stated reads for its first input's buffer is refused with its kernel, buffer, input, and cell.
+- `tests/plugin_table.rs`: runs the same check on the two kernels of `../plugin-table` (an attention that reads a plugin's table, and a slice kernel).

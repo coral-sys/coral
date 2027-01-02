@@ -1,0 +1,10 @@
+# Control of a plugin's table: each token of a request gets the word of the request's last one, and not the word that the table says for it.
+# refused with: error: postcondition not satisfied
+# refused with: v == word_for(words, own, j as int) && -1 <= v <= MOST + 1,
+[planted_features.expect."PF-external-plugin-table.mut-word-of-the-last-token"]
+site = "plugin-table/src/lib.rs::word_for_x"
+[[planted_features.expect."PF-external-plugin-table.mut-word-of-the-last-token".edit]]
+file = "plugin-table/src/lib.rs"
+fn = "word_for_x"
+replace = 'let seen: u128 = own.before as u128 + j as u128 + 1;'
+with = 'let seen: u128 = own.before as u128 + own.count as u128;'

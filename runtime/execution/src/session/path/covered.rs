@@ -29,14 +29,15 @@ use coral_runtime_plugin::plugin::step_rule::plain_place;
 #[cfg(verus_keep_ghost)]
 use coral_plan_ir::data::ContractData;
 use coral_plan_dataflow::table_writer::TableWriter;
+use coral_plan_dataflow::block_table::BlockTable;
 use vstd::prelude::*;
 
 verus! {
 
 /// The writers' sides and counters that the module describes.
-pub struct CoveredPlans<W> {
+pub struct CoveredPlans<W, T> {
     /// For each plan its side: `Some` if its records run batch tokens.
-    pub(super) sides: Vec<Option<BlockBuilder<W>>>,
+    pub(super) sides: Vec<Option<BlockBuilder<W, T>>>,
     /// Which pages a step has written: working memory of one check, kept between steps so that it
     /// is not allocated again.
     pub(super) marks: PageMarks,
@@ -45,9 +46,9 @@ pub struct CoveredPlans<W> {
     pub(super) made: (u64, u64),
 }
 
-impl<W: TableWriter> CoveredPlans<W> {
+impl<W: TableWriter, T: BlockTable> CoveredPlans<W, T> {
     /// The sides that verified startup made, before the first block is written.
-    pub(super) fn of(sides: Vec<Option<BlockBuilder<W>>>) -> (c: CoveredPlans<W>)
+    pub(super) fn of(sides: Vec<Option<BlockBuilder<W, T>>>) -> (c: CoveredPlans<W, T>)
         ensures
             c.sides == sides && c.marks.ok(),
     {
@@ -70,11 +71,11 @@ impl<W: TableWriter> CoveredPlans<W> {
 
 /// The part of each side that never changes.
 // verus-lint: allow(no-new-open-spec): one map
-pub(super) open(super) spec fn fixed_of<W: TableWriter>(sides: Seq<Option<BlockBuilder<W>>>) -> Seq<
-    Option<BlockBuilderPlan>,
-> {
+pub(super) open(super) spec fn fixed_of<W: TableWriter, T: BlockTable>(
+    sides: Seq<Option<BlockBuilder<W, T>>>,
+) -> Seq<Option<BlockBuilderPlan>> {
     sides.map_values(
-        |s: Option<BlockBuilder<W>>|
+        |s: Option<BlockBuilder<W, T>>|
             match s {
                 Some(s) => Some(s.fixed()),
                 None => None::<BlockBuilderPlan>,
@@ -83,9 +84,9 @@ pub(super) open(super) spec fn fixed_of<W: TableWriter>(sides: Seq<Option<BlockB
 }
 
 /// Writing a record leaves the fixed part of its side as it was.
-pub(super) proof fn lemma_fixed_stays<W: TableWriter>(
-    a: Seq<Option<BlockBuilder<W>>>,
-    b: Seq<Option<BlockBuilder<W>>>,
+pub(super) proof fn lemma_fixed_stays<W: TableWriter, T: BlockTable>(
+    a: Seq<Option<BlockBuilder<W, T>>>,
+    b: Seq<Option<BlockBuilder<W, T>>>,
     q: int,
 )
     requires
@@ -112,11 +113,11 @@ pub open spec fn sides_tied<O: OpList, R: StepRule<O>>(
 
 /// Side `q` belongs to plan `q`.
 // verus-lint: allow(no-new-open-spec): the term that `sides_match_plans` is matched on
-pub(super) open(super) spec fn side_right<U, W: TableWriter>(
+pub(super) open(super) spec fn side_right<U, W: TableWriter, T: BlockTable>(
     ks: Seq<ContractData>,
     plans: Seq<PlanOpened<U>>,
     writers: Seq<Option<PlanBlockWriter>>,
-    sides: Seq<Option<BlockBuilder<W>>>,
+    sides: Seq<Option<BlockBuilder<W, T>>>,
     q: int,
 ) -> bool {
     let p = plans[q];
@@ -134,22 +135,22 @@ pub(super) open(super) spec fn side_right<U, W: TableWriter>(
 
 /// Each side belongs to its plan. `ks`: the contracts that state the facts of the plans' uploads.
 #[verifier::opaque]
-pub(super) open(super) spec fn sides_match_plans<U, W: TableWriter>(
+pub(super) open(super) spec fn sides_match_plans<U, W: TableWriter, T: BlockTable>(
     ks: Seq<ContractData>,
     plans: Seq<PlanOpened<U>>,
     writers: Seq<Option<PlanBlockWriter>>,
-    sides: Seq<Option<BlockBuilder<W>>>,
+    sides: Seq<Option<BlockBuilder<W, T>>>,
 ) -> bool {
     forall|q: int| 0 <= q < sides.len() ==> #[trigger] side_right(ks, plans, writers, sides, q)
 }
 
 /// `sides_match_plans` still holds after the host units move into the session's list.
-pub(super) proof fn lemma_sides_moved<U, W: TableWriter>(
+pub(super) proof fn lemma_sides_moved<U, W: TableWriter, T: BlockTable>(
     ks: Seq<ContractData>,
     o: (Seq<PlanOpened<U>>, Seq<PlanOpened<U>>),
     list: Seq<U>,
     writers: Seq<Option<PlanBlockWriter>>,
-    sides: Seq<Option<BlockBuilder<W>>>,
+    sides: Seq<Option<BlockBuilder<W, T>>>,
 )
     requires
         sides_match_plans(ks, o.0, writers, sides) && sides.len() <= o.0.len() == o.1.len(),
@@ -172,10 +173,10 @@ pub(super) proof fn lemma_sides_moved<U, W: TableWriter>(
 
 /// **Each side belongs to its plan**, and the page marks are well formed.
 // verus-lint: allow(no-new-open-spec): two parts, the wide one opaque
-pub(super) open(super) spec fn sides_right<U, W: TableWriter>(
+pub(super) open(super) spec fn sides_right<U, W: TableWriter, T: BlockTable>(
     opened: (OpenedPlans<U>, OpenCtx),
     writers: Seq<Option<PlanBlockWriter>>,
-    c: CoveredPlans<W>,
+    c: CoveredPlans<W, T>,
 ) -> bool {
     c.marks.ok() && sides_match_plans(
         opened.1.raw.contracts@,

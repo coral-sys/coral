@@ -12,6 +12,7 @@ use coral_plan_dataflow::stores::KeepsStores;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::stores::{StoreList, StoreSpec};
 use coral_plan_dataflow::table_writer::TableWriter;
+use coral_plan_dataflow::block_table::BlockTable;
 use coral_plan_dataflow::with_writers::WritesTables;
 use vstd::prelude::*;
 
@@ -28,6 +29,9 @@ pub trait SessionLibrary: ServedLibrary {
     /// Who writes the tables that a kernel of the library wants in a form of its own
     /// (`WithWriters`).
     type Writer: TableWriter;
+
+    /// The plugin's own table of the block that a kernel of the library reads (`WithTables`).
+    type Table: BlockTable;
 
     /// **Every kind that the library lists is one of the session's or one of these.** So the
     /// session has a source for each fact that the plan verifier knows by the library's list. And
@@ -67,6 +71,8 @@ impl<L: ServedLibrary> SessionLibrary for L where
     type Kinds = <<L as KeepsStores>::Stores as OwnKinds>::Kinds;
 
     type Writer = <<L as KeepsStores>::Stores as WritesTables>::Writer;
+
+    type Table = <<L as KeepsStores>::Stores as WritesTables>::Table;
 
     proof fn lemma_kinds(d: DeploymentData, n: KeyParts, a: AssertData) {
         <<L as KeepsStores>::Stores as OwnKinds>::lemma_split(d, n, a);

@@ -1,0 +1,8 @@
+# Control of a plugin's table: no place of it is listed, so nothing is asked of the plan.
+[planted_features.expect."PF-coral-runtime-execution.mut-plugin-table-nowhere"]
+site = "runtime/execution/src/session/opened_plans/plugin_table.rs::table_bytes"
+[[planted_features.expect."PF-coral-runtime-execution.mut-plugin-table-nowhere".edit]]
+file = "runtime/execution/src/session/opened_plans/plugin_table.rs"
+fn = "table_bytes"
+replace = 'ts.push(more[m]);'
+with = ''

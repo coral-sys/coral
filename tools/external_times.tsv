@@ -18,6 +18,7 @@ mamba2	443	after checked
 optimizer	87
 planner	151
 plugin	160
+plugin-table	30	engine
 rwkv7	20	engine
 serving	16
 sdk-kernel	9	engine
