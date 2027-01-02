@@ -28,186 +28,139 @@ use super::serving_left::{
     lemma_reader_restores_none, lemma_reader_stores_none, lemma_stepless_reads_none,
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::cache_slots::{
-    device_tables, lemma_fact_den, lemma_part_copied, lemma_slots_checked, lemma_tables_placed,
+use coral_runtime_execution::session::{
+    cache_slots::{
+        device_tables, lemma_fact_den, lemma_part_copied, lemma_slots_checked, lemma_tables_placed,
+    },
+    covers::judged,
+    homes::kept::entry_word_buffer,
+    names::{items::record_kind, readers::only_reads, step_write::store_of},
+    opened_plans::pages::{
+        finds_pages, lemma_page_rows, pages_opened, pool_read, stores_no_rows, tables_stated,
+        takes_no_page,
+    },
+    page_restore::{lemma_page_left, page_came, pages_came, pages_unit},
+    paged_store::{box_fits, earlier_store, lemma_entry_fact, older_left_alone, store_ready},
+    path::each_table::steps_tabled,
+    pool_rows::{
+        lemma_apart_no_row_stored, lemma_no_row_stored, lemma_rows_left, pool_pages, pools_held,
+    },
+    sources::{
+        cells_left, earlier_ready, entry_judged, entry_tables, exit_counts, exit_judged,
+        exit_tables, first_listed_page, has_new, has_tables, lemma_cells_left,
+        lemma_cells_untouched, no_row_stored, one_place, others_left, page_of, page_read,
+        paged_entry, paged_ready, pages_at, record_batched_requests, rows_left, taken_upto,
+    },
+    step_records::{lemma_name_ran, steps_in_turn},
+    values_in_memory::record_misses,
+    weights_sourced::{lemma_fact_stays, weights_ready},
 };
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::cell_facts::{lemma_cells_copied, lemma_parts_inside};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::written::{
-    cells::cells_of,
-    placed_words::{cells_place, lemma_cells_placed},
+use coral_runtime_table_checks::{
+    staged_facts::{
+        params_are,
+        apart_kv::{kv_fact, lemma_kv_same},
+        block_table::{page_at, pages_in_table_below, pages_there},
+        cell_facts::{lemma_cells_copied, lemma_parts_inside, no_new_step},
+        device_table::buffer_holds_words,
+        exit_lens::{
+            batched_request_bound, device_of, exits_read_cache_lengths, first_of_cells,
+            first_page_table_matches, lemma_entries_judged, lemma_exits_read_cache_lengths,
+            lemma_finds_by, lemma_finds_from, lemma_lens_named,
+        },
+        page_words::buffer_word,
+        record_cells::{
+            CellWords, cells_at, cells_say, lens_judged, lens_say, request_fits, words_say,
+        },
+        record_check::{
+            block_cells_say, block_checked, block_in, part_in_memory, parts_apart, parts_cover,
+        },
+        record_group::plan_reads_block_table,
+        record_open::{
+            apart_at, apart_in, apart_of, box_holds, boxes_hold, cells_everywhere, cells_opened,
+            cells_placed, lemma_part_off_host, part_copy, part_of, places_opened, stands_before,
+        },
+        table_of::{blocks_on, rows_apart, stores_on, writers_on},
+        table_words::{is_table, lemma_page_reads, table_read},
+        written::{
+            cells::cells_of,
+            placed_words::{cells_place, lemma_cells_placed},
+        },
+    },
+    store_served::names_no_number,
+    unit_restore::record_header,
 };
 use coral_runtime_execution::session::covers::JudgedTables;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::covers::judged;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::homes::kept::entry_word_buffer;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::names::items::record_kind;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::path::each_table::steps_tabled;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::opened_plans::pages::{
-    finds_pages, lemma_page_rows, pages_opened, pool_read, stores_no_rows, tables_stated,
-    takes_no_page,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::paged_store::{
-    box_fits, earlier_store, lemma_entry_fact, older_left_alone, store_ready,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::pool_rows::{
-    lemma_apart_no_row_stored, lemma_no_row_stored, lemma_rows_left, pool_pages, pools_held,
-};
 use coral_runtime_execution::session::sources::{PagedInvocation, PagedRun};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::sources::{
-    earlier_ready, entry_judged, entry_tables, exit_counts, exit_judged, exit_tables,
-    first_listed_page, no_row_stored, one_place, others_left, page_of, page_read, paged_entry,
-    paged_ready, pages_at, record_batched_requests, rows_left, taken_upto,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::step_records::{lemma_name_ran, steps_in_turn};
 use coral_runtime_execution::session::weights_sourced::RunUpToInvocation;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::weights_sourced::{lemma_fact_stays, weights_ready};
 use coral_runtime_table_checks::staged_facts::apart_kv::KvIds;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::apart_kv::{kv_fact, lemma_kv_same};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::block_table::{
-    page_at, pages_there, pages_in_table_below,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::values_in_memory::record_misses;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::cell_facts::no_new_step;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::device_table::buffer_holds_words;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::params_are;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::exit_lens::{
-    device_of, exits_read_cache_lengths, first_page_table_matches, first_of_cells,
-    lemma_entries_judged, lemma_exits_read_cache_lengths, lemma_finds_by, lemma_finds_from,
-    lemma_lens_named, batched_request_bound,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::page_words::buffer_word;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_cells::{
-    cells_at, cells_say, lens_say, words_say, lens_judged, request_fits, CellWords,
-};
 use coral_runtime_table_checks::staged_facts::record_check::{InvocationCheckInputs, InvocationPlaces};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_check::{
-    block_cells_say, block_checked, block_in, part_in_memory, parts_apart, parts_cover,
-};
 use coral_plan_verifier::staged_copy::StagedCopy;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_open::{
-    apart_at, apart_in, apart_of, box_holds, boxes_hold, cells_everywhere, cells_opened,
-    cells_placed, lemma_part_off_host, part_copy, part_of, places_opened, stands_before,
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::names::step_write::store_of;
 use coral_runtime_table_checks::staged_facts::table_words::SpecTableShape;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::table_words::{is_table, lemma_page_reads, table_read};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::table_of::{blocks_on, rows_apart, stores_on, writers_on};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_session_tables::lineage::{is_chain_to, lemma_chain_before};
+use coral_runtime_session_tables::{
+    lineage::{is_chain_to, lemma_chain_before},
+    origins::{
+        InvocationCellUse, StoreCell, all_sourced, lemma_new_cell_apart, older_steps_held,
+        origins_ok, padded, sourced,
+    },
+    origins_left::{left_by, lemma_left_sourced, lemma_sourced_to, older_rows_left},
+};
 use coral_runtime_session_tables::origins::CellContents;
 #[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::staged_facts::record_group::plan_reads_block_table;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_session_tables::origins::{
-    all_sourced, lemma_new_cell_apart, origins_ok, padded, older_steps_held, sourced, StoreCell,
-    InvocationCellUse,
+use coral_plan_ir::{
+    bounds::input_bounds_ok,
+    data::{affines_den, linears_den},
 };
-#[cfg(verus_keep_ghost)]
-use coral_plan_ir::bounds::input_bounds_ok;
 use coral_plan_ir::data::{AssertData, DeploymentData, FrameData, PlanData, ViewData};
-#[cfg(verus_keep_ghost)]
-use coral_plan_ir::data::{affines_den, linears_den};
 use coral_plan_ir::ids::BufferIx;
 use coral_plan_dataflow::entry_page::ReleasedPageCounts;
 #[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_cells::about;
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_cells_kind::{exit_is, facts_are, is_page_fact, PageFacts};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::{
-    page_restore::{lemma_page_left, page_came, pages_came, pages_unit},
-    sources::{cells_left, has_new, has_tables, lemma_cells_left, lemma_cells_untouched},
-};
-#[cfg(verus_keep_ghost)]
-use coral_runtime_table_checks::{store_served::names_no_number, unit_restore::record_header};
-#[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::{
+    kept_cache_writes::{
+        all_plans_write_at_slots, cached_position_bytes, lemma_paged_cell, names_slots,
+        stores_cached_positions,
+    },
+    kept_cells::about,
+    kept_cells_kind::{
+        PageFacts, exit_is, facts_are, is_page_fact, lemma_exit_of, page_kept, plan_keeps,
+        plan_restores,
+    },
+    kept_cells_page::{PageFact, lemma_cache_places, lemma_fact_places, page_exact, page_form},
+    kept_covers::{lemma_paged_word, lemma_same_paged, length_guard, paged},
+    kept_named::{
+        entry_placed, found_at, found_by_page, kept_placed, lemma_cells_load, lemma_one_places,
+        named_by_cached_position, one_key, page_word, reads_pages,
+    },
+    kept_reads::reads_from,
+    kept_stated::{leaves, on_host, same_cells, states},
+    kept_whole::off_host,
+    only_reads_pages::only_reads_pages,
+    page_copies::{CopyAt, says_page},
+    proposals::keeps_apart,
     restored_unit::by_number,
-    kept_cells_kind::{lemma_exit_of, page_kept, plan_restores, plan_keeps},
-    page_copies::{says_page, CopyAt},
-};
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_cells_page::{
-    lemma_cache_places, lemma_fact_places, page_exact, page_form, PageFact,
 };
 use coral_plan_dataflow::kept_covers::RowGuard;
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_covers::{lemma_paged_word, lemma_same_paged, length_guard, paged};
 use coral_plan_dataflow::kept_named::PageKey;
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_named::{
-    entry_placed, found_at, found_by_page, kept_placed, lemma_cells_load, lemma_one_places,
-    named_by_cached_position, one_key, page_word, reads_pages,
-};
 #[cfg(verus_keep_ghost)]
 use coral_math::blocks::closing_place;
 use coral_plan_dataflow::kept_reads::ReadGuard;
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_reads::reads_from;
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_stated::{leaves, on_host, same_cells, states};
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::only_reads_pages::only_reads_pages;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_execution::session::names::readers::only_reads;
-#[cfg(verus_keep_ghost)]
-use coral_runtime_session_tables::origins_left::{
-    left_by, lemma_left_sourced, lemma_sourced_to, older_rows_left,
-};
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_whole::off_host;
 use coral_plan_units::paged_read::TableAt;
 use coral_plan_dataflow::kept_cache_writes::PagedCacheLayout;
 #[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::proposals::keeps_apart;
-#[cfg(verus_keep_ghost)]
-use coral_plan_dataflow::kept_cache_writes::{
-    all_plans_write_at_slots, lemma_paged_cell, names_slots, stores_cached_positions,
-    cached_position_bytes,
-};
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::plan_verifier::{
-    args_ok, contract_of, invocation_args_ok, invocation_entry, invocation_exit,
-    invocation_shape_ok, Deployment, PlanInvocation,
+use coral_spec::execution::{
+    kernel_contract::entry,
+    plan_verifier::{
+        Deployment, PlanInvocation, args_ok, contract_of, invocation_args_ok, invocation_entry,
+        invocation_exit, invocation_shape_ok,
+    },
+    run::{entry_of, exit_of, unfinished_run::unfinished_physical},
 };
 use coral_spec::model::graph::StepGraph;
 use coral_spec::execution::memory::{Args, ItemKey, Mem, MemAssert};
 #[cfg(verus_keep_ghost)]
-use coral_spec::execution::run::unfinished_run::unfinished_physical;
-#[cfg(verus_keep_ghost)]
-use coral_theorems::execution::run::unfinished_run::lemma_finished_invocations;
+use coral_theorems::execution::run::{invocation_physical, unfinished_run::lemma_finished_invocations};
 use coral_spec::execution::run::Run;
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::run::{entry_of, exit_of};
-#[cfg(verus_keep_ghost)]
-use coral_spec::execution::kernel_contract::entry;
-#[cfg(verus_keep_ghost)]
-use coral_theorems::execution::run::invocation_physical;
 #[cfg(verus_keep_ghost)]
 use vstd::arithmetic::mul::{lemma_mul_is_commutative, lemma_mul_strict_inequality_converse};
 use vstd::prelude::*;
